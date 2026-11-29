@@ -92,6 +92,7 @@ final class MaControlDelegate: NSObject, NSApplicationDelegate {
         }
         NSApp.setActivationPolicy(.regular)
         server.start()
+        PageWindows.server = server
         let window = makeWindow(o)
         window.center()
         window.makeKeyAndOrderFront(nil)

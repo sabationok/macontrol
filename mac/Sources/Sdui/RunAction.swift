@@ -12,11 +12,16 @@ struct RunnableAction {
     var form: UiForm?
     /// A link button: opened in the default browser, the server gets nothing.
     var link: URL?
+    /// A window button: a window of index pages opens (`PageWindows`), the server gets nothing.
+    var window: UiWindowRef?
 }
 
 /// As web `fromButton`: only filled and destructive differ, the rest is the bordered default; the confirm text gets
 /// the button's label as title and OK.
 func fromButton(_ button: UiButton) -> RunnableAction {
+    if let window = button.window {
+        return RunnableAction(label: button.label, action: nil, variant: button.variant.umbra, window: window)
+    }
     if button.href != nil {
         return RunnableAction(label: button.label, action: nil, variant: button.variant.umbra, link: button.link)
     }
@@ -40,7 +45,9 @@ final class RunAction: ObservableObject {
     @Published var pending: Pending?
 
     func run(_ item: RunnableAction, send: @escaping SendEvent) {
-        if let link = item.link {
+        if let window = item.window {
+            PageWindows.open(window)
+        } else if let link = item.link {
             NSWorkspace.shared.open(link)
         } else if item.confirm != nil || item.form != nil {
             pending = Pending(item: item, send: send)

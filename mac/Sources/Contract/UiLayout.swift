@@ -45,7 +45,7 @@ struct UiAction: Codable, Hashable {
     var params: [String: UiScalar]?
 }
 
-/// Кнопка: шле `action` або відкриває посилання `href` (`UiLinkButton`), рівно одне з двох.
+/// Кнопка: шле `action`, відкриває посилання `href` (`UiLinkButton`) або сторінку `window` окремим вікном.
 struct UiButton: Codable, Hashable, Identifiable {
     enum Variant: String, Codable { case filled, plain, destructive }
     var id: String
@@ -53,6 +53,8 @@ struct UiButton: Codable, Hashable, Identifiable {
     var action: UiAction?
     /// Посилання від сервера; аппка відкриває лише `http` / `https` (`link`).
     var href: String?
+    /// Вікно зі сторінок індексу (`UiPageInfo.window`): аппка відкриває його і нічого не шле.
+    var window: UiWindowRef?
     var variant: Variant?
     var disabled: Bool?
     var confirm: String?
@@ -306,6 +308,18 @@ struct UiPageInfo: Decodable, Hashable, Identifiable {
     var icon: UiIcon
     var group: Group
     var scope: Scope?
+    /// Вікно, якому належить сторінка: у бічному меню її немає, навігацію вікна аппка будує з індексу.
+    var window: String?
+    /// Батьківська сторінка в навігації вікна.
+    var parent: String?
+    var status: UiStatusBadge?
+    var muted: Bool?
+}
+
+/// `UiWindowButton.window`: id вікна і його заголовок.
+struct UiWindowRef: Codable, Hashable {
+    var id: String
+    var title: String
 }
 
 struct UiModuleInfo: Decodable, Hashable, Identifiable {

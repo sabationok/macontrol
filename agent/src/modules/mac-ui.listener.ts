@@ -26,6 +26,8 @@ export class MacUiListener implements OnModuleInit, OnModuleDestroy {
   /** Графіки кожної відкритої сторінки (id рядка → опис) з її останнього збирання. */
   private readonly _charts = new Map<string, LiveChartRegistry>();
   private _settingsSent = false;
+  /** Сторінки окремих вікон (`window`) з останнього індексу: як і меню Dock, не витісняються, поки аппка жива. */
+  private _windowPages = new Set<string>();
 
   constructor(
     private readonly _bridge: MacBridgeService,
@@ -70,9 +72,11 @@ export class MacUiListener implements OnModuleInit, OnModuleDestroy {
   private async _open({ pageId, ifRev }: UiLayoutRequest) {
     this._watched.delete(pageId);
     this._watched.set(pageId, ifRev ?? '');
-    // Меню Dock не витісняється: аппка будує його з цієї сторінки в будь-який момент правого кліку.
-    while ([...this._watched.keys()].filter((id) => id !== DOCK_PAGE_ID).length > WATCHED_PAGES) {
-      const oldest = [...this._watched.keys()].find((id) => id !== DOCK_PAGE_ID) as string;
+    // Меню Dock не витісняється: аппка будує його з цієї сторінки в будь-який момент правого кліку. Сторінка
+    // окремого вікна теж: вікно може стояти відкритим, поки в головному переходять сторінками.
+    const evictable = (id: string) => id !== DOCK_PAGE_ID && !this._windowPages.has(id);
+    while ([...this._watched.keys()].filter(evictable).length > WATCHED_PAGES) {
+      const oldest = [...this._watched.keys()].find(evictable) as string;
       this._watched.delete(oldest);
       this._charts.delete(oldest);
     }
@@ -86,6 +90,7 @@ export class MacUiListener implements OnModuleInit, OnModuleDestroy {
       this._settingsSent = true;
     }
     const shell = await this._modules.buildShell('mac');
+    this._windowPages = new Set(shell.pages.filter((page) => page.window).map((page) => page.id));
     if (shell.rev !== this._shellRev) {
       this._shellRev = shell.rev;
       this._bridge.sendShell(shell);

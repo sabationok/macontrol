@@ -41,6 +41,8 @@ final class ServerConnection: ObservableObject {
     private var current: String?
     /// Opened pages, last at the end; older ones beyond `cachedPages` are dropped.
     private var recent: [String] = []
+    /// Pages of separate windows (`PageWindows`): asked like `current`, never dropped while their window is open.
+    private var watched: Set<String> = []
     private let cachedPages = 8
 
     private struct Envelope: Decodable { let type: String }
@@ -117,9 +119,19 @@ final class ServerConnection: ObservableObject {
         if recent.count > cachedPages {
             let dropped = recent.prefix(recent.count - cachedPages)
             recent.removeFirst(dropped.count)
-            dropped.forEach { pages[$0] = nil; layouts[$0] = nil; renders[$0] = nil }
+            dropped.filter { !watched.contains($0) }.forEach { pages[$0] = nil; layouts[$0] = nil; renders[$0] = nil }
         }
-        request()
+        request(pageId)
+    }
+
+    /// A page in its own window: asked now and after every reconnect, kept fresh by the server like the one on screen.
+    func watch(_ pageId: String) {
+        watched.insert(pageId)
+        request(pageId)
+    }
+
+    func unwatch(_ pageId: String) {
+        watched.remove(pageId)
     }
 
     func send(_ event: UiEvent) {
@@ -128,7 +140,12 @@ final class ServerConnection: ObservableObject {
     }
 
     private func request() {
-        guard origin == .socket, let pageId = current,
+        if let current { request(current) }
+        watched.subtracting([current].compactMap { $0 }).forEach(request)
+    }
+
+    private func request(_ pageId: String) {
+        guard origin == .socket,
               let data = try? JSONEncoder().encode(LayoutGet(data: .init(pageId: pageId, ifRev: pages[pageId]?.rev))) else { return }
         link.send(data)
     }
