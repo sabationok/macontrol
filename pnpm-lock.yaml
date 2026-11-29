@@ -12,7 +12,7 @@ importers:
         specifier: ^3.0.3
         version: 3.0.3
 
-  agent:
+  apps/agent:
     dependencies:
       '@nestjs/common':
         specifier: 11.2.11
@@ -38,7 +38,7 @@ importers:
     devDependencies:
       '@macontrol/contracts':
         specifier: workspace:*
-        version: link:../contracts
+        version: link:../../packages/contracts
       '@types/express':
         specifier: 5.0.3
         version: 5.0.3
@@ -52,15 +52,13 @@ importers:
         specifier: 5.9.3
         version: 5.9.3
 
-  app: {}
+  apps/app: {}
 
-  contracts: {}
-
-  web:
+  apps/web:
     dependencies:
       '@macontrol/contracts':
         specifier: workspace:*
-        version: link:../contracts
+        version: link:../../packages/contracts
       clsx:
         specifier: 2.1.1
         version: 2.1.1
@@ -95,6 +93,8 @@ importers:
       typescript:
         specifier: 5.9.3
         version: 5.9.3
+
+  packages/contracts: {}
 
 packages:
 

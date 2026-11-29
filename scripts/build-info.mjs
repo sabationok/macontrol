@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 // Паспорт збірки: Resources/agent/build-info.json. Агент читає його на старті і сповіщає про нову збірку.
-//   version  — app/package.json (веде Changesets)
+//   version  — apps/app/package.json (веде Changesets)
 //   changes  — записи .changeset/*.md, ще не закриті релізом (dev-збірки)
-//   released — розділ app/CHANGELOG.md цієї версії (після `changeset version`)
+//   released — розділ apps/app/CHANGELOG.md цієї версії (після `changeset version`)
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 const root = join(import.meta.dirname, '..');
-const version = JSON.parse(readFileSync(join(root, 'app/package.json'), 'utf8')).version;
+const version = JSON.parse(readFileSync(join(root, 'apps/app/package.json'), 'utf8')).version;
 
 const changesetDir = join(root, '.changeset');
 const changes = readdirSync(changesetDir)
@@ -23,7 +23,7 @@ const changes = readdirSync(changesetDir)
   .filter((change) => change && change.text);
 
 function releasedSection() {
-  const file = join(root, 'app/CHANGELOG.md');
+  const file = join(root, 'apps/app/CHANGELOG.md');
   if (!existsSync(file)) return null;
   const lines = readFileSync(file, 'utf8').split('\n');
   const start = lines.findIndex((line) => line.trim() === `## ${version}`);

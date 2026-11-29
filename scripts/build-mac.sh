@@ -1,12 +1,12 @@
 #!/bin/bash
-# Builds the Mac app into mac/build/MaControl__Dev.app (shown by macOS as "MaControl"; the stage is the icon badge).
+# Builds the Mac app into apps/mac/build/MaControl__Dev.app (shown by macOS as "MaControl"; the stage is the icon badge).
 # The file name has no spaces or brackets. Install as /Applications/MaControl__Dev.app.
 # Dev by default; RELEASE=1 for MaControl.app, "MaControl". BUNDLE_ID overrides the bundle id (see ID below).
-# BIN_ONLY=1 builds only the binary mac/build/render/MaControl for offscreen snapshots (scripts/parity.sh).
+# BIN_ONLY=1 builds only the binary apps/mac/build/render/MaControl for offscreen snapshots (scripts/parity.sh).
 set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-SRC="$ROOT/mac/Sources"
-OUT="$ROOT/mac/build"
+SRC="$ROOT/apps/mac/Sources"
+OUT="$ROOT/apps/mac/build"
 EXE="MaControl"
 # Ids (owner, 2026-11-27): the server side owns dev.vitalii.macontrol[.dev] — it is the helper bundle
 # MaControl Helper.app, which holds the Bluetooth and Location grants. What is the app's own says "app":
@@ -18,7 +18,7 @@ SERVER_ID="dev.vitalii.macontrol"; ID="${BUNDLE_ID:-$SERVER_ID.app}"; NAME="MaCo
 KIT="${DEV_INDICATOR_KIT:-$HOME/projects/dev-indicator-kit}"
 passport() {
   (cd "$ROOT" && STAGE=dev node "$KIT/scripts/gen-dev-build.mjs" --out "$1" --project-id macontrol \
-    --name MaControl --variant "Dev" --package "$ROOT/app/package.json" >/dev/null)
+    --name MaControl --variant "Dev" --package "$ROOT/apps/app/package.json" >/dev/null)
 }
 # Two steps: the vendored lib first, as its own module `Umbra` (a static library plus its .swiftmodule), then the app
 # against it. The app sees Umbra only through Sources/Ui/Umbra.swift (`@_exported import Umbra` + the aliases).
@@ -45,8 +45,8 @@ STAGE="${MACONTROL_STAGE:-dev}"; [ "${RELEASE:-0}" = "1" ] && STAGE="${MACONTROL
 # The app carries its own server: the helper bundle Contents/Library/Helpers/MaControlHelper.app
 # (scripts/build-helper.sh; it owns the Bluetooth and Location grants) and
 # Contents/Resources/agent/{agent.cjs,web,build-info.json} (as scripts/build-agent.sh). WEB_OUT is the static
-# Web UI to bundle; web/out (built with build:local when missing).
-WEB_OUT="${WEB_OUT:-$ROOT/web/out}"
+# Web UI to bundle; apps/web/out (built with build:local when missing).
+WEB_OUT="${WEB_OUT:-$ROOT/apps/web/out}"
 server_parts() {
   (cd "$ROOT" && HELPER_ID="$SERVER_ID" bash scripts/build-helper.sh >/dev/null)
   if [ "${SKIP_AGENT_BUILD:-0}" != "1" ]; then
@@ -59,20 +59,20 @@ server_parts
 rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/agent" "$APP/Contents/Library/Helpers"
 umbra_module
 app_swiftc -o "$APP/Contents/MacOS/$EXE"
-ditto "$ROOT/build/MaControlHelper.app" "$APP/Contents/Library/Helpers/MaControlHelper.app"
-cp "$ROOT/agent/dist/agent.cjs" "$APP/Contents/Resources/agent/agent.cjs"
+ditto "$ROOT/apps/helper/build/MaControlHelper.app" "$APP/Contents/Library/Helpers/MaControlHelper.app"
+cp "$ROOT/apps/agent/dist/agent.cjs" "$APP/Contents/Resources/agent/agent.cjs"
 cp -R "$WEB_OUT" "$APP/Contents/Resources/agent/web"
 (cd "$ROOT" && node scripts/build-info.mjs "$APP/Contents/Resources/agent/build-info.json" >/dev/null)
 if [ "$STAGE" = "production" ]; then
-  cp "$ROOT/Resources/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
+  cp "$ROOT/apps/mac/Resources/AppIcon.icns" "$APP/Contents/Resources/AppIcon.icns"
 else
-  (cd "$ROOT" && swift tools/stage-icon.swift Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns" "$STAGE")
+  (cd "$ROOT" && swift apps/mac/tools/stage-icon.swift apps/mac/Resources/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns" "$STAGE")
 fi
 # Label in Finder / Launchpad / Dock (owner, 2026-11-28): always «MaControl». A build that is not production is told
 # apart only by the stage badge on the icon (stage-icon.swift above) and the «Інфо» lines of the Dock menu. Finder shows
 # the file name unless the bundle has a localized display name, so it goes to InfoPlist.strings; Info.plist keeps
 # CFBundleDisplayName = the file name, otherwise macOS takes the app as renamed and shows the file name.
-VERSION="$(node -p "require('$ROOT/app/package.json').version")"
+VERSION="$(node -p "require('$ROOT/apps/app/package.json').version")"
 LABEL="$NAME"
 for lang in en uk; do
   mkdir -p "$APP/Contents/Resources/$lang.lproj"

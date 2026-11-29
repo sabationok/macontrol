@@ -26,5 +26,5 @@ fi
 WEB_DEV="$HOME/Library/Application Support/MaControl/agent-dev/web"
 [ -d "$WEB_DEV" ] && export MACONTROL_WEB_DIR="${MACONTROL_WEB_DIR:-$WEB_DEV}"
 export MACONTROL_STANDALONE=1
-export MACONTROL_HELPER="${MACONTROL_HELPER:-$PWD/build/MaControlHelper.app/Contents/MacOS/mc-helper}"
-exec node agent/dist/agent.cjs
+export MACONTROL_HELPER="${MACONTROL_HELPER:-$PWD/apps/helper/build/MaControlHelper.app/Contents/MacOS/mc-helper}"
+exec node apps/agent/dist/agent.cjs

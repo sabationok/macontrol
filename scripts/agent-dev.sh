@@ -19,12 +19,12 @@ mkdir -p "$DIR"
 if [ "$MODE" = web ] || [ ! -d "$DIR/web" ]; then
   pnpm --filter @macontrol/web build:local
   rm -rf "$DIR/web.new"
-  cp -R web/out "$DIR/web.new"
+  cp -R apps/web/out "$DIR/web.new"
   rm -rf "$DIR/web"
   mv "$DIR/web.new" "$DIR/web"
 fi
 node scripts/build-info.mjs "$DIR/build-info.json"
 # agent.cjs останнім і через mv: аппка стежить саме за ним і не побачить недописаного файла.
-cp agent/dist/agent.cjs "$DIR/agent.cjs.new"
+cp apps/agent/dist/agent.cjs "$DIR/agent.cjs.new"
 mv "$DIR/agent.cjs.new" "$DIR/agent.cjs"
 echo "Агент: $DIR (аппка перезапустить його за кілька секунд)"

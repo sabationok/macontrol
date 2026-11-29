@@ -1,7 +1,7 @@
 packages:
-  - app
-  - contracts
-  - agent
-  - web
+  - apps/app
+  - apps/agent
+  - apps/web
+  - packages/contracts
 allowBuilds:
   esbuild: true

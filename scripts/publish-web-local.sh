@@ -9,7 +9,7 @@ mkdir -p "$(dirname "$TARGET")"
 
 pnpm --filter @macontrol/web build:local
 rm -rf "$TARGET.next" "$TARGET.old"
-cp -R web/out "$TARGET.next"
+cp -R apps/web/out "$TARGET.next"
 [ -d "$TARGET" ] && mv "$TARGET" "$TARGET.old"
 mv "$TARGET.next" "$TARGET"
 rm -rf "$TARGET.old"

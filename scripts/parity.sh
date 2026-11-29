@@ -10,7 +10,7 @@
 # the Mac binary runs with the .prohibited activation policy and never orders its window in, Chrome runs headless.
 # The running server, the old app and agent-dev are never touched (no socket either: the layout comes from the file).
 #
-# Out: mac/build/parity/<id>-mac.png, <id>-web.png and <id>.png (the two side by side).
+# Out: apps/mac/build/parity/<id>-mac.png, <id>-web.png and <id>.png (the two side by side).
 # Needs: web dev server on :3218 (`pnpm --filter @macontrol/web dev`), Google Chrome, jq.
 set -euo pipefail
 
@@ -18,8 +18,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WEB="${PARITY_WEB:-http://localhost:3218}"
 W="${PARITY_WIDTH:-1280}" H="${PARITY_HEIGHT:-900}"
 JOBS="${PARITY_JOBS:-4}"
-OUT="$ROOT/mac/build/parity"
-BIN="$ROOT/mac/build/render/MaControl"
+OUT="$ROOT/apps/mac/build/parity"
+BIN="$ROOT/apps/mac/build/render/MaControl"
 CHROME="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 mkdir -p "$OUT"
 
@@ -41,8 +41,8 @@ BIN_ONLY=1 bash "$ROOT/scripts/build-mac.sh" >/dev/null
 
 # Stitcher compiled once (swift scripts are slow to start).
 APPEND="$OUT/.append"
-if [ ! -x "$APPEND" ] || [ "$ROOT/scripts/parity-append.swift" -nt "$APPEND" ]; then
-  swiftc -O -o "$APPEND" "$ROOT/scripts/parity-append.swift"
+if [ ! -x "$APPEND" ] || [ "$ROOT/apps/mac/tools/parity-append.swift" -nt "$APPEND" ]; then
+  swiftc -O -o "$APPEND" "$ROOT/apps/mac/tools/parity-append.swift"
 fi
 
 shoot() {

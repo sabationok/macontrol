@@ -11,9 +11,9 @@ Changesets keeps its version and `app/CHANGELOG.md`; the workspace packages `@ma
   docs and tests need none.
 - Dev builds do not close the entries: `scripts/build-info.mjs` puts the pending ones into
   `Resources/agent/build-info.json`, and the agent announces a newly installed build in Telegram with the entries
-  the owner has not seen yet (`agent/src/app-update`).
+  the owner has not seen yet (`apps/agent/src/app-update`).
 - A release closes them: `pnpm release:version`, commit, then the release script. The old one (`scripts/release.sh`,
-  Sparkle + appcast) is on the branch `archive/mac-old`; the Mac app on `mac/` has no release script yet.
+  Sparkle + appcast) is on the branch `archive/mac-old`; the Mac app on `apps/mac/` has no release script yet.
 - `changeset init` and `changeset add` without flags are interactive and hang without a TTY: write the file by hand.
 
 ## Mockup before UI code
@@ -30,7 +30,7 @@ split or merged) starts with a mockup shown to the owner in the chat, before any
 
 ## Screens only from the lib
 
-- The web lib (`web/src/ui`) and swift-umbra-lib (module `Umbra`, the Mac app's components) are the component catalogs. A screen
+- The web lib (`apps/web/src/ui`) and swift-umbra-lib (module `Umbra`, the Mac app's components) are the component catalogs. A screen
   or a client shell is composed only from their components; no ad hoc markup, styles or one-off views in a page.
 - A missing component goes into the lib first (web: `src/ui`; Mac: the swift-umbra-lib session), then the screen
   uses it. Components carry no lib prefix (`Segmented`, not `UmbraSegmented`).
@@ -41,21 +41,21 @@ split or merged) starts with a mockup shown to the owner in the chat, before any
 
 One direction: clients → server → helper → macOS. Answers and events come back.
 
-- **Server** (NestJS, `agent/`): the main process. Owns logic, sessions (Awake, Sleeper), data (SQLite), the
+- **Server** (NestJS, `apps/agent/`): the main process. Owns logic, sessions (Awake, Sleeper), data (SQLite), the
   Telegram bot, notifications, settings. Works alone; keeps running when the app is closed.
-- **Helper** (pure Swift, `Helper/`, background bundle `MaControlHelper.app` «MaControl Helper», LSUIElement,
+- **Helper** (pure Swift, `apps/helper/`, background bundle `MaControlHelper.app` «MaControl Helper», LSUIElement,
   binary `Contents/MacOS/mc-helper`): the server's subprocess and the only thing that calls macOS. Runs primitives
   (sleep on / off, sleep now, lock, display off, volume, mute, brightness), reports the system state with the Wi-Fi
   name, and scans Bluetooth for «Поруч» while the server orders `bluetoothScan`. Decides nothing. Protocol:
-  `contracts/src/helper.ts`. It re-spawns itself as its own TCC "responsible process" (`Helper/System/
+  `packages/contracts/src/helper.ts`. It re-spawns itself as its own TCC "responsible process" (`apps/helper/System/
   Responsibility.swift`), so the Location and Bluetooth grants belong to MaControl Helper, not to the app or Terminal.
-- **Clients**: the SwiftUI app (`mac/`, built by `scripts/build-mac.sh`), the Web UI (`web/`), the Telegram bot. They render what the server
+- **Clients**: the SwiftUI app (`apps/mac/`, built by `scripts/build-mac.sh`), the Web UI (`apps/web/`), the Telegram bot. They render what the server
   gives and send clicks; no session logic, no system calls. The app is also the double-click entry point: it starts
   the server when none is running, or when a different build is running, and then connects to it over the local
   socket `~/Library/Application Support/MaControl/server.sock` (same JSON lines as the old stdin / stdout link).
 - Permissions belong to the server: the helper checks and installs the sudoers rules (it shows the macOS password
   window), the server stores the per-module switches and checks them before acting. Clients get them as the
-  server page «Дозволи» (`agent/src/mac-permissions`, scope local): the web shows the system grants and toggles the
+  server page «Дозволи» (`apps/agent/src/mac-permissions`, scope local): the web shows the system grants and toggles the
   per-module switches; grant / revoke buttons exist only in the Mac app (scope mac) and the server refuses those
   actions from any other source. The helper's macOS grants (Wi-Fi / геолокація, Bluetooth) are the section
   «Приватність macOS» right after «Система», same rule: the status shows everywhere, «Надати…» / «Відкрити
@@ -91,9 +91,9 @@ running server writes.
 - `pnpm server:dev` builds the helper (`build/MaControlHelper.app`) and the server and runs the server with `MACONTROL_STANDALONE=1`: it starts
   the helper itself and takes the state and system actions (lock, display off, volume, mute, brightness) from it.
   Keys come from `~/.config/awake/agent.env`. The app must be closed: same port, same bot.
-- The helper protocol is `contracts/src/helper.ts` (JSON lines over the helper's stdin / stdout). The helper's
-  system services live in `Helper/System`; the file list is in `scripts/build-helper.sh`.
-- In standalone mode the server owns the Awake and Sleeper sessions (`agent/src/mac-sessions`): timers, the
+- The helper protocol is `packages/contracts/src/helper.ts` (JSON lines over the helper's stdin / stdout). The helper's
+  system services live in `apps/helper/System`; the file list is in `scripts/build-helper.sh`.
+- In standalone mode the server owns the Awake and Sleeper sessions (`apps/agent/src/mac-sessions`): timers, the
   one-session rule, battery / thermal / lid reactions, history and Telegram. The helper only runs primitives
   (`sleepDisabled`, `sleepNow`, lock, display off). The bash script `Resources/awake` belonged to the old app.
 - Wi-Fi name and «Поруч» work without the app once the grants are given: the dialogs show «MaControl Helper» and

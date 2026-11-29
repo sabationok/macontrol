@@ -4,7 +4,7 @@
 # дії в Umbra не виходять з браузера.
 #
 # Next у монорепо Vercel збирає лише з кореня репо з rootDirectory=web. Кореневий .vercel належить проєкту
-# awake (web), тому на час збірки його link відкладається, а link Umbra живе в web/.vercel; trap повертає все.
+# awake (web), тому на час збірки його link відкладається, а link Umbra живе в apps/web/.vercel; trap повертає все.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -19,14 +19,14 @@ saved=.vercel.awake-saved
 [ -e "$saved" ] && { echo "Знайдено $saved від перерваного деплою: поверни його в .vercel вручну" >&2; exit 1; }
 
 restore() {
-  [ -d .vercel ] && { mkdir -p web/.vercel; cp .vercel/project.json web/.vercel/project.json; rm -rf .vercel; }
+  [ -d .vercel ] && { mkdir -p apps/web/.vercel; cp .vercel/project.json apps/web/.vercel/project.json; rm -rf .vercel; }
   [ -d "$saved" ] && mv "$saved" .vercel
 }
 [ -d .vercel ] && mv .vercel "$saved"
 trap restore EXIT
 
 mkdir -p .vercel
-if [ -f web/.vercel/project.json ]; then cp web/.vercel/project.json .vercel/project.json
+if [ -f apps/web/.vercel/project.json ]; then cp apps/web/.vercel/project.json .vercel/project.json
 else vercel link --yes --project macontrol-umbra; fi
 
 vercel pull --yes --environment=preview --git-branch=dev
