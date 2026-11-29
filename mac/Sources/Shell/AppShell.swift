@@ -14,11 +14,16 @@ struct AppShell: View {
     @State private var hash: String?
     @StateObject private var runner = RunAction()
     @AppStorage(ThemeChoice.key) private var storedTheme = ThemeChoice.defaultTheme.rawValue
+    /// The dev indicator's mode and corner (its own key): read here only to know where its button sits.
+    @AppStorage private var devIndicatorPrefs: Data?
+    private let devBuild: DevBuild?
 
     init(server: ServerConnection, options: LaunchOptions) {
         self.server = server
         self.options = options
         _hash = State(initialValue: options.page)
+        devBuild = AppInfo.devBuild(options)
+        _devIndicatorPrefs = AppStorage(DevIndicatorPrefsStore.key(projectId: devBuild?.project.id ?? ""))
     }
 
     var body: some View {
@@ -35,9 +40,9 @@ struct AppShell: View {
             Sidebar(groups: navGroups(sections, labelOf), selection: $hash) {
                 host
             } footer: {
-                // The dev indicator's floating button sits bottom-left (the kit's default corner, no API to change
-                // it): lift the source plaque above it (16 inset + 36 button + a gap).
-                source.padding(.bottom, AppInfo.devBuild(options) == nil ? 0 : 52)
+                // The plaque stays at the very bottom; it is lifted only while the dev indicator's floating button
+                // sits in the bottom-left corner (16 inset + 36 button + a gap).
+                source.padding(.bottom, devButtonBottomLeft ? 52 : 0)
             }
         } header: { ctx in
             Header(page.map(labelOf) ?? "MaControl",
@@ -75,7 +80,16 @@ struct AppShell: View {
                     translucent: !options.render || options.translucent)
         .onChange(of: theme) { NSApp.appearance = $0.appearance }
         .umbraVibrancyPreview(options.wallpaper.flatMap { NSImage(contentsOfFile: $0) })
-        .devIndicator(build: AppInfo.devBuild(options), preview: AppInfo.devPreview(options))
+        .devIndicator(build: devBuild, preview: AppInfo.devPreview(options))
+    }
+
+    /// True while the dev indicator's floating button is in the bottom-left corner, over the sidebar's bottom.
+    private var devButtonBottomLeft: Bool {
+        guard let devBuild, devBuild.showsIndicator else { return false }
+        let prefs = AppInfo.devPreview(options).map { DevIndicatorPrefs(mode: $0.mode) }
+            ?? devIndicatorPrefs.flatMap { try? JSONDecoder().decode(DevIndicatorPrefs.self, from: $0) }
+            ?? DevIndicatorPrefs()
+        return prefs.mode == .floating && prefs.corner == .bottomLeading
     }
 
     /// The stored client theme; `--theme` (screenshots) wins over it.
