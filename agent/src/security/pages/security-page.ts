@@ -1,5 +1,5 @@
 import type { UiNode, UiPage } from '@macontrol/contracts';
-import { channelPageId, COMMAND_GROUPS, LIVE_CHANNELS, SECURITY_CHANNELS, SECURITY_MODULE, SECURITY_PAGE, SECURITY_WINDOW } from '../constants/security';
+import { channelPageId, COMMAND_GROUPS, LIVE_CHANNELS, SECURITY_CHANNELS, SECURITY_MODULE, SECURITY_PAGE, SECURITY_ROOT, SECURITY_WINDOW } from '../constants/security';
 import type { SecurityPolicyService } from '../services/security-policy.service';
 import type { SecurityChannel } from '../types/security.types';
 
@@ -78,11 +78,13 @@ export function buildChannelPages(policy: SecurityPolicyService): UiPage[] {
       id: channelPageId(channel.id),
       module: SECURITY_MODULE,
       title: channel.label,
-      icon: ICON,
+      icon: channel.symbol ? { symbol: channel.symbol, tone: 'accent' } : ICON,
       group: 'system',
       scope: 'mac',
       window: SECURITY_WINDOW.id,
-      ...(channel.parent ? { parent: channelPageId(channel.parent) } : {}),
+      // Корінь «Типово» у навігації — сусід груп, а не їхній батько: зайвий рівень вкладеності. Успадкування
+      // значень від нього лишається (`SecurityPolicyService.resolve` іде за `channel.parent`).
+      ...(channel.parent && channel.parent !== SECURITY_ROOT ? { parent: channelPageId(channel.parent) } : {}),
       ...(channel.planned ? { muted: true } : own ? { status: { label: ownLabel(own), tone: 'accent' as const } } : {}),
       children: [channelSection(channel, policy)],
     };

@@ -202,7 +202,8 @@ final class ServerConnection: ObservableObject {
         case .success(.page(let next)):
             lastPageLine = line
             // Pushes for pages the app no longer keeps (watched on the server, dropped here) are ignored.
-            guard recent.contains(next.id) || origin == .file else { return }
+            // Pages of a separate window are only watched, never opened: they count as kept too.
+            guard recent.contains(next.id) || watched.contains(next.id) || origin == .file else { return }
             layouts[next.id] = next
             render(next.id)
             missing.remove(next.id)

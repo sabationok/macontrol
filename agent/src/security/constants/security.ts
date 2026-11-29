@@ -17,20 +17,20 @@ export const SECURITY_ROOT = 'all';
  * (режими webhooxy, Mini App), позначені `planned`: їхні налаштування діють, щойно канал з'явиться.
  */
 export const SECURITY_CHANNELS: SecurityChannel[] = [
-  { id: SECURITY_ROOT, label: 'Усі канали' },
-  { id: 'private', label: 'Private Networks', parent: SECURITY_ROOT },
+  { id: SECURITY_ROOT, label: 'Типово', symbol: 'slider.horizontal.3' },
+  { id: 'private', label: 'Private Networks', parent: SECURITY_ROOT, symbol: 'lock.shield' },
   { id: 'tailscale', label: 'Tailscale', parent: 'private' },
-  { id: 'proxy', label: 'Proxy', parent: SECURITY_ROOT },
+  { id: 'proxy', label: 'Proxy', parent: SECURITY_ROOT, symbol: 'arrow.triangle.branch' },
   { id: 'webhooxy', label: 'webhooxy', parent: 'proxy' },
   { id: 'webhooxy-tunnel', label: 'Тунель', parent: 'webhooxy', planned: true },
   { id: 'webhooxy-webhooks', label: 'Вебхуки', parent: 'webhooxy', planned: true },
-  { id: 'telegram', label: 'Telegram', parent: SECURITY_ROOT },
+  { id: 'telegram', label: 'Telegram', parent: SECURITY_ROOT, symbol: 'paperplane' },
   { id: 'telegram-macontrol', label: 'Бот MaControl', parent: 'telegram' },
   { id: 'telegram-macontrol-chat', label: 'Команди в чаті', parent: 'telegram-macontrol' },
   { id: 'telegram-macontrol-miniapp', label: 'Mini App', parent: 'telegram-macontrol', planned: true },
   { id: 'telegram-macontrol-miniapp-vercel', label: 'з Vercel', parent: 'telegram-macontrol-miniapp', planned: true },
   { id: 'telegram-macontrol-miniapp-tailscale', label: 'з Tailscale', parent: 'telegram-macontrol-miniapp', planned: true },
-  { id: 'local', label: 'Local', parent: SECURITY_ROOT },
+  { id: 'local', label: 'Local', parent: SECURITY_ROOT, symbol: 'wifi' },
   { id: 'lan', label: 'LAN', parent: 'local' },
 ];
 
