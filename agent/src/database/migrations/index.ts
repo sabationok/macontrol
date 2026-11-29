@@ -8,6 +8,7 @@ import { botMetricsMigration } from './2026-11-23-006-bot-metrics.migration';
 import { remoteAccessMigration } from './2026-11-23-007-remote-access.migration';
 import { groupsMigration } from './2026-11-25-008-groups.migration';
 import { groupsLiveUniqueMigration } from './2026-11-25-009-groups-live-unique.migration';
+import { webLoginFailuresMigration } from './2026-11-27-010-web-login-failures.migration';
 
 /**
  * Усі міграції агента. Нова зміна схеми — новий файл `<yyyy-mm-dd>-<nnn>-<what>.migration.ts` тут і рядок у списку;
@@ -23,4 +24,5 @@ export const DATABASE_MIGRATIONS: MigrationEntry[] = [
   remoteAccessMigration,
   groupsMigration,
   groupsLiveUniqueMigration,
+  webLoginFailuresMigration,
 ];
