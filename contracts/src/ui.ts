@@ -141,6 +141,8 @@ export type UiControl =
       setting?: { module: string; key: string };
       /** …або викликає дію з `params.value` = вибране значення (напр. таймер сну). */
       action?: UiAction;
+      /** Як показати варіанти: `menu` — системне меню поверх поля (Mac: як `NSPopUpButton`); без поля — список Umbra. */
+      presentation?: 'menu';
     }
   /** Повзунок: відпущений, викликає дію з `params.value` = число (гучність, яскравість). */
   | { type: 'slider'; value: number; min: number; max: number; step?: number; disabled?: boolean; action: UiAction }

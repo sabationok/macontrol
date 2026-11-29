@@ -84,12 +84,12 @@ enum UiControl: Decodable, Hashable {
     /// Перемикач: з `setting` пише налаштування, без нього викликає `on` / `off`.
     case toggle(value: Bool, disabled: Bool, setting: UiSettingRef?, on: UiAction?, off: UiAction?)
     /// Вибір: з `setting` пише налаштування, без нього викликає `action` з `value` = вибране.
-    case select(value: String, options: [UiOption], disabled: Bool, setting: UiSettingRef?, action: UiAction?)
+    case select(value: String, options: [UiOption], disabled: Bool, setting: UiSettingRef?, action: UiAction?, menu: Bool)
     /// Повзунок: відпущений, викликає `action` з `value` = число.
     case slider(value: Double, min: Double, max: Double, step: Double?, disabled: Bool, action: UiAction)
     case button(UiButton)
 
-    private enum Keys: String, CodingKey { case type, value, disabled, setting, on, off, options, button, action, min, max, step }
+    private enum Keys: String, CodingKey { case type, value, disabled, setting, on, off, options, button, action, min, max, step, presentation }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: Keys.self)
@@ -106,7 +106,8 @@ enum UiControl: Decodable, Hashable {
                 value: try c.decode(String.self, forKey: .value),
                 options: try c.decode([UiOption].self, forKey: .options), disabled: disabled,
                 setting: try c.decodeIfPresent(UiSettingRef.self, forKey: .setting),
-                action: try c.decodeIfPresent(UiAction.self, forKey: .action))
+                action: try c.decodeIfPresent(UiAction.self, forKey: .action),
+                menu: try c.decodeIfPresent(String.self, forKey: .presentation) == "menu")
         case "slider":
             self = .slider(
                 value: try c.decode(Double.self, forKey: .value),

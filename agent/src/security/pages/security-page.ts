@@ -118,6 +118,7 @@ function channelSection(channel: SecurityChannel, policy: SecurityPolicyService)
             { value: 'deny', label: LABEL.deny },
           ],
           action: { module: SECURITY_MODULE, name: 'set', params: { channel: channel.id, group: group.id } },
+          presentation: 'menu',
         },
       };
     }),

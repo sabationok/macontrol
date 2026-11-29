@@ -197,14 +197,15 @@ struct ControlView: View {
                 if let setting { send(.setting(module: setting.module, key: setting.key, value: .bool(next))) }
                 else if let action = next ? on : off { send(.action(action)) }
             })).toggleStyle(.umbra).labelsHidden().disabled(disabled)
-        case .select(let value, let options, let disabled, let setting, let action):
+        case .select(let value, let options, let disabled, let setting, let action, let menu):
             Select(label, selection: Binding(get: { value }, set: { next in
                 if let setting { send(.setting(module: setting.module, key: setting.key, value: .string(next))) }
                 else if var action {
                     action.params = (action.params ?? [:]).merging(["value": .string(next)]) { $1 }
                     send(.action(action))
                 }
-            }), options: options.map { Option($0.value, $0.label, disabled: $0.disabled ?? false) })
+            }), options: options.map { Option($0.value, $0.label, disabled: $0.disabled ?? false) },
+               style: menu ? .menu : .list)
             .disabled(disabled)
         case .slider(let value, let min, let max, let step, let disabled, let action):
             SliderControl(label: label, value: value, range: min...max, step: step, action: action, send: send)
@@ -300,7 +301,7 @@ struct SettingSelectNode: View {
     var body: some View {
         RowNode(node: UiRow(id: id, label: label, hint: hint, icon: icon,
                             control: .select(value: value, options: options, disabled: disabled, setting: setting,
-                                             action: nil)),
+                                             action: nil, menu: false)),
                 send: send)
     }
 }
