@@ -5,7 +5,7 @@ import type { WebUiSnapshot } from '../types/web-ui-snapshot.types';
 
 const SOURCE_LABEL = { published: 'Опублікована окремо', bundle: 'З аппки' } as const;
 
-/** Адреси за каналом, як фільтр на «Пристроях»: Local, Priv, Proxy. */
+/** Адреси за каналом, як фільтр на «Пристроях»: Local, Private Networks, Proxy. */
 const ADDRESS_SECTIONS = [
   {
     id: 'local',
@@ -14,7 +14,7 @@ const ADDRESS_SECTIONS = [
     footer: 'У локальній мережі сервер відповідає лише в довіреній Wi-Fi. Список мереж — на сторінці «Мережі».',
   },
   // Назву каналу й опис уже несе картка Tailscale: заголовок і футер секції їх не повторюють.
-  { id: 'priv', title: 'Priv', ids: ['tailnet'] },
+  { id: 'priv', title: 'Private Networks', ids: ['tailnet'] },
   { id: 'proxy', title: 'Proxy · Vercel', ids: ['vercel'], footer: 'Перегляд стану з будь-якої мережі; керування — через канали вище.' },
 ];
 

@@ -17,7 +17,7 @@ const CHANNELS: PairingChannel[] = [
   { mode: 'local', tab: 'Local', provider: 'Довірена Wi-Fi', icon: { symbol: 'wifi', tone: 'accent' }, hint: 'Відкрий на телефоні або ноуті в тій самій Wi-Fi.' },
   {
     mode: 'tailnet',
-    tab: 'Priv',
+    tab: 'Private Networks',
     provider: 'Tailscale',
     icon: { symbol: 'point.3.connected.trianglepath.dotted', tone: 'accent' },
     hint: 'Відкрий з будь-якої мережі на своєму пристрої з Tailscale.',
@@ -33,7 +33,7 @@ const CHANNELS: PairingChannel[] = [
 
 /** Чому в каналу зараз немає посилання — словом для статусу і реченням для коментаря. */
 const UNAVAILABLE: Record<string, { status: string; text: string }> = {
-  untrusted: { status: 'Недоступно', text: 'Mac не в довіреній Wi-Fi. Додай мережу на сторінці «Мережі» або обери Priv.' },
+  untrusted: { status: 'Недоступно', text: 'Mac не в довіреній Wi-Fi. Додай мережу на сторінці «Мережі» або обери Private Networks.' },
   noNetwork: { status: 'Недоступно', text: 'Mac не в мережі: немає адреси, за якою пристрій міг би його знайти.' },
   tailnetOff: { status: 'Вимкнено', text: 'Tailscale не запущений на Mac або вимкнений: увімкни модуль Tailscale.' },
   disabled: { status: 'Вимкнено', text: 'Webhooxy вимкнено на сервері.' },
@@ -41,7 +41,7 @@ const UNAVAILABLE: Record<string, { status: string; text: string }> = {
 };
 
 /**
- * «Пристрої»: фільтр каналу (Local | Priv | Proxy) вгорі прилипає і керує всім нижче — QR для нового пристрою,
+ * «Пристрої»: фільтр каналу (Local | Private Networks | Proxy) вгорі прилипає і керує всім нижче — QR для нового пристрою,
  * сполучені пристрої і запити цього каналу. QR, код і відповідь на запит — лише на Mac (scope mac): одноразовий код
  * з Mac не виходить, а сполучений пристрій не керує іншими.
  */

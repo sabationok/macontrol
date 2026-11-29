@@ -9,7 +9,7 @@ import type { WebUiSessionRow, WebUiSnapshot } from '../types/web-ui-snapshot.ty
 /** Канали входу, як на «Пристроях»: сесія належить каналу, через який сполучено її пристрій. */
 const CHANNELS: { via: string; title: string }[] = [
   { via: 'local', title: 'Local' },
-  { via: 'tailnet', title: 'Priv · Tailscale' },
+  { via: 'tailnet', title: 'Private Networks · Tailscale' },
   { via: 'remote', title: 'Proxy · Vercel' },
 ];
 
