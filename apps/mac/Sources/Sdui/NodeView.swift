@@ -415,6 +415,7 @@ struct TabsNode: View {
 struct TimerNode: View {
     let node: UiTimer
     @Environment(\.umbra) private var theme
+    @AppStorage(TimerMotion.key) private var motion = TimerMotion.defaultOn
 
     var body: some View {
         Ticking(active: node.until != nil) { now in
@@ -422,6 +423,10 @@ struct TimerNode: View {
             let fraction = left == nil ? nil : fraction(now)
             BigValue(left ?? node.value, caption: caption, tone: node.tone?.umbra,
                           color: fraction.map(color), progress: fraction)
+                // Digits roll down as they change (numericText); the colour and the bar move with them.
+                // «Вигляд» → «Анімація таймера» off: plain swap, no animation.
+                .contentTransition(motion ? .numericText(countsDown: true) : .identity)
+                .animation(motion ? .snappy(duration: 0.75) : nil, value: left)
         }
     }
 

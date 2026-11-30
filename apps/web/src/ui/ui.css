@@ -110,6 +110,12 @@ a.u-btn[aria-disabled='true'] { opacity: .4; cursor: not-allowed; pointer-events
 .u-big { display: grid; justify-items: center; gap: 8px; padding: 22px 14px 18px; text-align: center; }
 .u-big-value { font-size: var(--fs-display); font-weight: 500; letter-spacing: -.02em; line-height: 1; font-variant-numeric: tabular-nums; color: var(--tone, var(--fg)); }
 .u-big-caption { font-size: var(--fs-sm); color: var(--fg-3); }
+.u-big-value { transition: color .6s var(--ease); }
+.u-roll { display: inline-block; }
+.u-roll[data-animate='true'] { animation: u-roll-in .63s var(--ease); }
+@keyframes u-roll-in { from { opacity: 0; transform: translateY(-.45em); filter: blur(2px); } }
+@media (prefers-reduced-motion: reduce) { .u-roll[data-animate='true'] { animation: none; } }
+:root[data-timer-motion='off'] .u-roll[data-animate='true'], :root[data-timer-motion='off'] .u-big-value { animation: none; transition: none; }
 .u-progress { width: min(320px, 100%); height: 3px; border-radius: 2px; background: var(--line-strong); overflow: hidden; }
 .u-progress i { display: block; height: 100%; background: var(--tone, var(--accent)); transition: width 1s linear; }
 

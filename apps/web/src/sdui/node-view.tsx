@@ -22,7 +22,7 @@ import { Check, Copy, Inbox, Info, TriangleAlert, X, CircleX } from 'lucide-reac
 import { useEffect, useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { findSymbolIcon } from '@/lib/icons';
-import { Badge, Button, Chip, Dialog, Dot, DotMenu, EmptyState, IconButton, LinkButton, Segmented, Select, Slider, Spinner, Switch, SymbolIcon, toneStyle, toneVar } from '@/ui/primitives';
+import { Badge, Button, Chip, Dialog, Dot, DotMenu, EmptyState, IconButton, LinkButton, RollingText, Segmented, Select, Slider, Spinner, Switch, SymbolIcon, toneStyle, toneVar } from '@/ui/primitives';
 import { EventScope, useBusySend, useEventScope } from './event-scope';
 import { useRuntime } from './runtime';
 import { buttonVariant, fromButton, fromMenuItem, useRunAction, type RunnableAction } from './use-run-action';
@@ -463,7 +463,7 @@ function TimerNode({ node }: { node: UiTimer }) {
   const color = fraction === null ? toneVar(node.tone) : `color-mix(in oklab, var(--ok) ${Math.round(fraction * 100)}%, var(--danger))`;
   return (
     <div className="u-big" style={{ ['--tone' as string]: color }}>
-      <span className="u-big-value">{left ?? node.value}</span>
+      <RollingText className="u-big-value" value={left ?? node.value} />
       {fraction !== null ? (
         <span className="u-progress">
           <i style={{ width: `${fraction * 100}%` }} />

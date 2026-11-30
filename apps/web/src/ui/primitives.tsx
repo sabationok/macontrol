@@ -145,6 +145,24 @@ export function Slider({ value, min, max, step, disabled, label, onChange, onCom
   );
 }
 
+/**
+ * Текст, у якому змінені символи вкочуються згори (як `numericText(countsDown:)` у SwiftUI). Ключ — позиція + символ,
+ * тож анімується лише те, що змінилось; незмінні цифри стоять. Перший показ без анімації.
+ */
+export function RollingText({ value, className }: { value: string; className?: string }) {
+  const mounted = useRef(false);
+  useEffect(() => { mounted.current = true; }, []);
+  return (
+    <span className={className} aria-label={value}>
+      {Array.from(value).map((ch, i) => (
+        <span key={`${i}:${ch}`} className="u-roll" data-animate={mounted.current ? 'true' : undefined} aria-hidden="true">
+          {ch}
+        </span>
+      ))}
+    </span>
+  );
+}
+
 export function Badge({ label, tone, pulse }: { label: string; tone: UiTone; pulse?: boolean }) {
   return (
     <span className="u-badge" data-pulse={pulse ? 'true' : undefined} style={toneStyle(tone)}>
