@@ -2,7 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { BehaviorSubject } from 'rxjs';
 import { AGENT_CONFIG, type AgentConfig } from '../../../config/agent-config';
 import { TransportsService } from '../../../transports';
-import { isServingPort } from '../../helpers/is-serving-port';
+import { isServingPort, rootProxyTarget } from '../../helpers/is-serving-port';
 import { parseTailscaleStatus } from '../../helpers/parse-tailscale-status';
 import { findTailscaleCli, runTailscale } from '../../helpers/run-tailscale';
 import type { TailscaleState } from '../../types/tailscale-state.types';
@@ -63,15 +63,22 @@ export class TailscaleService {
     }
   }
 
-  /** Перемикач «Через Tailscale»: вмикає serve на tailnet-порт агента або прибирає його. Чужий serve на 443 не чіпаємо. */
+  /**
+   * Перемикач «Через Tailscale»: вмикає serve на tailnet-порт агента або прибирає його. Чужий serve не чіпаємо:
+   * корінь, який уже веде на іншу програму, не перезаписуємо, а вимикаємо лише свій handler `/`
+   * (`--https=443 off` без `--set-path` знімає весь 443 разом із чужими шляхами).
+   */
   async apply(enabled: boolean) {
     await this.refresh();
     const cli = findTailscaleCli();
     const { running, serving } = this.state;
     if (!cli || !running || enabled === serving) return;
     try {
-      if (enabled) await runTailscale(cli, ['serve', '--bg', '--https=443', `http://127.0.0.1:${this._config.tailnetPort}`]);
-      else await runTailscale(cli, ['serve', '--https=443', 'off']);
+      if (enabled) {
+        const taken = rootProxyTarget(await runTailscale(cli, ['serve', 'status', '--json']));
+        if (taken) throw new Error(`https:443 / уже веде на ${taken}: це інша програма, не перезаписую`);
+        await runTailscale(cli, ['serve', '--bg', '--https=443', `http://127.0.0.1:${this._config.tailnetPort}`]);
+      } else await runTailscale(cli, ['serve', '--https=443', '--set-path=/', 'off']);
       this._logger.log(`tailscale serve ${enabled ? 'on' : 'off'}`);
     } catch (error) {
       this._logger.warn(`tailscale serve failed: ${(error as Error).message}`);

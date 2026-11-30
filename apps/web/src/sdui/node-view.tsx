@@ -284,6 +284,7 @@ function SliderControl({ control, label }: { control: Extract<UiControl, { type:
 
 /** Кнопка сервера: з `href` — посилання (лише http(s), іншого не відкриваємо), інакше — дія. Кнопка вікна — лише Mac. */
 function NodeButton({ button, size }: { button: UiButton; size?: 'sm' }) {
+  if (button.window !== undefined) return null;
   if (button.href !== undefined) {
     return (
       <LinkButton href={button.href} variant={buttonVariant(button)} size={size} disabled={button.disabled || !isLinkHref(button.href)}>

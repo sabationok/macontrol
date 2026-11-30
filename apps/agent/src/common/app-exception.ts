@@ -18,6 +18,8 @@ export const API_ERROR_CODES = {
   macOffline: 'MAC_OFFLINE',
   /** Агента вимкнено на Mac: Telegram і веб не керують, сервер працює. */
   agentDisabled: 'AGENT_DISABLED',
+  /** Команду цієї групи заборонено з каналу, яким вона прийшла (сторінка «Безпека» на Mac). */
+  channelForbidden: 'CHANNEL_FORBIDDEN',
   internal: 'INTERNAL',
 } as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[keyof typeof API_ERROR_CODES];

@@ -1,4 +1,5 @@
 import { MacPermissionsService } from '../mac-permissions/mac-permissions.service';
+import { SecurityPolicyService } from '../security/services/security-policy.service';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { Subject } from 'rxjs';
 import type {
@@ -62,6 +63,7 @@ export class ModulesService {
     private readonly _liveCharts: LiveChartsService,
     private readonly _permissions: MacPermissionsService,
     private readonly _order: ModuleOrderService,
+    private readonly _security: SecurityPolicyService,
     notifications: TelegramNotificationsService,
   ) {
     this._byId = new Map(modules.map((module) => [module.id, module]));
@@ -251,6 +253,8 @@ export class ModulesService {
 
   private async _dispatch(event: UiEvent, source: ModuleSource, via: BotViaInfo): Promise<void> {
     this._assertAgentOn(source);
+    // Політика каналів («Безпека»): група команди має бути дозволена в каналі, яким вона прийшла.
+    this._security.assert(event, source, via);
     if (event.type === 'action') {
       const { module: moduleId, name, params } = event.action;
       this._find(moduleId);

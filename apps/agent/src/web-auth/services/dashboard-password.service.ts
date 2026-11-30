@@ -1,44 +1,70 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
-import { scryptSync, timingSafeEqual, randomBytes } from 'node:crypto';
+import { HttpStatus, Injectable, OnModuleInit } from '@nestjs/common';
+import { Subject } from 'rxjs';
 import { API_ERROR_CODES, AppException } from '../../common/app-exception';
 import { AppSecretsService } from '../../secrets';
 import { LOGIN_MAX_FAILURES, LOGIN_WINDOW_MS, MIN_PASSWORD_LENGTH } from '../constants/web-auth';
+import { hashPassword, isPasswordHash, verifyPassword } from '../helpers/password-hash';
+import { LoginFailuresRepository } from '../repositories/login-failures.repository';
+import type { PasswordEvent } from '../types/password-event.types';
+
+const PASSWORD_ENV = 'MACONTROL_DASHBOARD_PASSWORD';
 
 /**
- * Пароль Web UI з «Ключів аппки» (`MACONTROL_DASHBOARD_PASSWORD`). Порівнюються scrypt-хеші з випадковою сіллю
- * процесу: час не залежить від довжини і збігу префікса. Ліміт спроб — у пам'яті, на пристрій.
+ * Пароль Web UI з «Ключів аппки» (`MACONTROL_DASHBOARD_PASSWORD`). У `secrets.env` лежить лише scrypt-хеш; з env /
+ * Envify можна дати і хеш, і відкритий текст. Ліміт спроб на пристрій — у SQLite, тож рестарт його не скидає.
  */
 @Injectable()
-export class DashboardPasswordService {
-  private readonly _salt = randomBytes(16);
-  private readonly _failures = new Map<number, number[]>();
+export class DashboardPasswordService implements OnModuleInit {
+  readonly events$ = new Subject<PasswordEvent>();
 
-  constructor(private readonly _secrets: AppSecretsService) {}
+  constructor(
+    private readonly _secrets: AppSecretsService,
+    private readonly _failures: LoginFailuresRepository,
+  ) {}
+
+  /** Пароль, збережений на Mac відкритим текстом до цієї версії, переписується хешем. */
+  onModuleInit() {
+    const stored = this._stored;
+    const source = this._secrets.keys.find((key) => key.name === PASSWORD_ENV)?.source;
+    if (source === 'file' && stored && !isPasswordHash(stored)) this._secrets.save(new Map([['dashboardPassword', hashPassword(stored)]]));
+  }
 
   get isSet(): boolean {
-    return (this._secrets.get('dashboardPassword') ?? '').length >= MIN_PASSWORD_LENGTH;
+    const stored = this._stored;
+    return !!stored && (isPasswordHash(stored) || stored.length >= MIN_PASSWORD_LENGTH);
+  }
+
+  /** Новий пароль з Mac (Touch ID уже підтверджено): на диск іде хеш, ліміти спроб скидаються. */
+  set(password: string) {
+    if (password.length < MIN_PASSWORD_LENGTH) throw new Error(`Пароль — щонайменше ${MIN_PASSWORD_LENGTH} символів`);
+    this._secrets.save(new Map([['dashboardPassword', hashPassword(password)]]));
+    // Усі записи: будь-який ISO-час більший за порожній рядок.
+    this._failures.delete({ failedAfter: '' });
+    this.events$.next({ type: 'changed' });
   }
 
   /** Кидає PASSWORD_NOT_SET / TOO_MANY_ATTEMPTS / INVALID_PASSWORD; успіх скидає лічильник пристрою. */
   verify(deviceId: number, given: string) {
-    const expected = this._secrets.get('dashboardPassword') ?? '';
-    if (expected.length < MIN_PASSWORD_LENGTH) {
+    if (!this.isSet) {
       throw new AppException(API_ERROR_CODES.passwordNotSet, 'Dashboard password is not set on the Mac', HttpStatus.CONFLICT);
     }
     const now = Date.now();
-    const recent = (this._failures.get(deviceId) ?? []).filter((at) => now - at < LOGIN_WINDOW_MS);
-    if (recent.length >= LOGIN_MAX_FAILURES) {
+    const windowStart = new Date(now - LOGIN_WINDOW_MS).toISOString();
+    this._failures.delete({ failedBefore: windowStart });
+    const recent = this._failures.count({ deviceId, failedAfter: windowStart });
+    if (recent >= LOGIN_MAX_FAILURES) {
       throw new AppException(API_ERROR_CODES.tooManyAttempts, 'Too many attempts, try again later', HttpStatus.TOO_MANY_REQUESTS);
     }
-    if (timingSafeEqual(this._hash(given), this._hash(expected))) {
-      this._failures.delete(deviceId);
+    if (verifyPassword(this._stored ?? '', given)) {
+      this._failures.delete({ deviceId });
       return;
     }
-    this._failures.set(deviceId, [...recent, now]);
+    this._failures.create({ deviceId, failedAt: new Date(now).toISOString() });
+    if (recent + 1 === LOGIN_MAX_FAILURES) this.events$.next({ type: 'locked', deviceId, failures: recent + 1 });
     throw new AppException(API_ERROR_CODES.invalidPassword, 'Wrong password', HttpStatus.UNAUTHORIZED);
   }
 
-  private _hash(value: string): Buffer {
-    return scryptSync(value, this._salt, 32);
+  private get _stored(): string | null {
+    return this._secrets.get('dashboardPassword');
   }
 }

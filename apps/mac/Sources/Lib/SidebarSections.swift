@@ -19,7 +19,8 @@ struct SidebarSection: Hashable {
 /// A module is its first page, the module's other pages are its children; system pages follow as their own
 /// group. Empty groups are dropped. Module order comes from `shell.modules`.
 func sidebarSections(_ shell: UiShell?) -> [SidebarSection] {
-    let pages = shell?.pages ?? []
+    // Сторінки окремих вікон (`window`) у меню не йдуть: їх відкриває кнопка вікна.
+    let pages = (shell?.pages ?? []).filter { $0.window == nil }
     let modules = shell?.modules ?? []
     func pagesOf(_ id: String) -> [UiPageInfo] { pages.filter { $0.module == id && $0.group == .modules } }
     // A module with `parent` (Групи → Telegram) has no item of its own: its pages are the provider's children,

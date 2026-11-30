@@ -94,6 +94,7 @@ final class MaControlDelegate: NSObject, NSApplicationDelegate {
         }
         NSApp.setActivationPolicy(.regular)
         server.start()
+        PageWindows.server = server
         let window = makeWindow(o)
         // Closing the window quits the app, so the next start from the Dock reopens it at its last size and place.
         if !window.setFrameUsingName(Self.frameName) { window.center() }

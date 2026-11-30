@@ -32,6 +32,9 @@ import { SleepTimerEventsListener } from './sleep/listeners/sleep-timer-events.l
 import { PermissionsTreeListener } from '../mac-permissions/listeners/permissions-tree.listener';
 import { MacPermissionsModule } from '../mac-permissions/mac-permissions.module';
 import { PermissionsMacModule } from '../mac-permissions/permissions.mac-module';
+import { SecurityTreeListener } from '../security/listeners/security-tree.listener';
+import { SecurityMacModule } from '../security/security.mac-module';
+import { SecurityModule } from '../security/security.module';
 import { WebUiTreeListener } from '../web-ui/listeners/web-ui-tree.listener';
 import { WebUiMacModule } from '../web-ui/web-ui.mac-module';
 import { WebUiModule } from '../web-ui/web-ui.module';
@@ -45,7 +48,7 @@ import { MAC_MODULES, type MacModule } from './types/mac-module';
 
 @Global()
 @Module({
-  imports: [BotModule, SettingsModule, SessionsModule, SleepTimersModule, LogsModule, GroupsModule, MacPermissionsModule, WebUiModule, DevicesModule, WebAuthModule],
+  imports: [BotModule, SettingsModule, SessionsModule, SleepTimersModule, LogsModule, GroupsModule, MacPermissionsModule, SecurityModule, WebUiModule, DevicesModule, WebAuthModule],
   controllers: [UiController],
   providers: [
     ModulesService,
@@ -59,6 +62,7 @@ import { MAC_MODULES, type MacModule } from './types/mac-module';
     KeepersMacModule,
     KeepersListener,
     PermissionsTreeListener,
+    SecurityTreeListener,
     WebUiTreeListener,
     MediaMacModule,
     MacStateMacModule,
@@ -81,7 +85,7 @@ import { MAC_MODULES, type MacModule } from './types/mac-module';
       provide: MAC_MODULES,
       useFactory: (...modules: MacModule[]) => modules,
       // GroupsMacModule і бот /groups живуть у GroupsModule (імпорт вище): тут лише місце модуля в списку.
-      inject: [AwakeMacModule, SleepMacModule, KeepersMacModule, MediaMacModule, MacStateMacModule, TelegramMacModule, GroupsMacModule, BotMacModule, WebUiMacModule, RelayMacModule, TailscaleMacModule, ProximityMacModule, PermissionsMacModule],
+      inject: [AwakeMacModule, SleepMacModule, KeepersMacModule, MediaMacModule, MacStateMacModule, TelegramMacModule, GroupsMacModule, BotMacModule, WebUiMacModule, RelayMacModule, TailscaleMacModule, ProximityMacModule, PermissionsMacModule, SecurityMacModule],
     },
   ],
   exports: [ModulesService],

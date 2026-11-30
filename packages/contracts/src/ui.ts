@@ -24,8 +24,11 @@ export interface UiAction {
   params?: Record<string, string | number | boolean>;
 }
 
-/** Кнопка: шле `action` (`UiActionButton`) або відкриває посилання `href` (`UiLinkButton`), рівно одне з двох. */
-export type UiButton = UiActionButton | UiLinkButton;
+/**
+ * Кнопка: шле `action` (`UiActionButton`), відкриває посилання `href` (`UiLinkButton`) або сторінку окремим вікном
+ * (`UiWindowButton`), рівно одне з трьох.
+ */
+export type UiButton = UiActionButton | UiLinkButton | UiWindowButton;
 
 interface UiButtonBase {
   id: string;
@@ -37,6 +40,7 @@ interface UiButtonBase {
 export interface UiActionButton extends UiButtonBase {
   action: UiAction;
   href?: undefined;
+  window?: undefined;
   /** Текст підтвердження перед дією. */
   confirm?: string;
 }
@@ -48,6 +52,17 @@ export interface UiActionButton extends UiButtonBase {
 export interface UiLinkButton extends UiButtonBase {
   href: string;
   action?: undefined;
+  window?: undefined;
+}
+
+/**
+ * Кнопка вікна: клієнт відкриває окреме вікно `window.id` з навігацією по сторінках індексу, що мають цей `window`,
+ * і нічого не шле агентові. Лише Mac; web такої кнопки не отримує (сторінки вікон мають scope `mac`).
+ */
+export interface UiWindowButton extends UiButtonBase {
+  window: { id: string; title: string };
+  action?: undefined;
+  href?: undefined;
 }
 
 /** Адреса, яку можна віддати в `UiLinkButton.href`: лише абсолютна `http(s)://хост…` без пробілів. */
@@ -126,6 +141,8 @@ export type UiControl =
       setting?: { module: string; key: string };
       /** …або викликає дію з `params.value` = вибране значення (напр. таймер сну). */
       action?: UiAction;
+      /** Як показати варіанти: `menu` — системне меню поверх поля (Mac: як `NSPopUpButton`); без поля — список Umbra. */
+      presentation?: 'menu';
     }
   /** Повзунок: відпущений, викликає дію з `params.value` = число (гучність, яскравість). */
   | { type: 'slider'; value: number; min: number; max: number; step?: number; disabled?: boolean; action: UiAction }
@@ -418,6 +435,17 @@ export interface UiPage {
   /** Група в бічному меню: модулі разом, системні сторінки окремо. */
   group: 'modules' | 'system';
   scope?: UiScope;
+  /**
+   * Вікно, якому належить сторінка (id з `UiWindowButton.window.id`): у бічному меню її немає; навігацію вікна
+   * клієнт будує з індексу — сторінки цього вікна в порядку індексу, вкладеність через `parent`.
+   */
+  window?: string;
+  /** Батьківська сторінка в навігації вікна; без неї — корінь. */
+  parent?: string;
+  /** Стан праворуч від назви в навігації вікна («1 своє»). */
+  status?: UiStatusBadge;
+  /** Видно сірим (напр. канал ще не підключено), але відкрити можна. */
+  muted?: boolean;
   children: UiNode[];
 }
 
