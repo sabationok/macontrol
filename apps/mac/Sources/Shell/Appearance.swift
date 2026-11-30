@@ -2,10 +2,9 @@ import SwiftUI
 
 /// Port of `web/src/shell/appearance.tsx` (`AppearanceSection`).
 /// «Вигляд»: drawn by the client itself as the first section of the server's «Налаштування» page (`settings`).
-/// The server knows nothing about it; the value lives in this client only (`ThemeChoice`).
+/// The server knows nothing about it; the values live in this client only (`ThemeChoice`).
 struct AppearanceSection: View {
     @Binding var theme: ThemeChoice
-    @AppStorage(TimerMotion.key) private var timerMotion = TimerMotion.defaultOn
 
     var body: some View {
         Section("Вигляд") {
@@ -14,15 +13,43 @@ struct AppearanceSection: View {
                     Segmented(selection: $theme,
                                    options: ThemeChoice.allCases.map { Option($0, $0.label) })
                 }
-                SwitchRow("Анімація таймера", hint: "Цифри відліку вкочуються згори", isOn: $timerMotion)
             }
         }
     }
 }
 
-/// Port of `TIMER_MOTION_KEY` in `web/src/shell/theme-boot.ts`: rolling digits of the session timer, on by default.
-/// A view preference of this client like the theme; the server never sees it.
-enum TimerMotion {
-    static let key = "timerMotion"
-    static let defaultOn = true
+/// Port of `web/src/shell/timer-prefs.ts`: the «Таймер» settings section, a view preference of this client like the theme.
+enum TimerPrefs {
+    static let styleKey = "timerStyle"
+    static let soundKey = "timerSound"
+    static let secondsKey = "timerSoundSeconds"
+    static let volumeKey = "timerSoundVolume"
+    /// Cards by default; whoever switched the old «Анімація таймера» (`timerMotion`) off keeps plain digits.
+    static var initialStyle: TimerStyle {
+        UserDefaults.standard.object(forKey: "timerMotion") as? Bool == false ? .off : .flip
+    }
+}
+
+/// How the countdown's digits change: plain swap, roll down (numericText), flip cards.
+enum TimerStyle: String, CaseIterable {
+    case off, roll, flip
+    var label: String {
+        switch self {
+        case .off: "Просто"
+        case .roll: "Вкочування"
+        case .flip: "Картки"
+        }
+    }
+}
+
+enum TimerSoundKind: String, CaseIterable {
+    case off, tick, clack, soft
+    var label: String {
+        switch self {
+        case .off: "Вимк."
+        case .tick: "Тік"
+        case .clack: "Клац"
+        case .soft: "Мʼякий"
+        }
+    }
 }

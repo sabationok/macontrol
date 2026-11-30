@@ -8,6 +8,7 @@ import { layoutNodes, type PageStore } from '@/sdui/page-layout';
 import { useAppState, useAppStateStore } from '@/sdui/app-state-store';
 import { useRuntime, type LogType } from '@/sdui/runtime';
 import { AppearanceSection } from './appearance';
+import { TimerSection } from './timer-section';
 import { IconButton, SymbolIcon } from '@/ui/primitives';
 
 /**
@@ -161,7 +162,12 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
         ) : null}
         {banner}
         <div className="s-content" key={page?.id}>
-          {page?.id === 'settings' ? <AppearanceSection /> : null}
+          {page?.id === 'settings' ? (
+            <>
+              <AppearanceSection />
+              <TimerSection />
+            </>
+          ) : null}
           <PageNodes nodes={nodes} />
         </div>
       </main>

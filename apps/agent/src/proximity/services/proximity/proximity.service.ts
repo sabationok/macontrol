@@ -5,8 +5,9 @@ import { LogsService } from '../../../logs/logs.service';
 import { MacBridgeService } from '../../../mac-bridge/services/mac-bridge.service';
 import { SettingsService } from '../../../settings/settings.service';
 import { NO_DEVICE, PROXIMITY_MODULE } from '../../constants/proximity-settings';
-import { PROXIMITY_RSSI_STEP, PROXIMITY_STALE_MS } from '../../constants/proximity-limits';
-import type { ProximityConfig, ProximityState } from '../../types/proximity-state.types';
+import { PROXIMITY_LOCKS_KEEP_DAYS, PROXIMITY_RSSI_STEP, PROXIMITY_STALE_MS } from '../../constants/proximity-limits';
+import { ProximityLocksRepository } from '../../repositories/proximity-locks.repository';
+import type { ProximityConfig, ProximityState, ProximityStats } from '../../types/proximity-state.types';
 import { isProximityReport } from './helpers/is-proximity-report';
 import { readProximityConfig } from './helpers/read-proximity-config';
 
@@ -35,7 +36,12 @@ export class ProximityService {
     private readonly _bridge: MacBridgeService,
     private readonly _settings: SettingsService,
     private readonly _logs: LogsService,
+    private readonly _locks: ProximityLocksRepository,
   ) {}
+
+  onModuleInit() {
+    this._pruneLocks();
+  }
 
   get config(): ProximityConfig {
     return readProximityConfig((key) => this._settings.get(PROXIMITY_MODULE, key));
@@ -54,6 +60,7 @@ export class ProximityService {
       watching: this._isWatching(config, Date.now()),
       farSince: this._farSince === null ? null : new Date(this._farSince).toISOString(),
       lastLockAt: this._lastLockAt,
+      stats: this._stats(),
     };
   }
 
@@ -116,6 +123,23 @@ export class ProximityService {
     const name = target?.name ?? this._savedName() ?? 'пристрій';
     const why = target ? `сигнал ${Math.round(target.rssi)} dBm слабший за ${config.range}` : 'не видно';
     this._logs.create({ at: this._lastLockAt, text: `Поруч: екран заблоковано — ${name} далеко (${why})` });
+    this._locks.create({ lockedAt: this._lastLockAt, deviceName: target?.name ?? this._savedName() ?? null });
+    this._pruneLocks();
+  }
+
+  private _stats(): ProximityStats {
+    const midnight = new Date();
+    midnight.setHours(0, 0, 0, 0);
+    const since = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+    return {
+      today: this._locks.count({ lockedAfter: midnight.toISOString() }),
+      week: this._locks.count({ lockedAfter: since(7) }),
+      month: this._locks.count({ lockedAfter: since(30) }),
+    };
+  }
+
+  private _pruneLocks() {
+    this._locks.delete({ lockedBefore: new Date(Date.now() - PROXIMITY_LOCKS_KEEP_DAYS * 86_400_000).toISOString() });
   }
 
   /** Стежимо, лише коли є що й навіщо: увімкнено, вибрано пристрій, Bluetooth працює, звіт свіжий, сесія (якщо так задано). */

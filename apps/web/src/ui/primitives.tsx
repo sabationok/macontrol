@@ -1,7 +1,7 @@
 'use client';
 import type { UiOption, UiTone } from '@macontrol/contracts';
 import { ChevronDown, Info, LoaderCircle, MoreHorizontal, type LucideIcon } from 'lucide-react';
-import { useEffect, useRef, useState, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type ReactNode } from 'react';
 import { resolveSymbolIcon } from '@/lib/icons';
 
 /** Колір тону з сервера в токенах теми. accent — помаранчевий акцент, orange — червоніший, щоб їх розрізняти. */
@@ -146,19 +146,90 @@ export function Slider({ value, min, max, step, disabled, label, onChange, onCom
 }
 
 /**
- * Текст, у якому змінені символи вкочуються згори (як `numericText(countsDown:)` у SwiftUI). Ключ — позиція + символ,
- * тож анімується лише те, що змінилось; незмінні цифри стоять. Перший показ без анімації.
+ * Текст-колесо (`.u-wheel`): змінений символ прокручується, як цифра одометра — стара відʼїжджає вниз, нова
+ * заходить згори, обидві видно під час руху. Незмінні стоять. Пара «було / стало» тримається до наступної зміни,
+ * тож інші ререндери анімацію не перезапускають. Перший показ без анімації.
  */
 export function RollingText({ value, className }: { value: string; className?: string }) {
-  const mounted = useRef(false);
-  useEffect(() => { mounted.current = true; }, []);
+  const [pair, setPair] = useState({ old: value, cur: value });
+  if (pair.cur !== value) setPair({ old: pair.cur, cur: value });
+  const old = Array.from(pair.old);
   return (
     <span className={className} aria-label={value}>
-      {Array.from(value).map((ch, i) => (
-        <span key={`${i}:${ch}`} className="u-roll" data-animate={mounted.current ? 'true' : undefined} aria-hidden="true">
-          {ch}
-        </span>
-      ))}
+      {Array.from(value).map((ch, i) =>
+        old[i] === undefined || old[i] === ch || pair.old.length !== value.length ? (
+          <span key={i} className="u-roll" aria-hidden="true">{ch}</span>
+        ) : (
+          <span key={`${i}:${old[i]}>${ch}`} className="u-roll u-wheel" aria-hidden="true">
+            <span className="u-wheel-col">
+              <span>{ch}</span>
+              <span>{old[i]}</span>
+            </span>
+          </span>
+        ),
+      )}
+    </span>
+  );
+}
+
+/**
+ * Перекидні картки (`.u-flip`): кожна цифра — картка з двох половин; змінена перекидається (верхній клапан падає,
+ * нижній лягає), як `FlipClock` у Mac-аппці. Двокрапка — окремий знак. Перший показ без анімації.
+ */
+export function FlipText({ value }: { value: string }) {
+  return (
+    <span className="u-flip" aria-label={value}>
+      {Array.from(value).map((ch, i) => (ch === ':' ? <span key={i} className="u-flip-colon" aria-hidden="true">:</span> : <FlipCard key={i} ch={ch} />))}
+    </span>
+  );
+}
+
+function flap(side: 'up' | 'down', ch: string): HTMLSpanElement {
+  const el = document.createElement('span');
+  el.className = `u-flip-half u-flip-flap ${side === 'up' ? 'u-flip-top' : 'u-flip-bot'}`;
+  const inner = document.createElement('span');
+  inner.textContent = ch;
+  el.append(inner);
+  return el;
+}
+
+function FlipCard({ ch }: { ch: string }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const prev = useRef(ch);
+  const [bottom, setBottom] = useState(ch);
+  useLayoutEffect(() => {
+    const old = prev.current;
+    prev.current = ch;
+    const card = ref.current;
+    if (old === ch || !card) return;
+    if (!card.animate || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setBottom(ch);
+      return;
+    }
+    // Клапани — тимчасові DOM-вузли поверх React-дітей картки; після анімації прибираються.
+    const up = flap('up', old);
+    const down = flap('down', ch);
+    down.style.transform = 'rotateX(90deg)';
+    card.append(up, down);
+    let live = true;
+    up.animate([{ transform: 'rotateX(0deg)', filter: 'brightness(1)' }, { transform: 'rotateX(-90deg)', filter: 'brightness(.55)' }], { duration: 190, easing: 'cubic-bezier(.55,0,.9,.4)', fill: 'forwards' }).onfinish = () => {
+      up.remove();
+      if (!live) return;
+      down.animate([{ transform: 'rotateX(90deg)', filter: 'brightness(1.3)' }, { transform: 'rotateX(0deg)', filter: 'brightness(1)' }], { duration: 170, easing: 'cubic-bezier(.2,.9,.3,1.25)', fill: 'forwards' }).onfinish = () => {
+        down.remove();
+        if (live) setBottom(ch);
+      };
+    };
+    return () => {
+      live = false;
+      up.remove();
+      down.remove();
+    };
+  }, [ch]);
+  return (
+    <span ref={ref} className="u-flip-card" aria-hidden="true">
+      <span className="u-flip-half u-flip-top"><span>{ch}</span></span>
+      <span className="u-flip-half u-flip-bot"><span>{bottom}</span></span>
     </span>
   );
 }

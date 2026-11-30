@@ -415,19 +415,60 @@ struct TabsNode: View {
 struct TimerNode: View {
     let node: UiTimer
     @Environment(\.umbra) private var theme
-    @AppStorage(TimerMotion.key) private var motion = TimerMotion.defaultOn
+    @AppStorage(TimerPrefs.styleKey) private var style = TimerPrefs.initialStyle
+    @AppStorage(TimerPrefs.soundKey) private var sound = TimerSoundKind.off
+    @AppStorage(TimerPrefs.secondsKey) private var seconds = 30
+    @AppStorage(TimerPrefs.volumeKey) private var volume = 45.0
+    /// The sound toy: hover or click starts `seconds` of ticking, another click stops it.
+    @State private var listenUntil: Date?
 
     var body: some View {
         Ticking(active: node.until != nil) { now in
             let left = remaining(node.until, now)
             let fraction = left == nil ? nil : fraction(now)
-            BigValue(left ?? node.value, caption: caption, tone: node.tone?.umbra,
-                          color: fraction.map(color), progress: fraction)
-                // Digits roll down as they change (numericText); the colour and the bar move with them.
-                // «Вигляд» → «Анімація таймера» off: plain swap, no animation.
-                .contentTransition(motion ? .numericText(countsDown: true) : .identity)
-                .animation(motion ? .snappy(duration: 0.75) : nil, value: left)
+            let ink = fraction.map(color)
+            let digits = ink ?? node.tone?.umbra.color(theme.palette) ?? theme.palette.fg
+            Group {
+                switch style {
+                case .flip: valueBody(progress: fraction, color: ink) { FlipClock(text: left ?? node.value, ink: digits) }
+                case .roll: valueBody(progress: fraction, color: ink) { WheelText(text: left ?? node.value, ink: digits) }
+                case .off: BigValue(left ?? node.value, caption: caption, tone: node.tone?.umbra, color: ink, progress: fraction)
+                }
+            }
+            .overlay {
+                if listening(now) {
+                    RoundedRectangle(cornerRadius: 12).strokeBorder((ink ?? theme.palette.fg).opacity(0.35), lineWidth: 1)
+                }
+            }
+            .contentShape(Rectangle())
+            .onHover { inside in if inside { listen(left) } }
+            .onTapGesture { if listening(.now) { listenUntil = nil } else { listen(left) } }
+            .onChange(of: left) {
+                if let until = listenUntil, Date() < until { TimerSound.shared.play(sound, volume: volume / 100) }
+            }
         }
+    }
+
+    private func listening(_ now: Date) -> Bool {
+        sound != .off && (listenUntil.map { $0 > now } ?? false)
+    }
+
+    private func listen(_ left: String?) {
+        guard sound != .off, left != nil else { return }
+        listenUntil = Date().addingTimeInterval(TimeInterval(seconds))
+    }
+
+    /// Same order and padding as `BigValue`, with an animated value (flip cards or the wheel).
+    private func valueBody(progress: Double?, color: Color?, @ViewBuilder value: () -> some View) -> some View {
+        VStack(spacing: 10) {
+            value()
+            if let progress { Progress(progress, color: color).frame(maxWidth: 320) }
+            if let caption { Text(caption).font(.system(size: 13)).foregroundStyle(theme.palette.fg3) }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.top, 22)
+        .padding(.bottom, 18)
+        .padding(.horizontal, 14)
     }
 
     /// The end from state: the caption with the end time is drawn here, the layout stays the same.

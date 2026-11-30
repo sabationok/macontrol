@@ -5,7 +5,7 @@ import { capabilityReason } from '../helpers/capability-reason';
 import { groupTopicStateText } from '../helpers/group-topic-rows';
 import { groupsTopicSettingKey } from '../helpers/groups-topic-setting';
 import { menuItem, settingControl } from '../../modules/helpers/menu-item';
-import { withSettingState } from '../helpers/with-setting-state';
+import { withSettingState } from '../../modules/helpers/with-setting-state';
 import type { GroupTopicRow } from '../types/group-topic-row.types';
 import type { GroupsPageView } from '../types/groups-page-view.types';
 

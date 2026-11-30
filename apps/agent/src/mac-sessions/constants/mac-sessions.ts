@@ -21,5 +21,7 @@ export const STOP_REASON = {
   awake: 'сесія Awake',
   cancelled: 'скасовано',
   asleep: 'Mac заснув',
+  lowBattery: 'низький заряд',
+  overheat: 'перегрів',
   interrupted: 'перервано',
 } as const;

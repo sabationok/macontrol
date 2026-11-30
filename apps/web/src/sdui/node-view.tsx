@@ -22,9 +22,11 @@ import { Check, Copy, Inbox, Info, TriangleAlert, X, CircleX } from 'lucide-reac
 import { useEffect, useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { findSymbolIcon } from '@/lib/icons';
-import { Badge, Button, Chip, Dialog, Dot, DotMenu, EmptyState, IconButton, LinkButton, RollingText, Segmented, Select, Slider, Spinner, Switch, SymbolIcon, toneStyle, toneVar } from '@/ui/primitives';
+import { Badge, Button, Chip, Dialog, Dot, DotMenu, EmptyState, FlipText, IconButton, LinkButton, RollingText, Segmented, Select, Slider, Spinner, Switch, SymbolIcon, toneStyle, toneVar } from '@/ui/primitives';
 import { EventScope, useBusySend, useEventScope } from './event-scope';
 import { useRuntime } from './runtime';
+import { useTimerPrefs } from '@/shell/timer-prefs';
+import { armTimerAudio, playTimerSound, unlockTimerAudio } from '@/ui/timer-sound';
 import { buttonVariant, fromButton, fromMenuItem, useRunAction, type RunnableAction } from './use-run-action';
 
 /* ---------- time ---------- */
@@ -461,9 +463,38 @@ function TimerNode({ node }: { node: UiTimer }) {
   // Кінець зі стейту: підпис з часом кінця рахує рендерер, layout той самий.
   const caption = node.untilCaption && node.until ? `${node.untilCaption} ${clockOf(node.until)}` : node.caption;
   const color = fraction === null ? toneVar(node.tone) : `color-mix(in oklab, var(--ok) ${Math.round(fraction * 100)}%, var(--danger))`;
+  const prefs = useTimerPrefs();
+  const text = left ?? node.value;
+  // Звук-забавка: навів або клікнув — таймер тікає prefs.seconds секунд, повторний клік вимикає.
+  const [listenUntil, setListenUntil] = useState(0);
+  const listening = prefs.sound !== 'off' && listenUntil > now;
+  useEffect(() => {
+    if (prefs.sound !== 'off') armTimerAudio();
+  }, [prefs.sound]);
+  useEffect(() => {
+    if (left && Date.now() < listenUntil) playTimerSound(prefs.sound, prefs.volume);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- удар лише на зміну секунди
+  }, [left]);
+  const listen = () => {
+    if (prefs.sound === 'off' || !left) return;
+    unlockTimerAudio();
+    setListenUntil(Date.now() + prefs.seconds * 1000);
+  };
   return (
-    <div className="u-big" style={{ ['--tone' as string]: color }}>
-      <RollingText className="u-big-value" value={left ?? node.value} />
+    <div
+      className="u-big"
+      data-listening={listening ? 'true' : undefined}
+      style={{ ['--tone' as string]: color }}
+      onMouseEnter={listen}
+      onClick={() => (listening ? setListenUntil(0) : listen())}
+    >
+      {prefs.style === 'flip' ? (
+        <FlipText value={text} />
+      ) : prefs.style === 'roll' ? (
+        <RollingText className="u-big-value" value={text} />
+      ) : (
+        <span className="u-big-value">{text}</span>
+      )}
       {fraction !== null ? (
         <span className="u-progress">
           <i style={{ width: `${fraction * 100}%` }} />

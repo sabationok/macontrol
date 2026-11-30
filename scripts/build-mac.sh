@@ -78,6 +78,11 @@ for lang in en uk; do
   mkdir -p "$APP/Contents/Resources/$lang.lproj"
   printf '"CFBundleDisplayName" = "%s";\n"CFBundleName" = "%s";\n' "$LABEL" "$NAME" > "$APP/Contents/Resources/$lang.lproj/InfoPlist.strings"
 done
+# The helper's own texts (build-helper.sh) repeated here: the helper lives inside this bundle, and TCC (macOS 27)
+# looks for the usage string in the outer app too. Without it the helper aborts on «Надати…» for Bluetooth
+# (crash 2026-11-30: "must contain an NSBluetoothAlwaysUsageDescription key"). Keep both texts in sync.
+PRIVACY_LOC="macOS показує назву мережі Wi-Fi лише з дозволом геолокації. За нею MaControl знає, чи Mac у довіреній мережі. Координати не зберігаються."
+PRIVACY_BT="MaControl стежить за сигналом вашого iPhone чи Apple Watch і блокує Mac, коли ви відходите (модуль «Поруч»)."
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -94,6 +99,9 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>NSHighResolutionCapable</key><true/>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>MCStage</key><string>$STAGE</string>
+  <key>NSLocationUsageDescription</key><string>$PRIVACY_LOC</string>
+  <key>NSLocationWhenInUseUsageDescription</key><string>$PRIVACY_LOC</string>
+  <key>NSBluetoothAlwaysUsageDescription</key><string>$PRIVACY_BT</string>
 </dict></plist>
 PLIST
 passport "$APP/Contents/Resources/dev-build.json"

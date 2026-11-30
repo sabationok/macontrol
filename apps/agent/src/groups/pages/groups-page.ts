@@ -5,7 +5,7 @@ import { GROUP_CAPABILITY_LABEL } from '../constants/groups-capabilities';
 import { GROUPS_MODULE, GROUPS_PAGE } from '../constants/groups-module';
 import { GROUPS_COMMANDS_KEY, GROUPS_DELIVERY_KEY, GROUPS_FALLBACK_PRIVATE_KEY } from '../constants/groups-settings';
 import { capabilityReason } from '../helpers/capability-reason';
-import { withSettingState } from '../helpers/with-setting-state';
+import { withSettingState } from '../../modules/helpers/with-setting-state';
 import type { GroupsPageView } from '../types/groups-page-view.types';
 
 const action = (name: string, params?: Record<string, string>) => ({ module: GROUPS_MODULE, name, ...(params ? { params } : {}) });

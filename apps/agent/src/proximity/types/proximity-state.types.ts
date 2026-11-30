@@ -27,4 +27,13 @@ export interface ProximityState {
   /** ISO, з якого моменту пристрій «далеко»; null — поруч. */
   farSince: string | null;
   lastLockAt: string | null;
+  stats: ProximityStats;
+}
+
+/** Скільки разів «Поруч» заблокував Mac: рахується з таблиці при побудові сторінки, не наживо. */
+export interface ProximityStats {
+  /** З локальної півночі. */
+  today: number;
+  week: number;
+  month: number;
 }

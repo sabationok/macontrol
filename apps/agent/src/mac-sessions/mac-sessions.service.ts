@@ -199,13 +199,30 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
   private async _tick() {
     const now = Date.now();
     if (this._awake && now >= Date.parse(this._awake.until)) await this._stopAwake(STOP_REASON.timer, 'mac');
-    if (this._sleeper && now >= Date.parse(this._sleeper.sleepAt)) {
-      this._endSleeper(STOP_REASON.asleep, 'mac', false);
-      // Сон лишився вимкненим після збою: без цього «заснути зараз» нічого не зробить.
-      if (this._last?.sleepBlocked) await this._restoreSleep('Sleeper');
-      setTimeout(() => void this._helper.run('sleepNow'), SLEEP_DELAY_MS);
-    }
+    if (this._sleeper && now >= Date.parse(this._sleeper.sleepAt)) await this._sleepNow(STOP_REASON.asleep);
   }
+
+  /** Таймер Sleeper завершився (вчасно чи раніше): закрити сесію і приспати Mac. */
+  private async _sleepNow(reason: string) {
+    this._endSleeper(reason, 'mac', false);
+    // Сон лишився вимкненим після збою: без цього «заснути зараз» нічого не зробить.
+    if (this._last?.sleepBlocked) await this._restoreSleep('Sleeper');
+    setTimeout(() => void this._helper.run('sleepNow'), SLEEP_DELAY_MS);
+  }
+
+  /** «Приспати раніше» з налаштувань Sleeper: на батареї нижче порогу або при перегріві, поки йде таймер. */
+  private async _checkSleeperEarly(state: HelperState) {
+    if (!this._sleeper) return;
+    const sleep = this._modules.context('sleep');
+    const battery = sleep.setting<string>('sleepOnBattery') ?? '10';
+    if (battery !== 'off' && state.power === 'BAT' && state.battery !== null && state.battery <= this._percent(battery, 10)) {
+      return this._sleepNow(`${STOP_REASON.lowBattery} ${state.battery}%`);
+    }
+    const heat = sleep.setting<string>('sleepOnHeat') ?? 'critical';
+    const hot = heat === 'serious' ? state.thermal === 'serious' || state.thermal === 'critical' : heat === 'critical' && state.thermal === 'critical';
+    if (hot) return this._sleepNow(`${STOP_REASON.overheat} (${state.thermal})`);
+  }
+
 
   private async _onState(state: HelperState | null) {
     if (!state) return;
@@ -215,6 +232,7 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
       this._restored = true;
       await this._restoreAfterRestart(state);
     }
+    await this._checkSleeperEarly(state);
     if (!this._awake || !last) return;
     if (state.power !== last.power && state.power !== 'unknown' && last.power !== 'unknown') {
       const title = state.power === 'BAT' ? '🔌 Живлення відключено' : '🔌 Живлення підключено';

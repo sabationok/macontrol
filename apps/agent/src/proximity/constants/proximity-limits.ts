@@ -4,3 +4,5 @@ export const PROXIMITY_STALE_MS = 15_000;
 export const PROXIMITY_TICK_MS = 1_000;
 /** Крок сигналу, з яким оновлюється сторінка: дрібні коливання RSSI не перебудовують UI. */
 export const PROXIMITY_RSSI_STEP = 5;
+/** Скільки днів тримати блокування для статистики; старші видаляються. */
+export const PROXIMITY_LOCKS_KEEP_DAYS = 90;

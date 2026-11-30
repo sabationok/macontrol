@@ -79,6 +79,8 @@ struct MaControlApp: App {
 final class MaControlDelegate: NSObject, NSApplicationDelegate {
     private var window: NSWindow?
     private let server = ServerConnection()
+    /// UserDefaults key (`NSWindow Frame MaControl.main`) of the main window's last frame.
+    private static let frameName = "MaControl.main"
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         let o = LaunchOptions.current
@@ -93,7 +95,9 @@ final class MaControlDelegate: NSObject, NSApplicationDelegate {
         NSApp.setActivationPolicy(.regular)
         server.start()
         let window = makeWindow(o)
-        window.center()
+        // Closing the window quits the app, so the next start from the Dock reopens it at its last size and place.
+        if !window.setFrameUsingName(Self.frameName) { window.center() }
+        window.setFrameAutosaveName(Self.frameName)
         window.makeKeyAndOrderFront(nil)
         self.window = window
         NSApp.activate(ignoringOtherApps: true)
