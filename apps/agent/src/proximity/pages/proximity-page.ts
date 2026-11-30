@@ -32,7 +32,7 @@ export function buildProximityPage(ctx: ModuleContext, state: ProximityState): U
       {
         id: 'stats',
         type: 'section',
-        title: 'Блокування',
+        title: 'Статистика блокувань',
         children: [
           { id: 'stats-today', type: 'row', label: 'Сьогодні', value: String(state.stats.today) },
           { id: 'stats-week', type: 'row', label: 'За 7 днів', value: String(state.stats.week) },
@@ -42,7 +42,7 @@ export function buildProximityPage(ctx: ModuleContext, state: ProximityState): U
       {
         id: 'settings',
         type: 'section',
-        title: 'Статистика блокувань',
+        title: 'Блокування',
         // Без дозволу Bluetooth (чи без BLE) форма видна сірою: Mac однаково нічого не почує.
         children: ['enabled', 'device', 'range', 'delay', 'when'].map((key) =>
           withSettingState(ctx.settingNode(key), noBluetooth ? { disabled: true, ...(key === 'enabled' ? { hint: noBluetooth } : {}) } : {}),

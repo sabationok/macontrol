@@ -46,6 +46,8 @@ export type HelperAction =
   | 'sleepDisabled'
   /** Присипити Mac зараз. Не діє, поки сон вимкнено. */
   | 'sleepNow'
+  /** Запустити скорочення з «Команд» з назвою `name` (`shortcuts run`). Скорочення створює власник; сервер вирішує, коли його запускати. */
+  | 'shortcut'
   /** Видати або відкликати системний дозвіл `name`: помічник показує вікно пароля macOS і чекає відповіді власника. */
   | 'permissionGrant'
   | 'permissionRevoke'
@@ -65,7 +67,7 @@ export type HelperAction =
    */
   | 'requestAccess';
 
-export const HELPER_ACTIONS: readonly HelperAction[] = ['lock', 'displayOff', 'volume', 'mute', 'brightness', 'sleepDisabled', 'sleepNow', 'permissionGrant', 'permissionRevoke', 'authenticate', 'bluetoothScan', 'requestAccess'];
+export const HELPER_ACTIONS: readonly HelperAction[] = ['lock', 'displayOff', 'volume', 'mute', 'brightness', 'sleepDisabled', 'sleepNow', 'shortcut', 'permissionGrant', 'permissionRevoke', 'authenticate', 'bluetoothScan', 'requestAccess'];
 
 export interface HelperRequest {
   id: string;

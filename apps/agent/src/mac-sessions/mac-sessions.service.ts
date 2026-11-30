@@ -19,6 +19,7 @@ import {
   BATTERY_WARN_DEFAULT,
   MAC_SESSIONS_STORE,
   SESSION_TICK_MS,
+  SHORTCUT,
   SLEEPER_SESSION_KEY,
   SLEEP_DELAY_MS,
   STOP_REASON,
@@ -47,6 +48,8 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
   /** Екран уже гасили в цей період бездіяльності. */
   private _dimmed = false;
   private _restored = false;
+  /** Фокус «Сон» увімкнув сам Awake, коли закрили кришку: його й вимкнемо. */
+  private _focusByAwake = false;
 
   constructor(
     @Inject(AGENT_CONFIG) private readonly _config: AgentConfig,
@@ -121,6 +124,7 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
     const title = previous ? '🔁 Сесію перезапущено' : '☕️ Сон заблоковано';
     this._log(`${title} (${fieldsText({ event, ...fields })})`);
     this._bridge.sessions$.next({ event, at: session.startedAt, source, duration, battery });
+    if (!previous) await this._runShortcut(SHORTCUT.awakeStart);
     this._notifications.notify({ source: 'awake', type: 'start', title, fields });
     this._publish();
   }
@@ -130,6 +134,8 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
     if (!session) return;
     this._awake = null;
     this._save(AWAKE_SESSION_KEY, null);
+    await this._focusOffByAwake();
+    await this._runShortcut(SHORTCUT.awakeStop);
     const result = await this._helper.run('sleepDisabled', false);
     if (!result.ok) this._log(`Сон не повернуто: ${this._sleepError(result.error)}`);
     const title = '😴 Сон повернуто';
@@ -223,7 +229,6 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
     if (hot) return this._sleepNow(`${STOP_REASON.overheat} (${state.thermal})`);
   }
 
-
   private async _onState(state: HelperState | null) {
     if (!state) return;
     const last = this._last;
@@ -247,7 +252,28 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
       const result = await this._helper.run('lock');
       this._log(result.ok ? 'Кришку закрито: екран заблоковано' : 'Кришку закрито: екран погашено, блокування недоступне');
     }
+    if (state.lidClosed !== last.lidClosed) await this._setLidFocus(state.lidClosed);
     this._dim(state);
+  }
+
+  /** Закрита кришка під Awake вмикає фокус «Сон» (сповіщення мовчать). Відкриття кришки вимикає його, якщо ввімкнув Awake. */
+  private async _setLidFocus(lidClosed: boolean) {
+    if (!lidClosed) return this._focusOffByAwake();
+    if (this._focusByAwake) return;
+    if (await this._runShortcut(SHORTCUT.focusSleepOn)) this._focusByAwake = true;
+  }
+
+  private async _focusOffByAwake() {
+    if (!this._focusByAwake) return;
+    this._focusByAwake = false;
+    await this._runShortcut(SHORTCUT.focusSleepOff);
+  }
+
+  /** Запускає скорочення власника з «Команд». Нема скорочення чи збій — лише запис у журнал, сесія не зупиняється. */
+  private async _runShortcut(name: string): Promise<boolean> {
+    const result = await this._helper.run('shortcut', undefined, name);
+    if (!result.ok) this._log(`Скорочення «${name}» не запущено: ${result.error}`);
+    return result.ok;
   }
 
   private async _checkBattery(state: HelperState) {

@@ -125,6 +125,11 @@ func perform(_ request: Request.Body) -> String? {
     case "sleepNow":
         _ = Shell.run("/usr/bin/pmset", ["sleepnow"])
         return nil
+    case "shortcut":
+        // Скорочення з «Команд», яке створив власник: `name` — його назва. Виконується синхронно, як і решта примітивів.
+        guard let name = request.name, !name.isEmpty else { return "shortcut needs a name" }
+        let result = Shell.run("/usr/bin/shortcuts", ["run", name])
+        return result.succeeded ? nil : "shortcut «\(name)» failed: \(result.output.trimmingCharacters(in: .whitespacesAndNewlines))"
     case "requestAccess":
         switch request.name {
         case "location": wifi.requestAccess()

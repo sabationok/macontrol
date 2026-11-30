@@ -1,6 +1,17 @@
 /** Ключі збережених сесій у таблиці settings: сесія переживає перезапуск сервера. */
 export const MAC_SESSIONS_STORE = 'mac-sessions';
 export const AWAKE_SESSION_KEY = 'awake';
+
+/**
+ * Скорочення з «Команд», які створює власник (один раз, вручну). Сервер лише запускає їх за подіями Awake;
+ * якщо скорочення немає, в журналі буде запис, а сесія йде далі.
+ */
+export const SHORTCUT = {
+  focusSleepOn: 'mc-focus-sleep-on',
+  focusSleepOff: 'mc-focus-sleep-off',
+  awakeStart: 'mc-awake-start',
+  awakeStop: 'mc-awake-stop',
+} as const;
 export const SLEEPER_SESSION_KEY = 'sleeper';
 
 /** Як часто перевіряється кінець сесії Awake і час Sleeper. */
