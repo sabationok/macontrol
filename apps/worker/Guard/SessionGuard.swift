@@ -53,6 +53,8 @@ final class SessionGuard {
         let had = snapshot?.awake
         snapshot = next
         if let had, next.awake == nil { awakeEnded(had) }
+        // Нова сесія, а не перезапуск: скорочення старту (кеш теж рахується, тож новий воркер його не повторює).
+        if had == nil, let awake = next.awake { runShortcut(awake.shortcuts?.start) }
         saveGuard()
         tick()
     }
@@ -105,9 +107,11 @@ final class SessionGuard {
         afterShortcuts { [weak self] in self?.onSettled() }
     }
 
-    /// Awake скінчився (сам чи сервер прибрав його зі знімка): вимкнути фокус, якщо його ввімкнув воркер.
+    /// Awake скінчився (сам чи сервер прибрав його зі знімка): вимкнути фокус, якщо його ввімкнув воркер, і скорочення
+    /// кінця. Єдине місце, куди сходяться всі кінці Awake.
     private func awakeEnded(_ awake: WorkerGuard.Awake) {
         focusOff(awake)
+        runShortcut(awake.shortcuts?.stop)
     }
 
     /// Закрита кришка під Awake вмикає фокус «Сон» (сповіщення мовчать). Прапорець ставимо одразу, щоб відкрита

@@ -12,10 +12,14 @@ struct WorkerGuard: Codable, Equatable {
 
     /// Назви скорочень з «Команд», які запускає воркер.
     struct Shortcuts: Codable, Equatable {
+        let start: String?
+        let stop: String?
         let focusOn: String
         let focusOff: String
 
-        var json: [String: Any] { ["focusOn": focusOn, "focusOff": focusOff] }
+        var json: [String: Any] {
+            ["start": orNull(start), "stop": orNull(stop), "focusOn": focusOn, "focusOff": focusOff]
+        }
     }
 
     struct Awake: Codable, Equatable {

@@ -22,7 +22,6 @@ import {
   GUARD_SEEN_LIMIT,
   GUARD_SETTING_KEYS,
   MAC_SESSIONS_STORE,
-  SHORTCUT,
   SLEEPER_BATTERY_DEFAULT,
   SLEEPER_HEAT_DEFAULT,
   SLEEPER_SESSION_KEY,
@@ -141,7 +140,6 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
     const title = previous ? '🔁 Сесію перезапущено' : '☕️ Сон заблоковано';
     this._log(`${title} (${fieldsText({ event, ...fields })})`);
     this._bridge.sessions$.next({ event, at: session.startedAt, source, duration, battery });
-    if (!previous) await this._runShortcut(SHORTCUT.awakeStart);
     this._notifications.notify({ source: 'awake', type: 'start', title, fields });
     this._publish();
   }
@@ -152,7 +150,6 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
     if (!session) return;
     this._awake = null;
     this._save(AWAKE_SESSION_KEY, null);
-    await this._runShortcut(SHORTCUT.awakeStop);
     const result = restored ?? (await this._worker.run('sleepDisabled', false));
     if (!result.ok) this._log(`Сон не повернуто: ${this._sleepError(result.error)}`);
     const title = '😴 Сон повернуто';
@@ -320,13 +317,6 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
     await this._checkBattery(state);
     if (!this._awake) return;
     if (state.thermal !== last.thermal) await this._onThermal(state.thermal);
-  }
-
-  /** Запускає скорочення власника з «Команд». Нема скорочення чи збій — лише запис у журнал, сесія не зупиняється. */
-  private async _runShortcut(name: string): Promise<boolean> {
-    const result = await this._worker.run('shortcut', undefined, name);
-    if (!result.ok) this._log(`Скорочення «${name}» не запущено: ${result.error}`);
-    return result.ok;
   }
 
   /** Лише попередження: сон на низькому заряді повертає воркер (охорона), подія приходить у `_onGuardEvent`. */

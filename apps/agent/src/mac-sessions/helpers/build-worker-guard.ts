@@ -16,7 +16,12 @@ export function buildWorkerGuard({ rev, awake, sleeper, settings }: WorkerGuardI
           thermalStop: settings.awakeThermalStop,
           displayOff: { ac: secondsOrNull(settings.awakeDisplayOff), battery: secondsOrNull(settings.awakeDisplayOff) },
           lockOnLidClose: settings.awakeLockOnLidClose,
-          shortcuts: { focusOn: SHORTCUT.focusSleepOn, focusOff: SHORTCUT.focusSleepOff },
+          shortcuts: {
+            start: SHORTCUT.awakeStart,
+            stop: SHORTCUT.awakeStop,
+            focusOn: SHORTCUT.focusSleepOn,
+            focusOff: SHORTCUT.focusSleepOff,
+          },
         }
       : null,
     sleeper: sleeper
