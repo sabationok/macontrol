@@ -29,9 +29,9 @@ function readPreview(): boolean {
 
 /**
  * Прев'ю — наша фіча на всіх stage, крім проду (owner, 2026-12-03). Stage збірки — з `STAGE` на час білду
- * (`scripts/deploy-web.sh`). Закрито за замовчуванням: невідомий або порожній stage прев'ю не відкриває.
+ * (`scripts/deploy-web.sh`). Закрито за замовчуванням: лише явний dev, порожній чи невідомий stage прев'ю не відкриває.
  */
-const PREVIEW_STAGES = new Set(['dev', 'preview']);
+const PREVIEW_STAGES = new Set(['dev']);
 export function isPreviewAvailable(): boolean {
   return PREVIEW_STAGES.has(process.env.NEXT_PUBLIC_STAGE ?? '');
 }

@@ -120,15 +120,17 @@ export const STORE_DEFAULT_TTL_SECONDS = 90 * 24 * 3600;
 export const STORE_PREFIX_PATTERN = /^[a-z0-9][a-z0-9-]{1,31}$/;
 export const STORE_MIN_PASSWORD = 12;
 
-/** Stage, що має свій префікс у сховищі: `preview` — окремий деплой для перевірки нового вебу на своїх даних. */
-export type StoreStage = 'preview' | 'dev' | 'production';
+/**
+ * Stage сервера MaControl, що має свій префікс у сховищі. Прев'ю — режим вебу (мок-екрани поверх живих), не stage:
+ * сайт dev у прев'ю читає той самий префікс сервера dev.
+ */
+export type StoreStage = 'dev' | 'production';
 
 /**
  * Один префікс на stage (owner, 2026-12-03): сайт stage читає лише його, агент того stage пише лише в нього. Обидва
  * беруть назву звідси, не з коду сторінки й не з браузера.
  */
 export const STORE_STAGE_PREFIX: Record<StoreStage, string> = {
-  preview: 'macontrol-preview',
   dev: 'macontrol-dev',
   production: 'macontrol-production',
 };

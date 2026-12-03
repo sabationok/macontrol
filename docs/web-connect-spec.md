@@ -65,7 +65,7 @@ Next.js на Vercel стає маленьким **провайдером схо�
 
 Сервер (агент) не чекає на браузер: модуль `web-store` на старті підключається сам.
 
-- Префікс — `macontrol-<stage>` (`MACONTROL_WEB_STORE_PREFIX` міняє його, напр. `macontrol-preview` для перевірки), сайт — `webUrl` з конфігу за stage (dev — `macontrol-dev.vercel.app`; у production
+- Префікс — `macontrol-<stage>` (`MACONTROL_WEB_STORE_PREFIX` міняє його), сайт — `webUrl` з конфігу за stage (dev — `macontrol-dev.vercel.app`; у production
   сайту поки немає, модуль вимкнений).
 - Пароль префікса сервер генерує сам при першому старті і зберігає у своєму сховищі секретів на Mac
   (`MACONTROL_WEB_STORE_PASSWORD`). Токен — там же (`MACONTROL_WEB_STORE_TOKEN`).
@@ -83,15 +83,16 @@ Next.js на Vercel стає маленьким **провайдером схо�
 
 ## 4б. Сайт читає інтерфейс зі сховища (зроблено)
 
-- Кожен деплой Web UI знає свій stage зі змінної `STAGE` (`dev`, `production`, інакше `preview`) і читає лише свій
-  префікс: `STORE_STAGE_PREFIX` у контрактах (preview → `macontrol-preview`, dev → `macontrol-dev`,
-  production → `macontrol-production`). Гілкові простори `br:<гілка>` і запасне читання з `dev` прибрано.
+- Upstash один на всіх. Сервер MaControl публікує у префікс свого stage, а сайт того ж stage лише читає з нього:
+  `STORE_STAGE_PREFIX` у контрактах (dev → `macontrol-dev`, production → `macontrol-production`). Stage сайту — зі
+  змінної `STAGE`: `production` лише явно, інакше `dev`. Гілкові простори `br:<гілка>` прибрано.
+- Прев'ю — режим сайту dev (кнопка на сторінці входу): мок-екрани нових фіч поверх живих сторінок того самого
+  сервера. Окремого stage, деплою чи префікса в прев'ю немає.
 - Ключі всередині префікса — `STORE_UI_KEYS`: `ui:shell`, `ui:page:<id>`, `ui:state`, `ui:alive`. Індекс і пульс
   читаються одним запитом. ETag сторінок і стану — `"all:<префікс>:<rev>"`.
 - Читання йде через того самого виконавця, тож продовжує записам строк; пульс зберігає свій короткий TTL.
 - Немає префікса — сайт пише, що агент цього stage ще не підключився; немає ключа — що агент ще не опублікував.
-- Два стабільні деплої: `pnpm deploy:web` → `macontrol-dev.vercel.app` (STAGE=dev) і `pnpm deploy:web:preview` →
-  `macontrol-preview.vercel.app` (STAGE=preview). Обидва — Preview-середовище Vercel з гілки dev.
+- Деплой: `pnpm deploy:web` → `macontrol-dev.vercel.app` (STAGE=dev), Preview-середовище Vercel з гілки dev.
 - Агент публікує через виконавця (`UiSyncService` → `WebStoreService.exec`): сторінка, індекс і стан — з TTL
   префікса, пульс — зі своїм коротким. Після кожного нового підключення публікує все наново.
 - Префікси stage зарезервовані (`isReservedStorePrefix`): хто створив префікс, той малює інтерфейс сайту. Створити

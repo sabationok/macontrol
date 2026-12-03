@@ -1,6 +1,6 @@
 import type { UiShell } from '@macontrol/contracts';
 
-export type Stage = 'preview' | 'dev' | 'production';
+export type Stage = 'dev' | 'production';
 
 /**
  * Що віддав `/api/ui/shell`: індекс роутів з Upstash або `shell: null` з причиною (`reason`). Сторінки — окремо,

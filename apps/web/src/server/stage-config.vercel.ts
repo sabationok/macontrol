@@ -4,14 +4,14 @@ import { StoreUnavailableError } from './store/store-redis.vercel';
 import { storeService, StoreHttpError } from './store/store-service.vercel';
 
 /**
- * Stage цього деплою Web UI з env (`STAGE`), не з NODE_ENV: `dev`, `production` або `preview` (окремий деплой для
- * перевірки нового вебу). Інтерфейс сайт читає лише зі сховища, з префікса свого stage (`STORE_STAGE_PREFIX`):
- * preview → `macontrol-preview`, dev → `macontrol-dev`. Без STAGE — preview: чужі дані dev не підхоплюються.
+ * Stage цього деплою Web UI з env (`STAGE`), не з NODE_ENV: `production` лише явно, інакше `dev` (dev-only фаза).
+ * Сайт читає інтерфейс зі сховища, з префікса сервера MaControl свого stage (`STORE_STAGE_PREFIX`): dev → `macontrol-dev`.
+ * Прев'ю — режим сайту, не stage: окремого префікса в нього немає.
  */
 export type Stage = StoreStage;
 
 export function readStage(env: NodeJS.ProcessEnv = process.env): Stage {
-  return env.STAGE === 'dev' || env.STAGE === 'production' ? env.STAGE : 'preview';
+  return env.STAGE === 'production' ? 'production' : 'dev';
 }
 
 export type UiRead = { values: (string | null)[]; prefix: string; reason: null } | { values: null; prefix: string; reason: string };
