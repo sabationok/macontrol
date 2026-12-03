@@ -182,6 +182,8 @@ export type WorkerNoticeKind =
   | 'batteryLow'
   /** Змінився нагрів (`thermal`); на critical не шле — тоді охорона закриває Awake подією. */
   | 'thermal'
+  /** Сон хтось повернув посеред Awake, воркер вимкнув його знову (`ok: false` — не вдалося, `error`). */
+  | 'sleepBlock'
   /** Скорочення не запустилось (`name`, `error`). */
   | 'shortcut';
 

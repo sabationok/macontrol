@@ -10,6 +10,8 @@ final class SessionGuard {
     /// Sleeper, чий час минув давніше за це, застарілий (Mac був вимкнений, сервер щойно стартував): Mac не присипляємо,
     /// сервер сам закриє сесію як перервану.
     static let staleSleeper: TimeInterval = 60
+    /// Після невдалої спроби знову вимкнути сон наступна — не раніше за це.
+    static let reblockRetry: TimeInterval = 60
     /// Скільки ключів завершених частин пам'ятаємо.
     private static let handledLimit = 20
 
@@ -24,6 +26,8 @@ final class SessionGuard {
     private var focusByAwake: Bool
     /// Про низький заряд уже попередили: до заряджання чи нової сесії Awake.
     private var batteryWarned = false
+    /// Сон не вдалося вимкнути знову: до цього часу не пробуємо.
+    private var reblockRetryAt: Date?
     /// Скорочення йдуть по одному і не тримають main-чергу.
     private let shortcuts = DispatchQueue(label: "mc-worker.shortcuts")
 
@@ -58,6 +62,7 @@ final class SessionGuard {
         // Нова сесія, а не перезапуск: скорочення старту (кеш теж рахується, тож новий воркер його не повторює).
         if had == nil, let awake = next.awake {
             batteryWarned = false
+            reblockRetryAt = nil
             runShortcut(awake.shortcuts?.start)
         }
         saveGuard()
@@ -92,7 +97,9 @@ final class SessionGuard {
             if let percent = batteryLeft, let early = sleeper.earlyBattery, percent <= early { endSleeper("lowBattery") }
             else if Self.reaches(thermal, sleeper.earlyHeat) { endSleeper("overheat") }
         }
-        guard let previous, let awake = snapshot?.awake else { return }
+        guard let awake = snapshot?.awake else { return }
+        keepSleepBlocked(reading, awake: awake)
+        guard let previous else { return }
         warn(reading, previous: previous, awake: awake)
         guard reading.lidClosed != previous.lidClosed else { return }
         guard reading.lidClosed else { return focusOff(awake) }
@@ -101,6 +108,19 @@ final class SessionGuard {
             onNotice(WorkerNotice(kind: "lidLock", reading: reading, ok: LockService.lockAndSleepDisplay()))
         }
         focusOn(awake)
+    }
+
+    /// Поки Awake триває, сон вимкнено: хтось повернув його (`pmset`, інший застосунок, старий знімок) — вимикаємо знову.
+    /// Сервер дізнається з `notice` sleepBlock; невдача закриває сесію на сервері.
+    private func keepSleepBlocked(_ reading: GuardReading, awake: WorkerGuard.Awake, now: Date = Date()) {
+        guard !reading.sleepBlocked, let until = IsoDate.parse(awake.until), now < until else { return }
+        if let retryAt = reblockRetryAt, now < retryAt { return }
+        let error = PowerService.setSleepDisabled(true)
+        reblockRetryAt = error == nil ? nil : now.addingTimeInterval(Self.reblockRetry)
+        var after = reading
+        after.sleepBlocked = error == nil
+        last = after
+        onNotice(WorkerNotice(kind: "sleepBlock", reading: after, ok: error == nil, error: error))
     }
 
     /// Попередження під Awake: зміна живлення, низький заряд, зміна нагріву. Сервер лише шле їх у журнал і Telegram.

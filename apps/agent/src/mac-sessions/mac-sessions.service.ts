@@ -80,7 +80,7 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
       this._worker.state$.subscribe((state) => void this._onState(state)),
       this._worker.started$.subscribe((hello) => void this._onWorkerHello(hello)),
       this._worker.guardEvents$.subscribe((event) => void this._onGuardEvent(event)),
-      this._worker.notices$.subscribe((notice) => this._onNotice(notice)),
+      this._worker.notices$.subscribe((notice) => void this._onNotice(notice)),
       this._modules.settingChanged$
         .pipe(filter(({ module, key }) => GUARD_SETTING_KEYS.includes(`${module}.${key}`)))
         .subscribe(() => this._sendGuard()),
@@ -148,6 +148,8 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
     if (!session) return;
     this._awake = null;
     this._save(AWAKE_SESSION_KEY, null);
+    // Знімок без Awake — до запиту на сон: інакше воркер між ними побачить сон увімкненим і вимкне його знову.
+    this._sendGuard();
     const result = restored ?? (await this._worker.run('sleepDisabled', false));
     if (!result.ok) this._log(`Сон не повернуто: ${this._sleepError(result.error)}`);
     const title = '😴 Сон повернуто';
@@ -235,10 +237,8 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
     if (event.session === 'awake') {
       const session = this._awake;
       if (session && event.rev >= (session.guardRev ?? 0)) return this._stopAwake(reason, 'mac', event);
-      this._log(`Воркер завершив попередню сесію Awake (${reason}): подію пропущено`);
-      // Воркер повернув сон за старим знімком, а тим часом почалась нова сесія: сон посеред неї не повертається.
-      if (session && event.ok) await this._blockSleepAgain();
-      return;
+      // Воркер повернув сон за старим знімком, а тим часом почалась нова сесія: сон знову вимкне сам воркер (sleepBlock).
+      return this._log(`Воркер завершив попередню сесію Awake (${reason}): подію пропущено`);
     }
     const session = this._sleeper;
     if (!session || event.rev < (session.guardRev ?? 0)) return this._log(`Воркер завершив попередній Sleeper (${reason}): подію пропущено`);
@@ -247,14 +247,12 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
     this._endSleeper(reason, 'mac', false);
   }
 
-  private async _blockSleepAgain() {
-    const result = await this._worker.run('sleepDisabled', true);
-    if (!result.ok) await this._stopAwake(`${STOP_REASON.interrupted}: ${this._sleepError(result.error)}`, 'mac');
-  }
-
   /** Воркер щось зробив під час Awake: лише журнал і Telegram. */
-  private _onNotice(notice: WorkerNotice) {
+  private async _onNotice(notice: WorkerNotice) {
     switch (notice.kind) {
+      case 'sleepBlock':
+        if (notice.ok) return this._log('Сон повернули посеред Awake: воркер вимкнув його знову');
+        return this._stopAwake(`${STOP_REASON.interrupted}: ${this._sleepError(notice.error)}`, 'mac');
       case 'lidLock':
         return this._log(notice.ok ? 'Кришку закрито: екран заблоковано' : 'Кришку закрито: екран погашено, блокування недоступне');
       case 'shortcut':
@@ -341,14 +339,8 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
       // Присипляти Mac одразу після запуску сервера несподівано: сесію лише закриваємо.
       this._endSleeper(STOP_REASON.interrupted, 'mac', true);
     }
-    if (this._awake) {
-      // Сон могли повернути, поки сервер не працював: сесія триває, тож вимикаємо його знову.
-      if (now < Date.parse(this._awake.until) && !state.sleepBlocked) {
-        const result = await this._worker.run('sleepDisabled', true);
-        if (!result.ok) await this._stopAwake(`${STOP_REASON.interrupted}: ${this._sleepError(result.error)}`, 'mac');
-      }
-      return;
-    }
+    // Сон могли повернути, поки сервер не працював: поки сесія триває, його знову вимикає воркер (sleepBlock).
+    if (this._awake) return;
     if (state.sleepBlocked && !scriptSessionAlive()) await this._restoreSleep('після збою: сон лишився вимкненим без активної сесії');
   }
 
