@@ -13,6 +13,8 @@ export const APP_SECRET_KEYS = {
   webStorePassword: ['MACONTROL_WEB_STORE_PASSWORD'],
   /** Токен доступу до того префікса, виданий сайтом за паролем. Сервер отримує й оновлює його сам. */
   webStoreToken: ['MACONTROL_WEB_STORE_TOKEN'],
+  /** Ключ резерву сайту (`STORE_RESERVE_KEY` на Vercel): лише з ним сайт дає створити префікс stage. Задає власник. */
+  webStoreReserveKey: ['MACONTROL_WEB_STORE_RESERVE_KEY'],
 } as const;
 
 export type AppSecretField = keyof typeof APP_SECRET_KEYS;

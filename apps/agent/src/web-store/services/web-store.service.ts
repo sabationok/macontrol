@@ -148,6 +148,8 @@ export class WebStoreService implements OnApplicationBootstrap, OnModuleDestroy 
       client_name: `${WEB_STORE_CLIENT_NAME} · ${hostname().replace(/\.local$/, '')}`,
       create: true,
     };
+    const reserveKey = this._secrets.get('webStoreReserveKey');
+    if (reserveKey) body.reserve_key = reserveKey;
     const { access_token } = await this._post<StoreTokenResponse>('/api/store/token', body);
     this._secrets.save(new Map([['webStoreToken', access_token]]));
     return access_token;

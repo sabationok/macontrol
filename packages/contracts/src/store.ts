@@ -38,6 +38,8 @@ export interface StorePasswordGrantBody {
   password: string;
   client_name?: string;
   create?: boolean | { ttlDays?: number };
+  /** Ключ резерву (`STORE_RESERVE_KEY` сайту): без нього префікс stage (`STORE_STAGE_PREFIX`) не створити. */
+  reserve_key?: string;
 }
 
 export type StoreTokenBody = StoreCodeGrantBody | StorePasswordGrantBody;
@@ -75,6 +77,7 @@ export type StoreErrorCode =
   | 'PREFIX_NOT_FOUND'
   | 'PREFIX_EXISTS'
   | 'PREFIX_LIMIT'
+  | 'PREFIX_RESERVED'
   | 'COMMAND_NOT_ALLOWED'
   | 'INVALID_GRANT'
   | 'STORE_UNAVAILABLE';
@@ -129,6 +132,12 @@ export const STORE_STAGE_PREFIX: Record<StoreStage, string> = {
   dev: 'macontrol-dev',
   production: 'macontrol-production',
 };
+
+/**
+ * Префікси stage зарезервовані: їх читає сайт, тож хто створив префікс, той і малює інтерфейс. Створити такий
+ * префікс можна лише з ключем резерву сайту (сервер MaControl свого stage), не зі сторінки «Сховище» чи Connect.
+ */
+export const isReservedStorePrefix = (name: string): boolean => Object.values(STORE_STAGE_PREFIX).includes(name);
 
 /**
  * Ключі UI всередині префікса (сховище саме дописує `macontrol:store:data:<префікс>:`). `shell` — індекс роутів,

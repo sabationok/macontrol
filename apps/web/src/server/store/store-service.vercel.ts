@@ -5,6 +5,7 @@ import {
   STORE_MAX_PREFIXES,
   STORE_MIN_PASSWORD,
   STORE_PREFIX_PATTERN,
+  isReservedStorePrefix,
   type StoreErrorCode,
   type StoreExecResponse,
   type StoreKeysPage,
@@ -14,7 +15,7 @@ import {
   type StoreTokenResponse,
 } from '@macontrol/contracts';
 import { mapResults, planCommands } from './store-commands';
-import { hashPassword, isLoopbackRedirect, pkceMatches, randomToken, sha256, signAdmin, verifyPassword, isAdminValid } from './store-crypto';
+import { hashPassword, isLoopbackRedirect, pkceMatches, randomToken, sameSecret, sha256, signAdmin, verifyPassword, isAdminValid } from './store-crypto';
 import { upstashStore, type StoreRedis } from './store-redis.vercel';
 
 /**
@@ -102,6 +103,16 @@ function checkTtlDays(days: unknown): number {
   return value * DAY;
 }
 
+/** Ключ резерву з env проєкту; коротший за 32 символи вважається незаданим — тоді префікси stage не створити зовсім. */
+const MIN_RESERVE_KEY = 32;
+
+function checkReserve(name: string, reserveKey: unknown) {
+  if (!isReservedStorePrefix(name)) return;
+  const key = process.env.STORE_RESERVE_KEY;
+  if (key && key.length >= MIN_RESERVE_KEY && sameSecret(reserveKey, key)) return;
+  throw fail(403, 'PREFIX_RESERVED', `Префікс «${name}» зарезервовано за сервером MaControl свого stage: створює його лише він`);
+}
+
 function checkNewPassword(password: unknown): string {
   if (typeof password !== 'string' || password.length < STORE_MIN_PASSWORD) {
     throw fail(400, 'BAD_REQUEST', `Пароль — щонайменше ${STORE_MIN_PASSWORD} символів`);
@@ -136,10 +147,14 @@ export class StoreService {
     return { prefixes, free: Math.max(0, STORE_MAX_PREFIXES - prefixes.length) };
   }
 
-  /** «Довіра першим трьом»: створити може будь-хто, поки префіксів менше трьох. */
-  async create(nameInput: unknown, passwordInput: unknown, ttlDays: unknown = STORE_DEFAULT_TTL_SECONDS / DAY): Promise<PrefixMeta> {
+  /**
+   * «Довіра першим трьом»: створити може будь-хто, поки префіксів менше трьох. Крім префіксів stage — їх читає сайт,
+   * тож для них потрібен ключ резерву (`checkReserve`), який має лише сервер MaControl.
+   */
+  async create(nameInput: unknown, passwordInput: unknown, ttlDays: unknown = STORE_DEFAULT_TTL_SECONDS / DAY, reserveKey: unknown = null): Promise<PrefixMeta> {
     this._ready();
     const name = checkName(nameInput);
+    checkReserve(name, reserveKey);
     const password = checkNewPassword(passwordInput);
     const ttlSeconds = checkTtlDays(ttlDays);
     if ((await this._redis.command<number>(['SCARD', K.prefixes])) >= STORE_MAX_PREFIXES) {
@@ -310,7 +325,7 @@ export class StoreService {
     let meta = await this._meta(name);
     if (!meta && body.create) {
       const ttlDays = typeof body.create === 'object' && body.create !== null ? (body.create as { ttlDays?: unknown }).ttlDays : undefined;
-      meta = await this.create(name, body.password, ttlDays ?? STORE_DEFAULT_TTL_SECONDS / DAY);
+      meta = await this.create(name, body.password, ttlDays ?? STORE_DEFAULT_TTL_SECONDS / DAY, body.reserve_key);
     } else if (!meta) throw fail(404, 'PREFIX_NOT_FOUND', 'Такого префікса немає');
     else await this.checkPassword(meta, body.password, client);
     return this._issueToken(meta, typeof body.client_name === 'string' ? body.client_name.slice(0, 80) : null);

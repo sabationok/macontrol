@@ -93,6 +93,12 @@ Next.js на Vercel стає маленьким **провайдером схо�
 - Два стабільні деплої: `pnpm deploy:web` → `macontrol-dev.vercel.app` (STAGE=dev) і `pnpm deploy:web:preview` →
   `macontrol-preview.vercel.app` (STAGE=preview). Обидва — Preview-середовище Vercel з гілки dev.
 - Агент поки пише по-старому (`macontrol:<простір>:ui:*`), тож до його переходу сайт інтерфейсу не покаже.
+- Префікси stage зарезервовані (`isReservedStorePrefix`): хто створив префікс, той малює інтерфейс сайту. Створити
+  такий префікс можна лише через `grant_type: password` з `reserve_key`, що збігається з `STORE_RESERVE_KEY` у
+  змінних Vercel (щонайменше 32 символи). Сторінка «Сховище» і Connect їх не створюють. Ключа на Vercel немає —
+  префікси stage не створюються зовсім (`403 PREFIX_RESERVED`). На Mac ключ лежить у секретах сервера як
+  `MACONTROL_WEB_STORE_RESERVE_KEY` (env > Envify > secrets.env); його задає власник, не агент. Уже створений
+  префікс ключа не потребує: далі діє його пароль.
 
 ## 5. Хто чим володіє
 

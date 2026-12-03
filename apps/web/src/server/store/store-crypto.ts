@@ -71,3 +71,9 @@ export function isAdminValid(value: string | undefined, prefix: string, password
   const actual = Buffer.from(value);
   return actual.length === expected.length && timingSafeEqual(actual, expected);
 }
+
+/** Порівняння секретів без витоку через час: хеші однакової довжини. */
+export function sameSecret(actual: unknown, wanted: string): boolean {
+  if (typeof actual !== 'string' || actual.length === 0) return false;
+  return timingSafeEqual(createHash('sha256').update(actual).digest(), createHash('sha256').update(wanted).digest());
+}
