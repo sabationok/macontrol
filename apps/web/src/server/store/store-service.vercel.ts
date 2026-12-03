@@ -41,6 +41,11 @@ const FAIL_WINDOW_SECONDS = 15 * 60;
 const MAX_FAILS = 10;
 /** Загальна стеля невдач на префікс за вікно — проти підбору з багатьох адрес. Вища за клієнтську, щоб чужий підбір рідко зачіпав власника. */
 const MAX_PREFIX_FAILS = 100;
+/** KEYS: лічильник клієнта, загальний. ARGV: вікно, ліміт клієнта. Повертає {клієнт, загальний}. */
+const FAIL_SCRIPT =
+  "local c = redis.call('INCR', KEYS[1]) redis.call('EXPIRE', KEYS[1], ARGV[1], 'NX') " +
+  "if c > tonumber(ARGV[2]) then return {c, 0} end " +
+  "local a = redis.call('INCR', KEYS[2]) redis.call('EXPIRE', KEYS[2], ARGV[1], 'NX') return {c, a}";
 const ADMIN_HOURS = 2;
 const MIN_TTL_DAYS = 1;
 const MAX_TTL_DAYS = 365;
@@ -160,14 +165,11 @@ export class StoreService {
   async checkPassword(meta: PrefixMeta, password: unknown, client: string): Promise<void> {
     const key = K.fail(meta.name, client);
     const all = K.failAll(meta.name);
-    const [incr, , incrAll] = await this._redis.pipeline([
-      ['INCR', key],
-      ['EXPIRE', key, FAIL_WINDOW_SECONDS, 'NX'],
-      ['INCR', all],
-      ['EXPIRE', all, FAIL_WINDOW_SECONDS, 'NX'],
-    ]);
-    if (!incr || !('result' in incr) || !incrAll || !('result' in incrAll)) throw fail(503, 'STORE_UNAVAILABLE', 'Сховище не відповіло');
-    if (Number(incr.result) > MAX_FAILS || Number(incrAll.result) > MAX_PREFIX_FAILS) throw fail(429, 'TOO_MANY_ATTEMPTS', 'Забагато спроб. Спробуй за 15 хвилин.');
+    // Атомарно: спроба клієнта рахується завжди, загальна — лише поки клієнт у своєму ліміті, щоб заблокований
+    // клієнт не з'їдав загальну стелю і не блокував нею власника.
+    const counted = await this._redis.command<[number, number] | null>(['EVAL', FAIL_SCRIPT, 2, key, all, FAIL_WINDOW_SECONDS, MAX_FAILS]);
+    if (!Array.isArray(counted)) throw fail(503, 'STORE_UNAVAILABLE', 'Сховище не відповіло');
+    if (Number(counted[0]) > MAX_FAILS || Number(counted[1]) > MAX_PREFIX_FAILS) throw fail(429, 'TOO_MANY_ATTEMPTS', 'Забагато спроб. Спробуй за 15 хвилин.');
     if (typeof password === 'string' && (await verifyPassword(password, meta.passwordHash))) {
       await this._redis.pipeline([['DEL', key], ['DECR', all]]);
       return;
