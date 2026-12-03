@@ -20,6 +20,10 @@ final class SessionGuard {
     /// Останнє читання стану: з ним порівнюємо наступне (кришку закрили, живлення змінилося…). Перше — лише точка відліку.
     private var last: GuardReading?
     private var dimmer = IdleDisplayDimmer()
+    /// Фокус «Сон» увімкнув воркер (закрита кришка під Awake). Лежить у кеші: новий воркер теж його вимкне.
+    private var focusByAwake: Bool
+    /// Скорочення йдуть по одному і не тримають main-чергу.
+    private let shortcuts = DispatchQueue(label: "mc-worker.shortcuts")
 
     /// Нова подія (лежить і в `pending`, доки сервер не підтвердить).
     var onEvent: (GuardEvent) -> Void = { _ in }
@@ -36,6 +40,7 @@ final class SessionGuard {
         self.store = store
         let cache = store.loadGuard()
         handled = cache.handled
+        focusByAwake = cache.focusByAwake ?? false
         pending = store.loadEvents()
         snapshot = cache.snapshot.map { Self.withoutStaleSleeper($0, now: Date()) }
     }
@@ -45,7 +50,9 @@ final class SessionGuard {
         var next = Self.withoutStaleSleeper(next, now: Date())
         if let awake = next.awake, handled.contains(Self.key(awake)) { next.awake = nil }
         if let sleeper = next.sleeper, handled.contains(Self.key(sleeper)) { next.sleeper = nil }
+        let had = snapshot?.awake
         snapshot = next
+        if let had, next.awake == nil { awakeEnded(had) }
         saveGuard()
         tick()
     }
@@ -77,11 +84,13 @@ final class SessionGuard {
             if let percent = batteryLeft, let early = sleeper.earlyBattery, percent <= early { endSleeper("lowBattery") }
             else if Self.reaches(thermal, sleeper.earlyHeat) { endSleeper("overheat") }
         }
-        guard let previous, let awake = snapshot?.awake else { return }
+        guard let previous, let awake = snapshot?.awake, reading.lidClosed != previous.lidClosed else { return }
+        guard reading.lidClosed else { return focusOff(awake) }
         // Під Awake Mac не засне і сам не заблокується, тож закриту кришку блокуємо самі.
-        if reading.lidClosed && !previous.lidClosed && awake.lockOnLidClose != false {
+        if awake.lockOnLidClose != false {
             onNotice(WorkerNotice(kind: "lidLock", reading: reading, ok: LockService.lockAndSleepDisplay()))
         }
+        focusOn(awake)
     }
 
     // MARK: дії
@@ -90,9 +99,54 @@ final class SessionGuard {
     private func endAwake(_ reason: String) {
         guard let snapshot, let awake = snapshot.awake else { return }
         let error = PowerService.setSleepDisabled(false)
+        awakeEnded(awake)
         settle(Self.key(awake)) { $0.awake = nil }
         emit(rev: snapshot.rev, session: "awake", reason: reason, error: error)
-        onSettled()
+        afterShortcuts { [weak self] in self?.onSettled() }
+    }
+
+    /// Awake скінчився (сам чи сервер прибрав його зі знімка): вимкнути фокус, якщо його ввімкнув воркер.
+    private func awakeEnded(_ awake: WorkerGuard.Awake) {
+        focusOff(awake)
+    }
+
+    /// Закрита кришка під Awake вмикає фокус «Сон» (сповіщення мовчать). Прапорець ставимо одразу, щоб відкрита
+    /// кришка встигла поставити вимкнення в ту саму чергу; збій його знімає.
+    private func focusOn(_ awake: WorkerGuard.Awake) {
+        guard !focusByAwake, let name = awake.shortcuts?.focusOn else { return }
+        setFocusByAwake(true)
+        runShortcut(name) { [weak self] ok in if !ok { self?.setFocusByAwake(false) } }
+    }
+
+    private func focusOff(_ awake: WorkerGuard.Awake) {
+        guard focusByAwake else { return }
+        setFocusByAwake(false)
+        runShortcut(awake.shortcuts?.focusOff)
+    }
+
+    private func setFocusByAwake(_ value: Bool) {
+        focusByAwake = value
+        saveGuard()
+    }
+
+    /// Нема скорочення чи збій — лише `notice` серверу, сесія не зупиняється.
+    private func runShortcut(_ name: String?, then done: ((Bool) -> Void)? = nil) {
+        guard let name, !name.isEmpty else { return }
+        shortcuts.async { [weak self] in
+            let error = ShortcutService.run(name)
+            DispatchQueue.main.async {
+                guard let self else { return }
+                done?(error == nil)
+                if let error {
+                    self.onNotice(WorkerNotice(kind: "shortcut", reading: self.last ?? .read(), ok: false, error: error, name: name))
+                }
+            }
+        }
+    }
+
+    /// Після вже поставлених скорочень (черга послідовна), на main.
+    private func afterShortcuts(_ block: @escaping () -> Void) {
+        shortcuts.async { DispatchQueue.main.async(execute: block) }
     }
 
     /// Кінець Sleeper: повернути сон, якщо його вимкнено (інакше «заснути» нічого не зробить), звітувати, за паузу заснути.
@@ -128,7 +182,7 @@ final class SessionGuard {
         onEvent(event)
     }
 
-    private func saveGuard() { store.saveGuard(.init(snapshot: snapshot, handled: handled)) }
+    private func saveGuard() { store.saveGuard(.init(snapshot: snapshot, handled: handled, focusByAwake: focusByAwake)) }
 
     // MARK: правила
 

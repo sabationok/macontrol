@@ -32,6 +32,7 @@ swiftc -swift-version 5 -O \
   System/WifiService.swift \
   System/BluetoothScanner.swift \
   System/DisplayAssertions.swift \
+  System/ShortcutService.swift \
   Guard/GuardModels.swift \
   Guard/GuardReading.swift \
   Guard/WorkerNotice.swift \

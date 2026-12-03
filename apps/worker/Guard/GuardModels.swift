@@ -10,6 +10,14 @@ struct WorkerGuard: Codable, Equatable {
         var json: [String: Any] { ["ac": orNull(ac), "battery": orNull(battery)] }
     }
 
+    /// Назви скорочень з «Команд», які запускає воркер.
+    struct Shortcuts: Codable, Equatable {
+        let focusOn: String
+        let focusOff: String
+
+        var json: [String: Any] { ["focusOn": focusOn, "focusOff": focusOff] }
+    }
+
     struct Awake: Codable, Equatable {
         let until: String
         let batteryStop: Int?
@@ -18,10 +26,13 @@ struct WorkerGuard: Codable, Equatable {
         let displayOff: DisplayOff?
         /// Немає в кеші воркера 0.3.0: тоді блокуємо, як за замовчуванням.
         let lockOnLidClose: Bool?
+        /// Немає в кеші старого воркера: тоді скорочень не запускаємо.
+        let shortcuts: Shortcuts?
 
         var json: [String: Any] {
             ["until": until, "batteryStop": orNull(batteryStop), "thermalStop": orNull(thermalStop),
-             "displayOff": (displayOff ?? DisplayOff(ac: nil, battery: nil)).json, "lockOnLidClose": lockOnLidClose ?? true]
+             "displayOff": (displayOff ?? DisplayOff(ac: nil, battery: nil)).json, "lockOnLidClose": lockOnLidClose ?? true,
+             "shortcuts": orNull(shortcuts?.json)]
         }
     }
 

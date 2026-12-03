@@ -111,6 +111,16 @@ export interface WorkerAwakeGuard {
   displayOff: WorkerDisplayOff;
   /** Закрили кришку — заблокувати екран (Mac не засне і сам пароля не спитає). */
   lockOnLidClose: boolean;
+  /** Скорочення з «Команд», які запускає воркер. */
+  shortcuts: WorkerShortcuts;
+}
+
+/** Назви скорочень власника (сервер — SHORTCUT). Нема скорочення чи збій — `notice` kind shortcut. */
+export interface WorkerShortcuts {
+  /** Кришку закрито під Awake: фокус «Сон». */
+  focusOn: string;
+  /** Кришку відкрито чи Awake скінчився: вимкнути фокус, якщо його ввімкнув воркер. */
+  focusOff: string;
 }
 
 /** Sleeper: о `sleepAt` воркер сам присипляє Mac (спершу повертає сон, якщо його вимкнено). */
@@ -159,7 +169,9 @@ export interface GuardEvent {
 /** Що воркер зробив чи помітив під час Awake, без кінця сесії. Сервер лише пише журнал і Telegram; без сервера — губиться. */
 export type WorkerNoticeKind =
   /** Кришку закрито, екран заблоковано (`ok: false` — лише погашено). */
-  | 'lidLock';
+  | 'lidLock'
+  /** Скорочення не запустилось (`name`, `error`). */
+  | 'shortcut';
 
 export interface WorkerNotice {
   /** ISO. */
@@ -168,6 +180,8 @@ export interface WorkerNotice {
   battery: number | null;
   power: PowerSource;
   thermal: ThermalLevel;
+  /** Назва скорочення (kind shortcut). */
+  name?: string;
   ok: boolean;
   error?: string;
 }

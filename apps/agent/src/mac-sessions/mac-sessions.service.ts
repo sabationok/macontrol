@@ -56,8 +56,6 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
   private _last: WorkerState | null = null;
   private _batteryWarned = false;
   private _restored = false;
-  /** Фокус «Сон» увімкнув сам Awake, коли закрили кришку: його й вимкнемо. */
-  private _focusByAwake = false;
   /** `rev` останнього знімка охорони. Від часу, тож росте й через перезапуски сервера. */
   private _guardRev = 0;
   /** Id уже записаних подій воркера: та сама може прийти наживо і ще раз у `hello.pending`. */
@@ -154,7 +152,6 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
     if (!session) return;
     this._awake = null;
     this._save(AWAKE_SESSION_KEY, null);
-    await this._focusOffByAwake();
     await this._runShortcut(SHORTCUT.awakeStop);
     const result = restored ?? (await this._worker.run('sleepDisabled', false));
     if (!result.ok) this._log(`Сон не повернуто: ${this._sleepError(result.error)}`);
@@ -265,6 +262,8 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
     switch (notice.kind) {
       case 'lidLock':
         return this._log(notice.ok ? 'Кришку закрито: екран заблоковано' : 'Кришку закрито: екран погашено, блокування недоступне');
+      case 'shortcut':
+        return this._log(`Скорочення «${notice.name ?? '?'}» не запущено: ${notice.error ?? 'невідома помилка'}`);
     }
   }
 
@@ -321,21 +320,6 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
     await this._checkBattery(state);
     if (!this._awake) return;
     if (state.thermal !== last.thermal) await this._onThermal(state.thermal);
-    if (!this._awake) return;
-    if (state.lidClosed !== last.lidClosed) await this._setLidFocus(state.lidClosed);
-  }
-
-  /** Закрита кришка під Awake вмикає фокус «Сон» (сповіщення мовчать). Відкриття кришки вимикає його, якщо ввімкнув Awake. */
-  private async _setLidFocus(lidClosed: boolean) {
-    if (!lidClosed) return this._focusOffByAwake();
-    if (this._focusByAwake) return;
-    if (await this._runShortcut(SHORTCUT.focusSleepOn)) this._focusByAwake = true;
-  }
-
-  private async _focusOffByAwake() {
-    if (!this._focusByAwake) return;
-    this._focusByAwake = false;
-    await this._runShortcut(SHORTCUT.focusSleepOff);
   }
 
   /** Запускає скорочення власника з «Команд». Нема скорочення чи збій — лише запис у журнал, сесія не зупиняється. */

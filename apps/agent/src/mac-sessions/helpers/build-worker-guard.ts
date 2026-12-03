@@ -1,4 +1,5 @@
 import type { GuardThermal, WorkerGuard } from '@macontrol/contracts';
+import { SHORTCUT } from '../constants/mac-sessions';
 import type { WorkerGuardInput } from '../types/mac-session.types';
 
 /**
@@ -15,6 +16,7 @@ export function buildWorkerGuard({ rev, awake, sleeper, settings }: WorkerGuardI
           thermalStop: settings.awakeThermalStop,
           displayOff: { ac: secondsOrNull(settings.awakeDisplayOff), battery: secondsOrNull(settings.awakeDisplayOff) },
           lockOnLidClose: settings.awakeLockOnLidClose,
+          shortcuts: { focusOn: SHORTCUT.focusSleepOn, focusOff: SHORTCUT.focusSleepOff },
         }
       : null,
     sleeper: sleeper

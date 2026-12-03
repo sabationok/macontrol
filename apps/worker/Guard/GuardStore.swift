@@ -7,6 +7,8 @@ struct GuardStore {
     struct GuardCache: Codable {
         var snapshot: WorkerGuard?
         var handled: [String]
+        /// Фокус «Сон» увімкнув Awake (закрита кришка): вимкнути його, коли кришку відкриють чи Awake скінчиться.
+        var focusByAwake: Bool? = nil
 
         static let empty = GuardCache(snapshot: nil, handled: [])
     }
