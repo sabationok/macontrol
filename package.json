@@ -8,7 +8,7 @@
     "agent:dev": "scripts/agent-dev.sh",
     "agent:dev:web": "scripts/agent-dev.sh web",
     "agent:dev:off": "scripts/agent-dev.sh off",
-    "helper:build": "scripts/build-helper.sh",
+    "worker:build": "scripts/build-worker.sh",
     "server:dev": "scripts/server-dev.sh",
     "build:web:local": "pnpm --filter @macontrol/web build:local",
     "dev:web": "pnpm --filter @macontrol/web dev",

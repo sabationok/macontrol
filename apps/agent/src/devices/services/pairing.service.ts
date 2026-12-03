@@ -4,7 +4,7 @@ import { Subject } from 'rxjs';
 import type { DevicePairingMode } from '@macontrol/contracts';
 import type { CreateDeviceDto } from '../dto/create-device.dto';
 import { DEVICE_PUBLIC_FIELDS } from '../constants/device-public-fields';
-import { OwnerAuthService } from '../../mac-helper/services/owner-auth.service';
+import { OwnerAuthService } from '../../mac-worker/services/owner-auth.service';
 import { DevicesRepository } from '../repositories/devices.repository';
 import type { PairingEvent } from '../types/pairing-event.types';
 

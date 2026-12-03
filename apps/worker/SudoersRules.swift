@@ -1,8 +1,8 @@
 import Foundation
 
 /// Кожен системний дозвіл — окреме правило sudoers із фіксованими командами без пароля.
-/// Видається і прибирається через системний діалог пароля macOS. Живе в помічнику: аппка і веб сюди не звертаються,
-/// вони лише просять сервер, а сервер — помічник.
+/// Видається і прибирається через системний діалог пароля macOS. Живе у воркері: аппка і веб сюди не звертаються,
+/// вони лише просять сервер, а сервер — воркер.
 enum SudoersRules {
     enum Outcome {
         case done
@@ -23,7 +23,7 @@ enum SudoersRules {
         "\(directory)/.\(prefix)\(permission.rawValue).tmp"
     }
 
-    /// Команди правила з повними шляхами, як їх викликає помічник.
+    /// Команди правила з повними шляхами, як їх викликає воркер.
     private static func sudoCommands(_ permission: AppPermission) -> [String] {
         switch permission {
         case .sleepControl: ["/usr/bin/pmset -a disablesleep 0", "/usr/bin/pmset -a disablesleep 1"]
@@ -107,7 +107,7 @@ enum SudoersRules {
     }
 
     /// Одна команда від root через стандартне вікно пароля macOS. `osascript` окремим процесом: виклик блокує,
-    /// поки власник не відповість, тож іде не з головної черги помічника.
+    /// поки власник не відповість, тож іде не з головної черги воркера.
     private static func runAsAdmin(_ command: String, prompt: String) -> Outcome {
         let source = "do shell script \"\(escape(command))\" with prompt \"\(escape(prompt))\" with administrator privileges"
         let result = Shell.run("/usr/bin/osascript", ["-e", source])

@@ -3,7 +3,7 @@ import Foundation
 
 /// Синхронний запуск системних команд: posix_spawn + waitpid, без Process.
 /// Process.waitUntilExit крутить run loop main-потоку і чекає звідти сповіщення про завершення; відколи на main живуть
-/// CoreLocation і CoreBluetooth, таке сповіщення губилось, і помічник висів на першому ж `pmset -g`.
+/// CoreLocation і CoreBluetooth, таке сповіщення губилось, і воркер висів на першому ж `pmset -g`.
 enum Shell {
     struct Result {
         let status: Int32

@@ -13,8 +13,8 @@ import type {
   UiShell,
   CommandRequest,
   PermissionsSnapshot,
-  HelperAction,
-  HelperState,
+  WorkerAction,
+  WorkerState,
   MacState,
   MacToAgentMessage,
   SessionSource,
@@ -28,9 +28,9 @@ import type {
   WebhookAction,
   WebhookInfo,
 } from '@macontrol/contracts';
-import { HELPER_ACTIONS } from '@macontrol/contracts';
+import { WORKER_ACTIONS } from '@macontrol/contracts';
 import { AGENT_CONFIG, AgentConfig } from '../../config/agent-config';
-import { MacHelperService } from '../../mac-helper/mac-helper.service';
+import { MacWorkerService } from '../../mac-worker/mac-worker.service';
 import { MacAppChannelService } from './mac-app-channel.service';
 import { writeProtocolLine } from './protocol-stdout';
 
@@ -47,8 +47,8 @@ export interface ServerCommand {
 
 /**
  * Що сервер приймає від аппки-клієнта. `log` — її власні рядки журналу (збережено ключі, видано дозвіл).
- * Wi-Fi і Bluetooth дає помічник. `proximity` і `wifi` від аппки лишаються лише для старої аппки (archive/mac-old),
- * поки вона ще клієнт зі своїм старим помічником: беремо їх, тільки коли помічник сам цього не дає.
+ * Wi-Fi і Bluetooth дає воркер. `proximity` і `wifi` від аппки лишаються лише для старої аппки (archive/mac-old),
+ * поки вона ще клієнт зі своїм старим воркером: беремо їх, тільки коли воркер сам цього не дає.
  * TODO(cutover): прибрати разом зі старою аппкою.
  */
 const CLIENT_TYPES: ReadonlySet<MacToAgentMessage['type']> = new Set([
@@ -78,7 +78,7 @@ const STATE_STALE_MS = 30_000;
 /**
  * Канал з Mac: інші модулі підписуються на потоки і шлють команди сюди, а не в сам транспорт.
  * Транспортів два. Старий: сервер — підпроцес Mac-аппки, JSON-рядки через stdin / stdout.
- * Новий (`standalone`): сервер працює сам, стан і системні дії йдуть через помічник (MacHelperService),
+ * Новий (`standalone`): сервер працює сам, стан і системні дії йдуть через воркер (MacWorkerService),
  * а stdin / stdout протоколом не є.
  */
 @Injectable()
@@ -112,37 +112,37 @@ export class MacBridgeService implements OnModuleInit {
   readonly serverCharts$ = new Subject<{ period: StatsPeriod }>();
   private _stateAt = 0;
   /**
-   * Лише standalone: дії, які не є примітивом помічника (сесії, налаштування). Їх виконує MacSessionsService.
+   * Лише standalone: дії, які не є примітивом воркера (сесії, налаштування). Їх виконує MacSessionsService.
    * Зі старим транспортом вони йдуть в аппку.
    */
   readonly serverCommands$ = new Subject<ServerCommand>();
-  private _helperState: HelperState | null = null;
+  private _workerState: WorkerState | null = null;
   private _sessionFields: MacSessionFields = NO_SESSIONS;
-  /** Назва Wi-Fi від старої аппки-клієнта: лише коли помічник її не бачить (див. CLIENT_TYPES). */
+  /** Назва Wi-Fi від старої аппки-клієнта: лише коли воркер її не бачить (див. CLIENT_TYPES). */
   private _clientSsid: string | null = null;
-  /** Помічник сам сканує Bluetooth: звіти старої аппки тоді не беремо. */
-  private _helperProximity = false;
+  /** Воркер сам сканує Bluetooth: звіти старої аппки тоді не беремо. */
+  private _workerProximity = false;
 
   constructor(
     @Inject(AGENT_CONFIG) private readonly _config: AgentConfig,
-    private readonly _helper: MacHelperService,
+    private readonly _worker: MacWorkerService,
     private readonly _app: MacAppChannelService,
   ) {}
 
   onModuleInit() {
     if (this._config.standalone) {
-      this._helper.state$.subscribe((state) => {
-        this._helperState = state;
+      this._worker.state$.subscribe((state) => {
+        this._workerState = state;
         if (state) this._emitState();
       });
-      this._helper.proximity$.subscribe((report) => {
-        this._helperProximity = true;
+      this._worker.proximity$.subscribe((report) => {
+        this._workerProximity = true;
         this.proximity$.next(report);
       });
       this._app.lines$.subscribe((line) => this._handleLine(line, CLIENT_TYPES));
       this._app.empty$.subscribe(() => (this._clientSsid = null));
       this._app.connected$.subscribe((write) => this.appConnected$.next(write));
-      this._helper.start();
+      this._worker.start();
       this._app.start();
       return;
     }
@@ -166,7 +166,7 @@ export class MacBridgeService implements OnModuleInit {
 
   sendCommand(command: CommandRequest, source: SessionSource): string {
     const id = randomUUID();
-    if (this._config.standalone) this._runOnHelper(command, source);
+    if (this._config.standalone) this._runOnWorker(command, source);
     else this._send({ type: 'command', data: { ...command, id, source } });
     return id;
   }
@@ -235,7 +235,7 @@ export class MacBridgeService implements OnModuleInit {
   }
 
   private _send(message: AgentToMacMessage) {
-    // Аппка тут клієнт на сокеті; команд їй сервер не шле, системне виконує помічник.
+    // Аппка тут клієнт на сокеті; команд їй сервер не шле, системне виконує воркер.
     if (this._config.standalone) {
       if (message.type !== 'command') this._app.send(message);
       return;
@@ -250,24 +250,24 @@ export class MacBridgeService implements OnModuleInit {
   }
 
   private _emitState() {
-    const helper = this._helperState;
-    if (!helper) return;
+    const worker = this._workerState;
+    if (!worker) return;
     this._stateAt = Date.now();
-    const state: MacState = { ...helper, ...this._sessionFields, ssid: helper.ssid ?? this._clientSsid, appVersion: STANDALONE_APP_VERSION };
+    const state: MacState = { ...worker, ...this._sessionFields, ssid: worker.ssid ?? this._clientSsid, appVersion: STANDALONE_APP_VERSION };
     this.state$.next(state);
     this._app.send({ type: 'state', data: state });
   }
 
-  /** Примітиви виконує помічник, решту (сесії, налаштування) — сервер. */
-  private _runOnHelper(command: CommandRequest, source: SessionSource) {
-    if (!isHelperAction(command.action)) {
+  /** Примітиви виконує воркер, решту (сесії, налаштування) — сервер. */
+  private _runOnWorker(command: CommandRequest, source: SessionSource) {
+    if (!isWorkerAction(command.action)) {
       this.serverCommands$.next({ command, source });
       return;
     }
     const value = typeof command.value === 'string' ? undefined : command.value;
-    void this._helper.run(command.action, value).then((result) => {
+    void this._worker.run(command.action, value).then((result) => {
       if (result.ok) return;
-      const text = `Помічник не виконав «${command.action}»: ${result.error ?? 'невідома помилка'}`;
+      const text = `Воркер не виконав «${command.action}»: ${result.error ?? 'невідома помилка'}`;
       this._logger.warn(text);
       this.logs$.next({ at: new Date().toISOString(), text });
     });
@@ -325,7 +325,7 @@ export class MacBridgeService implements OnModuleInit {
         this.trustedNetworks$.next(message.data);
         return;
       case 'proximity':
-        if (allowed && this._helperProximity) return;
+        if (allowed && this._workerProximity) return;
         this.proximity$.next(message.data);
         return;
       case 'webhooks':
@@ -342,10 +342,10 @@ export class MacBridgeService implements OnModuleInit {
  * Лише сервер: сканування Bluetooth вмикає ProximityListener, запит дозволу macOS — сторінка «Дозволи»
  * (дія `permissions.requestAccess`, тільки з аппки на Mac). Клієнт їх напряму не замовляє.
  */
-const SERVER_ONLY_HELPER_ACTIONS: readonly HelperAction[] = ['bluetoothScan', 'requestAccess'];
-const CLIENT_HELPER_ACTIONS: readonly HelperAction[] = HELPER_ACTIONS.filter((action) => !SERVER_ONLY_HELPER_ACTIONS.includes(action));
+const SERVER_ONLY_WORKER_ACTIONS: readonly WorkerAction[] = ['bluetoothScan', 'requestAccess'];
+const CLIENT_WORKER_ACTIONS: readonly WorkerAction[] = WORKER_ACTIONS.filter((action) => !SERVER_ONLY_WORKER_ACTIONS.includes(action));
 
-/** Дії клієнтів, які є примітивом помічника; решту (сесії, налаштування) виконує сервер. */
-function isHelperAction(action: CommandRequest['action']): action is CommandRequest['action'] & HelperAction {
-  return (CLIENT_HELPER_ACTIONS as readonly string[]).includes(action);
+/** Дії клієнтів, які є примітивом воркера; решту (сесії, налаштування) виконує сервер. */
+function isWorkerAction(action: CommandRequest['action']): action is CommandRequest['action'] & WorkerAction {
+  return (CLIENT_WORKER_ACTIONS as readonly string[]).includes(action);
 }

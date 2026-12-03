@@ -28,7 +28,7 @@ export function isMacPermission(value: unknown): value is MacPermission {
   return typeof value === 'string' && value in PERMISSION_INFO;
 }
 
-/** Дозволи macOS помічника (MaControl Helper): назва й пояснення для секції «Приватність macOS». */
+/** Дозволи macOS воркера (MaControl Worker): назва й пояснення для секції «Приватність macOS». */
 export const PRIVACY_ACCESS_INFO: Record<PrivacyAccessKind, PermissionInfo> = {
   location: {
     title: 'Wi-Fi (геолокація)',

@@ -144,7 +144,7 @@
 ## 6. Перевірки
 
 - `pnpm --filter @macontrol/agent typecheck`, `pnpm --filter @macontrol/web typecheck`
-- Swift: `scripts/build-mac.sh`; нові файли helper-а — у `scripts/build-helper.sh`
+- Swift: `scripts/build-mac.sh`; нові файли worker-а — у `scripts/build-worker.sh`
 - Паритет контракту: агент `macontrol-contract-keeper`
 - Сервер без перевстановлення аппки: `pnpm agent:dev`; аппку ставити лише без сесії Awake / Sleeper і з
   розблокованим екраном

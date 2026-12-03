@@ -5,7 +5,7 @@ import { MacPermissionsService } from './mac-permissions.service';
 import { PermissionsBot } from './permissions.bot';
 import { PermissionsMacModule } from './permissions.mac-module';
 
-/** Дозволи, якими володіє сервер: системні (через помічник) і перемикачі модулів, зі сторінкою «Дозволи». */
+/** Дозволи, якими володіє сервер: системні (через воркер) і перемикачі модулів, зі сторінкою «Дозволи». */
 @Module({
   imports: [SettingsModule, BotModule],
   providers: [MacPermissionsService, PermissionsMacModule, PermissionsBot],

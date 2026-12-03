@@ -13,4 +13,4 @@ Resources/agent/
 apps/web/.vercel/
 apps/web/src/generated/
 apps/mac/build/
-apps/helper/build/
+apps/worker/build/

@@ -27,7 +27,7 @@ export class PermissionsBot {
     if (source === 'mac' && isMacPermission(permission)) await this._permissions.change('grant', permission);
   }
 
-  /** Дозвіл macOS помічника (геолокація, Bluetooth): лише з Mac, системне вікно з'явиться на його екрані. */
+  /** Дозвіл macOS воркера (геолокація, Bluetooth): лише з Mac, системне вікно з'явиться на його екрані. */
   @BotAction('requestAccess')
   async requestAccess(@BotParams('access') access: BotParamValue | undefined, @BotSource() source: ModuleSource) {
     if (source === 'mac' && isPrivacyAccessKind(access)) await this._permissions.requestAccess(access);

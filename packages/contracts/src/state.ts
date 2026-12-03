@@ -5,7 +5,7 @@ import type { PowerSource, ThermalLevel } from './index';
 import type { SettingValue } from './modules';
 import type { MacPermission } from './ui';
 
-/** Дозвіл macOS (TCC), який видає система помічнику. `requesting` — вікно macOS зараз відкрите. */
+/** Дозвіл macOS (TCC), який видає система воркеру. `requesting` — вікно macOS зараз відкрите. */
 export type GrantState = 'granted' | 'denied' | 'notDetermined' | 'restricted' | 'requesting';
 
 /** Правило sudoers із фіксованою командою: є або немає. */

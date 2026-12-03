@@ -1,15 +1,15 @@
-// Помічник MaControl: маленький процес на чистому Swift (без SwiftUI і AppKit), єдиний, хто звертається до macOS.
+// Воркер MaControl: маленький процес на чистому Swift (без SwiftUI і AppKit), єдиний, хто звертається до macOS.
 // Його запускає сервер (NestJS). Протокол — JSON-рядки: запити зі stdin, стан і відповіді в stdout
-// (contracts/src/helper.ts). Помічник нічого не вирішує: виконує примітив і звітує стан.
-// Системні сервіси — у Helper/System, список файлів у scripts/build-helper.sh.
-// Помічник — фоновий бандл MaControlHelper.app: дозволи Bluetooth і геолокації (назва Wi-Fi) macOS видає саме йому.
+// (contracts/src/worker.ts). Воркер нічого не вирішує: виконує примітив і звітує стан.
+// Системні сервіси — у Worker/System, список файлів у scripts/build-worker.sh.
+// Воркер — фоновий бандл MaControlWorker.app: дозволи Bluetooth і геолокації (назва Wi-Fi) macOS видає саме йому.
 import Foundation
 import LocalAuthentication
 
-// Першим ділом: стати відповідальним за себе, щоб дозволи питались від імені помічника (Helper/System/Responsibility.swift).
+// Першим ділом: стати відповідальним за себе, щоб дозволи питались від імені воркера (Worker/System/Responsibility.swift).
 Responsibility.disclaimIfNeeded()
 
-let helperVersion = "0.2.0"
+let workerVersion = "0.2.0"
 /// Як часто стан іде серверу без запиту. Сервер вважає Mac офлайн після 30 с тиші.
 let statePeriod: TimeInterval = 5
 
@@ -58,7 +58,7 @@ func sendState() {
         "brightness": orNull(BrightnessService.brightness()),
         "idleSeconds": Int(DisplayService.idleSeconds()),
         "granted": grantedPermissions.map(\.rawValue).sorted(),
-        // Дозволи macOS помічника; запит — лише через requestAccess.
+        // Дозволи macOS воркера; запит — лише через requestAccess.
         "access": ["location": wifi.access, "bluetooth": BluetoothScanner.access],
     ])
 }
@@ -203,7 +203,7 @@ func handle(_ line: String) {
 
 // MARK: старт
 
-send(type: "hello", data: ["version": helperVersion, "pid": Int(ProcessInfo.processInfo.processIdentifier)])
+send(type: "hello", data: ["version": workerVersion, "pid": Int(ProcessInfo.processInfo.processIdentifier)])
 // Дозволів тут не питаємо: лише кнопка «Надати…» (requestAccess).
 wifi.onChange = { sendState() }
 bluetooth.onAccessChange = { sendState() }
@@ -213,7 +213,7 @@ sendState()
 let timer = DispatchSource.makeTimerSource(queue: .main)
 timer.schedule(deadline: .now() + statePeriod, repeating: statePeriod)
 timer.setEventHandler {
-    // Трамплін (Responsibility) або сервер зник: помічнику більше нема кому служити.
+    // Трамплін (Responsibility) або сервер зник: воркеру більше нема кому служити.
     if getppid() == 1 { exit(0) }
     sendState()
 }
@@ -224,7 +224,7 @@ Thread.detachNewThread {
     while let line = readLine() {
         DispatchQueue.main.async { handle(line) }
     }
-    // Сервер закрив канал або завершився: помічнику більше нема кому служити.
+    // Сервер закрив канал або завершився: воркеру більше нема кому служити.
     exit(0)
 }
 

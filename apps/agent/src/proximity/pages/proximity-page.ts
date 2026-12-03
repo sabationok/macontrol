@@ -76,7 +76,7 @@ function absenceBanner(state: ProximityState, now: number): UiNotice {
 
   if (!config.enabled) return warn('Блокування вимкнено', 'Увімкніть «Блокувати, коли я далеко» нижче', 'gray');
   if (state.bluetooth !== 'on') {
-    const reason = state.bluetooth === null ? { label: 'Помічник не надсилає даних', tone: 'gray' as UiTone } : BLUETOOTH[state.bluetooth];
+    const reason = state.bluetooth === null ? { label: 'Воркер не надсилає даних', tone: 'gray' as UiTone } : BLUETOOTH[state.bluetooth];
     return warn('Блокування не працює', `Bluetooth: ${reason.label}`, reason.tone);
   }
   if (config.device === '') return warn('Пристрій не вибрано', 'Mac не блокуватиме, доки не вибрано iPhone чи Watch', 'orange');
@@ -93,7 +93,7 @@ function absenceBanner(state: ProximityState, now: number): UiNotice {
 
 function statusRows(state: ProximityState): UiNode[] {
   const { config } = state;
-  const bluetooth = state.bluetooth === null ? { label: 'Помічник не надсилає даних', tone: 'gray' as UiTone } : BLUETOOTH[state.bluetooth];
+  const bluetooth = state.bluetooth === null ? { label: 'Воркер не надсилає даних', tone: 'gray' as UiTone } : BLUETOOTH[state.bluetooth];
   return [
     { id: 'bluetooth', type: 'item', title: 'Bluetooth', status: { label: bluetooth.label, tone: bluetooth.tone } },
     {

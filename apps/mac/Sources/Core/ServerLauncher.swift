@@ -3,7 +3,7 @@ import Foundation
 
 /// Starts the server from this app's own bundle (agent-dev first on a dev / preview build) and restarts it when a
 /// different build is running, like the old app (`AgentService.tick`): the server writes `server.json` with the
-/// script and helper it runs, and a server that does not match ours gets SIGTERM, then ours starts.
+/// script and worker it runs, and a server that does not match ours gets SIGTERM, then ours starts.
 enum ServerLauncher {
     static let support = FileManager.default.homeDirectoryForCurrentUser
         .appendingPathComponent("Library/Application Support/MaControl")
@@ -27,21 +27,21 @@ enum ServerLauncher {
         return dir
     }
     static var activeDirectory: URL? { usesAgentDev ? agentDev : bundled }
-    static var helperURL: URL? {
-        // The helper is its own background bundle (Contents/Library/Helpers/MaControlHelper.app): macOS gives the
+    static var workerURL: URL? {
+        // The worker is its own background bundle (Contents/Library/Helpers/MaControlWorker.app): macOS gives the
         // Bluetooth and Location (Wi-Fi name) grants to it, not to this app.
-        let url = Bundle.main.bundleURL.appendingPathComponent("Contents/Library/Helpers/MaControlHelper.app/Contents/MacOS/mc-helper")
+        let url = Bundle.main.bundleURL.appendingPathComponent("Contents/Library/Helpers/MaControlWorker.app/Contents/MacOS/mc-worker")
         guard FileManager.default.isExecutableFile(atPath: url.path) else { return nil }
         return url
     }
 
     /// The old MaControl app still running (its bundle ids): it restarts any server that is not its own, so while it
     /// runs this app only connects and never sends SIGTERM (no ping-pong of restarts). The server side (MaControl
-    /// Helper) now carries the same ids, so a bundle named MaControlHelper.app does not count.
+    /// Worker) now carries the same ids, so a bundle named MaControlWorker.app does not count.
     static var oldAppRunning: Bool {
         ["dev.vitalii.macontrol", "dev.vitalii.macontrol.dev"].contains { id in
             NSRunningApplication.runningApplications(withBundleIdentifier: id).contains {
-                $0.bundleURL?.lastPathComponent != "MaControlHelper.app"
+                $0.bundleURL?.lastPathComponent != "MaControlWorker.app"
             }
         }
     }
@@ -51,7 +51,7 @@ enum ServerLauncher {
     static func checkRunning() -> String? {
         guard let dir = activeDirectory else { return "Сервера немає в збірці" }
         guard let info = ServerInfoFile.read(), info.isAlive else { return nil }
-        guard !info.matches(dir.appendingPathComponent("agent.cjs"), helper: helperURL) else { return nil }
+        guard !info.matches(dir.appendingPathComponent("agent.cjs"), worker: workerURL) else { return nil }
         if oldAppRunning { return nil }
         guard Date().timeIntervalSince(lastKill) > throttle else { return nil }
         lastKill = Date()
@@ -66,7 +66,7 @@ enum ServerLauncher {
         if let info = ServerInfoFile.read(), info.isAlive { return nil }
         lastAttempt = Date()
         guard let dir = activeDirectory else { return "Немає agent.cjs ні в agent-dev, ні в збірці" }
-        guard let helper = helperURL else { return "Немає MaControl Helper у збірці" }
+        guard let worker = workerURL else { return "Немає MaControl Worker у збірці" }
         guard let node = NodeFinder.find() else { return "Не знайдено Node 22+" }
         let process = Process()
         process.executableURL = node
@@ -75,7 +75,7 @@ enum ServerLauncher {
         env["MACONTROL_WEB_DIR"] = dir.appendingPathComponent("web").path
         env["NODE_NO_WARNINGS"] = "1"
         env["MACONTROL_STANDALONE"] = "1"
-        env["MACONTROL_HELPER"] = helper.path
+        env["MACONTROL_WORKER"] = worker.path
         env["MACONTROL_APP_SOCKET"] = socketPath
         env["MACONTROL_SERVER_INFO"] = serverInfo.path
         process.environment = env
@@ -96,8 +96,8 @@ struct ServerInfoFile: Decodable {
     let pid: pid_t
     let script: String
     let scriptModifiedAt: Double?
-    let helper: String?
-    let helperModifiedAt: Double?
+    let worker: String?
+    let workerModifiedAt: Double?
 
     static func read() -> ServerInfoFile? {
         guard let data = try? Data(contentsOf: ServerLauncher.serverInfo) else { return nil }
@@ -106,11 +106,11 @@ struct ServerInfoFile: Decodable {
 
     var isAlive: Bool { kill(pid, 0) == 0 }
 
-    /// Started from exactly this script and this helper, and neither changed since.
-    func matches(_ file: URL, helper helperFile: URL?) -> Bool {
+    /// Started from exactly this script and this worker, and neither changed since.
+    func matches(_ file: URL, worker workerFile: URL?) -> Bool {
         guard Self.same(file, path: script, modifiedAt: scriptModifiedAt) else { return false }
-        guard let helperFile else { return true }
-        return Self.same(helperFile, path: helper, modifiedAt: helperModifiedAt)
+        guard let workerFile else { return true }
+        return Self.same(workerFile, path: worker, modifiedAt: workerModifiedAt)
     }
 
     private static func same(_ file: URL, path: String?, modifiedAt: Double?) -> Bool {

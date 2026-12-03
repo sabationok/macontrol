@@ -58,11 +58,11 @@ export interface AgentConfig {
   tlsDir: string;
   /**
    * Сервер працює сам, без Mac-аппки (`MACONTROL_STANDALONE=1`): stdin не є каналом з аппкою, а до macOS
-   * він ходить через помічник. Без прапорця — старий режим: підпроцес аппки.
+   * він ходить через воркер. Без прапорця — старий режим: підпроцес аппки.
    */
   standalone: boolean;
-  /** Бінарник помічника (`MACONTROL_HELPER`); потрібен лише в режимі standalone. */
-  helperPath: string | null;
+  /** Бінарник воркера (`MACONTROL_WORKER`); потрібен лише в режимі standalone. */
+  workerPath: string | null;
   /** Unix-сокет для Mac-аппки як клієнта (`MACONTROL_APP_SOCKET`); лише standalone. */
   appSocketPath: string;
   /** Паспорт запущеного сервера (pid, файл збірки) поруч із сокетом. */
@@ -127,7 +127,7 @@ export function readAgentConfig(rawEnv: NodeJS.ProcessEnv = process.env): AgentC
     dashboardOrigins: listedOrigins.length ? listedOrigins : DEFAULT_DASHBOARD_ORIGINS,
     tlsDir: env.MACONTROL_TLS_DIR || join(homedir(), '.config/awake/tls'),
     standalone: env.MACONTROL_STANDALONE === '1',
-    helperPath: env.MACONTROL_HELPER || null,
+    workerPath: env.MACONTROL_WORKER || null,
     appSocketPath: env.MACONTROL_APP_SOCKET || join(homedir(), 'Library/Application Support/MaControl/server.sock'),
     serverInfoPath: env.MACONTROL_SERVER_INFO || join(homedir(), 'Library/Application Support/MaControl/server.json'),
   };

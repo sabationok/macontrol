@@ -3,9 +3,9 @@ name: macontrol-contract-keeper
 description: |
   Keeps the wire contract of this repo consistent across its consumers: `contracts/src` (the TypeScript source
   of truth), the NestJS server (`agent/`) that produces it, the Web UI (`web/`) that renders it, the SwiftUI Mac app
-  (`mac/`) that decodes it by hand, and the Swift helper (`Helper/`) that speaks `contracts/src/helper.ts`. Use it
+  (`mac/`) that decodes it by hand, and the Swift worker (`Worker/`) that speaks `contracts/src/worker.ts`. Use it
   after any change in `contracts/`, in `mac/Sources/Contract/UiLayout.swift`, in the SDUI renderers
-  (`web/src/sdui`, `mac/Sources/Sdui`), in the helper protocol, or when a field "does not show up" on one client.
+  (`web/src/sdui`, `mac/Sources/Sdui`), in the worker protocol, or when a field "does not show up" on one client.
   By default it audits and reports; when the brief says to fix, it brings the consumers in line with the contract.
   It never changes the contract's meaning on its own.
 
@@ -25,11 +25,11 @@ what, screens only from the lib, labels from the tree.
 
 | Side | Where | How it binds |
 |---|---|---|
-| Contract | `contracts/src/{ui,modules,stats,relay,webhooks,groups,helper,state,index}.ts` | source of truth; `pnpm check` and `pnpm test` in `contracts/` (fixtures `contracts/fixtures/state/*.json`) |
+| Contract | `contracts/src/{ui,modules,stats,relay,webhooks,groups,worker,state,index}.ts` | source of truth; `pnpm check` and `pnpm test` in `contracts/` (fixtures `contracts/fixtures/state/*.json`) |
 | Server | `agent/src`; tree builders `agent/src/modules/modules.service.ts`, `agent/src/modules/helpers/*` (scope: `filter-nodes-by-scope.ts`); sends the tree to the Mac in `agent/src/mac-bridge/services/mac-bridge.service.ts` | imports `@macontrol/contracts`, checked by `tsc` |
 | Web UI | renderer `web/src/sdui/node-view.tsx`, actions `web/src/sdui/use-run-action.tsx`, shell + page polling `web/src/live/use-ui-layout.ts`, rows → nodes `web/src/sdui/page-layout.ts`, `web/src/server`, `web/src/lib` | imports `@macontrol/contracts`, checked by `tsc` |
 | Mac app | `mac/Sources/Contract/UiLayout.swift`, `mac/Sources/Contract/UiActionTypes.swift`, renderer `mac/Sources/Sdui/*` (`NodeView.swift`, `RunAction.swift`), menu `mac/Sources/Lib/SidebarSections.swift` (port of `web/src/lib/sidebar-sections.ts`) | hand-written `Codable`, checked by nobody: no decode test yet |
-| Helper | `Helper/main.swift`, `Helper/System/*` (`AppPermission.swift` mirrors `MacPermission`) | JSON lines per `contracts/src/helper.ts`, hand-written, no test |
+| Worker | `Worker/main.swift`, `Worker/System/*` (`AppPermission.swift` mirrors `MacPermission`) | JSON lines per `contracts/src/worker.ts`, hand-written, no test |
 
 The TypeScript sides fail the typecheck when they drift. The Swift sides drift silently, so they get most of your
 attention.
@@ -39,8 +39,8 @@ attention.
 1. **Every type in the contract against its Swift mirror**: field names, optionality, enum / union members
    (`UiTone`, `UiScope`, node `type`, control `type`, chart `unit` and `format`, button variants, page `group`),
    and the shape of `UiEvent` the Mac sends back. `MacPermission` (`contracts/src/ui.ts`) equals the raw values of
-   `AppPermission` in `Helper/System/AppPermission.swift`; the helper's actions and state equal
-   `HelperAction` / `PrivacyAccessKind` and the rest of `contracts/src/helper.ts`.
+   `AppPermission` in `Worker/System/AppPermission.swift`; the worker's actions and state equal
+   `WorkerAction` / `PrivacyAccessKind` and the rest of `contracts/src/worker.ts`.
 2. **App state and `bind`** (`contracts/src/state.ts`, rules in the `sdui` skill «State, bind, show», MaControl steps in `docs/sdui.md`): `AppState`,
    `UiBind` / `UiValueBind` built only with `defineBind` / `defineValueBind`, `StatePatchOp` applied with
    `applyStatePatch`, `UiNodeBase.bind?` optional. Each bind path exists in `AppState`; a node with `bind` still
@@ -51,7 +51,7 @@ attention.
 3. **Swift decode test: none exists yet.** Flag it in every report as an open check: the fixtures in
    `contracts/fixtures/state/*.json` (and a sample tree) should be decoded by the Swift mirror as well as by TS. Do
    not claim Swift parity from reading code alone; say it is unverified by a test.
-4. **Version skew.** The Mac app, the helper and the server update separately. A field added to the contract is
+4. **Version skew.** The Mac app, the worker and the server update separately. A field added to the contract is
    optional in Swift or has a default; an unknown node type or enum value is skipped or drawn as plain text
    (`UiNode.unknown`), never a decode failure of the whole tree. A required field removed from the contract breaks
    old apps: flag it.
@@ -78,9 +78,9 @@ you start decoding must not hide, move or remove anything that was shown before.
 
 `pnpm check` and `pnpm test` in `contracts/`, `pnpm --filter @macontrol/agent typecheck`, `pnpm --filter @macontrol/web
 typecheck`. Swift in fix mode: `BIN_ONLY=1 scripts/build-mac.sh` (compiles the app without bundling) and
-`scripts/build-helper.sh` when the helper changed; in audit mode read only. Say plainly what you did not run.
+`scripts/build-worker.sh` when the worker changed; in audit mode read only. Say plainly what you did not run.
 
 ## Report
 
-A table: contract type → server / web / Mac / helper, each `ok` or the mismatch as `path:line`. Then version-skew
+A table: contract type → server / web / Mac / worker, each `ok` or the mismatch as `path:line`. Then version-skew
 risks, then the open Swift decode-test check, then (fix mode) files changed, then open decisions.

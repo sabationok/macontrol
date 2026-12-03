@@ -1,7 +1,7 @@
 #!/bin/bash
-# Сервер сам, без Mac-аппки (dev): збирає помічник і сервер та запускає сервер у режимі standalone.
-# Сервер сам піднімає помічник (build/MaControlHelper.app), тож Telegram-бот, Web UI, назва Wi-Fi і «Поруч»
-# працюють без аппки. Дозволи Bluetooth і геолокації належать помічнику (MaControl Helper), не терміналу.
+# Сервер сам, без Mac-аппки (dev): збирає воркер і сервер та запускає сервер у режимі standalone.
+# Сервер сам піднімає воркер (build/MaControlWorker.app), тож Telegram-бот, Web UI, назва Wi-Fi і «Поруч»
+# працюють без аппки. Дозволи Bluetooth і геолокації належать воркеру (MaControl Worker), не терміналу.
 # Ключі ті самі, що дає аппка: ~/.config/awake/agent.env. Аппка в цей час має бути закрита:
 # два сервери на одному порту й одному боті не живуть.
 #   scripts/server-dev.sh          зібрати і запустити
@@ -20,11 +20,11 @@ if lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
   exit 1
 fi
 if [ "${1:-}" != nobuild ]; then
-  scripts/build-helper.sh
+  scripts/build-worker.sh
   pnpm --filter @macontrol/agent build
 fi
 WEB_DEV="$HOME/Library/Application Support/MaControl/agent-dev/web"
 [ -d "$WEB_DEV" ] && export MACONTROL_WEB_DIR="${MACONTROL_WEB_DIR:-$WEB_DEV}"
 export MACONTROL_STANDALONE=1
-export MACONTROL_HELPER="${MACONTROL_HELPER:-$PWD/apps/helper/build/MaControlHelper.app/Contents/MacOS/mc-helper}"
+export MACONTROL_WORKER="${MACONTROL_WORKER:-$PWD/apps/worker/build/MaControlWorker.app/Contents/MacOS/mc-worker}"
 exec node apps/agent/dist/agent.cjs

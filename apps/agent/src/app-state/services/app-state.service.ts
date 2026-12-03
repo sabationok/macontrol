@@ -9,7 +9,7 @@ import { filterStateAt, type SettingScopeOf } from '../helpers/state-scope';
 
 const MAC_PERMISSIONS: readonly MacPermission[] = ['sleepControl', 'thermalRead'];
 /**
- * Після кінця сесії помічник ще секунду-дві звітує старий `sleepBlocked`: «сон вимкнено поза сесією» рахуємо лише
+ * Після кінця сесії воркер ще секунду-дві звітує старий `sleepBlocked`: «сон вимкнено поза сесією» рахуємо лише
  * після цієї паузи, щоб рядок «Повернути сон» не блимав на кожному «Стоп».
  */
 const SLEEP_OUTSIDE_GRACE_MS = 5_000;

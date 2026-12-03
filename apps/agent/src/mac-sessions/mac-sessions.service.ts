@@ -3,11 +3,11 @@ import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { interval, type Subscription } from 'rxjs';
-import type { HelperState, SessionSource, SettingValue } from '@macontrol/contracts';
+import type { WorkerState, SessionSource, SettingValue } from '@macontrol/contracts';
 import { formatHhmm } from '../common/format-hhmm';
 import { AGENT_CONFIG, AgentConfig } from '../config/agent-config';
 import { MacBridgeService, type ServerCommand } from '../mac-bridge/services/mac-bridge.service';
-import { MacHelperService } from '../mac-helper/mac-helper.service';
+import { MacWorkerService } from '../mac-worker/mac-worker.service';
 import { MacPermissionsService } from '../mac-permissions/mac-permissions.service';
 import { ModulesService } from '../modules/modules.service';
 import { SettingsService } from '../settings/settings.service';
@@ -33,7 +33,7 @@ const SCRIPT_PID_FILE = join(homedir(), '.config/awake/session.pid');
 /**
  * Сесії Awake і Sleeper на сервері (лише режим standalone; зі старим транспортом їх веде аппка).
  * Сервер вирішує все: коли почати, коли закінчити, що одна сесія закриває іншу, коли попередити про батарею.
- * Помічник лише виконує примітиви: вимкнути сон, заснути, заблокувати, погасити екран.
+ * Воркер лише виконує примітиви: вимкнути сон, заснути, заблокувати, погасити екран.
  * Назовні сесії йдуть тими самими потоками моста, що й від аппки: стан, `sessions$`, `sleepTimers$`, `logs$`.
  */
 @Injectable()
@@ -42,8 +42,8 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
   private readonly _subscriptions: Subscription[] = [];
   private _awake: AwakeSession | null = null;
   private _sleeper: SleeperSession | null = null;
-  /** Попередній стан помічника: за ним видно переходи (живлення, кришка, нагрів). */
-  private _last: HelperState | null = null;
+  /** Попередній стан воркера: за ним видно переходи (живлення, кришка, нагрів). */
+  private _last: WorkerState | null = null;
   private _batteryWarned = false;
   /** Екран уже гасили в цей період бездіяльності. */
   private _dimmed = false;
@@ -54,7 +54,7 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
   constructor(
     @Inject(AGENT_CONFIG) private readonly _config: AgentConfig,
     private readonly _bridge: MacBridgeService,
-    private readonly _helper: MacHelperService,
+    private readonly _worker: MacWorkerService,
     private readonly _settings: SettingsService,
     private readonly _permissions: MacPermissionsService,
     private readonly _modules: ModulesService,
@@ -68,7 +68,7 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
     this._publish();
     this._subscriptions.push(
       this._bridge.serverCommands$.subscribe((request) => void this._handle(request)),
-      this._helper.state$.subscribe((state) => void this._onState(state)),
+      this._worker.state$.subscribe((state) => void this._onState(state)),
       interval(SESSION_TICK_MS).subscribe(() => void this._tick()),
     );
   }
@@ -105,7 +105,7 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
     const now = new Date();
     const previous = this._awake;
     if (!previous) {
-      const result = await this._helper.run('sleepDisabled', true);
+      const result = await this._worker.run('sleepDisabled', true);
       if (!result.ok) return this._log(`Awake не запущено: ${this._sleepError(result.error)}`);
     }
     const session: AwakeSession = {
@@ -136,7 +136,7 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
     this._save(AWAKE_SESSION_KEY, null);
     await this._focusOffByAwake();
     await this._runShortcut(SHORTCUT.awakeStop);
-    const result = await this._helper.run('sleepDisabled', false);
+    const result = await this._worker.run('sleepDisabled', false);
     if (!result.ok) this._log(`Сон не повернуто: ${this._sleepError(result.error)}`);
     const title = '😴 Сон повернуто';
     const fields = { reason, ...this._powerFields() };
@@ -149,7 +149,7 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
   /** Сон лишився вимкненим без сесії (збій, вимкнення живлення) або власник натиснув «Повернути сон». */
   private async _restoreSleep(reason: string) {
     if (this._awake) return this._stopAwake(reason, 'mac');
-    const result = await this._helper.run('sleepDisabled', false);
+    const result = await this._worker.run('sleepDisabled', false);
     this._log(result.ok ? `🛌 Сон повернуто (${fieldsText({ event: 'off', reason })})` : `Сон не повернуто: ${this._sleepError(result.error)}`);
   }
 
@@ -213,11 +213,11 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
     this._endSleeper(reason, 'mac', false);
     // Сон лишився вимкненим після збою: без цього «заснути зараз» нічого не зробить.
     if (this._last?.sleepBlocked) await this._restoreSleep('Sleeper');
-    setTimeout(() => void this._helper.run('sleepNow'), SLEEP_DELAY_MS);
+    setTimeout(() => void this._worker.run('sleepNow'), SLEEP_DELAY_MS);
   }
 
   /** «Приспати раніше» з налаштувань Sleeper: на батареї нижче порогу або при перегріві, поки йде таймер. */
-  private async _checkSleeperEarly(state: HelperState) {
+  private async _checkSleeperEarly(state: WorkerState) {
     if (!this._sleeper) return;
     const sleep = this._modules.context('sleep');
     const battery = sleep.setting<string>('sleepOnBattery') ?? '10';
@@ -229,7 +229,7 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
     if (hot) return this._sleepNow(`${STOP_REASON.overheat} (${state.thermal})`);
   }
 
-  private async _onState(state: HelperState | null) {
+  private async _onState(state: WorkerState | null) {
     if (!state) return;
     const last = this._last;
     this._last = state;
@@ -249,7 +249,7 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
     if (!this._awake) return;
     // Mac не засне і сам не заблокується, тож закриту кришку блокує сервер.
     if (state.lidClosed && !last.lidClosed && this._awakeSetting<boolean>('lockOnLidClose') !== false) {
-      const result = await this._helper.run('lock');
+      const result = await this._worker.run('lock');
       this._log(result.ok ? 'Кришку закрито: екран заблоковано' : 'Кришку закрито: екран погашено, блокування недоступне');
     }
     if (state.lidClosed !== last.lidClosed) await this._setLidFocus(state.lidClosed);
@@ -271,12 +271,12 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
 
   /** Запускає скорочення власника з «Команд». Нема скорочення чи збій — лише запис у журнал, сесія не зупиняється. */
   private async _runShortcut(name: string): Promise<boolean> {
-    const result = await this._helper.run('shortcut', undefined, name);
+    const result = await this._worker.run('shortcut', undefined, name);
     if (!result.ok) this._log(`Скорочення «${name}» не запущено: ${result.error}`);
     return result.ok;
   }
 
-  private async _checkBattery(state: HelperState) {
+  private async _checkBattery(state: WorkerState) {
     if (state.power !== 'BAT' || state.battery === null) {
       this._batteryWarned = false;
       return;
@@ -290,7 +290,7 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  private async _onThermal(thermal: HelperState['thermal']) {
+  private async _onThermal(thermal: WorkerState['thermal']) {
     switch (thermal) {
       case 'critical':
         return this._stopAwake('критичний перегрів', 'mac');
@@ -304,17 +304,17 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** «Гасити екран під час сесії»: один раз за кожен період бездіяльності. −1 — як у системі. */
-  private _dim(state: HelperState) {
+  private _dim(state: WorkerState) {
     const limit = Number(this._awakeSetting('displayOff') ?? -1);
     if (!(limit > 0)) return;
     if (state.idleSeconds < 2) this._dimmed = false;
     if (this._dimmed || state.idleSeconds < limit) return;
     this._dimmed = true;
-    void this._helper.run('displayOff');
+    void this._worker.run('displayOff');
   }
 
   /** Перший стан після старту сервера: звіряємо збережені сесії з тим, що є на Mac насправді. */
-  private async _restoreAfterRestart(state: HelperState) {
+  private async _restoreAfterRestart(state: WorkerState) {
     const now = Date.now();
     if (this._sleeper && now >= Date.parse(this._sleeper.sleepAt)) {
       // Присипляти Mac одразу після запуску сервера несподівано: сесію лише закриваємо.
@@ -323,7 +323,7 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
     if (this._awake) {
       // Сон могли повернути, поки сервер не працював: сесія триває, тож вимикаємо його знову.
       if (now < Date.parse(this._awake.until) && !state.sleepBlocked) {
-        const result = await this._helper.run('sleepDisabled', true);
+        const result = await this._worker.run('sleepDisabled', true);
         if (!result.ok) await this._stopAwake(`${STOP_REASON.interrupted}: ${this._sleepError(result.error)}`, 'mac');
       }
       return;
@@ -359,7 +359,7 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
   }
 
   private _sleepError(error: string | undefined): string {
-    return error?.includes('sudoers') ? 'немає правила sudoers для pmset, запусти scripts/install.sh' : (error ?? 'помічник не відповів');
+    return error?.includes('sudoers') ? 'немає правила sudoers для pmset, запусти scripts/install.sh' : (error ?? 'воркер не відповів');
   }
 
   private _awakeSetting<T extends SettingValue>(key: string): T | undefined {
