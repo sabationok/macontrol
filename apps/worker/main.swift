@@ -11,7 +11,7 @@ import LocalAuthentication
 // Першим ділом: стати відповідальним за себе, щоб дозволи питались від імені воркера (System/Responsibility.swift).
 Responsibility.disclaimIfNeeded()
 
-let workerVersion = "0.3.0"
+let workerVersion = "0.4.0"
 /// Як часто стан іде серверу без запиту. Сервер вважає Mac офлайн після 30 с тиші.
 let statePeriod: TimeInterval = 5
 /// Як часто охорона перевіряє час.
