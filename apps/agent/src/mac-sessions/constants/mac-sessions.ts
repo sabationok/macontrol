@@ -29,7 +29,7 @@ export const SLEEPER_HEAT_DEFAULT = 'critical';
  * Налаштування `модуль.ключ`, що входять у знімок охорони воркера: їх зміна — новий знімок.
  * Кінець сесії, ранній стоп за батареєю чи нагрівом і пауза перед сном (1,5 с) — у воркері (Guard/SessionGuard.swift).
  */
-export const GUARD_SETTING_KEYS: readonly string[] = ['awake.batteryStop', 'awake.displayOff', 'sleep.sleepOnBattery', 'sleep.sleepOnHeat'];
+export const GUARD_SETTING_KEYS: readonly string[] = ['awake.batteryStop', 'awake.displayOff', 'awake.lockOnLidClose', 'sleep.sleepOnBattery', 'sleep.sleepOnHeat'];
 /** Скільки id подій воркера пам'ятаємо: та сама подія може прийти наживо і ще раз у `hello.pending`. */
 export const GUARD_SEEN_LIMIT = 100;
 

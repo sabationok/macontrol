@@ -98,13 +98,15 @@ func sendState() {
     if stateTicks % 3 == 0 { grantedPermissions = SudoersRules.granted() }
     let power = PowerService.battery()
     let thermal = PowerService.thermal()
+    let lidClosed = ClamshellService.isClosed()
+    let sleepBlocked = PowerService.isSleepBlocked()
     send(type: "state", data: [
         "host": Host.current().localizedName ?? "Mac",
         "battery": orNull(power.percent),
         "power": power.percent == nil ? "unknown" : (power.onAC ? "AC" : "BAT"),
         "thermal": thermal,
-        "lidClosed": ClamshellService.isClosed(),
-        "sleepBlocked": PowerService.isSleepBlocked(),
+        "lidClosed": lidClosed,
+        "sleepBlocked": sleepBlocked,
         // Без дозволу геолокації macOS віддає nil.
         "ssid": orNull(wifi.ssid),
         "volume": orNull(SoundService.volume()),
@@ -115,7 +117,7 @@ func sendState() {
         // Дозволи macOS воркера; запит — лише через requestAccess.
         "access": ["location": wifi.access, "bluetooth": BluetoothScanner.access],
     ])
-    sessionGuard.check(power: power, thermal: thermal)
+    sessionGuard.observe(GuardReading(power: power, thermal: thermal, lidClosed: lidClosed, sleepBlocked: sleepBlocked))
 }
 
 // MARK: запити
@@ -288,6 +290,7 @@ send(type: "hello", data: [
     "pending": sessionGuard.pending.map(\.json),
 ])
 sessionGuard.onEvent = { event in send(type: "guardEvent", data: event.json) }
+sessionGuard.onNotice = { notice in send(type: "notice", data: notice.json) }
 // Сирота виходить, щойно охороняти більше нічого.
 sessionGuard.onSettled = { if orphan && !sessionGuard.isActive { exitWorker() } }
 // Дозволів тут не питаємо: лише кнопка «Надати…» (requestAccess).
@@ -301,8 +304,8 @@ timer.schedule(deadline: .now() + statePeriod, repeating: statePeriod)
 timer.setEventHandler {
     // Трамплін (Responsibility) або сервер зник: служити нікому, лишається охорона.
     if getppid() == 1 { becomeOrphan("parent gone") }
-    // Сирота не читає повного стану (слати його нікому), лише заряд і нагрів для охорони.
-    if orphan { sessionGuard.check(power: PowerService.battery(), thermal: PowerService.thermal()) } else { sendState() }
+    // Сирота не читає повного стану (слати його нікому), лише те, що потрібне охороні.
+    if orphan { sessionGuard.observe(.read()) } else { sendState() }
 }
 timer.resume()
 

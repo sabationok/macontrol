@@ -6,6 +6,7 @@ import { createInterface } from 'node:readline';
 import { BehaviorSubject, Subject } from 'rxjs';
 import type {
   GuardEvent,
+  WorkerNotice,
   ProximityReport,
   ServerToWorkerMessage,
   WorkerAction,
@@ -43,6 +44,8 @@ export class MacWorkerService implements OnApplicationShutdown {
   readonly started$ = new Subject<WorkerHello>();
   /** Воркер сам завершив сесію за знімком охорони. Сервер записує подію і підтверджує `ackGuard`. */
   readonly guardEvents$ = new Subject<GuardEvent>();
+  /** Дія чи спостереження воркера під час Awake: сервер пише журнал і Telegram. */
+  readonly notices$ = new Subject<WorkerNotice>();
   /** Bluetooth-пристрої поруч, поки сервер увімкнув `bluetoothScan`. */
   readonly proximity$ = new Subject<ProximityReport>();
   private _process: ChildProcessWithoutNullStreams | null = null;
@@ -142,6 +145,9 @@ export class MacWorkerService implements OnApplicationShutdown {
         return;
       case 'guardEvent':
         this.guardEvents$.next(message.data);
+        return;
+      case 'notice':
+        this.notices$.next(message.data);
         return;
       case 'proximity':
         this.proximity$.next(message.data);

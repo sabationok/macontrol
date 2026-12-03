@@ -109,6 +109,8 @@ export interface WorkerAwakeGuard {
    * (утримання PreventUserIdleDisplaySleep / NoDisplaySleepAssertion: відео, презентація, дзвінок).
    */
   displayOff: WorkerDisplayOff;
+  /** Закрили кришку — заблокувати екран (Mac не засне і сам пароля не спитає). */
+  lockOnLidClose: boolean;
 }
 
 /** Sleeper: о `sleepAt` воркер сам присипляє Mac (спершу повертає сон, якщо його вимкнено). */
@@ -154,6 +156,22 @@ export interface GuardEvent {
   error?: string;
 }
 
+/** Що воркер зробив чи помітив під час Awake, без кінця сесії. Сервер лише пише журнал і Telegram; без сервера — губиться. */
+export type WorkerNoticeKind =
+  /** Кришку закрито, екран заблоковано (`ok: false` — лише погашено). */
+  | 'lidLock';
+
+export interface WorkerNotice {
+  /** ISO. */
+  at: string;
+  kind: WorkerNoticeKind;
+  battery: number | null;
+  power: PowerSource;
+  thermal: ThermalLevel;
+  ok: boolean;
+  error?: string;
+}
+
 export interface GuardAck {
   id: string;
 }
@@ -177,6 +195,8 @@ export type WorkerToServerMessage =
   | { type: 'hello'; data: WorkerHello }
   /** Воркер сам завершив сесію за знімком охорони. Шле знову в `hello.pending`, доки сервер не підтвердить. */
   | { type: 'guardEvent'; data: GuardEvent }
+  /** Дія чи спостереження воркера під час Awake (WorkerNoticeKind). Без підтвердження і кешу. */
+  | { type: 'notice'; data: WorkerNotice }
   /** Раз на кілька секунд і одразу після кожної виконаної дії. */
   | { type: 'state'; data: WorkerState }
   | { type: 'result'; data: WorkerResult }

@@ -1,8 +1,8 @@
 import Foundation
 
 /// Охорона сесій Awake і Sleeper. Сервер дає знімок (`WorkerGuard`): коли скінчиться Awake і за яких умов раніше,
-/// коли присипити Mac. Воркер сам стежить за часом (щосекунди), батареєю й нагрівом (на кожне читання стану), сам
-/// перемикає сон і звітує подію. Сесії, історія, журнал і Telegram лишаються на сервері: він лише записує подію.
+/// коли присипити Mac. Воркер сам стежить за часом (щосекунди), батареєю, нагрівом і кришкою (на кожне читання стану),
+/// сам перемикає сон, гасить екран, блокує закриту кришку і звітує подію чи `WorkerNotice`. Сесії, історія, журнал і Telegram лишаються на сервері: він лише записує подію.
 /// Усе — на main-черзі.
 final class SessionGuard {
     /// Пауза між подією Sleeper і сном: сервер встигає надіслати сповіщення в Telegram (колишній SLEEP_DELAY_MS сервера).
@@ -17,14 +17,16 @@ final class SessionGuard {
     private(set) var snapshot: WorkerGuard?
     private(set) var pending: [GuardEvent]
     private var handled: [String]
-    /// Джерело живлення з останнього читання стану: за ним ліміт гасіння екрана.
-    private var onAC = true
+    /// Останнє читання стану: з ним порівнюємо наступне (кришку закрили, живлення змінилося…). Перше — лише точка відліку.
+    private var last: GuardReading?
     private var dimmer = IdleDisplayDimmer()
 
     /// Нова подія (лежить і в `pending`, доки сервер не підтвердить).
     var onEvent: (GuardEvent) -> Void = { _ in }
     /// Дію доведено до кінця (для Sleeper — після сну).
     var onSettled: () -> Void = {}
+    /// Що воркер зробив чи помітив під час Awake: серверу на журнал і Telegram.
+    var onNotice: (WorkerNotice) -> Void = { _ in }
 
     var isActive: Bool { snapshot?.isActive ?? false }
     var hasAwake: Bool { snapshot?.awake != nil }
@@ -58,12 +60,14 @@ final class SessionGuard {
     func tick(now: Date = Date()) {
         if let awake = snapshot?.awake, let until = IsoDate.parse(awake.until), now >= until { endAwake("timer") }
         if let sleeper = snapshot?.sleeper, let sleepAt = IsoDate.parse(sleeper.sleepAt), now >= sleepAt { endSleeper("asleep") }
-        if let awake = snapshot?.awake { dimmer.update(limit: onAC ? awake.displayOff?.ac : awake.displayOff?.battery) }
+        if let awake = snapshot?.awake { dimmer.update(limit: (last?.power.onAC ?? true) ? awake.displayOff?.ac : awake.displayOff?.battery) }
     }
 
-    /// На кожне читання стану: заряд на батареї і нагрів.
-    func check(power: PowerStatus, thermal: String) {
-        onAC = power.onAC
+    /// На кожне читання стану: заряд на батареї, нагрів, кришка.
+    func observe(_ reading: GuardReading) {
+        let previous = last
+        last = reading
+        let power = reading.power, thermal = reading.thermal
         let batteryLeft = power.onAC ? nil : power.percent
         if let awake = snapshot?.awake {
             if let percent = batteryLeft, let stop = awake.batteryStop, percent <= stop { endAwake("lowBattery") }
@@ -72,6 +76,11 @@ final class SessionGuard {
         if let sleeper = snapshot?.sleeper {
             if let percent = batteryLeft, let early = sleeper.earlyBattery, percent <= early { endSleeper("lowBattery") }
             else if Self.reaches(thermal, sleeper.earlyHeat) { endSleeper("overheat") }
+        }
+        guard let previous, let awake = snapshot?.awake else { return }
+        // Під Awake Mac не засне і сам не заблокується, тож закриту кришку блокуємо самі.
+        if reading.lidClosed && !previous.lidClosed && awake.lockOnLidClose != false {
+            onNotice(WorkerNotice(kind: "lidLock", reading: reading, ok: LockService.lockAndSleepDisplay()))
         }
     }
 

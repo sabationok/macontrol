@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import { filter, type Subscription } from 'rxjs';
-import type { GuardEvent, SessionSource, SettingValue, WorkerHello, WorkerState } from '@macontrol/contracts';
+import type { GuardEvent, SessionSource, SettingValue, WorkerHello, WorkerNotice, WorkerState } from '@macontrol/contracts';
 import { formatHhmm } from '../common/format-hhmm';
 import { AGENT_CONFIG, AgentConfig } from '../config/agent-config';
 import { MacBridgeService, type ServerCommand } from '../mac-bridge/services/mac-bridge.service';
@@ -43,7 +43,7 @@ const SCRIPT_PID_FILE = join(homedir(), '.config/awake/session.pid');
  * зміну і після кожного `hello`, а воркер сам завершує Awake (час, батарея, нагрів) і Sleeper (час, рання батарея чи
  * нагрів), сам повертає сон і присипляє Mac, а тоді звітує подію. Сервер її лише записує і підтверджує.
  * Назовні сесії йдуть тими самими потоками моста, що й від аппки: стан, `sessions$`, `sleepTimers$`, `logs$`.
- * Лишаються на сервері (наступний крок — теж у воркер): фокус, скорочення, реакції на кришку,
+ * Лишаються на сервері (наступний крок — теж у воркер): фокус, скорочення,
  * попередження про батарею.
  */
 @Injectable()
@@ -84,6 +84,7 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
       this._worker.state$.subscribe((state) => void this._onState(state)),
       this._worker.started$.subscribe((hello) => void this._onWorkerHello(hello)),
       this._worker.guardEvents$.subscribe((event) => void this._onGuardEvent(event)),
+      this._worker.notices$.subscribe((notice) => this._onNotice(notice)),
       this._modules.settingChanged$
         .pipe(filter(({ module, key }) => GUARD_SETTING_KEYS.includes(`${module}.${key}`)))
         .subscribe(() => this._sendGuard()),
@@ -259,6 +260,14 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
     if (!result.ok) await this._stopAwake(`${STOP_REASON.interrupted}: ${this._sleepError(result.error)}`, 'mac');
   }
 
+  /** Воркер щось зробив під час Awake: лише журнал і Telegram. */
+  private _onNotice(notice: WorkerNotice) {
+    switch (notice.kind) {
+      case 'lidLock':
+        return this._log(notice.ok ? 'Кришку закрито: екран заблоковано' : 'Кришку закрито: екран погашено, блокування недоступне');
+    }
+  }
+
   private _rememberGuardEvent(id: string) {
     this._guardSeen.add(id);
     if (this._guardSeen.size <= GUARD_SEEN_LIMIT) return;
@@ -279,6 +288,8 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
           awakeBatteryStop: String(this._awakeSetting('batteryStop') ?? BATTERY_STOP_DEFAULT),
           awakeThermalStop: AWAKE_THERMAL_STOP,
           awakeDisplayOff: String(this._awakeSetting('displayOff') ?? AWAKE_DISPLAY_OFF_DEFAULT),
+          // Mac під Awake не засне і сам не заблокується: закриту кришку блокує воркер.
+          awakeLockOnLidClose: this._awakeSetting<boolean>('lockOnLidClose') !== false,
           sleeperBattery: String(this._modules.context('sleep').setting('sleepOnBattery') ?? SLEEPER_BATTERY_DEFAULT),
           sleeperHeat: String(this._modules.context('sleep').setting('sleepOnHeat') ?? SLEEPER_HEAT_DEFAULT),
         },
@@ -311,11 +322,6 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
     if (!this._awake) return;
     if (state.thermal !== last.thermal) await this._onThermal(state.thermal);
     if (!this._awake) return;
-    // Mac не засне і сам не заблокується, тож закриту кришку блокує сервер.
-    if (state.lidClosed && !last.lidClosed && this._awakeSetting<boolean>('lockOnLidClose') !== false) {
-      const result = await this._worker.run('lock');
-      this._log(result.ok ? 'Кришку закрито: екран заблоковано' : 'Кришку закрито: екран погашено, блокування недоступне');
-    }
     if (state.lidClosed !== last.lidClosed) await this._setLidFocus(state.lidClosed);
   }
 

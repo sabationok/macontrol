@@ -30,6 +30,7 @@ export interface WorkerGuardSettings {
   awakeThermalStop: GuardThermal | null;
   /** Секунди; '-1' — як у системі. Окремого значення для батареї немає: обидва ліміти беруться звідси. */
   awakeDisplayOff: string;
+  awakeLockOnLidClose: boolean;
   sleeperBattery: string;
   sleeperHeat: string;
 }

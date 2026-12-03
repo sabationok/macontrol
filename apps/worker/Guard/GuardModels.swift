@@ -16,10 +16,12 @@ struct WorkerGuard: Codable, Equatable {
         let thermalStop: String?
         /// Немає в кеші воркера 0.3.0.
         let displayOff: DisplayOff?
+        /// Немає в кеші воркера 0.3.0: тоді блокуємо, як за замовчуванням.
+        let lockOnLidClose: Bool?
 
         var json: [String: Any] {
             ["until": until, "batteryStop": orNull(batteryStop), "thermalStop": orNull(thermalStop),
-             "displayOff": (displayOff ?? DisplayOff(ac: nil, battery: nil)).json]
+             "displayOff": (displayOff ?? DisplayOff(ac: nil, battery: nil)).json, "lockOnLidClose": lockOnLidClose ?? true]
         }
     }
 
