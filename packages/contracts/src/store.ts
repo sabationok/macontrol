@@ -139,7 +139,12 @@ export const STORE_STAGE_PREFIX: Record<StoreStage, string> = {
  * Префікси stage зарезервовані: їх читає сайт, тож хто створив префікс, той і малює інтерфейс. Створити такий
  * префікс можна лише з ключем резерву сайту (сервер MaControl свого stage), не зі сторінки «Сховище» чи Connect.
  */
-export const isReservedStorePrefix = (name: string): boolean => Object.values(STORE_STAGE_PREFIX).includes(name);
+// TODO(cleanup): прибрати, коли старий деплой macontrol-preview.vercel.app (читає цей префікс) буде видалено у Vercel.
+/** Колишні префікси stage, які ще читає старий деплой: лишаються зарезервованими, щоб їх ніхто не зайняв. */
+const RETIRED_STAGE_PREFIXES = ['macontrol-preview'];
+
+export const isReservedStorePrefix = (name: string): boolean =>
+  Object.values(STORE_STAGE_PREFIX).includes(name) || RETIRED_STAGE_PREFIXES.includes(name);
 
 /**
  * Ключі UI всередині префікса (сховище саме дописує `macontrol:store:data:<префікс>:`). `shell` — індекс роутів,
