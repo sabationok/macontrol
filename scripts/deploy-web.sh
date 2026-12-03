@@ -42,7 +42,8 @@ node -e '
 const f=".vercel/project.json", p=require("fs"), j=JSON.parse(p.readFileSync(f));
 Object.assign(j.settings, { rootDirectory: "apps/web", framework: "nextjs", nodeVersion: "26.x" });
 p.writeFileSync(f, JSON.stringify(j, null, 2));'
-vercel build
+# STAGE і на час збірки: від нього залежить, чи є прев'ю (NEXT_PUBLIC_STAGE), закрите для невідомого stage.
+STAGE="$stage" vercel build
 url=$(vercel deploy --prebuilt --target=preview --env STAGE="$stage" | grep -oE 'https://macontrol-[a-z0-9]+-[a-z0-9-]+\.vercel\.app' | head -1)
 echo "$url"
 # Стабільна адреса збірки свого stage.

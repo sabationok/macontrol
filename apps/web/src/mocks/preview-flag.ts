@@ -27,9 +27,13 @@ function readPreview(): boolean {
   return false;
 }
 
-/** Прев'ю — наша фіча на всіх stage, крім проду (owner, 2026-12-03). Stage збірки — з `STAGE` на час білду. */
+/**
+ * Прев'ю — наша фіча на всіх stage, крім проду (owner, 2026-12-03). Stage збірки — з `STAGE` на час білду
+ * (`scripts/deploy-web.sh`). Закрито за замовчуванням: невідомий або порожній stage прев'ю не відкриває.
+ */
+const PREVIEW_STAGES = new Set(['dev', 'preview']);
 export function isPreviewAvailable(): boolean {
-  return process.env.NEXT_PUBLIC_STAGE !== 'production';
+  return PREVIEW_STAGES.has(process.env.NEXT_PUBLIC_STAGE ?? '');
 }
 
 function writeCookie(on: boolean): void {
