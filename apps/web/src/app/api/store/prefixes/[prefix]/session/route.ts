@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from 'next/server';
-import { handle, readBody, withAdminCookie } from '@/server/store/store-http.vercel';
+import { handle, readBody, withAdminCookie, clientOf } from '@/server/store/store-http.vercel';
 import { storeService } from '@/server/store/store-service.vercel';
 
 export const dynamic = 'force-dynamic';
@@ -11,7 +11,7 @@ type Ctx = { params: Promise<{ prefix: string }> };
 export const POST = (request: NextRequest, { params }: Ctx) =>
   handle(async () => {
     const meta = await storeService.requireMeta((await params).prefix);
-    await storeService.checkPassword(meta, (await readBody(request)).password);
+    await storeService.checkPassword(meta, (await readBody(request)).password, clientOf(request));
     return withAdminCookie(NextResponse.json({ ok: true }), meta.name, storeService.adminCookie(meta));
   });
 

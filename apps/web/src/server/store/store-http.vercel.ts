@@ -1,4 +1,5 @@
 import 'server-only';
+import { createHash } from 'node:crypto';
 import { NextResponse, type NextRequest } from 'next/server';
 import { StoreRuleError } from './store-commands';
 import { StoreUnavailableError } from './store-redis.vercel';
@@ -31,6 +32,15 @@ export async function readBody(request: NextRequest): Promise<Record<string, unk
     // нижче
   }
   throw new StoreHttpError(400, 'BAD_REQUEST', 'Тіло — JSON-об’єкт');
+}
+
+/**
+ * Хто стукає — для лічильника невдалих паролів: хеш IP, який ставить Vercel (`x-real-ip`, інакше перший з
+ * `x-forwarded-for`). Сирий IP у Redis не пишеться.
+ */
+export function clientOf(request: NextRequest): string {
+  const ip = request.headers.get('x-real-ip') ?? request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ?? 'unknown';
+  return createHash('sha256').update(ip).digest('hex').slice(0, 16);
 }
 
 export const cookieReader = (request: NextRequest) => (name: string) => request.cookies.get(name)?.value;

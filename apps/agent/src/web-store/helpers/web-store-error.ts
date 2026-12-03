@@ -10,7 +10,7 @@ export class WebStoreError extends Error {
 }
 
 /** Ці помилки сервер сам не виправить: потрібен пароль від власника або вільне місце на сайті. */
-export const OWNER_CODES = new Set(['INVALID_PASSWORD', 'PREFIX_LIMIT', 'TOO_MANY_ATTEMPTS']);
+export const OWNER_CODES = new Set(['INVALID_PASSWORD', 'PREFIX_LIMIT']);
 
 const MESSAGES: Record<string, string> = {
   INVALID_PASSWORD: 'Пароль не підходить до префікса на сайті. Задай пароль цього префікса тут.',

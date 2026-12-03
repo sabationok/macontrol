@@ -21,7 +21,7 @@ import { upstashStore, type StoreRedis } from './store-redis.vercel';
  * Міні-стор (spec `docs/web-connect-spec.md`). Службові ключі й дані — під `macontrol:store:` у тому самому Upstash:
  * - `meta:prefixes` — множина імен; `meta:prefix:<p>` — JSON (хеш пароля, TTL, дата);
  * - `code:<sha>` — одноразовий код на 2 хв; `token:<sha>` — токен → префікс; `tokens:<p>` — hash id → опис;
- * - `fail:<p>` — невдалі паролі за 15 хв; `data:<p>:<ключ>` — дані клієнта.
+ * - `fail:<p>:<клієнт>` — невдалі паролі за 15 хв з одного клієнта (хеш IP); `data:<p>:<ключ>` — дані клієнта.
  * Токени й коди зберігаються лише як sha256: витік бази не дає готового токена.
  */
 const BASE = `${REDIS_KEY_PREFIX}store:`;
@@ -31,7 +31,7 @@ const K = {
   code: (sha: string) => `${BASE}code:${sha}`,
   token: (sha: string) => `${BASE}token:${sha}`,
   tokens: (p: string) => `${BASE}tokens:${p}`,
-  fail: (p: string) => `${BASE}fail:${p}`,
+  fail: (p: string, client: string) => `${BASE}fail:${p}:${client}`,
   data: (p: string) => `${BASE}data:${p}:`,
 };
 
@@ -149,15 +149,20 @@ export class StoreService {
     return meta;
   }
 
-  /** Пароль префікса з лічильником невдач: після 10 за 15 хв — пауза. */
-  async checkPassword(meta: PrefixMeta, password: unknown): Promise<void> {
-    const fails = Number(await this._redis.command<string | null>(['GET', K.fail(meta.name)])) || 0;
-    if (fails >= MAX_FAILS) throw fail(429, 'TOO_MANY_ATTEMPTS', 'Забагато спроб. Спробуй за 15 хвилин.');
+  /**
+   * Пароль префікса з лічильником невдач на клієнта (хеш IP): спроба резервується атомарним INCR ще до перевірки,
+   * тож паралельні запити не проскочать ліміт; понад 10 за 15 хв — пауза. Лічильник окремий для кожного клієнта:
+   * чужі невдалі спроби не блокують власника з іншої адреси. Успіх скидає лічильник.
+   */
+  async checkPassword(meta: PrefixMeta, password: unknown, client: string): Promise<void> {
+    const key = K.fail(meta.name, client);
+    const [incr] = await this._redis.pipeline([['INCR', key], ['EXPIRE', key, FAIL_WINDOW_SECONDS, 'NX']]);
+    if (!incr || !('result' in incr)) throw fail(503, 'STORE_UNAVAILABLE', 'Сховище не відповіло');
+    if (Number(incr.result) > MAX_FAILS) throw fail(429, 'TOO_MANY_ATTEMPTS', 'Забагато спроб. Спробуй за 15 хвилин.');
     if (typeof password === 'string' && (await verifyPassword(password, meta.passwordHash))) {
-      if (fails) await this._redis.command(['DEL', K.fail(meta.name)]);
+      await this._redis.command(['DEL', key]);
       return;
     }
-    await this._redis.pipeline([['INCR', K.fail(meta.name)], ['EXPIRE', K.fail(meta.name), FAIL_WINDOW_SECONDS]]);
     throw fail(401, 'INVALID_PASSWORD', 'Неправильний пароль префікса');
   }
 
@@ -214,7 +219,7 @@ export class StoreService {
     const shas = tokens.map((raw) => (JSON.parse(raw) as { sha: string }).sha);
     await this._redis.pipeline([
       ...shas.map((sha) => ['DEL', K.token(sha)]),
-      ['DEL', K.tokens(meta.name), K.fail(meta.name), K.prefix(meta.name)],
+      ['DEL', K.tokens(meta.name), K.prefix(meta.name)],
       ['SREM', K.prefixes, meta.name],
     ]);
   }
@@ -246,7 +251,7 @@ export class StoreService {
     code_challenge_method: unknown;
     client_name?: unknown;
     create?: { ttlDays?: unknown } | null;
-  }): Promise<string> {
+  }, client: string): Promise<string> {
     this._ready();
     const redirectUri = typeof input.redirect_uri === 'string' && isLoopbackRedirect(input.redirect_uri) ? input.redirect_uri : null;
     if (!redirectUri) throw fail(400, 'BAD_REQUEST', 'redirect_uri — лише http://127.0.0.1 / localhost цього комп’ютера');
@@ -258,7 +263,7 @@ export class StoreService {
     let meta = await this._meta(name);
     if (!meta && input.create) meta = await this.create(name, input.password, input.create.ttlDays ?? STORE_DEFAULT_TTL_SECONDS / DAY);
     else if (!meta) throw fail(404, 'PREFIX_NOT_FOUND', 'Такого префікса немає');
-    else await this.checkPassword(meta, input.password);
+    else await this.checkPassword(meta, input.password, client);
     const label = typeof input.client_name === 'string' ? input.client_name.slice(0, 80) : null;
     const code = randomToken();
     const record: CodeRecord = { prefix: name, redirectUri, challenge: input.code_challenge, label };
@@ -275,9 +280,9 @@ export class StoreService {
    * - `password` — клієнт без браузера (сервер MaControl сам себе підключає): пароль префікса, а якщо префікса ще
    *   немає і `create` — створює його, поки є вільні місця (довіра першим трьом). Невдалі паролі рахуються так само.
    */
-  async exchange(body: Record<string, unknown>): Promise<StoreTokenResponse> {
+  async exchange(body: Record<string, unknown>, client: string): Promise<StoreTokenResponse> {
     this._ready();
-    if (body.grant_type === 'password') return this._passwordGrant(body);
+    if (body.grant_type === 'password') return this._passwordGrant(body, client);
     const invalid = () => fail(400, 'INVALID_GRANT', 'Код недійсний або протермінований');
     if (body.grant_type !== 'authorization_code' || typeof body.code !== 'string' || typeof body.code_verifier !== 'string') throw invalid();
     const raw = await this._redis.command<string | null>(['GETDEL', K.code(sha256(body.code))]);
@@ -289,14 +294,14 @@ export class StoreService {
     return this._issueToken(meta, record.label);
   }
 
-  private async _passwordGrant(body: Record<string, unknown>): Promise<StoreTokenResponse> {
+  private async _passwordGrant(body: Record<string, unknown>, client: string): Promise<StoreTokenResponse> {
     const name = checkName(body.prefix);
     let meta = await this._meta(name);
     if (!meta && body.create) {
       const ttlDays = typeof body.create === 'object' && body.create !== null ? (body.create as { ttlDays?: unknown }).ttlDays : undefined;
       meta = await this.create(name, body.password, ttlDays ?? STORE_DEFAULT_TTL_SECONDS / DAY);
     } else if (!meta) throw fail(404, 'PREFIX_NOT_FOUND', 'Такого префікса немає');
-    else await this.checkPassword(meta, body.password);
+    else await this.checkPassword(meta, body.password, client);
     return this._issueToken(meta, typeof body.client_name === 'string' ? body.client_name.slice(0, 80) : null);
   }
 
@@ -317,7 +322,6 @@ export class StoreService {
    */
   async changePassword(meta: PrefixMeta, password: unknown): Promise<void> {
     await this.update(meta, { password });
-    await this._redis.command(['DEL', K.fail(meta.name)]);
   }
 
   /** Bearer-токен → префікс. Відкликаний або префікс видалено — 401. */
