@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><title>Памʼять — макет</title>
+<style>
+:root{--bg:#000;--card:#161616;--line:#262626;--tx:#f2f2f2;--mut:#8a8a8a;--acc:#ff9f2e;--yel:#f5c542;--red:#ff5a4e;--grn:#4cd964;--new:#3d8bff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;width:1500px}
+.wrap{display:grid;grid-template-columns:200px 560px 1fr;gap:28px;padding:28px}
+h1{font-size:20px;margin:0 0 14px}h2{font-size:11px;letter-spacing:.12em;color:var(--mut);margin:22px 0 8px;text-transform:uppercase}
+.side{background:#0d0d0d;border-radius:12px;padding:12px}.side div{padding:8px 10px;border-radius:8px;color:#cfcfcf}.side .on{background:#262626;color:#fff}
+.card{background:var(--card);border-radius:12px;overflow:hidden}.row{display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--line)}.row:first-child{border-top:0}
+.row .t{flex:1}.row .s{color:var(--mut);font-size:12px;margin-top:2px}.v{color:#ddd}
+.seg{display:flex;background:#0b0b0b;border-radius:8px;padding:3px}.seg span{padding:5px 10px;border-radius:6px;color:#bbb;font-size:13px}.seg .on{background:#000;color:#fff}
+.btn{background:#2a2a2a;border-radius:7px;padding:5px 11px;font-size:13px}.btn.dang{color:var(--red)}
+.tabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin-bottom:6px}.tabs span{padding:8px 0;color:var(--mut)}.tabs .on{color:#fff;border-bottom:2px solid var(--acc)}
+.bar{height:8px;border-radius:4px;background:#2a2a2a;overflow:hidden;width:180px}.bar i{display:block;height:100%}
+.pill{font-size:12px;padding:3px 9px;border-radius:20px;font-weight:600}
+.new{font-size:10px;background:var(--new);color:#fff;border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:middle}
+.note{color:var(--mut);font-size:12px;margin:8px 2px;line-height:1.5}
+.tg{background:#17212b;border-radius:12px;padding:12px 14px;width:380px;line-height:1.5}.tg .k{display:flex;gap:6px;margin-top:10px}.tg .k span{flex:1;text-align:center;background:#2b5278;border-radius:6px;padding:7px;font-size:13px}
+.panel{background:#0d0d0d;border-radius:12px;padding:14px 18px;line-height:1.55}.panel ul{margin:4px 0 10px;padding-left:18px}.panel b{color:#fff}
+.grid2{display:grid;grid-template-columns:1fr;gap:6px}
+</style></head><body>
+<div class="wrap">
+
+<div>
+ <h2>Меню (сайдбар)</h2>
+ <div class="side">
+  <div>Awake</div><div>Sleeper</div><div>Мережі</div>
+  <div class="on">Памʼять <span class="new">нове</span></div>
+  <div>Дозволи</div><div>Налаштування</div>
+ </div>
+ <p class="note">Місце в меню — під «Мережі». Порядок можна змінити.</p>
+</div>
+
+<div>
+ <h1>Памʼять</h1>
+ <div class="tabs"><span class="on">Огляд</span><span>Історія</span><span>Налаштування</span></div>
+
+ <h2>Зараз</h2>
+ <div class="card">
+  <div class="row"><div class="t">Тиск на памʼять<div class="s">Так оцінює сама macOS</div></div><span class="pill" style="background:#3a3110;color:var(--yel)">Жовтий</span></div>
+  <div class="row"><div class="t">Зайнято<div class="s">19,8 з 24 ГБ</div></div><div class="bar"><i style="width:82%;background:var(--yel)"></i></div></div>
+  <div class="row"><div class="t">Своп на диску<div class="s">8,2 з 9 ГБ · росте</div></div><div class="bar"><i style="width:91%;background:var(--red)"></i></div></div>
+  <div class="row"><div class="t">Стиснуто<div class="s">Скільки macOS тримає стиснутим</div></div><span class="v">4,1 ГБ</span></div>
+ </div>
+
+ <h2>Найбільше їдять</h2>
+ <div class="card">
+  <div class="row"><div class="t">Claude<div class="s">21,3 ГБ · росте третю годину</div></div><span class="btn dang">Закрити…</span></div>
+  <div class="row"><div class="t">Google Chrome<div class="s">3,1 ГБ · 42 процеси разом</div></div><span class="btn dang">Закрити…</span></div>
+  <div class="row"><div class="t">WebStorm<div class="s">2,4 ГБ</div></div><span class="btn dang">Закрити…</span></div>
+  <div class="row"><div class="t">MaControl<div class="s">0,3 ГБ · сервер і воркер</div></div><span class="btn" style="color:#555">—</span></div>
+ </div>
+ <p class="note">Програма рахується разом зі своїми дочірніми процесами. «Закрити…» питає підтвердження: спершу мʼяко, через кілька секунд — примусово. Самого MaControl закрити не можна.</p>
+
+ <h2>Історія (друга вкладка)</h2>
+ <div class="card">
+  <div class="row"><div class="t">Сьогодні 22:40 · <span style="color:var(--red)">червоний</span><div class="s">Claude 21 ГБ · закрито з Telegram</div></div></div>
+  <div class="row"><div class="t">Сьогодні 22:05 · <span style="color:var(--yel)">жовтий</span><div class="s">Claude 14 ГБ · попередження надіслано</div></div></div>
+  <div class="row"><div class="t">Вчора 16:12 · <span style="color:var(--grn)">норма</span><div class="s">Після 25 хв жовтого</div></div></div>
+ </div>
+
+ <h2>Налаштування (третя вкладка)</h2>
+ <div class="card">
+  <div class="row"><div class="t">Попереджати в Telegram<div class="s">З якого рівня</div></div><div class="seg"><span class="on">Жовтий</span><span>Червоний</span><span>Ні</span></div></div>
+  <div class="row"><div class="t">Велика програма<div class="s">Попередити, коли одна програма більша за</div></div><div class="seg"><span>4 ГБ</span><span class="on">8 ГБ</span><span>16 ГБ</span><span>Ні</span></div></div>
+  <div class="row"><div class="t">Своп<div class="s">Попередити, коли своп заповнений на</div></div><div class="seg"><span>70%</span><span class="on">85%</span><span>Ні</span></div></div>
+  <div class="row"><div class="t">Не частіше ніж<div class="s">Повторне попередження про те саме</div></div><div class="seg"><span>10 хв</span><span class="on">30 хв</span><span>1 год</span></div></div>
+ </div>
+</div>
+
+<div>
+ <h2>Telegram — попередження</h2>
+ <div class="tg">
+  ⚠️ <b>Памʼять: жовтий</b><br>
+  Своп 8,2 з 9 ГБ і росте.<br>
+  Найбільше: Claude 21,3 ГБ, Chrome 3,1 ГБ.
+  <div class="k"><span>Закрити Claude</span><span>Тихо 1 год</span></div>
+ </div>
+ <p class="note">«Закрити Claude» перепитує ще раз у тому ж повідомленні.</p>
+
+ <h2>Хто що робить</h2>
+ <div class="panel">
+  <b>Воркер</b> — слухає macOS про тиск на памʼять, раз на хвилину (частіше на жовтому) знімає список найбільших програм і своп, закриває програму на наказ сервера.<br>
+  <b>Сервер</b> — порогові правила, історія, Telegram, сторінки. Вирішує, коли попереджати.<br>
+  <b>Клієнти</b> — лише показують і шлють натиск «Закрити».
+ </div>
+
+ <h2>Нове / поза / не впевнений</h2>
+ <div class="panel">
+  <b>Нове:</b> пункт меню, сторінка з трьома вкладками, попередження й кнопки в Telegram.
+  <ul><li>Нічого з наявних сторінок не переїжджає.</li></ul>
+  <b>Поза макетом:</b>
+  <ul><li>Автоматичне закриття без питання — не робимо.</li><li>Графік памʼяті за день — можна пізніше, через статистику.</li><li>Чистка кешів, «purge» — ні.</li></ul>
+  <b>Не впевнений:</b>
+  <ul><li>«Закрити…» у веб — дозволяти чи лише в Mac-апці й Telegram (як «Надати…» в «Дозволах»)?</li><li>Чи окремий модуль, чи секція на сторінці «Система».</li><li>Цифри — заглушки.</li></ul>
+ </div>
+</div>
+
+</div></body></html>
