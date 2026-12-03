@@ -1,70 +1,80 @@
-import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { uiKeys, uiNamespace, uiTtlSeconds } from '@macontrol/contracts';
-import type { UiAlive } from '@macontrol/contracts';
+import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { STORE_UI_KEYS } from '@macontrol/contracts';
+import type { StoreCommand, UiAlive } from '@macontrol/contracts';
+import type { Subscription } from 'rxjs';
 import { AppStateService } from '../../app-state/services/app-state.service';
 import { ModulesService } from '../../modules/modules.service';
 import { WEB_UI_MODULE } from '../../web-ui/constants/web-ui';
 import { HEARTBEAT_OFF } from '../../web-ui/constants/web-ui-settings';
-import { UpstashClient } from './upstash.client';
-import { AGENT_CONFIG, AgentConfig } from '../../config/agent-config';
-import { readBuildInfo } from '../../app-update/helpers/read-build-info';
+import { WebStoreService } from '../../web-store';
 
-/** Як часто локально звіряти індекс і сторінки з опублікованими. У Upstash іде лише зміна. */
+/** Як часто локально звіряти індекс і сторінки з опублікованими. На сайт іде лише зміна. */
 const CHECK_MS = 5_000;
 /** Ключ пульсу живе 2,5 інтервалу: один пропущений пульс ще не офлайн. */
 const ALIVE_TTL_FACTOR = 2.5;
 
 /**
- * Upstash для Web UI на Vercel (scope all), у просторі ключів цієї збірки (`uiNamespace(stage, гілка)`): індекс
- * роутів, кожна сторінка під своїм ключем і окремо пульс агента. Індекс і сторінки без пульсу не протухають до TTL
- * простору (90 днів stage, тиждень гілка); AppState — ключем `state`: Vercel показує останнє, а онлайн чи ні — каже пульс. Пишеться лише те, чий `rev` змінився (і все на старті); сторінка, якої
- * більше немає, стирається. Пульс — з інтервалом із налаштування Web UI «Пульс для Vercel».
- * Дій з Vercel немає: керування йде у Web UI самого агента.
+ * Публікація для Web UI на Vercel (scope all) у префікс цього сервера в сховищі сайту (`WebStoreService`,
+ * `STORE_UI_KEYS`): індекс роутів, кожна сторінка під своїм ключем, AppState і окремо пульс агента. TTL записів —
+ * префікса (сховище ставить його саме і продовжує при кожному зверненні); пульс має свій короткий. Пишеться лише те,
+ * чий `rev` змінився (і все після кожного підключення); сторінка, якої більше немає, стирається. Пульс — з інтервалом
+ * із налаштування Web UI «Пульс для Vercel». Дій з Vercel немає: керування йде у Web UI самого агента.
  */
 @Injectable()
 export class UiSyncService implements OnModuleInit, OnModuleDestroy {
   private readonly _logger = new Logger(UiSyncService.name);
   private _shellRev = '';
-  /** `rev` AppState, уже записаний в Upstash. */
+  /** `rev` AppState, уже записаний на сайт. */
   private _stateRev = 0;
-  /** Сторінка → `rev`, уже записаний в Upstash. */
+  /** Сторінка → `rev`, уже записаний на сайт. */
   private readonly _pageRevs = new Map<string, string>();
   private _lastBeatAt = 0;
   /** Інтервал, з яким писали пульс востаннє: зміна налаштування пише пульс одразу. undefined — ще не писали. */
   private _lastEvery: number | null | undefined = undefined;
   private _timer: NodeJS.Timeout | null = null;
   private _failing = false;
-
-  private readonly _keys: ReturnType<typeof uiKeys>;
-  private readonly _ttl: number;
+  private _wasConnected = false;
+  private _sub: Subscription | null = null;
 
   constructor(
-    private readonly _upstash: UpstashClient,
+    private readonly _store: WebStoreService,
     private readonly _modules: ModulesService,
     private readonly _state: AppStateService,
-    @Inject(AGENT_CONFIG) config: AgentConfig,
-  ) {
-    const branch = process.env.MACONTROL_BRANCH || readBuildInfo()?.branch || null;
-    const ns = uiNamespace(config.stage, branch);
-    this._keys = uiKeys(ns);
-    this._ttl = uiTtlSeconds(ns);
-  }
+  ) {}
 
-  /** Таймер стартує завжди: ключі Upstash можуть прийти пізніше (Envify, форма секретів), `sync` перевіряє їх щоразу. */
+  /** Таймер стартує завжди; публікує, лише поки сховище підключене. Нове підключення — публікується все наново. */
   onModuleInit() {
+    this._sub = this._store.changed$.subscribe(() => {
+      const connected = this._store.state.status === 'connected';
+      if (connected && !this._wasConnected) this._forget();
+      this._wasConnected = connected;
+    });
     this._timer = setInterval(() => void this.sync(), CHECK_MS);
     void this.sync();
   }
 
   async onModuleDestroy() {
     if (this._timer) clearInterval(this._timer);
-    if (!this._upstash.isConfigured) return;
+    this._sub?.unsubscribe();
+    if (!this._connected) return;
     // Сервер зупиняється сам: Vercel одразу бачить офлайн, а не чекає, поки ключ протухне.
-    await this._run(() => this._upstash.command(['DEL', this._keys.alive]).then(() => undefined));
+    await this._run([['DEL', STORE_UI_KEYS.alive]]);
+  }
+
+  private get _connected(): boolean {
+    return this._store.state.status === 'connected';
+  }
+
+  /** Після нового підключення префікс міг бути іншим чи порожнім: усе опубліковане вважається невідомим. */
+  private _forget() {
+    this._shellRev = '';
+    this._stateRev = 0;
+    this._pageRevs.clear();
+    this._lastEvery = undefined;
   }
 
   async sync() {
-    if (!this._upstash.isConfigured) return;
+    if (!this._connected) return;
     await this._publishLayout();
     await this._publishState();
     await this._beat();
@@ -75,33 +85,21 @@ export class UiSyncService implements OnModuleInit, OnModuleDestroy {
     const ids = new Set(pages.map((page) => page.id));
     for (const page of pages) {
       if (this._pageRevs.get(page.id) === page.rev) continue;
-      await this._run(async () => {
-        await this._upstash.command(['SET', this._keys.page(page.id), JSON.stringify(page), 'EX', this._ttl]);
-        this._pageRevs.set(page.id, page.rev);
-      });
+      if (await this._run([['SET', STORE_UI_KEYS.page(page.id), JSON.stringify(page)]])) this._pageRevs.set(page.id, page.rev);
     }
     for (const id of [...this._pageRevs.keys()].filter((known) => !ids.has(known))) {
-      await this._run(async () => {
-        await this._upstash.command(['DEL', this._keys.page(id)]);
-        this._pageRevs.delete(id);
-      });
+      if (await this._run([['DEL', STORE_UI_KEYS.page(id)]])) this._pageRevs.delete(id);
     }
-    // Індекс — після сторінок: Vercel не побачить у меню сторінку, якої ще немає в Upstash.
+    // Індекс — після сторінок: Vercel не побачить у меню сторінку, якої ще немає на сайті.
     if (shell.rev === this._shellRev) return;
-    await this._run(async () => {
-      await this._upstash.command(['SET', this._keys.shell, JSON.stringify(shell), 'EX', this._ttl]);
-      this._shellRev = shell.rev;
-    });
+    if (await this._run([['SET', STORE_UI_KEYS.shell, JSON.stringify(shell)]])) this._shellRev = shell.rev;
   }
 
   /** AppState (scope all) для `show` / `bind` на Vercel: один ключ, лише коли змінився `rev`. */
   private async _publishState() {
     if (this._state.rev === this._stateRev) return;
     const full = this._state.full('all');
-    await this._run(async () => {
-      await this._upstash.command(['SET', this._keys.state, JSON.stringify(full), 'EX', this._ttl]);
-      this._stateRev = full.rev;
-    });
+    if (await this._run([['SET', STORE_UI_KEYS.state, JSON.stringify(full)]])) this._stateRev = full.rev;
   }
 
   private async _beat() {
@@ -110,13 +108,11 @@ export class UiSyncService implements OnModuleInit, OnModuleDestroy {
     const changed = every !== this._lastEvery;
     if (!changed && (every === null || now - this._lastBeatAt < every * 1000)) return;
     const alive: UiAlive = { at: new Date(now).toISOString(), every };
-    // Вимкнений пульс пишеться один раз без TTL: Vercel знає, що стан невідомий, а не що агент упав.
-    const args = every === null ? ['SET', this._keys.alive, JSON.stringify(alive)] : ['SET', this._keys.alive, JSON.stringify(alive), 'EX', Math.ceil(every * ALIVE_TTL_FACTOR)];
-    await this._run(async () => {
-      await this._upstash.command(args);
-      this._lastBeatAt = now;
-      this._lastEvery = every;
-    });
+    // Вимкнений пульс пишеться один раз з TTL префікса: Vercel знає, що стан невідомий, а не що агент упав.
+    const command: StoreCommand = every === null ? ['SET', STORE_UI_KEYS.alive, JSON.stringify(alive)] : ['SET', STORE_UI_KEYS.alive, JSON.stringify(alive), 'EX', Math.ceil(every * ALIVE_TTL_FACTOR)];
+    if (!(await this._run([command]))) return;
+    this._lastBeatAt = now;
+    this._lastEvery = every;
   }
 
   private _heartbeatSeconds(): number | null {
@@ -125,14 +121,19 @@ export class UiSyncService implements OnModuleInit, OnModuleDestroy {
     return value === HEARTBEAT_OFF || !Number.isFinite(seconds) || seconds <= 0 ? null : seconds;
   }
 
-  private async _run(task: () => Promise<void>) {
+  /** Команди на сайт; `true` — усі пройшли. Помилка пишеться в лог раз, до відновлення. */
+  private async _run(commands: StoreCommand[]): Promise<boolean> {
     try {
-      await task();
-      if (this._failing) this._logger.log('Upstash recovered');
+      const { results } = await this._store.exec(commands);
+      const failed = results.find((item) => 'error' in item);
+      if (failed && 'error' in failed) throw new Error(failed.error);
+      if (this._failing) this._logger.log('Публікація для Web UI відновилась');
       this._failing = false;
+      return true;
     } catch (error) {
-      if (!this._failing) this._logger.warn(`Upstash failed: ${(error as Error).message}`);
+      if (!this._failing) this._logger.warn(`Публікація для Web UI не вдалась: ${(error as Error).message}`);
       this._failing = true;
+      return false;
     }
   }
 }

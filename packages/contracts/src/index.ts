@@ -398,43 +398,7 @@ export interface DevicePairingPoll {
  */
 export const REDIS_KEY_PREFIX = 'macontrol:';
 
-// TODO(cleanup): старий прямий шлях агента в Upstash (`macontrol:<простір>:ui:*`); Web UI вже читає зі сховища
-// (`STORE_STAGE_PREFIX` + `STORE_UI_KEYS`). Прибрати разом із переходом агента на сховище.
-/**
- * Простір ключів UI в Upstash (owner, 2026-11-28): одна база, ключі префіксовані stage або гілкою.
- * Стабільні `dev` / `production` живуть 90 днів, гілкові `br:<гілка>` (превʼю) — тиждень. Агент пише у свій простір,
- * Vercel production читає `production`, dev — `dev`, preview — `br:<гілка деплою>`, а без нього — `dev`.
- */
-export type UiNamespace = 'dev' | 'production' | `br:${string}`;
-
-/** Гілки, що не мають свого простору: їхня збірка пише в простір свого stage. */
-export const UI_STABLE_BRANCHES: readonly string[] = ['dev', 'main', 'master'];
-
-export const UI_TTL_SECONDS = { stable: 90 * 24 * 3600, branch: 7 * 24 * 3600 } as const;
-
-/** `production` завжди свій; dev-збірка з нестабільної гілки — `br:<slug>`. */
-export function uiNamespace(stage: 'dev' | 'production', branch?: string | null): UiNamespace {
-  if (stage === 'production' || !branch || UI_STABLE_BRANCHES.includes(branch)) return stage;
-  const slug = branch.toLowerCase().replace(/[^a-z0-9-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
-  return slug ? `br:${slug}` : stage;
-}
-
-export const uiTtlSeconds = (ns: UiNamespace) => (ns.startsWith('br:') ? UI_TTL_SECONDS.branch : UI_TTL_SECONDS.stable);
-
-/**
- * Ключі одного простору. `shell` — індекс роутів для Web UI на Vercel (scope all; Vercel лише читає, керування йде на
- * самому агенті). `page(id)` — одна сторінка (`UiPageLayout`); пишеться лише та, чий `rev` змінився. `alive` — пульс
- * агента окремо від індексу й сторінок: живе 2,5 інтервалу; немає ключа — агент офлайн; `every: null` — пульс
- * вимкнено в Web UI, стан невідомий. `state` — AppState для `show` / `bind` на Vercel.
- */
-export const uiKeys = (ns: UiNamespace) => ({
-  shell: `${REDIS_KEY_PREFIX}${ns}:ui:shell`,
-  page: (pageId: string) => `${REDIS_KEY_PREFIX}${ns}:ui:page:${pageId}`,
-  alive: `${REDIS_KEY_PREFIX}${ns}:ui:alive`,
-  /** AppState (`StateFull`, scope all): пишеться, коли змінився `rev`. */
-  state: `${REDIS_KEY_PREFIX}${ns}:ui:state`,
-});
-
+/** Пульс агента (`STORE_UI_KEYS.alive`): живе 2,5 інтервалу; немає ключа — агент офлайн; `every: null` — пульс вимкнено. */
 export interface UiAlive {
   /** ISO-час останнього пульсу. */
   at: string;

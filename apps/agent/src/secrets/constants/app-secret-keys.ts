@@ -6,7 +6,9 @@ export const APP_SECRET_KEYS = {
   jwtKey: ['MACONTROL_JWT_KEY', 'WEBHOOXY_JWT_TICKET_KEY'],
   /** Пароль входу у Web UI (через Tailscale), щонайменше 12 символів. Перевіряє лише агент. */
   dashboardPassword: ['MACONTROL_DASHBOARD_PASSWORD'],
-  /** Remote KV Store (Upstash REST): сюди сервер кладе живий стан для Web UI на Vercel. Задається формою на «Мережах». */
+  // TODO(cleanup): агент публікує для Vercel через сховище сайту (web-store); прямий Upstash більше не читається.
+  // Прибрати разом із формою «Remote KV Store» після рішення власника.
+  /** Remote KV Store (Upstash REST): колись сервер клав сюди стан для Web UI на Vercel. Задається формою на «Мережах». */
   upstashUrl: ['UPSTASH_REDIS_REST_URL'],
   upstashToken: ['UPSTASH_REDIS_REST_TOKEN'],
   /** Пароль префікса сервера у сховищі Web UI на Vercel. Сервер генерує його сам; власник може змінити на Mac. */
