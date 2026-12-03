@@ -231,3 +231,20 @@ a.u-btn[aria-disabled='true'] { opacity: .4; cursor: not-allowed; pointer-events
 .u-qr-zoom { display: grid; place-items: center; }
 .u-qr-zoom svg { width: min(340px, 100%); height: auto; aspect-ratio: 1; padding: 14px; }
 .u-qr small { color: var(--fg-3); font-size: var(--fs-xs); }
+
+/* TODO(cleanup): прибрати разом з `src/mocks/`. Вхід у прев'ю внизу сторінки входу: пояснення зліва, кнопка справа. */
+.u-preview-entry { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; padding: 0 4px; color: var(--fg-3); font-size: var(--fs-xs); line-height: 1.45; }
+.u-preview-entry .u-btn, .u-preview-entry button { flex: none; }
+
+/* Поле налаштування в рядку (`input`) і числове поле форми: поле + одиниця праворуч. */
+.u-input-control { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.u-row .u-input-control .u-input { width: 140px; height: 32px; }
+.u-input-unit { color: var(--fg-3); font-size: var(--fs-xs); flex: none; }
+.u-row-hint[data-error='true'] { color: var(--danger); }
+.u-row[data-error='true'] .u-input { border-color: var(--danger); }
+
+/* Смуга «використано з ліміту» (вузол `progress`; `.u-progress` — смуга таймера): колір — `--tone` з рядка. */
+.u-meter-row .u-row-text { gap: 6px; }
+.u-meter-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.u-meter { display: block; height: 6px; border-radius: 999px; background: var(--line-strong); overflow: hidden; }
+.u-meter > span { display: block; height: 100%; border-radius: inherit; background: var(--tone, var(--accent)); transition: width 0.3s ease; }

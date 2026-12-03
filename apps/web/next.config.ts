@@ -18,9 +18,10 @@ const config: NextConfig = {
   // Статику роздає express.static агента: `/app/login/` → `app/login/index.html`, без підбору `.html`.
   trailingSlash: local,
   distDir: local ? 'out' : '.next',
-  outputFileTracingRoot: join(__dirname, '..'),
+  // Корінь монорепо: трейс бере залежності з кореневого node_modules, а Vercel рахує від нього шлях до apps/web.
+  outputFileTracingRoot: join(__dirname, '..', '..'),
   transpilePackages: ['@macontrol/contracts'],
-  env: { NEXT_PUBLIC_BUILD_TARGET: local ? 'local' : 'vercel' },
+  env: { NEXT_PUBLIC_BUILD_TARGET: local ? 'local' : 'vercel', NEXT_PUBLIC_STAGE: process.env.STAGE ?? '' },
   // Лівий нижній кут займає наш dev-індикатор (src/shell/dev-build-indicator.tsx); значок Next — праворуч.
   devIndicators: { position: 'bottom-right' },
   // `@macontrol/contracts` — сирий TS. Скомпільований поруч `*.js` (CommonJS після випадкового tsc) не має перекрити

@@ -69,10 +69,11 @@
 /* ---------- main ---------- */
 .s-main { min-width: 0; display: flex; flex-direction: column; }
 .s-top {
-  position: sticky; top: var(--dvi-inset-top, 0px); z-index: 5; display: flex; align-items: center; gap: 10px;
+  /* Однакова висота на кожному рівні: «назад», крихти й бейдж не роздувають хедер. */
+  position: sticky; top: var(--dvi-inset-top, 0px); z-index: 5; display: flex; align-items: center; gap: 10px; box-sizing: border-box; min-height: 58px;
   padding: 14px 28px; background: color-mix(in oklab, var(--bg-solid) 55%, transparent); backdrop-filter: blur(16px) saturate(140%);
 }
-.s-top h1 { margin: 0; font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
+.s-top h1 { margin: 0; line-height: 30px; font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
 .s-crumb { display: inline-flex; align-items: center; gap: 4px; color: var(--fg-3); font-size: 14px; }
 .s-crumb svg { width: 14px; height: 14px; }
 .s-crumb button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
@@ -138,9 +139,6 @@
 .s-banner b { font-size: 13px; font-weight: 600; }
 .s-banner small { color: var(--fg-3); font-size: 12px; overflow-wrap: anywhere; }
 @media (max-width: 820px) { .s-banner { margin: 12px auto 0; width: calc(100% - 32px); } }
-
-/* ---------- кнопка dev-індикатора в лівому нижньому куті: низ сайдбару звільняє їй місце ---------- */
-:root:has(.dvi-root[data-mode='floating'][data-corner='bl']) .s-side { padding-bottom: 60px; }
 
 /* ---------- сторінка без інтерфейсу сервера: вхід, сполучення, «сервер недоступний» ---------- */
 .s-solo {

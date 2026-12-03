@@ -67,6 +67,7 @@ function readOnly(node: UiNodeProps): UiNodeProps {
       return { ...node, dismiss: undefined };
     case 'switch':
     case 'select':
+    case 'input':
       return { ...node, disabled: true };
     case 'buttons':
       return { ...node, buttons: node.buttons.map((button) => ({ ...button, disabled: true })) };

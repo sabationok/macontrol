@@ -3,6 +3,7 @@ import type { UiAction, UiActionButton, UiButton, UiConfirm, UiEvent, UiForm, Ui
 import { useState, type ReactNode } from 'react';
 import { Button, Dialog, Select, type ButtonVariant } from '@/ui/primitives';
 import { useBusySend } from './event-scope';
+import { fieldError } from './field-error';
 
 export interface RunnableAction {
   label: string;
@@ -93,6 +94,7 @@ function FormDialog({ item, form, busy, error: serverError, onClose, onSubmit }:
       if (f.required && !v.trim()) return [f.name, 'Обовʼязкове поле'];
       if (f.minLength && v.length < f.minLength) return [f.name, `Щонайменше ${f.minLength} символів`];
       if (f.sameAs && v !== values[f.sameAs]) return [f.name, 'Значення не збігаються'];
+      if (f.kind === 'number' && (v.trim() || f.required)) return [f.name, fieldError('number', v, f.min, f.max)];
       return [f.name, null];
     }),
   ) as Record<string, string | null>;
@@ -135,14 +137,21 @@ function FormDialog({ item, form, busy, error: serverError, onClose, onSubmit }:
               {f.kind === 'select' ? (
                 <Select id={id} label={f.label} value={values[f.name] ?? ''} options={f.options ?? []} onChange={(v) => setValues((p) => ({ ...p, [f.name]: v }))} />
               ) : (
-                <input
-                  id={id}
-                  className="u-input"
-                  type={f.kind === 'password' ? 'password' : f.kind === 'url' ? 'url' : 'text'}
-                  placeholder={f.placeholder}
-                  value={values[f.name] ?? ''}
-                  onChange={(event) => setValues((p) => ({ ...p, [f.name]: event.target.value }))}
-                />
+                <span className="u-input-control">
+                  <input
+                    id={id}
+                    className="u-input"
+                    type={f.kind === 'password' ? 'password' : f.kind === 'url' ? 'url' : f.kind === 'number' ? 'number' : 'text'}
+                    inputMode={f.kind === 'number' ? 'decimal' : undefined}
+                    min={f.min}
+                    max={f.max}
+                    step={f.step}
+                    placeholder={f.placeholder}
+                    value={values[f.name] ?? ''}
+                    onChange={(event) => setValues((p) => ({ ...p, [f.name]: event.target.value }))}
+                  />
+                  {f.unit ? <span className="u-input-unit">{f.unit}</span> : null}
+                </span>
               )}
               {error ? <small>{error}</small> : f.hint ? <small>{f.hint}</small> : null}
             </div>

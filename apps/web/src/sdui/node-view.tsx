@@ -6,11 +6,13 @@ import type {
   UiButtons,
   UiChart,
   UiControl,
+  UiInput,
   UiItem,
   UiList,
   UiMenuItem,
   UiNode,
   UiNotice,
+  UiProgress,
   UiQr,
   UiRow,
   UiSection,
@@ -27,6 +29,7 @@ import { EventScope, useBusySend, useEventScope } from './event-scope';
 import { useRuntime } from './runtime';
 import { useTimerPrefs } from '@/shell/timer-prefs';
 import { armTimerAudio, playTimerSound, unlockTimerAudio } from '@/ui/timer-sound';
+import { fieldError } from './field-error';
 import { buttonVariant, fromButton, fromMenuItem, useRunAction, type RunnableAction } from './use-run-action';
 
 /* ---------- time ---------- */
@@ -68,6 +71,8 @@ export function NodeView({ node }: { node: UiNode }) {
     case 'notice': return <NoticeNode node={node} />;
     case 'separator': return <div className="u-sep" data-word={node.word ? 'true' : undefined} style={{ padding: '10px 14px' }}>{node.word}</div>;
     case 'qr': return <QrNode node={node} />;
+    case 'input': return <InputNode node={node} />;
+    case 'progress': return <ProgressNode node={node} />;
   }
 }
 
@@ -384,6 +389,80 @@ function SettingSelectNode({ node }: { node: Extract<UiNode, { type: 'select' }>
   );
 }
 
+/**
+ * Поле налаштування в рядку: чернетка живе в полі, запис — після Enter або виходу з поля, лише коли значення
+ * змінилося і пройшло перевірку. Esc повертає значення сервера.
+ */
+function InputNode({ node }: { node: UiInput }) {
+  const runtime = useRuntime();
+  const { send, busy } = useBusySend();
+  const saved = String(runtime.setting(node.module, node.key, node.value));
+  const [draft, setDraft] = useState<string | null>(null);
+  const text = draft ?? saved;
+  const error = draft === null ? null : fieldError(node.kind, text, node.min, node.max);
+  const id = `input-${node.id}`;
+  const commit = () => {
+    if (draft === null || error) return;
+    if (draft === saved) return setDraft(null);
+    const value = node.kind === 'number' ? Number(draft) : draft;
+    void send({ type: 'setting', change: { module: node.module, key: node.key, value } }, node.label).then((failed) => {
+      if (!failed) setDraft(null);
+    });
+  };
+  return (
+    <div className="u-row" data-error={error ? 'true' : undefined}>
+      {node.icon ? <SymbolIcon symbol={node.icon.symbol} tone={node.icon.tone} /> : null}
+      <div className="u-row-text">
+        <label className="u-row-label" htmlFor={id}>{node.label}</label>
+        {error || node.hint ? <span className="u-row-hint" data-error={error ? 'true' : undefined}>{error ?? node.hint}</span> : null}
+      </div>
+      <div className="u-row-control u-input-control">
+        <input
+          id={id}
+          className="u-input"
+          type={node.kind === 'number' ? 'number' : 'text'}
+          inputMode={node.kind === 'number' ? 'decimal' : undefined}
+          min={node.min}
+          max={node.max}
+          step={node.step}
+          placeholder={node.placeholder}
+          value={text}
+          disabled={node.disabled || busy}
+          aria-invalid={error ? true : undefined}
+          onChange={(event) => setDraft(event.target.value)}
+          onBlur={commit}
+          onKeyDown={(event) => {
+            if (event.key === 'Enter') commit();
+            if (event.key === 'Escape') setDraft(null);
+          }}
+        />
+        {node.unit ? <span className="u-input-unit">{node.unit}</span> : null}
+      </div>
+    </div>
+  );
+}
+
+/** Смуга «використано з ліміту»: колір з `tone`, а за порогами `warnAt` / `alertAt` — жовтий / червоний. */
+function ProgressNode({ node }: { node: UiProgress }) {
+  const share = node.max > 0 ? Math.min(Math.max(node.value / node.max, 0), 1) : 0;
+  const tone = node.alertAt !== undefined && share >= node.alertAt ? 'red' : node.warnAt !== undefined && share >= node.warnAt ? 'yellow' : (node.tone ?? 'accent');
+  return (
+    <div className="u-row u-meter-row" style={toneStyle(tone)}>
+      {node.icon ? <SymbolIcon symbol={node.icon.symbol} tone={node.icon.tone} /> : null}
+      <div className="u-row-text">
+        <span className="u-meter-head">
+          <span className="u-row-label">{node.label}</span>
+          {node.valueLabel ? <span className="u-row-value tnum">{node.valueLabel}</span> : null}
+        </span>
+        <span className="u-meter" role="progressbar" aria-label={node.label} aria-valuemin={0} aria-valuemax={node.max} aria-valuenow={node.value}>
+          <span style={{ width: `${share * 100}%` }} />
+        </span>
+        {node.hint ? <span className="u-row-hint">{node.hint}</span> : null}
+      </div>
+    </div>
+  );
+}
+
 function ButtonsNode({ node }: { node: UiButtons }) {
   return (
     <div style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fit, minmax(120px, 1fr))`, gap: 8, padding: 12 }}>
@@ -476,6 +555,17 @@ function TimerNode({ node }: { node: UiTimer }) {
     if (left && Date.now() < listenUntil) playTimerSound(prefs.sound, prefs.volume);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- удар лише на зміну секунди
   }, [left]);
+  // Вікно чи вкладка втратили фокус — замовкає одразу, не чекаючи кінця prefs.seconds.
+  useEffect(() => {
+    const stop = () => setListenUntil(0);
+    const onVisibility = () => document.hidden && stop();
+    window.addEventListener('blur', stop);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      window.removeEventListener('blur', stop);
+      document.removeEventListener('visibilitychange', onVisibility);
+    };
+  }, []);
   const listen = () => {
     if (prefs.sound === 'off' || !left) return;
     unlockTimerAudio();

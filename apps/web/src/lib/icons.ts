@@ -73,6 +73,8 @@ import {
   UserRoundKey,
   UserX,
   Waypoints,
+  ArrowUpDown,
+  Leaf,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -168,6 +170,8 @@ const SYMBOL_ICON: Record<string, LucideIcon | undefined> = {
   qrcode: QrCode,
   'questionmark.circle': CircleHelp,
   'shippingbox.fill': Package,
+  'arrow.up.arrow.down': ArrowUpDown,
+  'leaf.fill': Leaf,
   signature: Signature,
   'text.bubble.fill': MessageSquareText,
 };

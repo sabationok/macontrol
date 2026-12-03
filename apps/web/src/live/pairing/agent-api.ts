@@ -35,8 +35,18 @@ export async function streamAgent(path: string, token: string | null, signal: Ab
   return res;
 }
 
+/** Заголовки на кожен запит до агента (напр. прев'ю). Ставить оболонка аппки, а не компоненти. */
+const extraHeaders = new Map<string, string>();
+
+/** Заголовок на всі наступні запити до агента; `null` — прибрати. */
+export function setAgentHeader(name: string, value: string | null): void {
+  if (value === null) extraHeaders.delete(name);
+  else extraHeaders.set(name, value);
+}
+
 function request(path: string, token: string | null, init: RequestInit, base: string) {
   const headers = new Headers(init.headers);
+  for (const [name, value] of extraHeaders) headers.set(name, value);
   headers.set('Content-Type', 'application/json');
   if (token) headers.set('Authorization', `Bearer ${token}`);
   return fetch(`${base}${path}`, { ...init, headers });

@@ -301,9 +301,14 @@ export interface UiConfirm {
 export interface UiFormField {
   name: string;
   label: string;
-  kind: 'text' | 'password' | 'url' | 'select';
+  kind: 'text' | 'password' | 'url' | 'select' | 'number';
   value?: string;
   placeholder?: string;
+  /** Лише для `number`: межі, крок і одиниця праворуч від поля («МБ», «%»). Значення все одно йде рядком. */
+  min?: number;
+  max?: number;
+  step?: number;
+  unit?: string;
   hint?: string;
   required?: boolean;
   minLength?: number;
@@ -391,6 +396,48 @@ export interface UiNotice extends UiNodeBase {
 }
 
 /** Роздільна лінія; з `word` — лінія, слово, лінія («або»). */
+/**
+ * Поле налаштування модуля в рядку: текст або число. Пише `{ module, key }` після Enter або коли поле втрачає фокус,
+ * як `switch` / `select`. Порожнє або поза `min` / `max` — не шле, показує помилку під полем.
+ * Поки лише web; Mac пропускає вузол як невідомий.
+ */
+export interface UiInput extends UiNodeBase {
+  type: 'input';
+  label: string;
+  hint?: string;
+  icon?: UiIcon;
+  module: string;
+  key: string;
+  kind: 'text' | 'number';
+  value: string | number;
+  placeholder?: string;
+  /** Лише для `number`. */
+  min?: number;
+  max?: number;
+  step?: number;
+  /** Одиниця праворуч від поля («МБ», «хв»). */
+  unit?: string;
+  disabled?: boolean;
+}
+
+/**
+ * Смуга заповнення: «використано стільки з ліміту». Колір — `tone`, а з `warnAt` / `alertAt` (частка 0..1) рендерер
+ * сам переходить у жовтий / червоний. `valueLabel` — текст праворуч («1,2 з 5 ГБ»), сервер форматує його сам.
+ * Поки лише web; Mac пропускає вузол як невідомий.
+ */
+export interface UiProgress extends UiNodeBase {
+  type: 'progress';
+  label: string;
+  hint?: string;
+  icon?: UiIcon;
+  value: number;
+  max: number;
+  valueLabel?: string;
+  tone?: UiTone;
+  warnAt?: number;
+  alertAt?: number;
+}
+
 export interface UiSeparator extends UiNodeBase {
   type: 'separator';
   word?: string;
@@ -421,7 +468,9 @@ export type UiNode =
   | UiItem
   | UiNotice
   | UiSeparator
-  | UiQr;
+  | UiQr
+  | UiInput
+  | UiProgress;
 
 /**
  * Сторінка так, як її пише модуль на сервері: вкладені вузли. Лише джерело для нормалізації, по дроту не йде
@@ -544,4 +593,10 @@ export interface UiSettingChange {
 }
 
 /** Те, що рендерер шле на сервер. */
+/**
+ * Заголовок Web UI в режимі прев'ю (значення `1`): сервер тоді лише віддає дані, запис — 403 `PREVIEW_READONLY`.
+ * Express дає заголовки в нижньому регістрі, тому й назва така.
+ */
+export const PREVIEW_HEADER = 'x-macontrol-preview';
+
 export type UiEvent = { type: 'action'; action: UiAction } | { type: 'setting'; change: UiSettingChange };

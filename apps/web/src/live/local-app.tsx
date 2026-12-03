@@ -1,14 +1,20 @@
 'use client';
-import { useMemo, useState } from 'react';
+import { PREVIEW_HEADER } from '@macontrol/contracts';
+import { Suspense, useMemo, useState } from 'react';
+import { isPreviewOn, setPreview } from '@/mocks/preview-flag';
+import { PreviewActionHost } from '@/mocks/preview-action-host';
+import { withPreview } from '@/mocks/preview-interceptor';
 import { AppStateProvider } from '@/sdui/app-state-store';
 import { ServerRuntimeProvider } from '@/sdui/runtime';
 import { Banner, Shell } from '@/shell/app-shell';
 import { SoloPage, StatusPage } from '@/shell/solo-page';
 import { Button } from '@/ui/primitives';
+import { setAgentHeader } from './pairing/agent-api';
 import { useDevicePairing, type PairingStatus } from './pairing/use-device-pairing';
 import { localSource, type UiSource } from './sources';
 import { useLiveState } from './use-live-state';
 import { useUiLayout } from './use-ui-layout';
+import { LoginFormPage, type LoginTarget } from './web-auth/login-form-page';
 import { SessionGate } from './web-auth/session-gate';
 import { isTailnetHost } from './web-auth/web-auth-api';
 
@@ -23,6 +29,27 @@ const PAIRING_TEXT: Record<Exclude<PairingStatus, 'checking' | 'paired'>, { labe
 };
 
 const TAILNET_SOURCE = localSource(null);
+
+/**
+ * TODO(cleanup): прибрати разом з `src/mocks/`. Прев'ю без сполучення: агент несполученому пристрою нічого не віддає,
+ * тож лише мок-сторінки (інтерцептор додає їх до порожнього індексу); запису немає взагалі.
+ */
+const NO_SERVER_SOURCE: UiSource = {
+  shell: async () => ({ tag: 'none', data: null }),
+  page: async () => undefined,
+};
+
+/**
+ * LAN без сполучення: стартом є сторінка входу (з перемикачем прев'ю), але пароль без сполученого пристрою не пускає —
+ * спершу QR і «Дозволити» на Mac. Сполучений через QR пристрій у LAN заходить одразу.
+ */
+const LAN_UNPAIRED_LOGIN: LoginTarget = {
+  login: () => Promise.reject(Object.assign(new Error('Not a paired device'), { code: 'NOT_PAIRED', status: 403 })),
+  idle: false,
+  home: '/app',
+  footer: 'Вхід лише зі сполученого пристрою: відскануй QR у MaControl на Mac → «Пристрої» і натисни «Дозволити» на Mac.',
+  errors: { NOT_PAIRED: 'Цей пристрій ще не сполучений з Mac. Відскануй QR у MaControl на Mac → «Пристрої».' },
+};
 
 /** Як часто локальний Web UI звіряє індекс і сторінку на екрані з агентом (запит з ETag, незмінне — 304). */
 const POLL_MS = 2000;
@@ -40,12 +67,29 @@ export function LocalApp() {
 function LanApp() {
   const { status, token, forget } = useDevicePairing();
   const source = useMemo(() => (token ? localSource(token) : null), [token]);
+  const [previewOnly, setPreviewOnly] = useState(false);
   if (status === 'checking') return <SoloPage />;
+  if (!source && previewOnly) return <LocalUi source={NO_SERVER_SOURCE} onLeave={() => { setPreview(false); setPreviewOnly(false); }} leaveLabel="До входу" />;
+  if (!source && (status === 'unpaired' || status === 'paired')) {
+    return (
+      <Suspense fallback={<SoloPage />}>
+        <LoginFormPage target={{ ...LAN_UNPAIRED_LOGIN, openPreview: () => setPreviewOnly(true) }} />
+      </Suspense>
+    );
+  }
   if (!source) return <StatusPage {...PAIRING_TEXT[status === 'paired' ? 'unpaired' : status]} />;
   return <LocalUi source={source} onLeave={forget} leaveLabel="Забути пристрій" />;
 }
 
-function LocalUi({ source, onLeave, leaveLabel }: { source: UiSource; onLeave: () => void; leaveLabel: string }) {
+function LocalUi({ source: live, onLeave, leaveLabel }: { source: UiSource; onLeave: () => void; leaveLabel: string }) {
+  // TODO(cleanup): прибрати разом з `src/mocks/`, коли нові екрани прийдуть із сервера.
+  // Прев'ю: сервер теж знає про режим (заголовок на кожен запит) і сам не пустить запис.
+  const [preview] = useState(() => {
+    const on = isPreviewOn();
+    setAgentHeader(PREVIEW_HEADER, on ? '1' : null);
+    return on;
+  });
+  const source = useMemo(() => (preview ? withPreview(live) : live), [live, preview]);
   const { shell, pages, error, unauthorized, loaded, send } = useUiLayout(source, POLL_MS);
   // Стейт іде живим каналом окремо від сторінок: старт і стоп сесії міняють його, а не layout.
   const state = useLiveState(source);
@@ -61,11 +105,20 @@ function LocalUi({ source, onLeave, leaveLabel }: { source: UiSource; onLeave: (
   else if (unauthorized) body = <StatusPage label="Пристрій не впізнано" footer={`Mac більше не впізнає цей пристрій. Натисни «${leaveLabel}» і сполучи його знову через QR у MaControl на Mac → «Пристрої».`} action={leave} />;
   else if (!shell && error) body = <StatusPage label="Сервер недоступний" value={error} footer="Агент MaControl на Mac не відповідає. Сторінка спробує знову сама." action={leave} />;
   else if (!shell || shell.pages.length === 0) body = <StatusPage label="Mac офлайн або ще не надіслав інтерфейс" footer="Щойно агент на Mac надішле інтерфейс, він з’явиться тут." action={leave} />;
-  else body = <Shell shell={shell} pages={pages} trailing={leave} banner={error ? <Banner title="Сервер недоступний" details={[error, 'Показано останній отриманий стан.']} /> : undefined} />;
+  else {
+    const banner = error ? (
+      <Banner title="Сервер недоступний" details={[error, 'Показано останній отриманий стан.']} />
+    ) : preview ? (
+      <Banner title="Прев'ю" details={['Нові фічі показано на тестових даних. Дії на Mac не надсилаються; вимкни прев\'ю на сторінці входу, щоб керувати.']} />
+    ) : undefined;
+    body = <Shell shell={shell} pages={pages} trailing={leave} banner={banner} />;
+  }
 
   return (
     <AppStateProvider value={state}>
+      {/* У прев'ю `send` іде в інтерцептор: він кидає PreviewActionError, а PreviewActionHost показує тост. */}
       <ServerRuntimeProvider mode="live" send={send}>
+        {preview && <PreviewActionHost />}
         {body}
       </ServerRuntimeProvider>
     </AppStateProvider>

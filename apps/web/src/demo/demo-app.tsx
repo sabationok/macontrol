@@ -4,14 +4,34 @@ import { useMemo, useState } from 'react';
 import type { Tagged } from '@/live/pairing/agent-api';
 import type { UiSource } from '@/live/sources';
 import { useUiLayout } from '@/live/use-ui-layout';
+import { isPreviewOn, setPreview } from '@/mocks/preview-flag';
+import { PreviewActionHost } from '@/mocks/preview-action-host';
+import { withPreview } from '@/mocks/preview-interceptor';
 import { useLiveState } from '@/live/use-live-state';
 import { AppStateProvider } from '@/sdui/app-state-store';
 import { ServerRuntimeProvider } from '@/sdui/runtime';
 import { toReadOnlyLayout } from '@/sdui/page-layout';
 import { Banner, Shell } from '@/shell/app-shell';
+import { Button } from '@/ui/primitives';
+import { vercelLogout } from '@/live/web-auth/vercel-login';
 import type { ShellResponse } from './layout-response';
 
 const POLL_MS = 5000;
+
+/** Сесія скінчилась (сервер Vercel відповів 401): на вхід, потім назад сюди. */
+function toLogin(): void {
+  location.replace(`/app/login?next=${encodeURIComponent(location.pathname + location.search + location.hash)}`);
+}
+
+/** `fetch` до `/api/ui/*`: 401 — сесії немає, ведемо на вхід. */
+async function fetchUi(url: string, init?: RequestInit): Promise<Response> {
+  const res = await fetch(url, init);
+  if (res.status === 401) {
+    toLogin();
+    throw new Error('401');
+  }
+  return res;
+}
 
 /**
  * Джерело Vercel: індекс з `/api/ui/shell` (разом зі stage, причиною й пульсом агента — їх віддаємо в `onMeta`) і
@@ -20,14 +40,14 @@ const POLL_MS = 5000;
 function vercelSource(onMeta: (meta: ShellResponse) => void): UiSource {
   return {
     async shell() {
-      const res = await fetch('/api/ui/shell', { cache: 'no-store' });
+      const res = await fetchUi('/api/ui/shell', { cache: 'no-store' });
       if (!res.ok) throw new Error(String(res.status));
       const meta = (await res.json()) as ShellResponse;
       onMeta(meta);
       return { tag: null, data: meta.shell };
     },
     async page(pageId, tag): Promise<Tagged<UiPageLayout> | null | undefined> {
-      const res = await fetch(`/api/ui/pages/${encodeURIComponent(pageId)}`, { headers: tag ? { 'If-None-Match': tag } : {} });
+      const res = await fetchUi(`/api/ui/pages/${encodeURIComponent(pageId)}`, { headers: tag ? { 'If-None-Match': tag } : {} });
       if (res.status === 304) return null;
       if (res.status === 404) return undefined;
       if (!res.ok) throw new Error(String(res.status));
@@ -40,7 +60,7 @@ function vercelSource(onMeta: (meta: ShellResponse) => void): UiSource {
     async live(onMessage, signal) {
       let tag: string | null = null;
       while (!signal.aborted) {
-        const res: Response = await fetch('/api/ui/state', { signal, headers: tag ? { 'If-None-Match': tag } : {} });
+        const res: Response = await fetchUi('/api/ui/state', { signal, headers: tag ? { 'If-None-Match': tag } : {} });
         if (res.ok) {
           tag = res.headers.get('ETag');
           const full = (await res.json()) as StateFull;
@@ -57,8 +77,10 @@ function vercelSource(onMeta: (meta: ShellResponse) => void): UiSource {
 /** Web UI на Vercel: лише перегляд індексу й сторінок з Upstash. Керування — лише у Web UI на Mac. */
 export function DemoApp() {
   const [meta, setMeta] = useState<ShellResponse | null>(null);
-  const source = useMemo(() => vercelSource(setMeta), []);
-  const { shell, pages, error, loaded } = useUiLayout(source, POLL_MS);
+  // TODO(cleanup): прибрати прев'ю разом з `src/mocks/`, коли нові екрани прийдуть із сервера.
+  const [preview] = useState(isPreviewOn);
+  const source = useMemo(() => (preview ? withPreview(vercelSource(setMeta)) : vercelSource(setMeta)), [preview]);
+  const { shell, pages, error, loaded, send } = useUiLayout(source, POLL_MS);
   const state = useLiveState(source);
   const offline = Boolean(error);
 
@@ -66,26 +88,55 @@ export function DemoApp() {
   if (!shell) return <div className="s-loading">{`Інтерфейсу немає${meta?.reason ? ` — Upstash: ${meta.reason}` : ''}`}</div>;
   return (
     <AppStateProvider value={state}>
-      <ServerRuntimeProvider mode="readonly">
+      {/* Живі сторінки з Upstash уже вимкнені; мок-сторінки прев'ю клікабельні, а їхні дії зупиняє інтерцептор. */}
+      <ServerRuntimeProvider mode={preview ? 'live' : 'readonly'} send={preview ? send : undefined}>
+        {preview && <PreviewActionHost />}
         <Shell
           shell={shell}
           pages={pages}
           banner={<SourceBanner meta={meta} offline={offline} />}
-          sideNote={
+          sideNote={preview ? (
             <>
-              Живі дані · Upstash
+              Прев'ю без пароля · тестові дані
               <br />
-              Дії не надсилаються на сервер
+              Запис не йде на сервер
             </>
-          }
+          ) : (
+            'Перегляд · керування лише у Web UI на Mac'
+          )}
           trailing={
-            <span className="u-badge" style={{ ['--tone' as string]: 'var(--ok)' }}>
-              Live · перегляд
-            </span>
+            <>
+              <ServerBadge meta={meta} offline={offline} preview={preview} />
+              {/* TODO(cleanup): тимчасовий вхід Vercel-збірки, поки немає справжньої авторизації. */}
+              <Button size="sm" variant="ghost" onClick={() => {
+                  setPreview(false);
+                  void vercelLogout().finally(() => location.replace('/app/login'));
+                }}>
+                Вийти
+              </Button>
+            </>
           }
         />
       </ServerRuntimeProvider>
     </AppStateProvider>
+  );
+}
+
+/** Стан сервера в хедері: чи відповідає сайт і чи шле пульс агент на Mac. */
+function ServerBadge({ meta, offline, preview }: { meta: ShellResponse | null; offline: boolean; preview: boolean }) {
+  const [label, tone] = preview
+    ? ["Прев'ю", 'var(--warn)']
+    : offline
+      ? ['Сайт не відповідає', 'var(--danger)']
+      : meta?.agent?.status === 'online'
+        ? ['Сервер на Mac онлайн', 'var(--ok)']
+        : meta?.agent?.status === 'offline'
+          ? ["Сервер на Mac від'єднаний", 'var(--warn)']
+          : ['Стан сервера невідомий', 'var(--fg-3)'];
+  return (
+    <span className="u-badge" style={{ ['--tone' as string]: tone }}>
+      {label}
+    </span>
   );
 }
 
