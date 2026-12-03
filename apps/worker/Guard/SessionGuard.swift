@@ -17,6 +17,9 @@ final class SessionGuard {
     private(set) var snapshot: WorkerGuard?
     private(set) var pending: [GuardEvent]
     private var handled: [String]
+    /// Джерело живлення з останнього читання стану: за ним ліміт гасіння екрана.
+    private var onAC = true
+    private var dimmer = IdleDisplayDimmer()
 
     /// Нова подія (лежить і в `pending`, доки сервер не підтвердить).
     var onEvent: (GuardEvent) -> Void = { _ in }
@@ -51,14 +54,16 @@ final class SessionGuard {
         if pending.count != before { store.saveEvents(pending) }
     }
 
-    /// Щосекунди: кінець Awake і час Sleeper.
+    /// Щосекунди: кінець Awake, час Sleeper, гасіння екрана під час Awake.
     func tick(now: Date = Date()) {
         if let awake = snapshot?.awake, let until = IsoDate.parse(awake.until), now >= until { endAwake("timer") }
         if let sleeper = snapshot?.sleeper, let sleepAt = IsoDate.parse(sleeper.sleepAt), now >= sleepAt { endSleeper("asleep") }
+        if let awake = snapshot?.awake { dimmer.update(limit: onAC ? awake.displayOff?.ac : awake.displayOff?.battery) }
     }
 
     /// На кожне читання стану: заряд на батареї і нагрів.
     func check(power: PowerStatus, thermal: String) {
+        onAC = power.onAC
         let batteryLeft = power.onAC ? nil : power.percent
         if let awake = snapshot?.awake {
             if let percent = batteryLeft, let stop = awake.batteryStop, percent <= stop { endAwake("lowBattery") }

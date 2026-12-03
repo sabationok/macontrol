@@ -3,12 +3,24 @@ import Foundation
 /// Знімок охорони від сервера (contracts/src/worker.ts `WorkerGuard`). Codable — для розбору і кешу на диску;
 /// на дріт іде `json`, де порожні частини — явний null, як у контракті.
 struct WorkerGuard: Codable, Equatable {
+    struct DisplayOff: Codable, Equatable {
+        let ac: Int?
+        let battery: Int?
+
+        var json: [String: Any] { ["ac": orNull(ac), "battery": orNull(battery)] }
+    }
+
     struct Awake: Codable, Equatable {
         let until: String
         let batteryStop: Int?
         let thermalStop: String?
+        /// Немає в кеші воркера 0.3.0.
+        let displayOff: DisplayOff?
 
-        var json: [String: Any] { ["until": until, "batteryStop": orNull(batteryStop), "thermalStop": orNull(thermalStop)] }
+        var json: [String: Any] {
+            ["until": until, "batteryStop": orNull(batteryStop), "thermalStop": orNull(thermalStop),
+             "displayOff": (displayOff ?? DisplayOff(ac: nil, battery: nil)).json]
+        }
     }
 
     struct Sleeper: Codable, Equatable {

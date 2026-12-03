@@ -28,6 +28,8 @@ export interface SleeperSession {
 export interface WorkerGuardSettings {
   awakeBatteryStop: string;
   awakeThermalStop: GuardThermal | null;
+  /** Секунди; '-1' — як у системі. Окремого значення для батареї немає: обидва ліміти беруться звідси. */
+  awakeDisplayOff: string;
   sleeperBattery: string;
   sleeperHeat: string;
 }

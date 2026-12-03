@@ -90,6 +90,12 @@ export interface WorkerResult {
 /** Рівень нагріву, з якого охорона спрацьовує: `serious` — сильний і критичний, `critical` — лише критичний. */
 export type GuardThermal = 'serious' | 'critical';
 
+/** Через скільки секунд бездіяльності гасити екран під час Awake. null — як у системі (не гасити самому). */
+export interface WorkerDisplayOff {
+  ac: number | null;
+  battery: number | null;
+}
+
 /** Awake: до `until` сон вимкнено; на кінці воркер сам повертає сон (`disablesleep 0`). */
 export interface WorkerAwakeGuard {
   /** ISO. */
@@ -98,6 +104,11 @@ export interface WorkerAwakeGuard {
   batteryStop: number | null;
   /** Повернути сон раніше при такому нагріві. null — не стежити. */
   thermalStop: GuardThermal | null;
+  /**
+   * Гасити екран раз за період бездіяльності; ліміт за джерелом живлення. Не гасить, поки якась аппка тримає екран
+   * (утримання PreventUserIdleDisplaySleep / NoDisplaySleepAssertion: відео, презентація, дзвінок).
+   */
+  displayOff: WorkerDisplayOff;
 }
 
 /** Sleeper: о `sleepAt` воркер сам присипляє Mac (спершу повертає сон, якщо його вимкнено). */

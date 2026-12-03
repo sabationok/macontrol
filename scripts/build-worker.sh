@@ -31,6 +31,7 @@ swiftc -swift-version 5 -O \
   System/BrightnessService.swift \
   System/WifiService.swift \
   System/BluetoothScanner.swift \
+  System/DisplayAssertions.swift \
   Guard/GuardModels.swift \
   Guard/GuardStore.swift \
   Guard/WorkerHandover.swift \

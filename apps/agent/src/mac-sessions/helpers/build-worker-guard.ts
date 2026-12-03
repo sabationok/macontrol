@@ -9,7 +9,12 @@ export function buildWorkerGuard({ rev, awake, sleeper, settings }: WorkerGuardI
   return {
     rev,
     awake: awake
-      ? { until: awake.until, batteryStop: percentOrNull(settings.awakeBatteryStop), thermalStop: settings.awakeThermalStop }
+      ? {
+          until: awake.until,
+          batteryStop: percentOrNull(settings.awakeBatteryStop),
+          thermalStop: settings.awakeThermalStop,
+          displayOff: { ac: secondsOrNull(settings.awakeDisplayOff), battery: secondsOrNull(settings.awakeDisplayOff) },
+        }
       : null,
     sleeper: sleeper
       ? { sleepAt: sleeper.sleepAt, earlyBattery: percentOrNull(settings.sleeperBattery), earlyHeat: thermalOrNull(settings.sleeperHeat) }
@@ -22,6 +27,12 @@ function percentOrNull(value: string): number | null {
   if (value === 'off' || value.trim() === '') return null;
   const percent = Number(value);
   return Number.isFinite(percent) && percent >= 0 && percent <= 100 ? percent : null;
+}
+
+/** '30' → 30; '-1' (як у системі), 0 чи нечисло → null. */
+function secondsOrNull(value: string): number | null {
+  const seconds = Number(value);
+  return Number.isFinite(seconds) && seconds > 0 ? seconds : null;
 }
 
 function thermalOrNull(value: string): GuardThermal | null {

@@ -14,6 +14,7 @@ import { SettingsService } from '../settings/settings.service';
 import { TelegramNotificationsService } from '../telegram/notifications';
 import {
   AWAKE_DEFAULT_DURATION,
+  AWAKE_DISPLAY_OFF_DEFAULT,
   AWAKE_SESSION_KEY,
   AWAKE_THERMAL_STOP,
   BATTERY_STOP_DEFAULT,
@@ -42,7 +43,7 @@ const SCRIPT_PID_FILE = join(homedir(), '.config/awake/session.pid');
  * зміну і після кожного `hello`, а воркер сам завершує Awake (час, батарея, нагрів) і Sleeper (час, рання батарея чи
  * нагрів), сам повертає сон і присипляє Mac, а тоді звітує подію. Сервер її лише записує і підтверджує.
  * Назовні сесії йдуть тими самими потоками моста, що й від аппки: стан, `sessions$`, `sleepTimers$`, `logs$`.
- * Лишаються на сервері (наступний крок — теж у воркер): гасіння екрана `_dim`, фокус, скорочення, реакції на кришку,
+ * Лишаються на сервері (наступний крок — теж у воркер): фокус, скорочення, реакції на кришку,
  * попередження про батарею.
  */
 @Injectable()
@@ -54,8 +55,6 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
   /** Попередній стан воркера: за ним видно переходи (живлення, кришка, нагрів). */
   private _last: WorkerState | null = null;
   private _batteryWarned = false;
-  /** Екран уже гасили в цей період бездіяльності. */
-  private _dimmed = false;
   private _restored = false;
   /** Фокус «Сон» увімкнув сам Awake, коли закрили кришку: його й вимкнемо. */
   private _focusByAwake = false;
@@ -279,6 +278,7 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
         settings: {
           awakeBatteryStop: String(this._awakeSetting('batteryStop') ?? BATTERY_STOP_DEFAULT),
           awakeThermalStop: AWAKE_THERMAL_STOP,
+          awakeDisplayOff: String(this._awakeSetting('displayOff') ?? AWAKE_DISPLAY_OFF_DEFAULT),
           sleeperBattery: String(this._modules.context('sleep').setting('sleepOnBattery') ?? SLEEPER_BATTERY_DEFAULT),
           sleeperHeat: String(this._modules.context('sleep').setting('sleepOnHeat') ?? SLEEPER_HEAT_DEFAULT),
         },
@@ -317,7 +317,6 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
       this._log(result.ok ? 'Кришку закрито: екран заблоковано' : 'Кришку закрито: екран погашено, блокування недоступне');
     }
     if (state.lidClosed !== last.lidClosed) await this._setLidFocus(state.lidClosed);
-    this._dim(state);
   }
 
   /** Закрита кришка під Awake вмикає фокус «Сон» (сповіщення мовчать). Відкриття кришки вимикає його, якщо ввімкнув Awake. */
@@ -367,16 +366,6 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
       case 'nominal':
         return this._say('system', 'thermal', '✅ Температура в нормі', { thermal });
     }
-  }
-
-  /** «Гасити екран під час сесії»: один раз за кожен період бездіяльності. −1 — як у системі. */
-  private _dim(state: WorkerState) {
-    const limit = Number(this._awakeSetting('displayOff') ?? -1);
-    if (!(limit > 0)) return;
-    if (state.idleSeconds < 2) this._dimmed = false;
-    if (this._dimmed || state.idleSeconds < limit) return;
-    this._dimmed = true;
-    void this._worker.run('displayOff');
   }
 
   /** Перший стан після старту сервера: звіряємо збережені сесії з тим, що є на Mac насправді. */
