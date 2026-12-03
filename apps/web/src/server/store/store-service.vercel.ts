@@ -21,7 +21,7 @@ import { upstashStore, type StoreRedis } from './store-redis.vercel';
  * Міні-стор (spec `docs/web-connect-spec.md`). Службові ключі й дані — під `macontrol:store:` у тому самому Upstash:
  * - `meta:prefixes` — множина імен; `meta:prefix:<p>` — JSON (хеш пароля, TTL, дата);
  * - `code:<sha>` — одноразовий код на 2 хв; `token:<sha>` — токен → префікс; `tokens:<p>` — hash id → опис;
- * - `fail:<p>:<клієнт>` — невдалі паролі за 15 хв з одного клієнта (хеш IP); `data:<p>:<ключ>` — дані клієнта.
+ * - `fail:<p>:<клієнт>` — невдалі паролі за 15 хв з одного клієнта (хеш IP), `fail-all:<p>` — з усіх разом; `data:<p>:<ключ>` — дані клієнта.
  * Токени й коди зберігаються лише як sha256: витік бази не дає готового токена.
  */
 const BASE = `${REDIS_KEY_PREFIX}store:`;
@@ -32,12 +32,15 @@ const K = {
   token: (sha: string) => `${BASE}token:${sha}`,
   tokens: (p: string) => `${BASE}tokens:${p}`,
   fail: (p: string, client: string) => `${BASE}fail:${p}:${client}`,
+  failAll: (p: string) => `${BASE}fail-all:${p}`,
   data: (p: string) => `${BASE}data:${p}:`,
 };
 
 const CODE_TTL_SECONDS = 120;
 const FAIL_WINDOW_SECONDS = 15 * 60;
 const MAX_FAILS = 10;
+/** Загальна стеля невдач на префікс за вікно — проти підбору з багатьох адрес. Вища за клієнтську, щоб чужий підбір рідко зачіпав власника. */
+const MAX_PREFIX_FAILS = 100;
 const ADMIN_HOURS = 2;
 const MIN_TTL_DAYS = 1;
 const MAX_TTL_DAYS = 365;
@@ -156,11 +159,17 @@ export class StoreService {
    */
   async checkPassword(meta: PrefixMeta, password: unknown, client: string): Promise<void> {
     const key = K.fail(meta.name, client);
-    const [incr] = await this._redis.pipeline([['INCR', key], ['EXPIRE', key, FAIL_WINDOW_SECONDS, 'NX']]);
-    if (!incr || !('result' in incr)) throw fail(503, 'STORE_UNAVAILABLE', 'Сховище не відповіло');
-    if (Number(incr.result) > MAX_FAILS) throw fail(429, 'TOO_MANY_ATTEMPTS', 'Забагато спроб. Спробуй за 15 хвилин.');
+    const all = K.failAll(meta.name);
+    const [incr, , incrAll] = await this._redis.pipeline([
+      ['INCR', key],
+      ['EXPIRE', key, FAIL_WINDOW_SECONDS, 'NX'],
+      ['INCR', all],
+      ['EXPIRE', all, FAIL_WINDOW_SECONDS, 'NX'],
+    ]);
+    if (!incr || !('result' in incr) || !incrAll || !('result' in incrAll)) throw fail(503, 'STORE_UNAVAILABLE', 'Сховище не відповіло');
+    if (Number(incr.result) > MAX_FAILS || Number(incrAll.result) > MAX_PREFIX_FAILS) throw fail(429, 'TOO_MANY_ATTEMPTS', 'Забагато спроб. Спробуй за 15 хвилин.');
     if (typeof password === 'string' && (await verifyPassword(password, meta.passwordHash))) {
-      await this._redis.command(['DEL', key]);
+      await this._redis.pipeline([['DEL', key], ['DECR', all]]);
       return;
     }
     throw fail(401, 'INVALID_PASSWORD', 'Неправильний пароль префікса');
@@ -219,7 +228,7 @@ export class StoreService {
     const shas = tokens.map((raw) => (JSON.parse(raw) as { sha: string }).sha);
     await this._redis.pipeline([
       ...shas.map((sha) => ['DEL', K.token(sha)]),
-      ['DEL', K.tokens(meta.name), K.prefix(meta.name)],
+      ['DEL', K.tokens(meta.name), K.failAll(meta.name), K.prefix(meta.name)],
       ['SREM', K.prefixes, meta.name],
     ]);
   }
