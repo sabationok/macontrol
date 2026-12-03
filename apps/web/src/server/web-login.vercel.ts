@@ -8,7 +8,8 @@ import 'server-only';
  */
 export const SESSION_COOKIE = 'mc_session';
 export const SESSION_HOURS = 12;
-const MIN_PASSWORD = 12;
+// Dev-фаза: власник задав простий пароль (2026-12-03), у Vercel його не менше 8 символів.
+const MIN_PASSWORD = 8;
 const encoder = new TextEncoder();
 
 function password(): string | null {
