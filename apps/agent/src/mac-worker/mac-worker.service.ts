@@ -4,7 +4,17 @@ import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { BehaviorSubject, Subject } from 'rxjs';
-import type { WorkerAction, WorkerResult, WorkerState, WorkerToServerMessage, ProximityReport, ServerToWorkerMessage } from '@macontrol/contracts';
+import type {
+  GuardEvent,
+  ProximityReport,
+  ServerToWorkerMessage,
+  WorkerAction,
+  WorkerGuard,
+  WorkerHello,
+  WorkerResult,
+  WorkerState,
+  WorkerToServerMessage,
+} from '@macontrol/contracts';
 import { AGENT_CONFIG, AgentConfig } from '../config/agent-config';
 
 /** Пауза перед новим запуском воркера, якщо він завершився або його файла немає. */
@@ -26,8 +36,13 @@ export class MacWorkerService implements OnApplicationShutdown {
   private readonly _logger = new Logger(MacWorkerService.name);
   /** null — воркер не запущений або ще не дав стану. */
   readonly state$ = new BehaviorSubject<WorkerState | null>(null);
-  /** Воркер (пере)запустився: стан сканування в ньому скинуто, сервер має повторити свої запити. Значення — версія. */
-  readonly started$ = new Subject<string>();
+  /**
+   * Воркер (пере)запустився: стан сканування в ньому скинуто, сервер має повторити свої запити. У `hello` — його кеш
+   * охорони й непідтверджені події: сервер записує події, підтверджує їх і шле свій знімок.
+   */
+  readonly started$ = new Subject<WorkerHello>();
+  /** Воркер сам завершив сесію за знімком охорони. Сервер записує подію і підтверджує `ackGuard`. */
+  readonly guardEvents$ = new Subject<GuardEvent>();
   /** Bluetooth-пристрої поруч, поки сервер увімкнув `bluetoothScan`. */
   readonly proximity$ = new Subject<ProximityReport>();
   private _process: ChildProcessWithoutNullStreams | null = null;
@@ -73,15 +88,30 @@ export class MacWorkerService implements OnApplicationShutdown {
         resolve({ id, ok: false, error: 'worker did not answer' });
       }, timeoutMs);
       this._pending.set(id, { resolve, timer });
-      const message: ServerToWorkerMessage = { type: 'request', data: { id, action, value, name } };
-      child.stdin.write(`${JSON.stringify(message)}\n`);
+      this._write({ type: 'request', data: { id, action, value, name } });
     });
+  }
+
+  /** Знімок охорони сесій. Без воркера не шле: після його `hello` сервер надішле знімок знову. */
+  sendGuard(guard: WorkerGuard) {
+    this._write({ type: 'guard', data: guard });
+  }
+
+  /** Подію записано: воркер прибирає її з кешу. */
+  ackGuard(id: string) {
+    this._write({ type: 'guardAck', data: { id } });
   }
 
   onApplicationShutdown() {
     this._stopping = true;
-    // Закритий stdin — сигнал воркеру завершитись.
+    // Закритий stdin — сигнал воркеру завершитись (з активною охороною він доохороняє сам, «сиротою»).
     this._process?.stdin.end();
+  }
+
+  private _write(message: ServerToWorkerMessage) {
+    const child = this._process;
+    if (!child || child.stdin.destroyed) return;
+    child.stdin.write(`${JSON.stringify(message)}\n`);
   }
 
   private _retry() {
@@ -107,7 +137,11 @@ export class MacWorkerService implements OnApplicationShutdown {
     switch (message.type) {
       case 'hello':
         this._logger.log(`worker ${message.data.version} started, pid ${message.data.pid}`);
-        this.started$.next(message.data.version);
+        // Старий воркер (до 0.3.0) не має охорони: hello без guard / pending.
+        this.started$.next({ ...message.data, guard: message.data.guard ?? null, pending: message.data.pending ?? [] });
+        return;
+      case 'guardEvent':
+        this.guardEvents$.next(message.data);
         return;
       case 'proximity':
         this.proximity$.next(message.data);

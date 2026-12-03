@@ -31,6 +31,10 @@ swiftc -swift-version 5 -O \
   System/BrightnessService.swift \
   System/WifiService.swift \
   System/BluetoothScanner.swift \
+  Guard/GuardModels.swift \
+  Guard/GuardStore.swift \
+  Guard/WorkerHandover.swift \
+  Guard/SessionGuard.swift \
   -o "$APP/Contents/MacOS/mc-worker"
 LOC="macOS показує назву мережі Wi-Fi лише з дозволом геолокації. За нею MaControl знає, чи Mac у довіреній мережі. Координати не зберігаються."
 BT="MaControl стежить за сигналом вашого iPhone чи Apple Watch і блокує Mac, коли ви відходите (модуль «Поруч»)."
@@ -43,8 +47,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleDisplayName</key><string>MaControl Worker</string>
   <key>CFBundleExecutable</key><string>mc-worker</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>0.2.0</string>
-  <key>CFBundleVersion</key><string>2</string>
+  <key>CFBundleShortVersionString</key><string>0.3.0</string>
+  <key>CFBundleVersion</key><string>3</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSUIElement</key><true/>
   <key>NSLocationUsageDescription</key><string>$LOC</string>

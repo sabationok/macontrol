@@ -1,6 +1,7 @@
 // Протокол сервер ↔ воркер (JSON lines через stdin/stdout воркера).
 // Воркер — маленький процес на чистому Swift, єдиний, хто звертається до macOS. Його запускає сервер.
-// Напрямок один: сервер просить, воркер виконує і звітує. Рішень воркер не приймає.
+// Напрямок один: сервер просить, воркер виконує і звітує. Рішень воркер не приймає, крім охорони сесій: сервер
+// дає знімок (WorkerGuard), воркер сам стежить за часом, батареєю й нагрівом, перемикає сон і звітує подію.
 import type { PowerSource, ProximityReport, ThermalLevel } from './index';
 
 /** Стан дозволу macOS (TCC) воркера. Запит показується лише за `requestAccess`, тобто з кнопки «Надати…». */
@@ -84,11 +85,87 @@ export interface WorkerResult {
   error?: string;
 }
 
-export type ServerToWorkerMessage = { type: 'request'; data: WorkerRequest };
+// MARK: охорона сесій
+
+/** Рівень нагріву, з якого охорона спрацьовує: `serious` — сильний і критичний, `critical` — лише критичний. */
+export type GuardThermal = 'serious' | 'critical';
+
+/** Awake: до `until` сон вимкнено; на кінці воркер сам повертає сон (`disablesleep 0`). */
+export interface WorkerAwakeGuard {
+  /** ISO. */
+  until: string;
+  /** Повернути сон раніше, коли Mac на батареї і заряд ≤ стільки відсотків. null — не стежити. */
+  batteryStop: number | null;
+  /** Повернути сон раніше при такому нагріві. null — не стежити. */
+  thermalStop: GuardThermal | null;
+}
+
+/** Sleeper: о `sleepAt` воркер сам присипляє Mac (спершу повертає сон, якщо його вимкнено). */
+export interface WorkerSleeperGuard {
+  /** ISO. */
+  sleepAt: string;
+  /** Приспати раніше, коли Mac на батареї і заряд ≤ стільки відсотків. null — ні. */
+  earlyBattery: number | null;
+  /** Приспати раніше при такому нагріві. null — ні. */
+  earlyHeat: GuardThermal | null;
+}
+
+/**
+ * Знімок охорони: сервер шле його на кожну зміну сесій чи їх налаштувань і після кожного `hello`. Воркер сам стежить
+ * за часом, батареєю й нагрівом і сам перемикає сон; сесії, історія й Telegram лишаються на сервері.
+ * `rev` росте з кожним знімком; подія воркера несе `rev` знімка, за яким він діяв.
+ */
+export interface WorkerGuard {
+  rev: number;
+  awake: WorkerAwakeGuard | null;
+  sleeper: WorkerSleeperGuard | null;
+}
+
+export type GuardSession = 'awake' | 'sleeper';
+
+/** `timer` — кінець Awake за часом, `asleep` — Sleeper дійшов до `sleepAt`; `lowBattery` / `overheat` — раніше. */
+export type GuardEndReason = 'timer' | 'lowBattery' | 'overheat' | 'asleep';
+
+/** Що воркер зробив сам. Сервер лише записує це (історія, журнал, Telegram) і підтверджує `guardAck`. */
+export interface GuardEvent {
+  /** `rev` знімка, за яким воркер діяв. */
+  rev: number;
+  id: string;
+  /** ISO. */
+  at: string;
+  session: GuardSession;
+  event: 'ended';
+  reason: GuardEndReason;
+  battery: number | null;
+  thermal: ThermalLevel;
+  /** Сон повернуто (для Sleeper — якщо його треба було повертати). false — `error` каже чому. */
+  ok: boolean;
+  error?: string;
+}
+
+export interface GuardAck {
+  id: string;
+}
+
+export interface WorkerHello {
+  version: string;
+  pid: number;
+  /** Знімок з кешу воркера (він охороняв і до розмови з сервером). Сервер однаково шле свій: його сховище головне. */
+  guard: WorkerGuard | null;
+  /** Події, яких сервер ще не підтвердив (напр. воркер діяв сам, поки сервера не було). */
+  pending: GuardEvent[];
+}
+
+export type ServerToWorkerMessage =
+  | { type: 'request'; data: WorkerRequest }
+  | { type: 'guard'; data: WorkerGuard }
+  | { type: 'guardAck'; data: GuardAck };
 
 export type WorkerToServerMessage =
   /** Перший рядок після старту. */
-  | { type: 'hello'; data: { version: string; pid: number } }
+  | { type: 'hello'; data: WorkerHello }
+  /** Воркер сам завершив сесію за знімком охорони. Шле знову в `hello.pending`, доки сервер не підтвердить. */
+  | { type: 'guardEvent'; data: GuardEvent }
   /** Раз на кілька секунд і одразу після кожної виконаної дії. */
   | { type: 'state'; data: WorkerState }
   | { type: 'result'; data: WorkerResult }

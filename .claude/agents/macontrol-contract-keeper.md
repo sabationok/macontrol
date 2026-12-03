@@ -29,7 +29,7 @@ what, screens only from the lib, labels from the tree.
 | Server | `agent/src`; tree builders `agent/src/modules/modules.service.ts`, `agent/src/modules/helpers/*` (scope: `filter-nodes-by-scope.ts`); sends the tree to the Mac in `agent/src/mac-bridge/services/mac-bridge.service.ts` | imports `@macontrol/contracts`, checked by `tsc` |
 | Web UI | renderer `web/src/sdui/node-view.tsx`, actions `web/src/sdui/use-run-action.tsx`, shell + page polling `web/src/live/use-ui-layout.ts`, rows → nodes `web/src/sdui/page-layout.ts`, `web/src/server`, `web/src/lib` | imports `@macontrol/contracts`, checked by `tsc` |
 | Mac app | `mac/Sources/Contract/UiLayout.swift`, `mac/Sources/Contract/UiActionTypes.swift`, renderer `mac/Sources/Sdui/*` (`NodeView.swift`, `RunAction.swift`), menu `mac/Sources/Lib/SidebarSections.swift` (port of `web/src/lib/sidebar-sections.ts`) | hand-written `Codable`, checked by nobody: no decode test yet |
-| Worker | `Worker/main.swift`, `Worker/System/*` (`AppPermission.swift` mirrors `MacPermission`) | JSON lines per `contracts/src/worker.ts`, hand-written, no test |
+| Worker | `Worker/main.swift`, `Worker/System/*` (`AppPermission.swift` mirrors `MacPermission`), `Worker/Guard/*` (`WorkerGuard`, `GuardEvent`) | JSON lines per `contracts/src/worker.ts`, hand-written, no test |
 
 The TypeScript sides fail the typecheck when they drift. The Swift sides drift silently, so they get most of your
 attention.
