@@ -30,12 +30,14 @@ struct WorkerGuard: Codable, Equatable {
         let displayOff: DisplayOff?
         /// Немає в кеші воркера 0.3.0: тоді блокуємо, як за замовчуванням.
         let lockOnLidClose: Bool?
+        /// Немає в кеші старого воркера: тоді не попереджаємо.
+        let batteryWarn: Int?
         /// Немає в кеші старого воркера: тоді скорочень не запускаємо.
         let shortcuts: Shortcuts?
 
         var json: [String: Any] {
             ["until": until, "batteryStop": orNull(batteryStop), "thermalStop": orNull(thermalStop),
-             "displayOff": (displayOff ?? DisplayOff(ac: nil, battery: nil)).json, "lockOnLidClose": lockOnLidClose ?? true,
+             "displayOff": (displayOff ?? DisplayOff(ac: nil, battery: nil)).json, "lockOnLidClose": lockOnLidClose ?? true, "batteryWarn": orNull(batteryWarn),
              "shortcuts": orNull(shortcuts?.json)]
         }
     }

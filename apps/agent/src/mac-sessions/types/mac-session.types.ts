@@ -27,6 +27,7 @@ export interface SleeperSession {
 /** Налаштування, з яких будується знімок охорони; рядки — як їх зберігає модуль ('off', '10', 'critical'). */
 export interface WorkerGuardSettings {
   awakeBatteryStop: string;
+  awakeBatteryWarn: string;
   awakeThermalStop: GuardThermal | null;
   /** Секунди; '-1' — як у системі. Окремого значення для батареї немає: обидва ліміти беруться звідси. */
   awakeDisplayOff: string;

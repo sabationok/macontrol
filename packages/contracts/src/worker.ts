@@ -111,6 +111,8 @@ export interface WorkerAwakeGuard {
   displayOff: WorkerDisplayOff;
   /** Закрили кришку — заблокувати екран (Mac не засне і сам пароля не спитає). */
   lockOnLidClose: boolean;
+  /** Відсоток, з якого на батареї попередити (`notice` batteryLow, раз до заряджання чи нової сесії); null — ні. */
+  batteryWarn: number | null;
   /** Скорочення з «Команд», які запускає воркер. */
   shortcuts: WorkerShortcuts;
 }
@@ -174,6 +176,12 @@ export interface GuardEvent {
 export type WorkerNoticeKind =
   /** Кришку закрито, екран заблоковано (`ok: false` — лише погашено). */
   | 'lidLock'
+  /** Змінилось джерело живлення (`power`). */
+  | 'power'
+  /** Заряд на батареї впав до `batteryWarn`, але ще вище `batteryStop`. */
+  | 'batteryLow'
+  /** Змінився нагрів (`thermal`); на critical не шле — тоді охорона закриває Awake подією. */
+  | 'thermal'
   /** Скорочення не запустилось (`name`, `error`). */
   | 'shortcut';
 

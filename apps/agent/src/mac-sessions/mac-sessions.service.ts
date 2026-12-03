@@ -51,9 +51,8 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
   private readonly _subscriptions: Subscription[] = [];
   private _awake: AwakeSession | null = null;
   private _sleeper: SleeperSession | null = null;
-  /** Попередній стан воркера: за ним видно переходи (живлення, кришка, нагрів). */
+  /** Останній стан воркера: заряд і живлення для журналу й Telegram. Переходи бачить сам воркер. */
   private _last: WorkerState | null = null;
-  private _batteryWarned = false;
   private _restored = false;
   /** `rev` останнього знімка охорони. Від часу, тож росте й через перезапуски сервера. */
   private _guardRev = 0;
@@ -131,7 +130,6 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
       guardRev: this._nextGuardRev(),
     };
     this._awake = session;
-    this._batteryWarned = false;
     this._save(AWAKE_SESSION_KEY, session);
     const battery = this._last?.battery ?? null;
     const fields = { until: formatHhmm(session.until) ?? '—', duration, ...this._powerFields() };
@@ -261,6 +259,17 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
         return this._log(notice.ok ? 'Кришку закрито: екран заблоковано' : 'Кришку закрито: екран погашено, блокування недоступне');
       case 'shortcut':
         return this._log(`Скорочення «${notice.name ?? '?'}» не запущено: ${notice.error ?? 'невідома помилка'}`);
+      case 'power':
+        return this._say('system', 'power', notice.power === 'BAT' ? '🔌 Живлення відключено' : '🔌 Живлення підключено', {
+          power: notice.power,
+          battery: notice.battery ?? '?',
+        });
+      case 'batteryLow': {
+        const stopAt = this._percent(this._awakeSetting('batteryStop'), BATTERY_STOP_DEFAULT);
+        return this._say('system', 'batteryLow', '🪫 Низький заряд', { battery: notice.battery ?? '?', stop_at: stopAt });
+      }
+      case 'thermal':
+        return this._sayThermal(notice.thermal);
     }
   }
 
@@ -282,6 +291,7 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
         sleeper: this._restored || !this._sleeper || Date.parse(this._sleeper.sleepAt) > Date.now() ? this._sleeper : null,
         settings: {
           awakeBatteryStop: String(this._awakeSetting('batteryStop') ?? BATTERY_STOP_DEFAULT),
+          awakeBatteryWarn: String(this._modules.context('system').setting('batteryWarn') ?? BATTERY_WARN_DEFAULT),
           awakeThermalStop: AWAKE_THERMAL_STOP,
           awakeDisplayOff: String(this._awakeSetting('displayOff') ?? AWAKE_DISPLAY_OFF_DEFAULT),
           // Mac під Awake не засне і сам не заблокується: закриту кришку блокує воркер.
@@ -303,39 +313,15 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy {
 
   private async _onState(state: WorkerState | null) {
     if (!state) return;
-    const last = this._last;
     this._last = state;
     if (!this._restored) {
       this._restored = true;
       await this._restoreAfterRestart(state);
     }
-    if (!this._awake || !last) return;
-    if (state.power !== last.power && state.power !== 'unknown' && last.power !== 'unknown') {
-      const title = state.power === 'BAT' ? '🔌 Живлення відключено' : '🔌 Живлення підключено';
-      this._say('system', 'power', title, { power: state.power, battery: state.battery ?? '?' });
-    }
-    await this._checkBattery(state);
-    if (!this._awake) return;
-    if (state.thermal !== last.thermal) await this._onThermal(state.thermal);
-  }
-
-  /** Лише попередження: сон на низькому заряді повертає воркер (охорона), подія приходить у `_onGuardEvent`. */
-  private async _checkBattery(state: WorkerState) {
-    if (state.power !== 'BAT' || state.battery === null) {
-      this._batteryWarned = false;
-      return;
-    }
-    const stopAt = this._percent(this._awakeSetting('batteryStop'), BATTERY_STOP_DEFAULT);
-    if (state.battery <= stopAt) return;
-    const warnAt = this._percent(this._modules.context('system').setting('batteryWarn'), BATTERY_WARN_DEFAULT);
-    if (state.battery <= warnAt && !this._batteryWarned) {
-      this._batteryWarned = true;
-      this._say('system', 'batteryLow', '🪫 Низький заряд', { battery: state.battery, stop_at: stopAt });
-    }
   }
 
   /** Лише сповіщення: при критичному нагріві сон повертає воркер (охорона), і сесія закривається його подією. */
-  private async _onThermal(thermal: WorkerState['thermal']) {
+  private _sayThermal(thermal: WorkerState['thermal']) {
     switch (thermal) {
       case 'critical':
         return;

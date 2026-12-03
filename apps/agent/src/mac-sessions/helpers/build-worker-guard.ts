@@ -16,6 +16,7 @@ export function buildWorkerGuard({ rev, awake, sleeper, settings }: WorkerGuardI
           thermalStop: settings.awakeThermalStop,
           displayOff: { ac: secondsOrNull(settings.awakeDisplayOff), battery: secondsOrNull(settings.awakeDisplayOff) },
           lockOnLidClose: settings.awakeLockOnLidClose,
+          batteryWarn: percentOrNull(settings.awakeBatteryWarn),
           shortcuts: {
             start: SHORTCUT.awakeStart,
             stop: SHORTCUT.awakeStop,

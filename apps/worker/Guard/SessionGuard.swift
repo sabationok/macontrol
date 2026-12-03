@@ -22,6 +22,8 @@ final class SessionGuard {
     private var dimmer = IdleDisplayDimmer()
     /// Фокус «Сон» увімкнув воркер (закрита кришка під Awake). Лежить у кеші: новий воркер теж його вимкне.
     private var focusByAwake: Bool
+    /// Про низький заряд уже попередили: до заряджання чи нової сесії Awake.
+    private var batteryWarned = false
     /// Скорочення йдуть по одному і не тримають main-чергу.
     private let shortcuts = DispatchQueue(label: "mc-worker.shortcuts")
 
@@ -54,7 +56,10 @@ final class SessionGuard {
         snapshot = next
         if let had, next.awake == nil { awakeEnded(had) }
         // Нова сесія, а не перезапуск: скорочення старту (кеш теж рахується, тож новий воркер його не повторює).
-        if had == nil, let awake = next.awake { runShortcut(awake.shortcuts?.start) }
+        if had == nil, let awake = next.awake {
+            batteryWarned = false
+            runShortcut(awake.shortcuts?.start)
+        }
         saveGuard()
         tick()
     }
@@ -72,7 +77,8 @@ final class SessionGuard {
         if let awake = snapshot?.awake { dimmer.update(limit: (last?.power.onAC ?? true) ? awake.displayOff?.ac : awake.displayOff?.battery) }
     }
 
-    /// На кожне читання стану: заряд на батареї, нагрів, кришка.
+    /// На кожне читання стану: заряд на батареї, нагрів, кришка. Ранні кінці — першими: закритий Awake вже ні про що
+    /// не попереджає.
     func observe(_ reading: GuardReading) {
         let previous = last
         last = reading
@@ -86,13 +92,33 @@ final class SessionGuard {
             if let percent = batteryLeft, let early = sleeper.earlyBattery, percent <= early { endSleeper("lowBattery") }
             else if Self.reaches(thermal, sleeper.earlyHeat) { endSleeper("overheat") }
         }
-        guard let previous, let awake = snapshot?.awake, reading.lidClosed != previous.lidClosed else { return }
+        guard let previous, let awake = snapshot?.awake else { return }
+        warn(reading, previous: previous, awake: awake)
+        guard reading.lidClosed != previous.lidClosed else { return }
         guard reading.lidClosed else { return focusOff(awake) }
         // Під Awake Mac не засне і сам не заблокується, тож закриту кришку блокуємо самі.
         if awake.lockOnLidClose != false {
             onNotice(WorkerNotice(kind: "lidLock", reading: reading, ok: LockService.lockAndSleepDisplay()))
         }
         focusOn(awake)
+    }
+
+    /// Попередження під Awake: зміна живлення, низький заряд, зміна нагріву. Сервер лише шле їх у журнал і Telegram.
+    private func warn(_ reading: GuardReading, previous: GuardReading, awake: WorkerGuard.Awake) {
+        if reading.source != previous.source && reading.source != "unknown" && previous.source != "unknown" {
+            onNotice(WorkerNotice(kind: "power", reading: reading))
+        }
+        if reading.power.onAC || reading.power.percent == nil {
+            batteryWarned = false
+        } else if let percent = reading.power.percent, let warnAt = awake.batteryWarn, percent <= warnAt, !batteryWarned,
+                  percent > (awake.batteryStop ?? -1) {
+            batteryWarned = true
+            onNotice(WorkerNotice(kind: "batteryLow", reading: reading))
+        }
+        // Критичний нагрів закриває Awake подією охорони (thermalStop), окреме попередження зайве.
+        if reading.thermal != previous.thermal && reading.thermal != "critical" {
+            onNotice(WorkerNotice(kind: "thermal", reading: reading))
+        }
     }
 
     // MARK: дії
