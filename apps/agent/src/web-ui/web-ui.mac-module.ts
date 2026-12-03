@@ -12,6 +12,7 @@ import { TailscaleService } from '../tailscale/services/tailscale';
 import { TrustedNetworksService } from '../trusted-networks';
 import { DashboardPasswordService } from '../web-auth/services/dashboard-password.service';
 import { WebSessionsService } from '../web-auth/services/web-sessions.service';
+import { WebStoreService } from '../web-store';
 import { WEB_UI_ICON, WEB_UI_MODULE } from './constants/web-ui';
 import { WEB_UI_SETTINGS } from './constants/web-ui-settings';
 import { webUiDockMenu } from './helpers/web-ui-dock-menu';
@@ -43,6 +44,7 @@ export class WebUiMacModule implements MacModule {
     private readonly _pairing: PairingService,
     private readonly _secrets: AppSecretsService,
     private readonly _devicesBridge: DevicesBridgeService,
+    private readonly _webStore: WebStoreService,
   ) {}
 
   pages(ctx: ModuleContext): UiPage[] {
@@ -79,6 +81,7 @@ export class WebUiMacModule implements MacModule {
         configured: !!(this._secrets.get('upstashUrl') && this._secrets.get('upstashToken')),
         source: this._secrets.keys.find((key) => key.name === 'UPSTASH_REDIS_REST_URL')?.source ?? null,
       },
+      webStore: this._webStore.state,
       devices: devices.map((device) => ({
         id: device.id,
         name: describeUserAgent(device.userAgent),

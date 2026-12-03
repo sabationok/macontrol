@@ -8,9 +8,9 @@ const DEFAULT_DASHBOARD_ORIGINS = ['https://macontrol-sabationoks-projects.verce
 export type Stage = 'dev' | 'production';
 
 /** Залежності кожного stage: агент ходить лише в сервіси свого stage. */
-const STAGE_DEPS: Record<Stage, { webhooxyUrl: string | null; envifyUrl: string | null }> = {
-  dev: { webhooxyUrl: 'https://webhooks-proxy-dev.up.railway.app', envifyUrl: 'https://envify-manager.vercel.app' },
-  production: { webhooxyUrl: null, envifyUrl: null },
+const STAGE_DEPS: Record<Stage, { webhooxyUrl: string | null; envifyUrl: string | null; webUrl: string | null }> = {
+  dev: { webhooxyUrl: 'https://webhooks-proxy-dev.up.railway.app', envifyUrl: 'https://envify-manager.vercel.app', webUrl: 'https://macontrol-dev.vercel.app' },
+  production: { webhooxyUrl: null, envifyUrl: null, webUrl: null },
 };
 
 function readStage(value: string | undefined): Stage {
@@ -28,6 +28,10 @@ export interface AgentConfig {
   webhooxyUrl: string | null;
   /** Envify того самого stage; токен сервісу лежить у ~/.config/awake/envify.env. */
   envifyUrl: string | null;
+  /** Web UI на Vercel того самого stage: його сховище префіксів (`/api/store/*`); null — для stage його немає. */
+  webUrl: string | null;
+  /** Префікс сервера у тому сховищі (`MACONTROL_WEB_STORE_PREFIX`), за замовчуванням `macontrol-<stage>`. */
+  webStorePrefix: string;
   port: number;
   /**
    * Порт простого http для локального сполучення в довіреній Wi-Fi (без сертифіката, тож без попереджень браузера).
@@ -108,6 +112,8 @@ export function readAgentConfig(rawEnv: NodeJS.ProcessEnv = process.env): AgentC
     webhooxy: env.MACONTROL_WEBHOOXY === 'on',
     webhooxyUrl: env.WEBHOOXY_URL || STAGE_DEPS[stage].webhooxyUrl,
     envifyUrl: env.ENVIFY_URL || STAGE_DEPS[stage].envifyUrl,
+    webUrl: env.MACONTROL_WEB_URL || STAGE_DEPS[stage].webUrl,
+    webStorePrefix: env.MACONTROL_WEB_STORE_PREFIX || `macontrol-${stage}`,
     port: Number(env.MACONTROL_AGENT_PORT ?? 47800),
     httpPort: Number(env.MACONTROL_AGENT_HTTP_PORT ?? Number(env.MACONTROL_AGENT_PORT ?? 47800) + 1),
     tailnetPort: Number(env.MACONTROL_AGENT_TAILNET_PORT ?? Number(env.MACONTROL_AGENT_PORT ?? 47800) + 2),

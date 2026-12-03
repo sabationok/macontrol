@@ -8,6 +8,7 @@ import { TrustedNetworksService } from '../trusted-networks';
 import { MIN_PASSWORD_LENGTH } from '../web-auth/constants/web-auth';
 import { DashboardPasswordService } from '../web-auth/services/dashboard-password.service';
 import { WebSessionsService } from '../web-auth/services/web-sessions.service';
+import { WebStoreService } from '../web-store';
 import { WEB_UI_MODULE } from './constants/web-ui';
 
 /**
@@ -23,6 +24,7 @@ export class WebUiBot {
     private readonly _secrets: AppSecretsService,
     private readonly _ownerAuth: OwnerAuthService,
     private readonly _password: DashboardPasswordService,
+    private readonly _webStore: WebStoreService,
   ) {}
 
   @BotAction('endSession')
@@ -77,6 +79,29 @@ export class WebUiBot {
     if (password !== repeat) throw new Error('Паролі не збігаються');
     await this._ownerAuth.confirm('змінити пароль Web UI');
     this._password.set(password);
+  }
+
+  /**
+   * Пароль префікса сервера у сховищі Web UI (діалог на «Мережах»). З дійсним токеном сайт міняє його одразу; потім
+   * пароль зберігається на цьому Mac. Лише з Mac, через Touch ID, як і інші секрети.
+   */
+  @BotAction('setStorePassword')
+  async setStorePassword(
+    @BotParams('password') password: BotParamValue | undefined,
+    @BotParams('repeat') repeat: BotParamValue | undefined,
+    @BotSource() source: ModuleSource,
+  ) {
+    if (source !== 'mac') throw new Error('Змінити можна лише в аппці на Mac');
+    if (typeof password !== 'string' || password.length < MIN_PASSWORD_LENGTH) throw new Error(`Пароль — щонайменше ${MIN_PASSWORD_LENGTH} символів`);
+    if (password !== repeat) throw new Error('Паролі не збігаються');
+    await this._ownerAuth.confirm('змінити пароль сховища Web UI');
+    await this._webStore.setPassword(password);
+  }
+
+  /** «Підключити знову»: після того, як власник звільнив місце на сайті чи мережа повернулась. Лише з Mac. */
+  @BotAction('reconnectStore')
+  async reconnectStore(@BotSource() source: ModuleSource) {
+    if (source === 'mac') await this._webStore.connect();
   }
 
   /** Ключ JWT з форми на «Вході»: пишеться в secrets.env на цьому Mac, через Touch ID. Лише з Mac. */

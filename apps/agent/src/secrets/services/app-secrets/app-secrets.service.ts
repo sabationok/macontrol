@@ -43,6 +43,12 @@ export class AppSecretsService {
     return this.reload();
   }
 
+  /** Стирає значення в secrets.env на цьому Mac (рядок лишається порожнім). Env і Envify це не чіпає. */
+  clear(fields: readonly AppSecretField[]): boolean {
+    writeAppSecrets(new Map(fields.map((field) => [APP_SECRET_KEYS[field][0], ''])));
+    return this.reload();
+  }
+
   /** Перечитати. `changed$` — лише коли змінились значення, а не просто оновився Envify. */
   reload(): boolean {
     const before = JSON.stringify(this._values);

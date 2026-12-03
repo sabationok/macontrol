@@ -1,3 +1,4 @@
+import type { WebStoreState } from '../../web-store';
 import type { SecretSource } from '@macontrol/contracts';
 import type { ServerWebInfo } from '@macontrol/contracts';
 
@@ -48,6 +49,8 @@ export interface WebUiSnapshot {
   trustedNetworks: string[];
   currentSsid: string | null;
   remoteStore: WebUiRemoteStore;
+  /** Сховище Web UI на Vercel: префікс сервера і стан підключення. */
+  webStore: WebStoreState;
   devices: WebUiDeviceRow[];
   pendingRequests: number;
 }

@@ -1,0 +1,118 @@
+/**
+ * Міні-стор на Vercel (spec `docs/web-connect-spec.md`): простори ключів (префікси) в Upstash, які видає Next.js.
+ * Клієнт (агент) шле масив команд у свій префікс; ключі в командах — відносно префікса, сервер сам додає префікс
+ * і пускає лише команди зі списку. Доступ — токен префікса, який видає OAuth-подібний флоу з PKCE.
+ */
+
+/** Одна команда Redis: ім'я і аргументи; ключі — відносно префікса. */
+export type StoreCommand = [string, ...(string | number)[]];
+
+export interface StoreExecBody {
+  commands: StoreCommand[];
+  /** true — усі команди однією транзакцією (MULTI/EXEC). */
+  atomic?: boolean;
+}
+
+/** Результат кожної команди на своєму місці: `result` або `error`, як у пайплайні Upstash. */
+export type StoreExecResult = { result: unknown } | { error: string };
+
+export interface StoreExecResponse {
+  results: StoreExecResult[];
+}
+
+/** `POST /api/store/token`: обмін одноразового коду на токен префікса (RFC 7636, S256). */
+export interface StoreCodeGrantBody {
+  grant_type: 'authorization_code';
+  code: string;
+  code_verifier: string;
+  redirect_uri: string;
+}
+
+/**
+ * `POST /api/store/token` без браузера: пароль префікса → токен. `create` — створити префікс, якщо його ще немає
+ * і є вільне місце (так сервер MaControl підключає себе сам).
+ */
+export interface StorePasswordGrantBody {
+  grant_type: 'password';
+  prefix: string;
+  password: string;
+  client_name?: string;
+  create?: boolean | { ttlDays?: number };
+}
+
+export type StoreTokenBody = StoreCodeGrantBody | StorePasswordGrantBody;
+
+/** `POST /api/store/password` з токеном префікса: новий пароль префікса одразу, старий не потрібен. */
+export interface StorePasswordBody {
+  password: string;
+}
+
+export interface StoreTokenResponse {
+  access_token: string;
+  token_type: 'Bearer';
+  prefix: string;
+  /** TTL префікса за замовчуванням у секундах: стільки живе запис без явного TTL. */
+  default_ttl: number;
+}
+
+/** Параметри сторінки `/app/connect`, з якими клієнт відкриває браузер. */
+export interface StoreAuthorizeQuery {
+  prefix: string;
+  redirect_uri: string;
+  state: string;
+  code_challenge: string;
+  code_challenge_method: 'S256';
+  /** Як назвати клієнта в списку токенів (напр. «MaControl на MacBook»); до вісімдесяти символів. */
+  client_name?: string;
+}
+
+/** Помилки стору — `{ code, message }`, як у агента. */
+export type StoreErrorCode =
+  | 'BAD_REQUEST'
+  | 'UNAUTHORIZED'
+  | 'INVALID_PASSWORD'
+  | 'TOO_MANY_ATTEMPTS'
+  | 'PREFIX_NOT_FOUND'
+  | 'PREFIX_EXISTS'
+  | 'PREFIX_LIMIT'
+  | 'COMMAND_NOT_ALLOWED'
+  | 'INVALID_GRANT'
+  | 'STORE_UNAVAILABLE';
+
+export interface StoreError {
+  code: StoreErrorCode;
+  message: string;
+}
+
+export interface StorePrefixInfo {
+  name: string;
+  createdAt: string;
+}
+
+export interface StorePrefixList {
+  prefixes: StorePrefixInfo[];
+  /** Скільки ще можна створити («довіра першим»). */
+  free: number;
+}
+
+export interface StoreTokenInfo {
+  id: string;
+  createdAt: string;
+  label: string | null;
+}
+
+export interface StorePrefixDetails extends StorePrefixInfo {
+  defaultTtl: number;
+  tokens: StoreTokenInfo[];
+}
+
+export interface StoreKeysPage {
+  keys: { key: string; type: string; ttl: number }[];
+  /** '0' — кінець. */
+  cursor: string;
+}
+
+export const STORE_MAX_PREFIXES = 3;
+export const STORE_DEFAULT_TTL_SECONDS = 90 * 24 * 3600;
+export const STORE_PREFIX_PATTERN = /^[a-z0-9][a-z0-9-]{1,31}$/;
+export const STORE_MIN_PASSWORD = 12;

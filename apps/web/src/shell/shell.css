@@ -150,3 +150,5 @@
 .s-solo-head { display: flex; align-items: center; gap: 10px; width: min(440px, 100%); margin-bottom: 22px; font-size: 15px; }
 .s-solo-head b { font-weight: 600; }
 .s-solo-body { display: grid; gap: 18px; width: min(440px, 100%); }
+/* Форми міні-стору («Сховище», «Підключення»): поля стовпцем усередині Panel. */
+.store-form { display: grid; gap: 14px; padding: 14px; }

@@ -9,6 +9,10 @@ export const APP_SECRET_KEYS = {
   /** Remote KV Store (Upstash REST): сюди сервер кладе живий стан для Web UI на Vercel. Задається формою на «Мережах». */
   upstashUrl: ['UPSTASH_REDIS_REST_URL'],
   upstashToken: ['UPSTASH_REDIS_REST_TOKEN'],
+  /** Пароль префікса сервера у сховищі Web UI на Vercel. Сервер генерує його сам; власник може змінити на Mac. */
+  webStorePassword: ['MACONTROL_WEB_STORE_PASSWORD'],
+  /** Токен доступу до того префікса, виданий сайтом за паролем. Сервер отримує й оновлює його сам. */
+  webStoreToken: ['MACONTROL_WEB_STORE_TOKEN'],
 } as const;
 
 export type AppSecretField = keyof typeof APP_SECRET_KEYS;

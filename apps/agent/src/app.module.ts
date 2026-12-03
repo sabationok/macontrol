@@ -31,6 +31,7 @@ import { AppUpdateModule } from './app-update/app-update.module';
 import { SessionEndingModule } from './session-ending/session-ending.module';
 import { GroupsModule } from './groups';
 import { AppStateModule } from './app-state';
+import { WebStoreModule } from './web-store';
 
 @Module({
   imports: [
@@ -39,6 +40,7 @@ import { AppStateModule } from './app-state';
     MacBridgeModule,
     EnvifyModule,
     SecretsModule,
+    WebStoreModule,
     StatsModule,
     WebhooksModule,
     TailscaleModule,

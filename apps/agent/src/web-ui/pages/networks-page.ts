@@ -2,6 +2,7 @@ import type { SecretSource, UiNode, UiPage } from '@macontrol/contracts';
 import { menuItem } from '../../modules/helpers/menu-item';
 import { MAC_ONLY_HINT, WEB_UI_MODULE } from '../constants/web-ui';
 import { webUiAction } from '../helpers/web-ui-action';
+import type { WebStoreState } from '../../web-store';
 import type { WebUiRemoteStore, WebUiSnapshot } from '../types/web-ui-snapshot.types';
 
 /** «Мережі»: довірені Wi-Fi (у них сервер відповідає не лише цьому Mac) і Upstash, через який стан бачить Vercel. */
@@ -63,6 +64,7 @@ export function buildNetworksPage(snapshot: WebUiSnapshot): UiPage {
         footer: `Поза довіреними мережами сервер відповідає тільки цьому Mac. ${MAC_ONLY_HINT}`,
         children: networks,
       },
+      webStoreSection(snapshot.webStore),
       remoteStoreSection(snapshot.remoteStore),
     ],
   };
@@ -110,6 +112,58 @@ function remoteStoreSection(store: WebUiRemoteStore): UiNode {
             },
           }),
         ],
+      },
+    ],
+  };
+}
+
+const WEB_STORE_STATUS: Record<WebStoreState['status'], { label: string; tone: 'green' | 'gray' | 'orange' | 'red' }> = {
+  off: { label: 'Немає для цього stage', tone: 'gray' },
+  connecting: { label: 'Підключення…', tone: 'orange' },
+  connected: { label: 'Підключено', tone: 'green' },
+  error: { label: 'Не підключено', tone: 'red' },
+};
+
+/**
+ * Сховище Web UI на Vercel: сервер підключає себе сам (свій префікс, згенерований пароль, токен). Тут лише стан і
+ * зміна пароля префікса — у діалозі, лише на Mac. Значення пароля в дерево не йде.
+ */
+function webStoreSection(store: WebStoreState): UiNode {
+  const site = store.site?.replace(/^https:\/\//, '') ?? null;
+  const actions = [
+    menuItem('webui-web-store-password', 'Змінити пароль', webUiAction('setStorePassword', {}), {
+      variant: store.needsOwner ? 'accent' : 'default',
+      scope: 'mac',
+      hint: MAC_ONLY_HINT,
+      disabled: store.status === 'off',
+      form: {
+        title: 'Пароль префікса',
+        submit: 'Зберегти',
+        fields: [
+          { name: 'password', label: 'Новий пароль', kind: 'password', placeholder: 'щонайменше 12 символів', required: true },
+          { name: 'repeat', label: 'Ще раз', kind: 'password', required: true },
+        ],
+      },
+    }),
+  ];
+  if (store.status === 'error') {
+    actions.push(menuItem('webui-web-store-reconnect', 'Підключити знову', webUiAction('reconnectStore', {}), { scope: 'mac', hint: MAC_ONLY_HINT }));
+  }
+  return {
+    id: 'webui-web-store',
+    type: 'section',
+    title: 'Сховище Web UI',
+    footer: 'Сервер сам створює свій префікс на сайті й генерує пароль; він зберігається на цьому Mac. Новий пароль сайт приймає одразу за токеном сервера.',
+    children: [
+      {
+        id: 'webui-web-store-prefix',
+        type: 'item',
+        title: store.prefix,
+        icon: { symbol: 'tray.full.fill', tone: 'indigo' },
+        status: WEB_STORE_STATUS[store.status],
+        ...(site ? { tags: [{ label: site, tone: 'gray' as const }] } : {}),
+        comment: store.error ?? (store.status === 'connected' ? 'Токен отримано.' : site ? 'Префікс на сайті.' : 'Для цього stage сайту немає.'),
+        actions,
       },
     ],
   };

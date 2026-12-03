@@ -8,6 +8,7 @@
     "build": "pnpm gen:dev-build && next build",
     "build:local": "pnpm gen:dev-build && BUILD_TARGET=local next build",
     "typecheck": "pnpm gen:dev-build && tsc --noEmit",
+    "test": "node --test test/*.test.ts",
     "deploy": "../scripts/deploy-web.sh"
   },
   "dependencies": {
