@@ -16,3 +16,13 @@ export function runTailscale(cli: string, args: string[]): Promise<string> {
     });
   });
 }
+
+/**
+ * Розбирає вивід `--json`. CLI може вийти з кодом 0 і відповісти звичайним текстом (стан, який він сам пояснює),
+ * тому не довіряємо формату: не JSON → помилка з першим рядком відповіді, а не сирий `SyntaxError`.
+ */
+export function parseCliJson<T>(text: string): T {
+  const trimmed = text.trim();
+  if (!trimmed.startsWith('{')) throw new Error(`tailscale відповів текстом: ${trimmed.split('\n')[0] || 'порожньо'}`);
+  return JSON.parse(trimmed) as T;
+}

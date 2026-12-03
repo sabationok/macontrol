@@ -1,11 +1,14 @@
+import { parseCliJson } from './run-tailscale';
+
 interface ServeJson {
   Web?: Record<string, { Handlers?: Record<string, { Proxy?: string }> }>;
 }
 
 /** Хто тримає корінь https:443 у `tailscale serve`: ціль проксі (`http://127.0.0.1:47802`) або null, якщо корінь вільний. */
 export function rootProxyTarget(text: string): string | null {
-  if (!text.trim()) return null;
-  const serve = JSON.parse(text) as ServeJson;
+  // Без жодної serve-конфігурації CLI пише текст, а не JSON: корінь вільний.
+  if (!text.trim() || /no serve config/i.test(text)) return null;
+  const serve = parseCliJson<ServeJson>(text);
   const root = Object.entries(serve.Web ?? {}).find(([host, web]) => host.endsWith(':443') && web.Handlers?.['/']);
   return root ? (root[1].Handlers?.['/']?.Proxy ?? '').replace(/\/$/, '') : null;
 }
