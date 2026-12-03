@@ -116,3 +116,27 @@ export const STORE_MAX_PREFIXES = 3;
 export const STORE_DEFAULT_TTL_SECONDS = 90 * 24 * 3600;
 export const STORE_PREFIX_PATTERN = /^[a-z0-9][a-z0-9-]{1,31}$/;
 export const STORE_MIN_PASSWORD = 12;
+
+/** Stage, що має свій префікс у сховищі: `preview` — окремий деплой для перевірки нового вебу на своїх даних. */
+export type StoreStage = 'preview' | 'dev' | 'production';
+
+/**
+ * Один префікс на stage (owner, 2026-12-03): сайт stage читає лише його, агент того stage пише лише в нього. Обидва
+ * беруть назву звідси, не з коду сторінки й не з браузера.
+ */
+export const STORE_STAGE_PREFIX: Record<StoreStage, string> = {
+  preview: 'macontrol-preview',
+  dev: 'macontrol-dev',
+  production: 'macontrol-production',
+};
+
+/**
+ * Ключі UI всередині префікса (сховище саме дописує `macontrol:store:data:<префікс>:`). `shell` — індекс роутів,
+ * `page(id)` — одна сторінка (`UiPageLayout`), `alive` — пульс агента зі своїм коротким TTL, `state` — AppState.
+ */
+export const STORE_UI_KEYS = {
+  shell: 'ui:shell',
+  page: (pageId: string) => `ui:page:${pageId}`,
+  alive: 'ui:alive',
+  state: 'ui:state',
+} as const;

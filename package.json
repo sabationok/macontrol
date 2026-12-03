@@ -12,7 +12,8 @@
     "server:dev": "scripts/server-dev.sh",
     "build:web:local": "pnpm --filter @macontrol/web build:local",
     "dev:web": "pnpm --filter @macontrol/web dev",
-    "deploy:web": "scripts/deploy-web.sh",
+    "deploy:web": "scripts/deploy-web.sh dev",
+    "deploy:web:preview": "scripts/deploy-web.sh preview",
     "changeset": "changeset",
     "release:version": "changeset version"
   },

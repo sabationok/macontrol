@@ -398,6 +398,8 @@ export interface DevicePairingPoll {
  */
 export const REDIS_KEY_PREFIX = 'macontrol:';
 
+// TODO(cleanup): старий прямий шлях агента в Upstash (`macontrol:<простір>:ui:*`); Web UI вже читає зі сховища
+// (`STORE_STAGE_PREFIX` + `STORE_UI_KEYS`). Прибрати разом із переходом агента на сховище.
 /**
  * Простір ключів UI в Upstash (owner, 2026-11-28): одна база, ключі префіксовані stage або гілкою.
  * Стабільні `dev` / `production` живуть 90 днів, гілкові `br:<гілка>` (превʼю) — тиждень. Агент пише у свій простір,

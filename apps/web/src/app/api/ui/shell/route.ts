@@ -1,33 +1,31 @@
-import { uiKeys, type UiAlive, type UiNamespace, type UiShell } from '@macontrol/contracts';
+import { STORE_UI_KEYS, type UiAlive, type UiShell } from '@macontrol/contracts';
 import { NextResponse } from 'next/server';
 import type { ShellResponse } from '@/demo/layout-response';
-import { readFirst, readStageConfig } from '@/server/stage-config.vercel';
-import { upstashGet } from '@/server/upstash.vercel';
+import { readStage, readUi } from '@/server/stage-config.vercel';
 
 export const dynamic = 'force-dynamic';
 
 const NO_STORE = { 'Cache-Control': 'no-store' };
 
-/** Пульс агента: ключі в Upstash не протухають одразу, тож онлайн чи ні каже окремий ключ. */
-async function agentPulse(ns: UiNamespace): Promise<NonNullable<ShellResponse['agent']>> {
-  const raw = await upstashGet(uiKeys(ns).alive);
+/** Пульс агента: окремий ключ зі своїм коротким TTL. Немає — агент офлайн; `every: null` — пульс вимкнено. */
+function agentPulse(raw: string | null): NonNullable<ShellResponse['agent']> {
   if (!raw) return { status: 'offline', at: null };
   const alive = JSON.parse(raw) as UiAlive;
   return { status: alive.every === null ? 'unknown' : 'online', at: alive.at };
 }
 
 /**
- * Індекс роутів з Upstash (`macontrol:<простір>:ui:shell`, перший простір, де він є) і пульс агента з того самого простору. Без ETag: пульс міняється щоразу, а індекс малий.
- * Немає джерела або ключа — `shell: null` з причиною; вигаданого інтерфейсу немає.
+ * Індекс роутів і пульс агента з префікса свого stage у сховищі (`ui:shell`, `ui:alive`), одним запитом. Без ETag:
+ * пульс міняється щоразу, а індекс малий. Немає префікса чи ключа — `shell: null` з причиною.
  */
 export async function GET(): Promise<NextResponse<ShellResponse>> {
-  const { stage, namespaces, unavailable } = readStageConfig();
-  if (unavailable) return NextResponse.json({ shell: null, stage, reason: unavailable }, { headers: NO_STORE });
+  const stage = readStage();
   try {
-    const found = await readFirst(namespaces, (keys) => keys.shell);
-    if (!found) return NextResponse.json({ shell: null, stage, reason: 'агент ще не опублікував інтерфейс' }, { headers: NO_STORE });
-    const agent = await agentPulse(found.ns).catch(() => undefined);
-    return NextResponse.json({ shell: JSON.parse(found.raw) as UiShell, stage, reason: null, agent }, { headers: NO_STORE });
+    const read = await readUi([STORE_UI_KEYS.shell, STORE_UI_KEYS.alive]);
+    if (!read.values) return NextResponse.json({ shell: null, stage, reason: read.reason }, { headers: NO_STORE });
+    const [shell, alive] = read.values;
+    if (!shell) return NextResponse.json({ shell: null, stage, reason: 'агент ще не опублікував інтерфейс' }, { headers: NO_STORE });
+    return NextResponse.json({ shell: JSON.parse(shell) as UiShell, stage, reason: null, agent: agentPulse(alive) }, { headers: NO_STORE });
   } catch (error) {
     return NextResponse.json({ shell: null, stage, reason: (error as Error).message }, { headers: NO_STORE });
   }

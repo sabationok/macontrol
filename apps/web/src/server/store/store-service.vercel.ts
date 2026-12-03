@@ -352,6 +352,18 @@ export class StoreService {
     const raw = await this._redis.pipeline(plan.pipeline, body.atomic === true);
     return { results: mapResults(raw, plan, root) };
   }
+
+  /**
+   * Читання сайтом свого префікса (stage → префікс): GET ключів через той самий виконавець, тож читання продовжує їм
+   * TTL, а пульс зберігає свій короткий. Префікса ще немає — `null`.
+   */
+  async readOwn(prefix: string, keys: string[]): Promise<(string | null)[] | null> {
+    this._ready();
+    const meta = await this._meta(prefix);
+    if (!meta) return null;
+    const { results } = await this.exec(meta, { commands: keys.map((key) => ['GET', key]) });
+    return results.map((item) => ('result' in item && typeof item.result === 'string' ? item.result : null));
+  }
 }
 
 export const storeService = new StoreService();
