@@ -1,5 +1,6 @@
 import type { CommandRequest, MacPermission, MacState, SettingDefinition, SettingValue, UiChart, UiNode, UiPage } from '@macontrol/contracts';
 import type { TelegramNotificationSource } from '../../telegram/notifications';
+import type { PowerSourceKey } from '../helpers/setting-power';
 import type { LiveChartSpec } from './live-chart.types';
 import type { ModuleSource } from './module-source';
 import type { UiModuleStats } from './ui-module-stats';
@@ -11,8 +12,12 @@ import type { UiModuleStats } from './ui-module-stats';
 export interface ModuleContext {
   /** Останній стан від Mac-аппки або null, якщо Mac мовчить. */
   mac: MacState | null;
+  /** Поточне джерело живлення Mac (офлайн — від мережі): для налаштувань з `power`. */
+  power: PowerSourceKey;
   /** Значення налаштування цього модуля (вже з default); `ofModule` — іншого (напр. вибір шляху на Огляді Агента). */
   setting<T extends SettingValue>(key: string, ofModule?: string): T;
+  /** Значення за замовчуванням для джерела живлення (без нього — поточного): `<key>Battery` для `power: 'both'`. */
+  settingFor<T extends SettingValue>(key: string, power?: PowerSourceKey): T;
   /**
    * Готовий вузол switch/select з поточним значенням, щоб поставити налаштування на свою сторінку.
    * `ofModule` — налаштування іншого модуля (напр. перемикач webhooxy на сторінці Агента); зміна йде власнику.

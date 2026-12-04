@@ -25,6 +25,7 @@ import { isVisibleInScope } from './helpers/is-visible-in-scope';
 import { isValidSettingValue } from './helpers/is-valid-setting-value';
 import { contentRev, normalizePage } from './helpers/normalize-page';
 import { resolveSettingValue } from './helpers/resolve-setting-value';
+import { findSettingKey, powerSourceOf, settingKeyFor, type PowerSourceKey, type ResolvedSettingKey } from './helpers/setting-power';
 import { validateModuleManifest } from './helpers/validate-module-manifest';
 import { DOCK_PAGE_ID } from './constants/dock-page';
 import { MACONTROL_BOT } from './constants/macontrol-bot';
@@ -94,10 +95,15 @@ export class ModulesService {
       get mac() {
         return bridge.state;
       },
+      get power() {
+        return powerSourceOf(bridge.state);
+      },
       setting: <T extends SettingValue>(key: string, ofModule?: string) => this._readSetting(ofModule ? this._find(ofModule) : module, key) as T,
+      settingFor: <T extends SettingValue>(key: string, power?: PowerSourceKey) =>
+        this.settingFor(module.id, key, power ?? powerSourceOf(bridge.state)) as T,
       settingNode: (key: string, ofModule?: string): UiNode => {
         const owner = ofModule ? this._find(ofModule) : module;
-        return buildSettingNode(owner.id, this._definition(owner, key), this._readSetting(owner, key));
+        return buildSettingNode(owner.id, this._definition(owner, key).definition, this._readSetting(owner, key), { key });
       },
       liveChart: (spec) => this._liveCharts.build(spec, charts),
       missingPermission: (permission) => this._permissions.missing(module.id, permission),
@@ -106,6 +112,12 @@ export class ModulesService {
       },
       status: () => this.status(),
     };
+  }
+
+  /** Значення налаштування модуля за замовчуванням для джерела живлення (`<key>Battery` для `power: 'both'`). */
+  settingFor(moduleId: string, key: string, power: PowerSourceKey): SettingValue {
+    const module = this._find(moduleId);
+    return this._readSetting(module, settingKeyFor(this._definition(module, key).definition, power));
   }
 
   /** Спільний стан: кожен модуль пише у свій ключ. Поля з null відкидаються, модуль без полів — без ключа. */
@@ -275,7 +287,7 @@ export class ModulesService {
 
     const { module: moduleId, key, value } = event.change;
     const module = this._find(moduleId);
-    const definition = module.settings.find((setting) => setting.key === key);
+    const definition = findSettingKey(module.settings, key)?.definition;
     if (!definition || !isValidSettingValue(definition, value)) {
       throw new AppException(API_ERROR_CODES.invalidCommand, `Invalid setting ${moduleId}.${key}`);
     }
@@ -296,6 +308,10 @@ export class ModulesService {
     for (const module of this._byId.values()) {
       for (const definition of module.settings) {
         snapshot[`${module.id}.${definition.key}`] = this._readSetting(module, definition.key);
+        if (definition.power === 'both') {
+          const battery = settingKeyFor(definition, 'battery');
+          snapshot[`${module.id}.${battery}`] = this._readSetting(module, battery);
+        }
       }
     }
     return snapshot;
@@ -307,14 +323,22 @@ export class ModulesService {
     return module;
   }
 
-  private _definition(module: MacModule, key: string): SettingDefinition {
-    const definition = module.settings.find((setting) => setting.key === key);
-    if (!definition) throw new Error(`Unknown setting ${module.id}.${key}`);
-    return definition;
+  /** Визначення за ключем, зокрема `<key>Battery`. */
+  private _definition(module: MacModule, key: string): ResolvedSettingKey {
+    const resolved = findSettingKey(module.settings, key);
+    if (!resolved) throw new Error(`Unknown setting ${module.id}.${key}`);
+    return resolved;
   }
 
+  /**
+   * Збережене значення або default. Значення від акумулятора, якого ще не задали, — те, що від мережі: до розділення
+   * за живленням одне значення діяло на обидва.
+   */
   private _readSetting(module: MacModule, key: string): SettingValue {
-    return resolveSettingValue(this._definition(module, key), this._settings.get(module.id, key));
+    const { definition, battery } = this._definition(module, key);
+    if (!battery) return resolveSettingValue(definition, this._settings.get(module.id, key));
+    const stored = this._settings.get(module.id, key);
+    return stored !== undefined && isValidSettingValue(definition, stored) ? stored : this._readSetting(module, definition.key);
   }
 
   /**

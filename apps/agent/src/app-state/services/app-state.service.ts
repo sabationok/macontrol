@@ -3,6 +3,7 @@ import { Subject, merge, type Subscription } from 'rxjs';
 import type { AppState, GrantState, MacPermission, MacState, StateFull, StatePatch, SudoersState, SettingValue, UiScope } from '@macontrol/contracts';
 import { MacBridgeService } from '../../mac-bridge/services/mac-bridge.service';
 import { MacPermissionsService } from '../../mac-permissions/mac-permissions.service';
+import { findSettingKey } from '../../modules/helpers/setting-power';
 import { ModulesService } from '../../modules/modules.service';
 import { diffState } from '../helpers/diff-state';
 import { filterStateAt, type SettingScopeOf } from '../helpers/state-scope';
@@ -79,7 +80,8 @@ export class AppStateService implements OnModuleInit, OnModuleDestroy {
 
   /** Визначення знайдено без scope — 'all'; не знайдено — null (фільтр сховає гілку). */
   private readonly _settingScope: SettingScopeOf = (module, key) => {
-    const definition = this._modules.list().find((item) => item.id === module)?.settings.find((d) => d.key === key);
+    const settings = this._modules.list().find((item) => item.id === module)?.settings;
+    const definition = settings ? findSettingKey(settings, key)?.definition : undefined;
     return definition ? (definition.scope ?? 'all') : null;
   };
 
