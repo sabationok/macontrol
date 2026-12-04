@@ -103,6 +103,7 @@ export class ModulesService {
       get mac() {
         return bridge.state;
       },
+      settingDefinition: (key: string) => this._definition(module, key).definition,
       get power() {
         return powerSourceOf(bridge.state);
       },

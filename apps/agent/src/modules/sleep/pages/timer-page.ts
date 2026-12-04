@@ -2,8 +2,10 @@ import { showUnless } from '@macontrol/contracts';
 import type { MacState, UiNode, UiPage, UiRow } from '@macontrol/contracts';
 import { UNTIL_OPTIONS } from '../../constants/until-options';
 import { planTabsNode } from '../../helpers/plan-tabs-node';
+import { sessionSettingsSection } from '../../helpers/power-settings-block';
 import { type SessionCard, sessionButtons, sessionTimerNodes } from '../../helpers/session-card';
 import type { ModuleContext } from '../../types/mac-module';
+import { SLEEP_POWER_KEYS } from '../constants/sleep-pages';
 import { SLEEP_TIMER_OPTIONS } from '../constants/sleep-timer-options';
 import { plannedMinutes } from '../helpers/planned-minutes';
 
@@ -21,7 +23,7 @@ export function buildTimerPage(ctx: ModuleContext): UiPage {
     planTabsNode(
       ctx,
       'sleep',
-      { key: 'minutes', label: 'Тривалість', options: SLEEP_TIMER_OPTIONS },
+      { key: 'minutes', label: 'Тривалість', options: SLEEP_TIMER_OPTIONS, session: true },
       { key: 'until', label: 'Заснути о', options: UNTIL_OPTIONS },
     ),
   ];
@@ -41,6 +43,8 @@ export function buildTimerPage(ctx: ModuleContext): UiPage {
         footer: 'Mac засне в зазначений час, навіть якщо грає відео. Таймер і сесія Awake не працюють разом: нова сесія завершує попередню.',
         children,
       },
+      // Тривалість і «Заснути раніше» лише для цього таймера (без таймера — для наступного).
+      sessionSettingsSection(ctx, 'sleep', SLEEP_POWER_KEYS, 'sessions.sleeper'),
     ],
   };
 }

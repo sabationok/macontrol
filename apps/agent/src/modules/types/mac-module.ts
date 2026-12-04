@@ -13,6 +13,8 @@ import type { UiModuleStats } from './ui-module-stats';
 export interface ModuleContext {
   /** Останній стан від Mac-аппки або null, якщо Mac мовчить. */
   mac: MacState | null;
+  /** Визначення налаштування цього модуля за ключем (зокрема `<key>Battery`). */
+  settingDefinition(key: string): SettingDefinition;
   /** Поточне джерело живлення Mac (офлайн — від мережі): для налаштувань з `power`. */
   power: PowerSourceKey;
   /** Значення налаштування цього модуля (вже з default); `ofModule` — іншого (напр. вибір шляху на Огляді Агента). */

@@ -7,6 +7,7 @@ import { SLEEP_SETTINGS } from './constants/sleep-settings';
 import { sleepDockMenu } from './helpers/sleep-dock-menu';
 import { sleepStatus } from './helpers/sleep-status';
 import { buildHistoryPage } from './pages/history-page';
+import { buildSleepSettingsPage } from './pages/settings-page';
 import { buildSleepTrackingPage } from './pages/tracking-page';
 import { buildTimerPage } from './pages/timer-page';
 
@@ -30,7 +31,7 @@ export class SleepMacModule implements MacModule {
 
   pages(ctx: ModuleContext): UiPage[] {
     const timers = this._timers.findMany({ pagination: { limit: SLEEP_QUERY_LIMIT } });
-    return [buildTimerPage(ctx), buildSleepTrackingPage(ctx, timers), buildHistoryPage(timers)];
+    return [buildTimerPage(ctx), buildSleepSettingsPage(ctx), buildSleepTrackingPage(ctx, timers), buildHistoryPage(timers)];
   }
 
   dockMenu(ctx: ModuleContext): UiNode[] {

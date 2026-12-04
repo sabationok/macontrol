@@ -14,9 +14,12 @@ export function untilDuration(clock: string, now: Date): string {
   return `${minutesUntil(clock, now)}m`;
 }
 
-/** Що запустить «Старт» зараз: тривалість за вкладкою «Період» або «Час». */
+/**
+ * Що запустить «Старт» зараз: тривалість за вкладкою «Період» (діюча для сесії: чернетка або значення за
+ * замовчуванням для поточного живлення) або «Час».
+ */
 export function plannedDuration(ctx: ModuleContext, now: Date): string {
   return ctx.setting<string>('mode') === 'time'
     ? untilDuration(ctx.setting<string>('until'), now)
-    : ctx.setting<string>('duration');
+    : ctx.sessionSetting<string>('duration');
 }
