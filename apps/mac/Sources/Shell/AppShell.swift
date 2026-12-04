@@ -3,7 +3,7 @@ import SwiftUI
 
 /// Port of `web/src/shell/app-shell.tsx`. Same parts in the same order:
 /// - sidebar `.s-side`: host block, module menu with chevrons, the «Система» group, the source plaque at the bottom;
-/// - top band `.s-top`: h1 (the top menu item), scope chip;
+/// - top band `.s-top`: h1 (the top menu item);
 /// - `.s-crumbs` below the second level only;
 /// - the level's NavTabs `.s-tabs`;
 /// - `SourceBanner`;
@@ -48,8 +48,7 @@ struct AppShell: View {
             }
         } header: { ctx in
             Header(top.map { labelOf($0.page) } ?? "MaControl",
-                        onMenu: ctx.compact ? ctx.toggleSidebar : nil,
-                        chip: page?.scope == .local ? "лише в локальній мережі" : nil)
+                        onMenu: ctx.compact ? ctx.toggleSidebar : nil)
         } bar: { _ in
             VStack(alignment: .leading, spacing: 0) {
                 if !crumbs.isEmpty {
@@ -69,6 +68,8 @@ struct AppShell: View {
                 }
                 if let page, let content = server.pages[page.id] {
                     PageNodes(nodes: content.nodes, send: server.send)
+                    // Where the page is seen, when not everywhere: a quiet line at the very bottom, not in the header.
+                    if let note = scopeNote(page.scope) { Note(note) }
                 } else if server.connected, page.map({ !server.missing.contains($0.id) }) ?? true {
                     EmptyState(page == nil ? "Чекаю дані від сервера…" : "Чекаю сторінку від сервера…", symbol: "hourglass")
                 }
@@ -86,6 +87,15 @@ struct AppShell: View {
         .onChange(of: theme) { NSApp.appearance = $0.appearance }
         .umbraVibrancyPreview(options.wallpaper.flatMap { NSImage(contentsOfFile: $0) })
         .devIndicator(build: devBuild, preview: AppInfo.devPreview(options))
+    }
+
+    /// Port of `SCOPE_NOTE` in `web/src/shell/app-shell.tsx`.
+    private func scopeNote(_ scope: UiPageInfo.Scope?) -> String? {
+        switch scope {
+        case .local: "Лише на Mac"
+        case .mac: "Лише в аппці MaControl"
+        default: nil
+        }
     }
 
     /// The stored client theme; `--theme` (screenshots) wins over it.

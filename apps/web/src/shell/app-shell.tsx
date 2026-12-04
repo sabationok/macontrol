@@ -9,7 +9,13 @@ import { useAppState, useAppStateStore } from '@/sdui/app-state-store';
 import { useRuntime, type LogType } from '@/sdui/runtime';
 import { AppearanceSection } from './appearance';
 import { TimerSection } from './timer-section';
-import { IconButton, SymbolIcon } from '@/ui/primitives';
+import { IconButton, SectionHint, SymbolIcon } from '@/ui/primitives';
+
+/** Де сторінку видно, якщо не всюди: тихий рядок у самому низу сторінки, не в шапці. */
+const SCOPE_NOTE: Partial<Record<NonNullable<UiPageInfo['scope']>, string>> = {
+  local: 'Лише на Mac',
+  mac: 'Лише в аппці MaControl',
+};
 
 /**
  * Сторінка живе в hash (`#awake`). Старий Web UI тримав її в `?page=<id>`: такі посилання при відкритті
@@ -140,7 +146,6 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
         <header className="s-top">
           <IconButton className="u-icon-btn s-burger" icon={Menu} label="Меню" onClick={() => setDrawer(true)} />
           <h1>{top ? labelOf(top.page) : null}</h1>
-          {page?.scope === 'local' ? <span className="u-chip">лише в локальній мережі</span> : null}
           {trailing ? <div className="s-trailing">{trailing}</div> : null}
         </header>
         {crumbs.length ? (
@@ -179,6 +184,7 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
             </>
           ) : null}
           <PageNodes nodes={nodes} />
+          {page?.scope && SCOPE_NOTE[page.scope] ? <SectionHint>{SCOPE_NOTE[page.scope]}</SectionHint> : null}
         </div>
       </main>
       <Toasts />
