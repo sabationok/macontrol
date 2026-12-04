@@ -2,6 +2,7 @@ import type { CommandRequest, MacPermission, MacState, SettingDefinition, Settin
 import type { TelegramNotificationSource } from '../../telegram/notifications';
 import type { PowerSourceKey } from '../helpers/setting-power';
 import type { LiveChartSpec } from './live-chart.types';
+import type { ModuleSessionView } from './module-sessions-port';
 import type { ModuleSource } from './module-source';
 import type { UiModuleStats } from './ui-module-stats';
 
@@ -18,6 +19,16 @@ export interface ModuleContext {
   setting<T extends SettingValue>(key: string, ofModule?: string): T;
   /** Значення за замовчуванням для джерела живлення (без нього — поточного): `<key>Battery` для `power: 'both'`. */
   settingFor<T extends SettingValue>(key: string, power?: PowerSourceKey): T;
+  /** Сесія цього модуля (Awake, Sleeper); null — немає або сесії веде не сервер. */
+  session(): ModuleSessionView | null;
+  /**
+   * Діюче для сесії значення для джерела (без нього — поточного): перевизначення сесії, без сесії — чернетки
+   * наступної, інакше значення за замовчуванням.
+   */
+  sessionSetting<T extends SettingValue>(key: string, power?: PowerSourceKey): T;
+  /** Пауза і продовження сесії модуля; сесії веде не сервер — помилка. */
+  pauseSession(source: ModuleSource): Promise<void>;
+  resumeSession(source: ModuleSource): Promise<void>;
   /**
    * Готовий вузол switch/select з поточним значенням, щоб поставити налаштування на свою сторінку.
    * `ofModule` — налаштування іншого модуля (напр. перемикач webhooxy на сторінці Агента); зміна йде власнику.

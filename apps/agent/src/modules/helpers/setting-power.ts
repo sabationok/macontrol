@@ -10,8 +10,8 @@ export interface ResolvedSettingKey {
   battery: boolean;
 }
 
-/** Поточне джерело з стану Mac: невідоме чи Mac офлайн — від мережі. */
-export function powerSourceOf(mac: MacState | null): PowerSourceKey {
+/** Поточне джерело зі стану Mac чи воркера: невідоме чи Mac офлайн — від мережі. */
+export function powerSourceOf(mac: Pick<MacState, 'power'> | null): PowerSourceKey {
   return mac?.power === 'BAT' ? 'battery' : 'ac';
 }
 

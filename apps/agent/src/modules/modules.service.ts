@@ -33,6 +33,7 @@ import { AGENT_ENABLED_KEY, AGENT_MODULE } from './bot/constants/agent-enabled';
 import { LiveChartsService } from './live-charts.service';
 import type { LiveChartRegistry } from './types/live-chart.types';
 import { MAC_MODULES, type MacModule, type ModuleContext, type ModulesStatus, type StatusFields } from './types/mac-module';
+import type { ModuleSessionView, ModuleSessionsPort } from './types/module-sessions-port';
 import type { ModuleSource } from './types/module-source';
 import { ModuleOrderService } from './services/module-order.service';
 
@@ -54,6 +55,8 @@ export class ModulesService {
   private readonly _byId: Map<string, MacModule>;
   /** Сторінка → модуль з останнього збирання індексу: `buildPage` будує спершу його. */
   private readonly _pageOwner = new Map<string, string>();
+  /** Сесії Awake і Sleeper (MacSessionsService, лише standalone): пауза і перевизначення для сесії. */
+  private _sessions: ModuleSessionsPort | null = null;
 
   constructor(
     @Inject(MAC_MODULES) modules: MacModule[],
@@ -86,6 +89,11 @@ export class ModulesService {
     this.treeChanged$.next();
   }
 
+  /** MacSessionsService реєструє себе на старті: він сам залежить від реєстру, тож не через конструктор. */
+  registerSessions(port: ModuleSessionsPort) {
+    this._sessions = port;
+  }
+
   /** `charts` — реєстр графіків збирання сторінки; без нього графіки будуються, але тіків не отримують. */
   context(moduleId: string, charts?: LiveChartRegistry): ModuleContext {
     const module = this._find(moduleId);
@@ -101,6 +109,11 @@ export class ModulesService {
       setting: <T extends SettingValue>(key: string, ofModule?: string) => this._readSetting(ofModule ? this._find(ofModule) : module, key) as T,
       settingFor: <T extends SettingValue>(key: string, power?: PowerSourceKey) =>
         this.settingFor(module.id, key, power ?? powerSourceOf(bridge.state)) as T,
+      session: () => this._sessionsFor(module.id)?.session(module.id) ?? null,
+      sessionSetting: <T extends SettingValue>(key: string, power?: PowerSourceKey) =>
+        this.sessionSetting(module.id, key, power ?? powerSourceOf(bridge.state)) as T,
+      pauseSession: (source) => this._requireSessions(module.id).pause(module.id, source),
+      resumeSession: (source) => this._requireSessions(module.id).resume(module.id, source),
       settingNode: (key: string, ofModule?: string): UiNode => {
         const owner = ofModule ? this._find(ofModule) : module;
         return buildSettingNode(owner.id, this._definition(owner, key).definition, this._readSetting(owner, key), { key });
@@ -118,6 +131,24 @@ export class ModulesService {
   settingFor(moduleId: string, key: string, power: PowerSourceKey): SettingValue {
     const module = this._find(moduleId);
     return this._readSetting(module, settingKeyFor(this._definition(module, key).definition, power));
+  }
+
+  /** Діюче для сесії модуля значення: перевизначення сесії (або чернетки наступної) чи значення за замовчуванням. */
+  sessionSetting(moduleId: string, key: string, power: PowerSourceKey): SettingValue {
+    const module = this._find(moduleId);
+    const { definition } = this._definition(module, key);
+    const valueKey = settingKeyFor(definition, power);
+    const override = this._sessionsFor(moduleId)?.override(moduleId, valueKey);
+    return override !== undefined && isValidSettingValue(definition, override) ? override : this._readSetting(module, valueKey);
+  }
+
+  /**
+   * Сесія модуля, яку веде сервер: null — сесії немає; undefined — сесії модуля веде не сервер (стара аппка), тоді
+   * вони лише в стані Mac.
+   */
+  serverSession(moduleId: string): ModuleSessionView | null | undefined {
+    const port = this._sessionsFor(moduleId);
+    return port ? port.session(moduleId) : undefined;
   }
 
   /** Спільний стан: кожен модуль пише у свій ключ. Поля з null відкидаються, модуль без полів — без ключа. */
@@ -295,6 +326,13 @@ export class ModulesService {
     if (definition.scope === 'mac' && source === 'web') {
       throw new AppException(API_ERROR_CODES.invalidCommand, `Setting ${moduleId}.${key} is Mac-only`);
     }
+    if (event.change.target === 'session') {
+      // Перевизначення лише для сесії: значення за замовчуванням не міняється, сторінки перебудовуються.
+      const refused = this._requireSessions(moduleId).writeOverride({ module: moduleId, key, value });
+      if (refused) throw new AppException(API_ERROR_CODES.invalidCommand, refused);
+      this.treeChanged$.next();
+      return;
+    }
     const rejected = module.rejectSetting?.(key, value, this.context(moduleId));
     if (rejected) throw new AppException(API_ERROR_CODES.invalidCommand, rejected);
     this._settings.set(moduleId, key, value);
@@ -315,6 +353,16 @@ export class ModulesService {
       }
     }
     return snapshot;
+  }
+
+  private _sessionsFor(moduleId: string): ModuleSessionsPort | null {
+    return this._sessions?.modules.includes(moduleId) ? this._sessions : null;
+  }
+
+  private _requireSessions(moduleId: string): ModuleSessionsPort {
+    const port = this._sessionsFor(moduleId);
+    if (!port) throw new AppException(API_ERROR_CODES.invalidCommand, `Сесії модуля ${moduleId} веде не сервер: пауза і налаштування сесії недоступні`);
+    return port;
   }
 
   private _find(moduleId: string): MacModule {

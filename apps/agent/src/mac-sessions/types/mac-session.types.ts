@@ -1,7 +1,23 @@
-import type { GuardThermal, SessionSource } from '@macontrol/contracts';
+import type { SessionSource, SettingValue } from '@macontrol/contracts';
+
+/** Перевизначення налаштувань для однієї сесії: ключ значення (`<key>Battery` — від акумулятора) → значення. */
+export type SessionOverrides = Record<string, SettingValue>;
+
+/**
+ * Спільне для сесій Awake і Sleeper: перевизначення і пауза. Пауза знімає вплив сесії на Mac, але зберігає залишок
+ * часу й налаштування; на паузі кінець сесії (`until` / `sleepAt`) не діє, діє `remainingSeconds`.
+ */
+export interface SessionCommon {
+  /** Немає в сесіях, збережених до перевизначень. */
+  overrides?: SessionOverrides;
+  /** ISO; null чи немає — сесія йде. */
+  pausedAt?: string | null;
+  /** Лише на паузі: скільки секунд лишилось. */
+  remainingSeconds?: number | null;
+}
 
 /** Сесія Awake, яку веде сервер. Дати — ISO. */
-export interface AwakeSession {
+export interface AwakeSession extends SessionCommon {
   startedAt: string;
   until: string;
   /** Як її замовили: 2h, 30m. */
@@ -15,7 +31,7 @@ export interface AwakeSession {
 }
 
 /** Сесія Sleeper: коли поставили і коли Mac засне. */
-export interface SleeperSession {
+export interface SleeperSession extends SessionCommon {
   startedAt: string;
   sleepAt: string;
   minutes: number;
@@ -28,12 +44,19 @@ export interface SleeperSession {
 export interface WorkerGuardSettings {
   awakeBatteryStop: string;
   awakeBatteryWarn: string;
-  awakeThermalStop: GuardThermal | null;
-  /** Секунди; '-1' — як у системі. Окремого значення для батареї немає: обидва ліміти беруться звідси. */
-  awakeDisplayOff: string;
+  /** 'off' | 'serious' | 'critical' для поточного джерела живлення. */
+  awakeThermalStop: string;
+  awakeDisplayOff: WorkerGuardDisplayOff;
+  /** Для поточного джерела живлення: зміна джерела — новий знімок. */
   awakeLockOnLidClose: boolean;
   sleeperBattery: string;
   sleeperHeat: string;
+}
+
+/** «Гасити екран» для кожного джерела, секунди рядком; '-1' — як у системі. */
+export interface WorkerGuardDisplayOff {
+  ac: string;
+  battery: string;
 }
 
 export interface WorkerGuardInput {

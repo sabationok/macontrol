@@ -5,6 +5,7 @@ import { MacBridgeService } from '../../mac-bridge/services/mac-bridge.service';
 import { MacPermissionsService } from '../../mac-permissions/mac-permissions.service';
 import { findSettingKey } from '../../modules/helpers/setting-power';
 import { ModulesService } from '../../modules/modules.service';
+import type { ModuleSessionView } from '../../modules/types/module-sessions-port';
 import { diffState } from '../helpers/diff-state';
 import { filterStateAt, type SettingScopeOf } from '../helpers/state-scope';
 
@@ -92,12 +93,32 @@ export class AppStateService implements OnModuleInit, OnModuleDestroy {
     const settled = now - this._awakeSeenAt > SLEEP_OUTSIDE_GRACE_MS;
     return {
       permissions: this._permissionsState(),
-      sessions: {
-        awake: mac?.active ? { startedAt: mac.startedAt ?? '', until: mac.until, ...RUNNING } : null,
-        sleeper: mac?.sleepAt ? { startedAt: mac.sleepStartedAt ?? mac.sleepAt, sleepAt: mac.sleepAt, ...RUNNING } : null,
-      },
+      sessions: this._sessionsState(mac),
       system: systemState(mac, settled),
       modules: this._modulesState(),
+    };
+  }
+
+  /**
+   * Сесії веде сервер (standalone) — з нього, разом із паузою; інакше їх веде аппка, і вони лише в стані Mac (паузи
+   * там немає).
+   */
+  private _sessionsState(mac: MacState | null): AppState['sessions'] {
+    const awake = this._modules.serverSession('awake');
+    const sleeper = this._modules.serverSession('sleep');
+    return {
+      awake:
+        awake !== undefined
+          ? awake && { startedAt: awake.startedAt, until: awake.endsAt, ...phaseFields(awake) }
+          : mac?.active
+            ? { startedAt: mac.startedAt ?? '', until: mac.until, ...RUNNING }
+            : null,
+      sleeper:
+        sleeper !== undefined
+          ? sleeper && { startedAt: sleeper.startedAt, sleepAt: sleeper.endsAt, ...phaseFields(sleeper) }
+          : mac?.sleepAt
+            ? { startedAt: mac.sleepStartedAt ?? mac.sleepAt, sleepAt: mac.sleepAt, ...RUNNING }
+            : null,
     };
   }
 
@@ -120,6 +141,10 @@ export class AppStateService implements OnModuleInit, OnModuleDestroy {
     }
     return modules;
   }
+}
+
+function phaseFields(session: ModuleSessionView) {
+  return { phase: session.phase, pausedAt: session.pausedAt, remainingSeconds: session.remainingSeconds };
 }
 
 /** `settled` — сесія Awake скінчилась давніше за SLEEP_OUTSIDE_GRACE_MS (або її не було). */
