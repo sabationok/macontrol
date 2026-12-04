@@ -200,6 +200,17 @@ export function readStatePath(state: unknown, path: string): unknown {
   return node;
 }
 
+/** Як `readStatePath`, але null на шляху — значення null, а не обірваний шлях. */
+function readShowPath(state: unknown, path: string): unknown {
+  let node: unknown = state;
+  for (const key of path.split('.')) {
+    if (node === null) return null;
+    if (typeof node !== 'object' || !Object.hasOwn(node, key)) return undefined;
+    node = (node as Record<string, unknown>)[key];
+  }
+  return node;
+}
+
 /** Стан компонента для поточного стейту. */
 export function resolveBind<C extends UiComponentKind>(state: unknown, bind: UiBind<C>): UiComponentStates[C] {
   const value = readStatePath(state, bind.path);
@@ -215,10 +226,14 @@ function stateKey(value: unknown): string | null | undefined {
   return typeof value === 'string' || typeof value === 'boolean' ? String(value) : null;
 }
 
-/** Чи видно вузол за поточного стейту. Без `show` або без шляху в стейті — видно. */
+/**
+ * Чи видно вузол за поточного стейту. Без `show` або без шляху в стейті — видно. Гілка на шляху — null (сесії немає:
+ * `sessions.awake.phase` при `sessions.awake` = null) — значення null, ключ `'null'`: інакше вузли фази сесії було б
+ * видно без сесії.
+ */
 export function isShown(state: unknown, show: UiShow | undefined): boolean {
   if (!show) return true;
-  const key = stateKey(readStatePath(state, show.path));
+  const key = stateKey(readShowPath(state, show.path));
   if (key === undefined) return true;
   return 'when' in show ? key !== null && show.when.includes(key) : key === null || !show.unless.includes(key);
 }

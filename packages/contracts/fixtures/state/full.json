@@ -8,7 +8,7 @@
       "system": { "sleepControl": "granted", "thermalRead": "missing" }
     },
     "sessions": {
-      "awake": { "startedAt": "2026-11-27T19:00:00.000Z", "until": "2026-11-27T21:00:00.000Z" },
+      "awake": { "startedAt": "2026-11-27T19:00:00.000Z", "until": "2026-11-27T21:00:00.000Z", "phase": "running", "pausedAt": null, "remainingSeconds": null },
       "sleeper": null
     },
     "system": {

@@ -276,6 +276,11 @@ export interface UiTimer extends UiNodeBase {
    * може прийти зі стейту, а layout лишається той самий.
    */
   untilCaption?: string;
+  /**
+   * Сесія на паузі: `until` — null, рендерер показує цей залишок (секунди) застиглим замість `value`. Береться зі
+   * стейту (`sessions.<module>.remainingSeconds`).
+   */
+  remainingSeconds?: number | null;
   tone?: UiTone;
 }
 
