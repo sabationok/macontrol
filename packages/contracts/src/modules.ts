@@ -15,7 +15,19 @@ interface SettingBase {
    * Тоді хост не дублює його на сторінці «Налаштування».
    */
   page?: string;
+  /**
+   * Залежить від джерела живлення. `both` — два значення: `<key>` від мережі і `<key>Battery` від акумулятора
+   * (вузол для акумулятора має key `<key>Battery`). `battery` — лише від акумулятора (поріг заряду), ключ `<key>`.
+   * Немає — одне значення на обидва.
+   */
+  power?: SettingPower;
 }
+
+/** Як налаштування залежить від джерела живлення; див. `SettingBase.power`. */
+export type SettingPower = 'both' | 'battery';
+
+/** Суфікс ключа значення від акумулятора для `power: 'both'`. */
+export const BATTERY_KEY_SUFFIX = 'Battery';
 
 export interface SwitchSetting extends SettingBase {
   type: 'switch';

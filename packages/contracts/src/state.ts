@@ -19,8 +19,8 @@ export interface AppState {
     system: Record<MacPermission, SudoersState>;
   };
   sessions: {
-    awake: { startedAt: string; until: string | null } | null;
-    sleeper: { startedAt: string; sleepAt: string } | null;
+    awake: SessionStateOf<{ until: string | null }> | null;
+    sleeper: SessionStateOf<{ sleepAt: string | null }> | null;
   };
   system: {
     battery: number | null;
@@ -132,6 +132,21 @@ export function defineProps<N extends object>(props: Partial<Record<keyof N & st
  * Коли вузол видно: значення за `path` серед `when` або НЕ серед `unless` (ключі як у `bind`: рядок, `'true'` /
  * `'false'`, `'null'`). Лише дані, без виразів. Шляху немає (клієнт без стейту, стара гілка) — видно.
  */
+/**
+ * Спільне для сесії в стейті. Пауза (owner, 2026-12-04) знімає вплив сесії на Mac, але зберігає залишок часу й
+ * налаштування: на паузі `until` / `sleepAt` — null, `remainingSeconds` — скільки лишилось.
+ */
+export type SessionStateOf<T> = T & {
+  startedAt: string;
+  /** Похідне від `pausedAt`, для `show` / `locked`. */
+  phase: SessionPhase;
+  pausedAt: string | null;
+  /** Лише на паузі: залишок часу в секундах. */
+  remainingSeconds: number | null;
+};
+
+export type SessionPhase = 'running' | 'paused';
+
 export type UiShow = { path: string; when: string[] } | { path: string; unless: string[] };
 
 /** Видно, коли значення за шляхом — один з `keys`. */
