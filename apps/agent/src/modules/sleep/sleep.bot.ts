@@ -34,15 +34,30 @@ export class SleepBot {
     ctx.sendToMac({ action: 'sleepTimer', value: 0 }, source);
   }
 
+  /** Пауза: Mac поводиться як без таймера, залишок часу й налаштування таймера зберігаються. */
+  @BotAction('pause')
+  async pause(@BotCtx() ctx: ModuleContext, @BotSource() source: ModuleSource) {
+    await ctx.pauseSession(source);
+  }
+
+  /** Продовжити таймер з паузи: залишок часу від зараз. */
+  @BotAction('resume')
+  async resume(@BotCtx() ctx: ModuleContext, @BotSource() source: ModuleSource) {
+    await ctx.resumeSession(source);
+  }
+
   @BotScreen()
-  main(@BotCtx() { mac }: ModuleContext): BotMenu {
+  main(@BotCtx() ctx: ModuleContext): BotMenu {
+    const { mac } = ctx;
     if (!mac) return { text: '💤 Mac офлайн', buttons: [] };
-    const state = mac.sleepAt ? `Mac засне о <b>${formatHhmm(mac.sleepAt)}</b>` : 'Таймера немає';
+    const paused = ctx.session()?.phase === 'paused';
+    const state = mac.sleepAt ? `Mac засне о <b>${formatHhmm(mac.sleepAt)}</b>` : paused ? '⏸ Таймер на паузі' : 'Таймера немає';
     const awake = mac.active && !mac.sleepAt ? '\nІде сесія Awake: таймер її завершить.' : '';
     const rows: BotMenu['buttons'] = [
-      [{ label: mac.sleepAt ? '⏱ Інший час' : '⏱ Поставити таймер', go: { screen: 'set' } }],
+      [{ label: mac.sleepAt || paused ? '⏱ Інший час' : '⏱ Поставити таймер', go: { screen: 'set' } }],
     ];
-    if (mac.sleepAt) rows.push([{ label: '✖️ Скасувати', action: 'stop' }]);
+    if (mac.sleepAt) rows.push([{ label: '✖️ Скасувати', action: 'stop' }, { label: '⏸ Пауза', action: 'pause' }]);
+    if (paused) rows.push([{ label: '✖️ Скасувати', action: 'stop' }, { label: '▶️ Продовжити', action: 'resume' }]);
     rows.push([{ label: '🕘 Історія', go: { screen: 'history' } }]);
     return { text: `<b>🌙 Sleeper</b>\n${state}${awake}`, buttons: rows };
   }

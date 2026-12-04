@@ -51,8 +51,12 @@ export const COMMAND_GROUPS: CommandGroup[] = [
 export const ACTION_GROUPS: Record<string, string> = {
   'sleep.start': 'timer',
   'sleep.stop': 'timer',
+  'sleep.pause': 'timer',
+  'sleep.resume': 'timer',
   'awake.start': 'awake',
   'awake.stop': 'awake',
+  'awake.pause': 'awake',
+  'awake.resume': 'awake',
   'awake.restoreSleep': 'awake',
   'awake.lock': 'screen',
   'awake.displayOff': 'screen',
@@ -68,6 +72,7 @@ export const ACTION_GROUPS: Record<string, string> = {
 export const SETTING_GROUPS: Record<string, string> = {
   'sleep.*': 'timer',
   'awake.duration': 'awake',
+  'awake.durationBattery': 'awake',
   'awake.mode': 'awake',
   'awake.until': 'awake',
   'proximity.*': 'nearby',
