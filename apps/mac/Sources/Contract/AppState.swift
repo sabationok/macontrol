@@ -16,6 +16,18 @@ enum AppStateJSON {
         return node
     }
 
+    /// `readShowPath`: like `read`, but a null on the way is the value null, not a broken path (no session:
+    /// `sessions.awake.phase` with `sessions.awake` = null reads as null, so phase nodes hide without a session).
+    static func readShow(_ state: JSONValue?, _ path: String) -> JSONValue? {
+        var node = state
+        for key in path.split(separator: ".", omittingEmptySubsequences: false) {
+            if case .null? = node { return .null }
+            guard case .object(let object)? = node, let next = object[String(key)] else { return nil }
+            node = next
+        }
+        return node
+    }
+
     /// `applyStatePatch`: `set` by path, missing intermediate objects are created; a forbidden key drops the patch.
     static func apply(_ state: JSONValue, _ ops: [StatePatchOp]) -> JSONValue? {
         var next = state
@@ -48,7 +60,7 @@ enum AppStateJSON {
     /// `isShown`: `{path, when}` or `{path, unless}`; no `show` or no path in the state → visible.
     static func isShown(_ state: JSONValue?, _ show: JSONValue?) -> Bool {
         guard case .object(let s)? = show, case .string(let path)? = s["path"], let state else { return true }
-        guard let found = key(read(state, path)) else { return true }
+        guard let found = key(readShow(state, path)) else { return true }
         func list(_ name: String) -> [String]? {
             guard case .array(let items)? = s[name] else { return nil }
             return items.compactMap { if case .string(let v) = $0 { v } else { nil } }
@@ -58,11 +70,14 @@ enum AppStateJSON {
         return true
     }
 
-    /// `UiSection.locked.when`: the same rule as `isShown`, but only with a state that has the path; no state or no
-    /// path → not locked (an older server or a client without state never greys a section for good).
+    /// `UiSection.locked.when`: the same rule as `isShown`, but only with a value on the path; no state, no path or
+    /// null (no session) → not locked (an older server or a client without state never greys a section for good).
     static func isLocked(_ state: JSONValue?, _ when: JSONValue?) -> Bool {
-        guard case .object(let w)? = when, case .string(let path)? = w["path"], read(state, path) != nil else { return false }
-        return isShown(state, when)
+        guard case .object(let w)? = when, case .string(let path)? = w["path"] else { return false }
+        switch read(state, path) {
+        case nil, .null?: return false
+        default: return isShown(state, when)
+        }
     }
 
     /// `resolveNodeProps`: state values into props (`{props}` / `{value}`), component state into a switch's

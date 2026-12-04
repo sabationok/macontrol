@@ -312,7 +312,7 @@ struct UiTimer: Decodable, Hashable {
     var untilCaption: String?
     var tone: UiTone?
     /// Session on pause: the remaining time, drawn frozen (H:MM:SS) while `until` is null; bound from
-    /// `sessions.<module>.remainingSeconds`. TODO(contract): `UiTimer.remainingSeconds` is not in contracts/src/ui.ts yet.
+    /// `sessions.<module>.remainingSeconds`.
     var remainingSeconds: Double?
 }
 
