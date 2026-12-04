@@ -3,7 +3,8 @@ import SwiftUI
 
 /// Port of `web/src/shell/app-shell.tsx`. Same parts in the same order:
 /// - sidebar `.s-side`: host block, module menu with chevrons, the «Система» group, the source plaque at the bottom;
-/// - top band `.s-top`: back, crumbs, h1, scope chip;
+/// - top band `.s-top`: h1 (the top menu item), scope chip;
+/// - `.s-crumbs` below the second level only;
 /// - the level's NavTabs `.s-tabs`;
 /// - `SourceBanner`;
 /// - content `.s-content`: max-width 760, 18 pt between blocks, `PageNodes`.
@@ -28,9 +29,13 @@ struct AppShell: View {
         let all = sidebarPages(sections)
         let page = all.first { $0.id == hash } ?? all.first
         let path = pathTo(sections, page?.id)
-        let tabs = levelOf(path).tabs
-        let crumbs = Array(path.dropLast())
-        let parent = crumbs.last
+        let level = levelOf(path)
+        let tabs = level.tabs
+        // The header always names the top menu item (module or system page); the tabs under it are the navigation
+        // inside. Crumbs only below the second level: their own row between header and tabs, module → tab level.
+        let top = path.first
+        let levelAt = level.level.flatMap { l in path.firstIndex { $0.page.id == l.page.id } } ?? -1
+        let crumbs = levelAt > 0 ? Array(path[...levelAt]) : []
         let labelOf = moduleLabels(server.shell, sections)
 
         Shell(chrome: .unifiedToolbar) {
@@ -42,16 +47,18 @@ struct AppShell: View {
                 source
             }
         } header: { ctx in
-            Header(page.map(labelOf) ?? "MaControl",
-                        crumbs: crumbs.map { Crumb(id: $0.page.id, title: labelOf($0.page)) },
-                        onBack: parent.map { p in { hash = p.page.id } },
+            Header(top.map { labelOf($0.page) } ?? "MaControl",
                         onMenu: ctx.compact ? ctx.toggleSidebar : nil,
-                        onCrumb: { hash = $0.id },
                         chip: page?.scope == .local ? "лише в локальній мережі" : nil)
         } bar: { _ in
-            if !tabs.isEmpty, let id = page?.id {
-                NavTabs(selection: Binding(get: { id }, set: { hash = $0 }),
-                             options: tabs.map { Option($0.id, $0.title) })
+            VStack(alignment: .leading, spacing: 0) {
+                if !crumbs.isEmpty {
+                    Breadcrumbs(crumbs.map { Crumb(id: $0.page.id, title: labelOf($0.page)) }) { hash = $0.id }
+                }
+                if !tabs.isEmpty, let id = page?.id {
+                    NavTabs(selection: Binding(get: { id }, set: { hash = $0 }),
+                                 options: tabs.map { Option($0.id, $0.title) })
+                }
             }
         } content: { _ in
             VStack(alignment: .leading, spacing: 18) {
