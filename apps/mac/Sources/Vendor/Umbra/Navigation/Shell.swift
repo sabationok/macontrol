@@ -102,6 +102,8 @@ public struct Shell<Sidebar: View, Header: View, Bar: View, Content: View>: View
                     .frame(maxWidth: Layout.contentMaxWidth, alignment: .topLeading)
                     .frame(maxWidth: .infinity, alignment: .center)
             }
+            // Without it the scrolled content draws over the header band (macOS 26 scroll views do not clip).
+            .clipped()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
     }
