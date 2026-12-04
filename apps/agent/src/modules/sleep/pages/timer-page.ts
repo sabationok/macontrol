@@ -29,6 +29,8 @@ export function buildTimerPage(ctx: ModuleContext): UiPage {
   ];
   // Одна сесія за раз: поки йде Awake, таймера немає, тож вистачає умови на Awake.
   if (mac) children.push(awakeRunningRow());
+  // Як у макеті: акордеон у картці таймера, над кнопками.
+  children.push(sessionSettingsSection(ctx, 'sleep', SLEEP_POWER_KEYS, 'sessions.sleeper'));
   children.push(...sessionButtons(card));
   return {
     id: 'sleep-timer',
@@ -44,7 +46,6 @@ export function buildTimerPage(ctx: ModuleContext): UiPage {
         children,
       },
       // Тривалість і «Заснути раніше» лише для цього таймера (без таймера — для наступного).
-      sessionSettingsSection(ctx, 'sleep', SLEEP_POWER_KEYS, 'sessions.sleeper'),
     ],
   };
 }

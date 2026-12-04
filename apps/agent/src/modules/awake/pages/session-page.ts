@@ -39,6 +39,8 @@ export function buildSessionPage(ctx: ModuleContext): UiPage {
     ctx.settingNode('startDisplayOff'),
     ctx.settingNode('startLock'),
     ...(mac ? [sleepBlockedRow()] : []),
+    // Як у макеті: акордеон у картці сесії, між перемикачами старту і кнопками.
+    sessionSettingsSection(ctx, 'awake', AWAKE_POWER_KEYS, 'sessions.awake'),
     ...sessionButtons(card),
     { id: 'session-now', type: 'buttons', buttons: sessionNowButtons(), show: showUnless(SESSION, 'null') },
   ];
@@ -51,7 +53,6 @@ export function buildSessionPage(ctx: ModuleContext): UiPage {
       children: session,
     },
     // Ті самі рядки, що у вкладці «Налаштування», лише для цієї сесії (без сесії — для наступної).
-    sessionSettingsSection(ctx, 'awake', AWAKE_POWER_KEYS, 'sessions.awake'),
     // Під час сесії «Погасити зараз» уже є в картці: окремий рядок був би дублем.
     { id: 'screen', type: 'section', show: showWhen(SESSION, 'null'), children: [displayOffNowRow(mac)] },
   ];
