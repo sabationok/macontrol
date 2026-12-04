@@ -1,7 +1,7 @@
 'use client';
 import type { UiOption, UiTone } from '@macontrol/contracts';
 import { ChevronDown, Info, LoaderCircle, MoreHorizontal, type LucideIcon } from 'lucide-react';
-import { useEffect, useLayoutEffect, useRef, useState, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type ReactNode } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState, type AnchorHTMLAttributes, type ButtonHTMLAttributes, type CSSProperties, type InputHTMLAttributes, type ReactNode } from 'react';
 import { resolveSymbolIcon } from '@/lib/icons';
 
 /** Колір тону з сервера в токенах теми. accent — помаранчевий акцент, orange — червоніший, щоб їх розрізняти. */
@@ -369,6 +369,48 @@ export function Section({ title, trailing, footer, error, children }: { title?: 
       ) : null}
     </section>
   );
+}
+
+/**
+ * Акордеон: шапка з назвою, `trailing` (стан, дії) і стрілкою; клік по назві згортає / розгортає вміст. `hint` —
+ * під шапкою, видно і в згорнутому (напр. чому вміст заблоковано). Розгорнуто чи ні — стан компонента, з
+ * `defaultExpanded` (за замовчуванням згорнуто).
+ */
+export function Accordion({ title, trailing, hint, defaultExpanded = false, children }: { title: string; trailing?: ReactNode; hint?: ReactNode; defaultExpanded?: boolean; children?: ReactNode }) {
+  const [expanded, setExpanded] = useState(defaultExpanded);
+  const bodyId = useId();
+  return (
+    <section className="u-accordion" data-expanded={expanded ? 'true' : undefined}>
+      <div className="u-accordion-head">
+        <button type="button" className="u-accordion-toggle" aria-expanded={expanded} aria-controls={bodyId} onClick={() => setExpanded((v) => !v)}>
+          <h3>{title}</h3>
+          <ChevronDown className="u-accordion-chevron" aria-hidden="true" />
+        </button>
+        {trailing}
+      </div>
+      {hint ? <p className="u-accordion-hint">{hint}</p> : null}
+      <div id={bodyId} className="u-accordion-body" hidden={!expanded}>
+        {children}
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Заблокований вміст: видно, але змінити не можна — сірий, усі контроли всередині вимкнені (нативний
+ * `fieldset disabled`). Без `locked` — звичайна обгортка без вигляду.
+ */
+export function Lockable({ locked, children }: { locked?: boolean; children?: ReactNode }) {
+  return (
+    <fieldset className="u-lock" disabled={locked} data-locked={locked ? 'true' : undefined}>
+      {children}
+    </fieldset>
+  );
+}
+
+/** Підказка під шапкою секції (напр. чому вміст заблоковано). */
+export function SectionHint({ children }: { children: ReactNode }) {
+  return <p className="u-section-hint">{children}</p>;
 }
 
 /** Панель: рядки один під одним з роздільником. */
