@@ -58,23 +58,6 @@ function clockSpan(s: number): string {
   return `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 }
 
-/**
- * Залишок сесії на паузі, щоб таймер стояв на ньому, а не показував текст без відліку. Гілка сесії — батько шляху,
- * з якого `bind` бере `until` (`sessions.awake.until` → `sessions.awake`); на паузі в ній `phase: 'paused'` і
- * `remainingSeconds`. Немає bind, гілки чи паузи — `null`.
- * TODO(contract): коли `UiTimer` отримає власний проп залишку (сервер прив'яже його до `remainingSeconds`), читати
- * його з пропів і прибрати це виведення шляху.
- */
-function pausedRemaining(node: UiTimer, state: unknown): number | null {
-  const bind = node.bind;
-  const untilPath = bind && 'props' in bind ? bind.props.until : undefined;
-  if (!untilPath || !untilPath.includes('.')) return null;
-  const session = readStatePath(state, untilPath.slice(0, untilPath.lastIndexOf('.')));
-  if (!session || typeof session !== 'object') return null;
-  const { phase, remainingSeconds } = session as { phase?: unknown; remainingSeconds?: unknown };
-  return phase === 'paused' && typeof remainingSeconds === 'number' ? Math.max(0, Math.floor(remainingSeconds)) : null;
-}
-
 /* ---------- dispatcher ---------- */
 
 /** Вузли, які малюються як блок панелі (з роздільником), а не як окремий рядок поза нею. */
@@ -168,8 +151,9 @@ function SectionNode({ node }: { node: UiSection }) {
 }
 
 /**
- * Секція заблокована за стейтом (`locked.when`, як `show`). Шлях, якого в стейті немає (сесії немає, клієнт без
- * стейту), — не блокує: без сесії налаштування пишуться в чернетку наступної.
+ * Секція заблокована за стейтом (`locked.when`, як `show`). Гілка null (сесії немає) — `isShown` дає ключ `'null'`,
+ * не блокує: без сесії налаштування пишуться в чернетку наступної. Шляху немає зовсім (клієнт без стейту) — теж не
+ * блокує, хоч `show` за такого стейту вузол показав би.
  */
 function useSectionLocked(node: UiSection): boolean {
   const state = useAppState();
@@ -603,7 +587,6 @@ function TabsNode({ node, page }: { node: UiTabs; page?: boolean }) {
 function TimerNode({ node }: { node: UiTimer }) {
   const now = useNow(Boolean(node.until));
   const left = remaining(node.until, now);
-  const paused = pausedRemaining(node, useAppState());
   let fraction: number | null = null;
   if (left && node.from && node.until) {
     const from = new Date(node.from).getTime();
@@ -616,7 +599,7 @@ function TimerNode({ node }: { node: UiTimer }) {
   const color = fraction === null ? toneVar(node.tone) : `color-mix(in oklab, var(--ok) ${Math.round(fraction * 100)}%, var(--danger))`;
   const prefs = useTimerPrefs();
   // Пауза: залишок стоїть, не тікає.
-  const text = left ?? (paused !== null ? clockSpan(paused) : node.value);
+  const text = left ?? (node.remainingSeconds != null ? clockSpan(Math.max(0, Math.floor(node.remainingSeconds))) : node.value);
   // Звук-забавка: навів або клікнув — таймер тікає prefs.seconds секунд, повторний клік вимикає.
   const [listenUntil, setListenUntil] = useState(0);
   const listening = prefs.sound !== 'off' && listenUntil > now;
