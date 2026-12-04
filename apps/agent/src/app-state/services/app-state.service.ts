@@ -13,6 +13,8 @@ const MAC_PERMISSIONS: readonly MacPermission[] = ['sleepControl', 'thermalRead'
  * після цієї паузи, щоб рядок «Повернути сон» не блимав на кожному «Стоп».
  */
 const SLEEP_OUTSIDE_GRACE_MS = 5_000;
+/** Сесія, що йде (не на паузі): поля фази в стейті. */
+const RUNNING = { phase: 'running', pausedAt: null, remainingSeconds: null } as const;
 
 /**
  * AppState — єдиний власник (скіл `sdui` «State, bind, show»): збирає стейт із моста Mac (сесії, система),
@@ -89,8 +91,8 @@ export class AppStateService implements OnModuleInit, OnModuleDestroy {
     return {
       permissions: this._permissionsState(),
       sessions: {
-        awake: mac?.active ? { startedAt: mac.startedAt ?? '', until: mac.until } : null,
-        sleeper: mac?.sleepAt ? { startedAt: mac.sleepStartedAt ?? mac.sleepAt, sleepAt: mac.sleepAt } : null,
+        awake: mac?.active ? { startedAt: mac.startedAt ?? '', until: mac.until, ...RUNNING } : null,
+        sleeper: mac?.sleepAt ? { startedAt: mac.sleepStartedAt ?? mac.sleepAt, sleepAt: mac.sleepAt, ...RUNNING } : null,
       },
       system: systemState(mac, settled),
       modules: this._modulesState(),
