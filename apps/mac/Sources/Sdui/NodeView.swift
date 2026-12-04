@@ -11,9 +11,13 @@ typealias SendEvent = (UiEvent) -> Void
 /// `remaining`: H:MM:SS until `until`, nil when it has passed.
 func remaining(_ until: Date?, _ now: Date) -> String? {
     guard let until else { return nil }
-    let s = Int(until.timeIntervalSince(now))
-    guard s > 0 else { return nil }
-    return String(format: "%d:%02d:%02d", s / 3600, s / 60 % 60, s % 60)
+    return clock(Int(until.timeIntervalSince(now)))
+}
+
+/// H:MM:SS of a positive number of seconds, nil otherwise.
+func clock(_ seconds: Int) -> String? {
+    guard seconds > 0 else { return nil }
+    return String(format: "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
 }
 
 /// `useNow`: redraws every second while `active`, like the web hook's interval.
@@ -127,6 +131,10 @@ struct MenuOf: View {
 
 /// `.u-section`: head (title, status badge, actions), then a summary as tiles or one panel holding every child,
 /// then the footer. A nested section gets 12 pt padding, a nested notice 10 pt.
+/// `locked` (already matched against the state by `renderNodes`): the hint first, the content disabled — Umbra's
+/// controls grey themselves when disabled.
+/// TODO(umbra-accordion): `collapsible` sections draw as plain open sections until swift-umbra-lib has an accordion
+/// (head with a chevron, folded by default unless `collapsible.expanded`, open state local to the view).
 struct SectionNode: View {
     let node: UiSection
     let send: SendEvent
@@ -154,6 +162,18 @@ struct SectionNode: View {
 
     @ViewBuilder
     private var content: some View {
+        if let locked = node.locked {
+            VStack(alignment: .leading, spacing: 8) {
+                Note(locked.hint)
+                inner.disabled(true)
+            }
+        } else {
+            inner
+        }
+    }
+
+    @ViewBuilder
+    private var inner: some View {
         if let tiles {
             Tiles { ForEach(tiles, id: \.id) { TileNode(node: $0) } }
         } else if !node.children.isEmpty {
@@ -194,12 +214,12 @@ struct ControlView: View {
         switch control {
         case .toggle(let value, let disabled, let setting, let on, let off):
             Toggle(label, isOn: Binding(get: { value }, set: { next in
-                if let setting { send(.setting(module: setting.module, key: setting.key, value: .bool(next))) }
+                if let setting { send(.setting(setting, .bool(next))) }
                 else if let action = next ? on : off { send(.action(action)) }
             })).toggleStyle(.umbra).labelsHidden().disabled(disabled)
         case .select(let value, let options, let disabled, let setting, let action, let menu):
             Select(label, selection: Binding(get: { value }, set: { next in
-                if let setting { send(.setting(module: setting.module, key: setting.key, value: .string(next))) }
+                if let setting { send(.setting(setting, .string(next))) }
                 else if var action {
                     action.params = (action.params ?? [:]).merging(["value": .string(next)]) { $1 }
                     send(.action(action))
@@ -371,7 +391,7 @@ struct TabsNode: View {
 
     private func select(_ next: String) {
         show(next)
-        if let setting { send(.setting(module: setting.module, key: setting.key, value: .string(next))) }
+        if let setting { send(.setting(setting, .string(next))) }
     }
 
     /// Thumb and sections now, charts on the next frame. Only the thumb animates: the content swaps without a
@@ -425,7 +445,8 @@ struct TimerNode: View {
 
     var body: some View {
         Ticking(active: node.until != nil) { now in
-            let left = remaining(node.until, now)
+            // On pause `until` is null and the remaining time stands still.
+            let left = remaining(node.until, now) ?? (node.until == nil ? node.remainingSeconds.flatMap { clock(Int($0)) } : nil)
             let fraction = left == nil ? nil : fraction(now)
             let ink = fraction.map(color)
             let digits = ink ?? node.tone?.umbra.color(theme.palette) ?? theme.palette.fg
