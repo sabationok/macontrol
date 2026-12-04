@@ -107,8 +107,9 @@ class PreviewStore {
     return this._apply(layout);
   }
 
-  setting(module: string, key: string, value: Value): void {
-    this._settings.set(`${module}.${key}`, value);
+  /** `target: 'session'` — перевизначення сесії, окремо від значення за замовчуванням. */
+  setting(module: string, key: string, value: Value, target?: 'session'): void {
+    this._settings.set(settingId(module, key, target), value);
     this.version++;
   }
 
@@ -145,15 +146,19 @@ class PreviewStore {
   }
 
   private _applyNode(rowId: string, node: UiNodeProps): UiNodeProps {
-    const setting = (module: string, key: string) => this._settings.get(`${module}.${key}`);
-    if ((node.type === 'switch' || node.type === 'select' || node.type === 'input') && setting(node.module, node.key) !== undefined) {
+    const setting = (module: string, key: string, target?: 'session') => this._settings.get(settingId(module, key, target));
+    if (node.type === 'switch' || node.type === 'select') {
+      const value = setting(node.module, node.key, node.target);
+      if (value !== undefined) return { ...node, value } as UiNodeProps;
+    }
+    if (node.type === 'input' && setting(node.module, node.key) !== undefined) {
       return { ...node, value: setting(node.module, node.key) } as UiNodeProps;
     }
     if (node.type === 'tabs' && node.setting && setting(node.setting.module, node.setting.key) !== undefined) {
       return { ...node, value: String(setting(node.setting.module, node.setting.key)) };
     }
     if ('control' in node && node.control && (node.control.type === 'switch' || node.control.type === 'select')) {
-      const value = node.control.setting ? setting(node.control.setting.module, node.control.setting.key) : this._controls.get(rowId);
+      const value = node.control.setting ? setting(node.control.setting.module, node.control.setting.key, node.control.setting.target) : this._controls.get(rowId);
       if (value !== undefined) return { ...node, control: { ...node.control, value } } as UiNodeProps;
     }
     return node;
@@ -195,7 +200,7 @@ export function withPreview(source: UiSource): UiSource {
       return { tag: tagged(result.tag), data: store.serve(patchLayout(result.data, PATCHES, new Date())) };
     },
     async send(event) {
-      if (event.type === 'setting') return store.setting(event.change.module, event.change.key, event.change.value);
+      if (event.type === 'setting') return store.setting(event.change.module, event.change.key, event.change.value, event.change.target);
       if (store.control(event.action)) return;
       const error = new PreviewActionError(event);
       if (onPreviewAction) {
@@ -206,4 +211,9 @@ export function withPreview(source: UiSource): UiSource {
     },
     live: source.live?.bind(source),
   };
+}
+
+/** Ключ значення в сховищі прев'ю; перевизначення сесії — окремо від значення за замовчуванням. */
+function settingId(module: string, key: string, target?: 'session'): string {
+  return target ? `${module}.${key}@${target}` : `${module}.${key}`;
 }
