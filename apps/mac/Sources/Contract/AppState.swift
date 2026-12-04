@@ -58,6 +58,13 @@ enum AppStateJSON {
         return true
     }
 
+    /// `UiSection.locked.when`: the same rule as `isShown`, but only with a state that has the path; no state or no
+    /// path → not locked (an older server or a client without state never greys a section for good).
+    static func isLocked(_ state: JSONValue?, _ when: JSONValue?) -> Bool {
+        guard case .object(let w)? = when, case .string(let path)? = w["path"], read(state, path) != nil else { return false }
+        return isShown(state, when)
+    }
+
     /// `resolveNodeProps`: state values into props (`{props}` / `{value}`), component state into a switch's
     /// `value` / `disabled` and a button's `disabled`.
     static func resolve(_ props: [String: JSONValue], _ state: JSONValue?) -> [String: JSONValue] {
