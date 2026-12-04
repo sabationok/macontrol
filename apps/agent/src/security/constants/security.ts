@@ -71,10 +71,9 @@ export const ACTION_GROUPS: Record<string, string> = {
 /** Налаштування `<модуль>.<ключ>` → група; `<модуль>.*` — усі ключі модуля. */
 export const SETTING_GROUPS: Record<string, string> = {
   'sleep.*': 'timer',
-  'awake.duration': 'awake',
-  'awake.durationBattery': 'awake',
-  'awake.mode': 'awake',
-  'awake.until': 'awake',
+  // Усі налаштування сесії Awake (тривалість, екран, кришка, пороги заряду й нагріву, і перевизначення сесії) —
+  // під тією ж політикою, що й старт: канал, якому сесія заборонена, не послабить її охорону.
+  'awake.*': 'awake',
   'proximity.*': 'nearby',
   'tailscale.enabled': 'channels',
   'relay.enabled': 'channels',
