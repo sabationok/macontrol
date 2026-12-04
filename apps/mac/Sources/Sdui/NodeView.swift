@@ -133,8 +133,7 @@ struct MenuOf: View {
 /// then the footer. A nested section gets 12 pt padding, a nested notice 10 pt.
 /// `locked` (already matched against the state by `renderNodes`): the hint first, the content disabled — Umbra's
 /// controls grey themselves when disabled.
-/// TODO(umbra-accordion): `collapsible` sections draw as plain open sections until swift-umbra-lib has an accordion
-/// (head with a chevron, folded by default unless `collapsible.expanded`, open state local to the view).
+/// `collapsible`: an Umbra `Accordion` (title in its head, folded unless `expanded`), locked the same way.
 struct SectionNode: View {
     let node: UiSection
     let send: SendEvent
@@ -148,7 +147,19 @@ struct SectionNode: View {
     private var hasHead: Bool { node.title != nil || node.status != nil || !(node.actions ?? []).isEmpty }
 
     var body: some View {
-        if hasHead {
+        if let collapsible = node.collapsible {
+            Section(nil, footer: node.footer) {
+                Accordion(node.title ?? "", expanded: collapsible.expanded ?? false, locked: node.locked?.hint) {
+                    ForEach(node.children) { child in
+                        switch child {
+                        case .section: NodeView(node: child, send: send).padding(12)
+                        case .notice: NodeView(node: child, send: send).padding(10)
+                        default: NodeView(node: child, send: send)
+                        }
+                    }
+                }
+            }
+        } else if hasHead {
             Section(node.title, footer: node.footer) { content } trailing: {
                 HStack(spacing: 8) {
                     if let s = node.status { Badge(s.label, tone: s.tone.umbra, pulse: s.pulse ?? false) }

@@ -11,8 +11,8 @@ public struct Crumb: Identifiable, Hashable {
     }
 }
 
-/// Page header (`.s-top`): title 18 pt semibold, crumbs 14 pt fg-3; burger (compact), back, crumbs, title, trailing actions. The whole empty band drags
-/// the window, so it can replace the title bar (chrome B).
+/// Page header (`.s-top`): title 18 pt semibold, crumbs 14 pt fg-3; burger (compact), back, crumbs, title, trailing actions. The whole band
+/// except its buttons acts as the title bar (chrome B): drag moves the window, double-click zooms it, title and chip included.
 public struct Header<Trailing: View>: View {
     private let title: String
     private let crumbs: [Crumb]
@@ -52,19 +52,22 @@ public struct Header<Trailing: View>: View {
                         .foregroundStyle(p.fg3)
                         .frame(width: 14, height: 14)
                 }
+                // Title and chip let clicks through to the drag area behind them, like a native title.
                 Text(title)
                     .font(.system(size: 18, weight: .semibold))
                     .tracking(-0.18)
                     .lineLimit(1)
+                    .allowsHitTesting(false)
                 // `.u-chip` right after the title (the page's scope, «лише в локальній мережі»).
-                if let chip { Chip(chip).padding(.leading, 4) }
+                if let chip { Chip(chip).padding(.leading, 4).allowsHitTesting(false) }
             }
             .padding(.leading, onBack == nil && onMenu == nil ? 0 : 2)
             .layoutPriority(1)
-            WindowDragArea().frame(maxWidth: .infinity, maxHeight: .infinity)
+            Spacer(minLength: 0)
             trailing
         }
         .frame(height: Layout.headerHeight)
+        .background { WindowDragArea() }
     }
 }
 
