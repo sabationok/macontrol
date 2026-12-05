@@ -16,24 +16,26 @@ export const EventScope = ScopeContext.Provider;
  */
 export function useScopedSend(): ScopedSend {
   const scoped = useContext(ScopeContext);
-  const { send, toast } = useRuntime();
+  const { send, toast, notice } = useRuntime();
   const page = useCallback<ScopedSend>(
     async (event, label) => {
       try {
         await send(event, label);
       } catch (e) {
-        toast('error', label ?? 'Не вдалося виконати дію', errorText(e));
+        const own = notice(e);
+        if (own) toast(own.kind, own.title, own.detail);
+        else toast('error', label ?? 'Не вдалося виконати дію', errorText(e));
         throw e;
       }
     },
-    [send, toast],
+    [send, toast, notice],
   );
   return scoped ?? page;
 }
 
 /** Зона секції: тримає останню помилку її дій. Нова дія її стирає. Батьківська зона помилку вже не бачить. */
 export function useEventScope() {
-  const { send } = useRuntime();
+  const { send, toast, notice } = useRuntime();
   const [error, setError] = useState<string | null>(null);
   const run = useCallback<ScopedSend>(
     async (event, label) => {
@@ -41,11 +43,14 @@ export function useEventScope() {
       try {
         await send(event, label);
       } catch (e) {
-        setError(errorText(e));
+        // Помилку з кодом показує її обробник тостом; у підпис секції — лише звичайні.
+        const own = notice(e);
+        if (own) toast(own.kind, own.title, own.detail);
+        else setError(errorText(e));
         throw e;
       }
     },
-    [send],
+    [send, toast, notice],
   );
   return { run, error };
 }
@@ -56,6 +61,7 @@ export function useEventScope() {
  */
 export function useBusySend() {
   const send = useScopedSend();
+  const { notice } = useRuntime();
   const [busy, setBusy] = useState(false);
   const run = useCallback(
     async (event: UiEvent, label?: string): Promise<string | null> => {
@@ -64,12 +70,13 @@ export function useBusySend() {
         await send(event, label);
         return null;
       } catch (e) {
-        return errorText(e);
+        // Помилку з кодом уже показав її обробник.
+        return notice(e) ? null : errorText(e);
       } finally {
         setBusy(false);
       }
     },
-    [send],
+    [send, notice],
   );
   return { send: run, busy };
 }

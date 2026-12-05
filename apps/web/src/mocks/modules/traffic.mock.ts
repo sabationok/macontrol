@@ -1,6 +1,6 @@
 // TODO(cleanup): видалити, коли модуль «Трафік» прийде з агента.
 import type { UiChartPoint, UiOption } from '@macontrol/contracts';
-import type { MockModule } from '../mock-module';
+import { accepted, type MockModule } from '../mock-module';
 
 const MB = 1024 * 1024;
 
@@ -28,6 +28,9 @@ const LIMIT_OPTIONS: UiOption[] = [
 export const trafficMock: MockModule = {
   moduleId: 'traffic',
   module: { id: 'traffic', title: 'Трафік', icon: { symbol: 'arrow.up.arrow.down', tone: 'green' }, permissions: [] },
+  routes: {
+    addLimit: ({ app, limit }) => accepted('Ліміт прийнято', `${app ?? ''} · ${limit ?? ''} МБ на день`),
+  },
   pages: (now) => [
     {
       id: 'traffic',

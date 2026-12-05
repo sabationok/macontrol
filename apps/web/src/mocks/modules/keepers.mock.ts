@@ -1,6 +1,6 @@
 // TODO(cleanup): видалити, коли сторінка «Програми» в Keepers прийде з агента.
 import type { UiMenuItem, UiNode, UiOption, UiPage } from '@macontrol/contracts';
-import { at, hhmm, type MockModule } from '../mock-module';
+import { accepted, at, hhmm, type MockModule } from '../mock-module';
 
 const answer = (app: string): UiMenuItem[] => [
   { id: 'allow', label: 'Дозволити', variant: 'accent', action: { module: 'keepers', name: 'allow', params: { app } } },
@@ -90,6 +90,11 @@ const rulesPage = (): UiPage => ({
 export const keepersMock: MockModule = {
   moduleId: 'keepers',
   module: { id: 'keepers', title: 'Keepers', icon: { symbol: 'macwindow', tone: 'orange' }, permissions: [] },
+  routes: {
+    addRule: ({ app }) => accepted('Правило прийнято', String(app ?? '')),
+    allow: () => accepted('Дозвіл прийнято'),
+    deny: () => accepted('Відмову прийнято'),
+  },
   pages: (now) => [
     {
       id: 'keepers-apps',

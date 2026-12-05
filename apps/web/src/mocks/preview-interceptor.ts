@@ -1,9 +1,10 @@
 // TODO(cleanup): прибрати разом з усією папкою `mocks/` і перемикачем прев'ю на логіні, коли нові екрани прийдуть із сервера.
 import { applyStatePatch, readStatePath, settingStatePath } from '@macontrol/contracts';
-import type { AppState, LiveMessage, SettingRef, StatePatchOp, UiAction, UiEvent, UiNodeProps, UiNodeRow, UiPage, UiPageInfo, UiPageLayout, UiSettingChange, UiShell } from '@macontrol/contracts';
+import type { AppState, LiveMessage, SettingRef, StatePatchOp, UiEvent, UiNotify, UiNodeProps, UiNodeRow, UiPage, UiPageInfo, UiPageLayout, UiShell } from '@macontrol/contracts';
 import type { Tagged } from '@/live/pairing/agent-api';
 import type { UiSource } from '@/live/sources';
-import type { MockModule } from './mock-module';
+import type { ErrorNotifier } from '@/sdui/runtime';
+import type { MockModule, MockReply } from './mock-module';
 import { awakeMock } from './modules/awake.mock';
 import { keepersMock } from './modules/keepers.mock';
 import { sleeperMock } from './modules/sleeper.mock';
@@ -17,8 +18,6 @@ const MOCK_MODULES: MockModule[] = [awakeMock, sleeperMock, keepersMock, traffic
 // Модуль, якого сервер не віддає, додається лише разом із власними сторінками: самі доповнення його не створюють.
 
 const MOCK_TAG = 'mock';
-/** Тег сторінки в прев'ю: тег сервера (або `mock`) + версія локальних змін, щоб після зміни сторінку перечитали. */
-const TAG_SEPARATOR = '#';
 
 function mockPages(): UiPage[] {
   const now = new Date();
@@ -26,6 +25,8 @@ function mockPages(): UiPage[] {
 }
 
 const PATCHES = MOCK_MODULES.flatMap((m) => m.patches ?? []);
+/** Маршрути мок-API за модулем: `module → name → відповідь`. */
+const ROUTES = new Map(MOCK_MODULES.filter((m) => m.routes).map((m) => [m.moduleId, m.routes!]));
 const PATCHED = patchedPageIds(PATCHES);
 const PREVIEW_STATUS = { label: "прев'ю", tone: 'orange' } as const;
 
@@ -53,11 +54,25 @@ function mergeShell(shell: UiShell): UiShell {
   return { ...shell, modules, pages };
 }
 
+/** Помилка інтерцептора: код завжди з префіксом `INTERCEPTOR_`, за ним її впізнає `interceptorNotice`. */
+export class InterceptorError extends Error {
+  constructor(readonly code: `INTERCEPTOR_${string}`, message: string) {
+    super(message);
+    this.name = 'InterceptorError';
+  }
+}
+
+const INTERCEPTOR_PREFIX = 'INTERCEPTOR_';
+
 /**
- * Відповідь інтерцептора на дію, яку прев'ю не імітує: як помилка сервера, тож клієнт показує її своїм звичайним
- * шляхом (підпис секції або тост) і не знає, що це прев'ю.
+ * Обробник помилок інтерцептора для клієнта API (`ServerRuntimeProvider.notifyError`): впізнає код з префіксом і
+ * показує тост «прев'ю». Решта помилок — `null`, звичайний шлях.
  */
-const UNSUPPORTED = "Ця дія не підтримується в прев'ю";
+export const interceptorNotice: ErrorNotifier = (error) => {
+  const code = (error as { code?: unknown } | null)?.code;
+  if (typeof code !== 'string' || !code.startsWith(INTERCEPTOR_PREFIX)) return null;
+  return { kind: 'warning', title: "Прев'ю", detail: (error as Error).message };
+};
 
 type Value = string | number | boolean;
 
@@ -85,20 +100,11 @@ function isValue(value: unknown): value is Value {
   return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
 }
 
-/** Дія без `params.value`: так одна дія впізнається і для «увімк.», і для вибору з будь-яким значенням. */
-function actionKey(action: UiAction): string {
-  const { value: _value, ...params } = action.params ?? {};
-  const sorted = Object.keys(params).sort().map((k) => [k, params[k]]);
-  return `${action.module}|${action.name}|${JSON.stringify(sorted)}`;
-}
-
 /**
- * Локальний стан прев'ю замість сервера. Налаштування — як у сервера, у стейті: значення лягає за адресою, звідки
- * контрол його читає (`settingStatePath`), і йде клієнту патчем; сторінка не перечитується. Контролки на дії (id
- * рядка) не мають адреси в стейті, тож їх значення кладеться в сторінку, яку перечитують після події.
+ * Мок-API прев'ю замість сервера: стейт, який віддав би сервер, і відповіді на події з таблиці маршрутів. Не
+ * розрізняє, що натиснули: подія або має маршрут, або відхиляється. Зміни йдуть клієнту живим каналом, як від сервера.
  */
 class PreviewStore {
-  version = 0;
   /** Шлях стейту → значення налаштування, змінене в прев'ю: накладається на кожен стейт і патч сервера. */
   private readonly _overlay = new Map<string, Value>();
   /**
@@ -106,24 +112,29 @@ class PreviewStore {
    * лишаються в сторінці. Лягають лише туди, де сервер нічого не має.
    */
   private readonly _seeds = new Map<string, Value>();
-  private readonly _controls = new Map<string, Value>();
   /** Останній стейт сервера: без Mac прев'ю показує його (або порожній) зі своїми значеннями зверху. */
   private _server: AppState | null = null;
   private _emit: ((ops: StatePatchOp[]) => void) | null = null;
-  /** Останні віддані сторінки без змін: у них шукаємо контролку, що надіслала дію. */
-  private readonly _served = new Map<string, UiPageLayout>();
+  private _notify: ((notify: UiNotify) => void) | null = null;
 
   serve(layout: UiPageLayout): UiPageLayout {
-    const seeded = this._seed(layout);
-    this._served.set(seeded.id, seeded);
-    return this._apply(seeded);
+    return this._seed(layout);
   }
 
-  /** Зміна налаштування: значення за його адресою в стейті (у сесії — поле `value` запису `{ value, hint }`). */
-  setting(change: UiSettingChange): void {
-    const path = settingValuePath(change);
-    this._overlay.set(path, change.value);
-    this._emit?.([{ path, value: change.value }]);
+  /** Відповідь мок-API на подію. Налаштування — вбудований маршрут: значення за його адресою в стейті. */
+  handle(event: UiEvent): MockReply | null {
+    if (event.type === 'setting') {
+      return { status: 200, ops: [{ path: settingValuePath(event.change), value: event.change.value }] };
+    }
+    const route = ROUTES.get(event.action.module)?.[event.action.name];
+    return route ? route(event.action.params ?? {}, this._compose(this._server ?? ({} as AppState))) : null;
+  }
+
+  /** Що повернув маршрут — клієнту, як від сервера: зміни стейту патчем, повідомлення — `notify`. */
+  reply(reply: MockReply): void {
+    for (const op of reply.ops ?? []) this._overlay.set(op.path, op.value as Value);
+    if (reply.ops?.length) this._emit?.(reply.ops);
+    if (reply.notify) this._notify?.(reply.notify);
   }
 
   /**
@@ -142,6 +153,7 @@ class PreviewStore {
       };
       // Після обриву `_emit` лишається: перемикач у прев'ю при офлайн-Mac однаково дає патч у той самий стор.
       this._emit = (ops) => void (rev > 0 && onMessage({ type: 'state.patch', rev: ++rev, ops }));
+      this._notify = (notify) => void onMessage({ type: 'notify', notify });
       if (!inner) {
         emitFull();
         return new Promise<void>((resolve) => signal.addEventListener('abort', () => resolve(), { once: true }));
@@ -195,46 +207,6 @@ class PreviewStore {
     if (added.length > 0) this._emit?.(added);
     return nodes ? { ...layout, nodes } : layout;
   }
-
-  /** Перемикач чи вибір, що шле дію: значення стає локальним. Інша дія (кнопка, меню) — `false`. */
-  control(action: UiAction): boolean {
-    const key = actionKey(action);
-    for (const layout of this._served.values()) {
-      for (const row of Object.values(layout.nodes)) {
-        const control = 'control' in row.node ? row.node.control : undefined;
-        if (control?.type === 'switch' && !control.setting) {
-          const on = control.on && actionKey(control.on) === key;
-          const off = control.off && actionKey(control.off) === key;
-          if (on || off) return this._setControl(row.id, Boolean(on));
-        }
-        if (control?.type === 'select' && !control.setting && control.action && actionKey(control.action) === key && action.params?.value !== undefined) {
-          return this._setControl(row.id, action.params.value);
-        }
-      }
-    }
-    return false;
-  }
-
-  private _setControl(rowId: string, value: Value): true {
-    this._controls.set(rowId, value);
-    this.version++;
-    return true;
-  }
-
-  private _apply(layout: UiPageLayout): UiPageLayout {
-    if (this._controls.size === 0) return layout;
-    const nodes: Record<string, UiNodeRow> = {};
-    for (const [id, row] of Object.entries(layout.nodes)) nodes[id] = { ...row, node: this._applyNode(row.id, row.node) };
-    return { ...layout, nodes };
-  }
-
-  private _applyNode(rowId: string, node: UiNodeProps): UiNodeProps {
-    if ('control' in node && node.control && (node.control.type === 'switch' || node.control.type === 'select') && !node.control.setting) {
-      const value = this._controls.get(rowId);
-      if (value !== undefined) return { ...node, control: { ...node.control, value } } as UiNodeProps;
-    }
-    return node;
-  }
 }
 
 /**
@@ -242,15 +214,14 @@ class PreviewStore {
  * - Читання: індекс і живі сторінки — з сервера; живі сторінки доповнені вузлами з позначкою «прев'ю»; цілком нові
  *   сторінки — тестові дані з фабрик `mocks/modules/`.
  * - Налаштування: на сервер не йдуть, значення лягає в стейт клієнта патчем, як від сервера (`PreviewStore.live`).
- * - Перемикачі / вибір на дії: значення міняється локально і видно після перечитування сторінки.
- * - Решта дій (кнопки, меню): відповідь-помилка «не підтримується в прев'ю», як від сервера.
+ * - Дії: маршрути мок-модулів (`MockModule.routes`) відповідають, як сервер (статус, патч стейту, `notify`); дії
+ *   без маршруту — помилка «не підтримується в прев'ю», як від сервера. Що за контрол її надіслав — неважливо.
  * - Живий стейт (`live`) — від сервера, з початковими значеннями моків і налаштуваннями прев'ю зверху; без Mac —
  *   той самий стейт без сервера.
  */
 export function withPreview(source: UiSource): UiSource {
   const ids = new Set(mockPages().map((p) => p.id));
   const store = new PreviewStore();
-  const tagged = (inner: string | null) => `${inner ?? ''}${TAG_SEPARATOR}${store.version}`;
   return {
     async shell(tag) {
       const result = await source.shell(tag);
@@ -258,23 +229,20 @@ export function withPreview(source: UiSource): UiSource {
       return { tag: result.tag, data: mergeShell(result.data ?? EMPTY_SHELL) };
     },
     async page(pageId, tag): Promise<Tagged<UiPageLayout> | null | undefined> {
-      const cut = tag?.lastIndexOf(TAG_SEPARATOR) ?? -1;
-      // Тег з тією ж версією змін — можна питати сервер про його власний тег; інакше беремо сторінку повністю.
-      const inner = tag && cut >= 0 && tag.slice(cut + 1) === String(store.version) ? tag.slice(0, cut) || null : null;
       if (ids.has(pageId)) {
-        if (inner === MOCK_TAG) return null;
+        if (tag === MOCK_TAG) return null;
         const page = mockPages().find((p) => p.id === pageId);
         if (!page) return undefined;
-        return { tag: tagged(MOCK_TAG), data: store.serve(normalizeMockPage(page)) };
+        return { tag: MOCK_TAG, data: store.serve(normalizeMockPage(page)) };
       }
-      const result = await source.page(pageId, inner);
+      const result = await source.page(pageId, tag === MOCK_TAG ? null : tag);
       if (!result) return result;
-      return { tag: tagged(result.tag), data: store.serve(patchLayout(result.data, PATCHES, new Date())) };
+      return { tag: result.tag, data: store.serve(patchLayout(result.data, PATCHES, new Date())) };
     },
     async send(event) {
-      if (event.type === 'setting') return store.setting(event.change);
-      if (store.control(event.action)) return;
-      throw new Error(UNSUPPORTED);
+      const reply = store.handle(event);
+      if (!reply) throw new InterceptorError('INTERCEPTOR_UNSUPPORTED', "Ця дія в прев'ю не підтримується");
+      store.reply(reply);
     },
     live: store.live(source.live?.bind(source)),
   };

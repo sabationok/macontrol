@@ -23,8 +23,23 @@ export interface Toast {
  */
 export type RuntimeMode = 'live' | 'readonly' | 'demo';
 
+/** Як показати помилку, яку впізнав свій обробник (за кодом): тостом цього виду, а не текстом у секції. */
+export interface ErrorNotice {
+  kind: LogType;
+  title: string;
+  detail: string;
+}
+
+/**
+ * Обробник помилок з кодом, який клієнт API отримує ззовні (напр. помилки інтерцептора з кодом `INTERCEPTOR_*`).
+ * Не впізнав — `null`, і помилка йде звичайним шляхом.
+ */
+export type ErrorNotifier = (error: unknown) => ErrorNotice | null;
+
 export interface SduiRuntime {
   mode: RuntimeMode;
+  /** Помилка, яку впізнав обробник з коду (`ErrorNotifier`), або `null`. */
+  notice(error: unknown): ErrorNotice | null;
   /** Подія на сервер. Чекає відповіді (і перечитування сторінки); помилку кидає з текстом для людини. */
   send(event: UiEvent, label?: string): Promise<void>;
   /** Значення налаштування. live / readonly: те, що дав сервер; demo: локальна зміна поверх фікстури. */
@@ -67,11 +82,22 @@ const noop = () => undefined;
 /**
  * Рантайм без власного стану: значення лише зі сторінок сервера. `send` — подія в агент (live) або відмова (readonly).
  */
-export function ServerRuntimeProvider({ mode, send, children }: { mode: 'live' | 'readonly'; send?: (event: UiEvent) => Promise<void>; children: ReactNode }) {
+export function ServerRuntimeProvider({
+  mode,
+  send,
+  notifyError,
+  children,
+}: {
+  mode: 'live' | 'readonly';
+  send?: (event: UiEvent) => Promise<void>;
+  notifyError?: ErrorNotifier;
+  children: ReactNode;
+}) {
   const { toasts, toast } = useToastQueue();
   const runtime = useMemo<SduiRuntime>(
     () => ({
       mode,
+      notice: (error) => notifyError?.(error) ?? null,
       send: async (event) => {
         if (!send) throw new Error('Лише перегляд: дії доступні у Web UI на Mac');
         await send(event);
@@ -84,7 +110,7 @@ export function ServerRuntimeProvider({ mode, send, children }: { mode: 'live' |
       toast,
       toasts,
     }),
-    [mode, send, toast, toasts],
+    [mode, send, notifyError, toast, toasts],
   );
   return <RuntimeProvider value={runtime}>{children}</RuntimeProvider>;
 }

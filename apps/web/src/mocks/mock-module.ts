@@ -1,5 +1,5 @@
 // TODO(cleanup): прибрати разом з усією папкою `mocks/`, коли нові екрани прийдуть із сервера.
-import type { UiModuleInfo, UiNode, UiPage } from '@macontrol/contracts';
+import type { AppState, StatePatchOp, UiModuleInfo, UiNode, UiNotify, UiPage } from '@macontrol/contracts';
 
 /**
  * Фабрика мок-сторінок одного модуля в режимі прев'ю. Лише сторінки, яких сервер ще не віддає (або віддає старою
@@ -13,6 +13,25 @@ export interface MockModule {
   pages?: (now: Date) => UiPage[];
   /** Додатки до живих сторінок сервера: сторінку не перемальовуємо, лише доклеюємо нове з позначкою «прев'ю». */
   patches?: PagePatch[];
+  /**
+   * Мок-API модуля для прев'ю: дія `name` → відповідь, як дав би сервер. Чого тут немає, інтерцептор відхиляє
+   * помилкою «не підтримується в прев'ю». Клієнт про прев'ю не знає: стейт приходить патчем, тост — `notify`.
+   */
+  routes?: Record<string, MockRoute>;
+}
+
+export type MockRoute = (params: Record<string, string | number | boolean>, state: AppState) => MockReply;
+
+/** Відповідь мок-API: статус як у HTTP, зміни стейту і повідомлення. */
+export interface MockReply {
+  status: 200 | 201 | 202;
+  ops?: StatePatchOp[];
+  notify?: UiNotify;
+}
+
+/** Типова відповідь на форму чи запит, який прев'ю лише приймає: 202 і тост «прийнято». */
+export function accepted(title: string, detail?: string): MockReply {
+  return { status: 202, notify: { kind: 'success', title, detail } };
 }
 
 /**

@@ -6,7 +6,7 @@ import type { Tagged } from '@/live/pairing/agent-api';
 import type { UiSource } from '@/live/sources';
 import { useUiLayout } from '@/live/use-ui-layout';
 import { isPreviewOn, setPreview } from '@/mocks/preview-flag';
-import { withPreview } from '@/mocks/preview-interceptor';
+import { interceptorNotice, withPreview } from '@/mocks/preview-interceptor';
 import { useLiveState } from '@/live/use-live-state';
 import { AppStateProvider } from '@/sdui/app-state-store';
 import { ServerRuntimeProvider } from '@/sdui/runtime';
@@ -89,7 +89,7 @@ export function DemoApp() {
   return (
     <AppStateProvider value={state}>
       {/* Чи можна слати, вирішує джерело: Vercel лише показує, інтерцептор прев'ю приймає події, як сервер. */}
-      <ServerRuntimeProvider mode={source.send ? 'live' : 'readonly'} send={source.send ? send : undefined}>
+      <ServerRuntimeProvider mode={source.send ? 'live' : 'readonly'} send={source.send ? send : undefined} notifyError={interceptorNotice}>
         <Shell
           shell={shell}
           pages={pages}

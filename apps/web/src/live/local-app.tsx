@@ -2,7 +2,7 @@
 import { PREVIEW_HEADER } from '@macontrol/contracts';
 import { Suspense, useMemo, useState } from 'react';
 import { isPreviewOn, setPreview } from '@/mocks/preview-flag';
-import { withPreview } from '@/mocks/preview-interceptor';
+import { interceptorNotice, withPreview } from '@/mocks/preview-interceptor';
 import { AppStateProvider } from '@/sdui/app-state-store';
 import { ServerRuntimeProvider } from '@/sdui/runtime';
 import { Banner, Shell } from '@/shell/app-shell';
@@ -118,8 +118,8 @@ function LocalUi({ source: live, onLeave, leaveLabel }: { source: UiSource; onLe
 
   return (
     <AppStateProvider value={state}>
-      {/* У прев'ю `send` іде в інтерцептор; чого він не імітує, повертає помилкою, як сервер. */}
-      <ServerRuntimeProvider mode="live" send={send}>
+      {/* У прев'ю `send` іде в інтерцептор; чого він не імітує, повертає помилкою `INTERCEPTOR_*`, її показує `interceptorNotice`. */}
+      <ServerRuntimeProvider mode="live" send={send} notifyError={interceptorNotice}>
         {body}
       </ServerRuntimeProvider>
     </AppStateProvider>
