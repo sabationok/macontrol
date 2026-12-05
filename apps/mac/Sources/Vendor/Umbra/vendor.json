@@ -5,5 +5,6 @@
   "version": "2.3.1",
   "sourceCommit": "7886f63",
   "note": "Re-sync with rsync -a --delete --exclude vendor.json and update version / sourceCommit.",
+  "patches": ["Layout/Badge.swift from 2.5.1 (aad8948): Dot pulse on Core Animation"],
   "syncedAt": "2026-12-04"
 }

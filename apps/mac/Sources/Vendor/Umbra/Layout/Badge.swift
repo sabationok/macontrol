@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 /// Badge (`.u-badge`): pill with a dot in the tone; `pulse` for a live state.
@@ -28,11 +29,13 @@ public struct Badge: View {
 }
 
 /// Dot (`.u-dot`). Pulses at 1.6 s like the web; respects «Reduce motion».
+/// The pulse is a Core Animation opacity animation on the dot's own layer, like a CSS animation: the render server
+/// runs it, SwiftUI never re-evaluates or re-lays out anything per frame. (A SwiftUI `withAnimation(.repeatForever)`
+/// in `onAppear` leaked the endless transaction onto the whole window and redrew it at screen rate.)
 public struct Dot: View {
     private let tone: Tone
     private let pulse: Bool
     private let size: CGFloat
-    @State private var dim = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.umbra) private var theme
 
@@ -43,14 +46,69 @@ public struct Dot: View {
     }
 
     public var body: some View {
-        Circle()
-            .fill(tone.color(theme.palette))
-            .frame(width: size, height: size)
-            .opacity(dim ? 0.35 : 1)
-            .onAppear {
-                guard pulse, !reduceMotion else { return }
-                withAnimation(.easeInOut(duration: 0.8).repeatForever(autoreverses: true)) { dim = true }
-            }
+        if pulse && !reduceMotion {
+            PulsingDotLayer(color: NSColor(tone.color(theme.palette)))
+                .frame(width: size, height: size)
+                .accessibilityHidden(true)
+        } else {
+            Circle()
+                .fill(tone.color(theme.palette))
+                .frame(width: size, height: size)
+        }
+    }
+}
+
+/// A layer-backed circle whose opacity pulses in Core Animation (0.8 s each way, autoreverse, forever).
+private struct PulsingDotLayer: NSViewRepresentable {
+    let color: NSColor
+
+    func makeNSView(context: Context) -> PulsingDotView { PulsingDotView() }
+
+    func updateNSView(_ view: PulsingDotView, context: Context) { view.color = color }
+}
+
+final class PulsingDotView: NSView {
+    private static let key = "umbra.dot.pulse"
+
+    var color: NSColor = .clear {
+        didSet { if color != oldValue { needsDisplay = true; updateLayer() } }
+    }
+
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        wantsLayer = true
+        layerContentsRedrawPolicy = .never
+    }
+
+    required init?(coder: NSCoder) { nil }
+
+    override var wantsUpdateLayer: Bool { true }
+
+    override func updateLayer() {
+        guard let layer else { return }
+        layer.backgroundColor = color.cgColor
+        layer.cornerRadius = min(bounds.width, bounds.height) / 2
+    }
+
+    override func layout() {
+        super.layout()
+        layer?.cornerRadius = min(bounds.width, bounds.height) / 2
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        guard let layer else { return }
+        layer.removeAnimation(forKey: Self.key)
+        guard window != nil else { return }
+        let animation = CABasicAnimation(keyPath: "opacity")
+        animation.fromValue = 1
+        animation.toValue = 0.35
+        animation.duration = 0.8
+        animation.autoreverses = true
+        animation.repeatCount = .infinity
+        animation.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
+        animation.isRemovedOnCompletion = false
+        layer.add(animation, forKey: Self.key)
     }
 }
 
