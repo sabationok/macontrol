@@ -5,3 +5,5 @@ packages:
   - packages/contracts
 allowBuilds:
   esbuild: true
+minimumReleaseAgeExclude:
+  - '@sabationok/umbra-ui'

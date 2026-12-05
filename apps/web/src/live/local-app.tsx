@@ -7,7 +7,7 @@ import { AppStateProvider } from '@/sdui/app-state-store';
 import { ServerRuntimeProvider } from '@/sdui/runtime';
 import { Banner, Shell } from '@/shell/app-shell';
 import { SoloPage, StatusPage } from '@/shell/solo-page';
-import { Button } from '@/ui/primitives';
+import { Button } from '@sabationok/umbra-ui';
 import { setAgentHeader } from './pairing/agent-api';
 import { useDevicePairing, type PairingStatus } from './pairing/use-device-pairing';
 import { localSource, type UiSource } from './sources';

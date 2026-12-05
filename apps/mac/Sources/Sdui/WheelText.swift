@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Port of `RollingText` in `web/src/ui/primitives.tsx` (`.u-wheel`): a changed character turns like an odometer
+/// Port of `RollingText` in umbra-ui `packages/web/src/motion/RollingText.tsx` (`.u-wheel`): a changed character turns like an odometer
 /// wheel — the old one moves down and out while the new one comes in from the top, both visible on the way.
 struct WheelText: View {
     let text: String

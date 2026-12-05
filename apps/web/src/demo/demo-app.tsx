@@ -12,7 +12,7 @@ import { AppStateProvider } from '@/sdui/app-state-store';
 import { ServerRuntimeProvider } from '@/sdui/runtime';
 import { toReadOnlyLayout } from '@/sdui/page-layout';
 import { Banner, Shell } from '@/shell/app-shell';
-import { Button } from '@/ui/primitives';
+import { Button } from '@sabationok/umbra-ui';
 import { vercelLogout } from '@/live/web-auth/vercel-login';
 import type { ShellResponse } from './layout-response';
 

@@ -76,7 +76,7 @@ Pause:
 ## Clients
 
 - Web (`apps/web`): render `collapsible` sections as an accordion and `locked` as greyed with the hint (a lib
-  component in `src/ui` first), pass `target` from a node into `UiSettingChange`, the timer on pause shows
+  component in `@sabationok/umbra-ui` first), pass `target` from a node into `UiSettingChange`, the timer on pause shows
   `remainingSeconds` frozen. Preview mocks in `src/mocks` keep compiling.
 - Mac (`apps/mac`): the same in the SwiftUI renderer and the contract mirror (`Sources/Contract`). Components come
   from swift-umbra-lib (module `Umbra`); if it has no accordion, do not hand-roll one in the app — report it.

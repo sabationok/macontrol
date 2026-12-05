@@ -59,6 +59,9 @@ importers:
       '@macontrol/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@sabationok/umbra-ui':
+        specifier: 0.2.0-dev.20261205170321
+        version: 0.2.0-dev.20261205170321(lucide-react@1.70.0(@types/react@19.1.12)(react@19.1.10))(react-dom@19.1.10(react@19.1.10))(react@19.1.10)
       clsx:
         specifier: 2.1.1
         version: 2.1.1
@@ -602,6 +605,13 @@ packages:
   '@pnpm/deps.graph-sequencer@1100.0.1':
     resolution: {integrity: sha512-pOr5+q1fLYKwFN3LAJuGZEnfXDcQ73zqgDHMtGy+K+uIoUqyY+6MeDCWFwfu+4EFuq76I5EPFofoNAI+Bmmq4A==}
     engines: {node: '>=22.13'}
+
+  '@sabationok/umbra-ui@0.2.0-dev.20261205170321':
+    resolution: {integrity: sha512-0t8m+fQwj+J1qTTf/m++FgkEocsb7V7A+H6Q27I2VQOHg3Bh6a45F33E0jIeDsd2t8AlbIuK17B5PimQq1eqJA==}
+    peerDependencies:
+      lucide-react: ^1.70.0
+      react: ^19.0.0
+      react-dom: ^19.0.0
 
   '@socket.io/component-emitter@3.1.2':
     resolution: {integrity: sha512-9BCxFwvbGg/RsZK9tjXd8s4UcwR0MWeFQ1XEKIQVVvAGJyINdrqKMcTRyLoK8Rse1GjzLV9cwjWV1olXRWEXVA==}
@@ -1674,6 +1684,12 @@ snapshots:
     optional: true
 
   '@pnpm/deps.graph-sequencer@1100.0.1': {}
+
+  '@sabationok/umbra-ui@0.2.0-dev.20261205170321(lucide-react@1.70.0(@types/react@19.1.12)(react@19.1.10))(react-dom@19.1.10(react@19.1.10))(react@19.1.10)':
+    dependencies:
+      lucide-react: 1.70.0(@types/react@19.1.12)(react@19.1.10)
+      react: 19.1.10
+      react-dom: 19.1.10(react@19.1.10)
 
   '@socket.io/component-emitter@3.1.2': {}
 

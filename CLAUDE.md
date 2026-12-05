@@ -30,9 +30,11 @@ split or merged) starts with a mockup shown to the owner in the chat, before any
 
 ## Screens only from the lib
 
-- The web lib (`apps/web/src/ui`) and swift-umbra-lib (module `Umbra`, the Mac app's components) are the component catalogs. A screen
+- The lib umbra-ui (`~/projects/umbra-ui`, repo `sabationok/umbra-ui`) is the component catalog: web = npm package
+  `@sabationok/umbra-ui` (components, tokens, `style.css`, the appearance layer), Mac = module `Umbra` (vendored from
+  swift-umbra-lib for now). A screen
   or a client shell is composed only from their components; no ad hoc markup, styles or one-off views in a page.
-- A missing component goes into the lib first (web: `src/ui`; Mac: the swift-umbra-lib session), then the screen
+- A missing component goes into the lib first (the umbra-ui repo and its `umbra-ui-maintainer`; web: publish a new dev version and bump it here), then the screen
   uses it. Components carry no lib prefix (`Segmented`, not `UmbraSegmented`).
 - Labels come from the server route index, never from the client: a module's entry in the menu, crumbs and title is
   `shell.modules[].title`; other pages use `page.title`. A client never renames or hard-codes a label.

@@ -9,7 +9,7 @@ import { useAppState, useAppStateStore } from '@/sdui/app-state-store';
 import { useRuntime, type LogType } from '@/sdui/runtime';
 import { AppearanceSection } from './appearance';
 import { TimerSection } from './timer-section';
-import { IconButton, SectionHint, SymbolIcon } from '@/ui/primitives';
+import { IconButton, SectionHint, SymbolIcon } from '@sabationok/umbra-ui';
 
 /** Де сторінку видно, якщо не всюди: тихий рядок у самому низу сторінки, не в шапці. */
 const SCOPE_NOTE: Partial<Record<NonNullable<UiPageInfo['scope']>, string>> = {

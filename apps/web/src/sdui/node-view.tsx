@@ -26,12 +26,12 @@ import { Check, Copy, Inbox, Info, TriangleAlert, X, CircleX } from 'lucide-reac
 import { useEffect, useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { findSymbolIcon } from '@/lib/icons';
-import { Accordion, Badge, Button, Chip, Dialog, Dot, DotMenu, EmptyState, FlipText, IconButton, LinkButton, RollingText, Segmented, Select, Slider, Lockable, SectionHint, Spinner, Switch, SymbolIcon, toneStyle, toneVar } from '@/ui/primitives';
+import { Accordion, Badge, Button, Chip, Dialog, Dot, DotMenu, EmptyState, FlipText, IconButton, LinkButton, RollingText, Segmented, Select, Slider, Lockable, SectionHint, Spinner, Switch, SymbolIcon, toneStyle, toneVar } from '@sabationok/umbra-ui';
 import { EventScope, useBusySend, useEventScope } from './event-scope';
 import { useRuntime } from './runtime';
 import { useAppState } from './app-state-store';
 import { useTimerPrefs } from '@/shell/timer-prefs';
-import { armTimerAudio, playTimerSound, unlockTimerAudio } from '@/ui/timer-sound';
+import { armTimerAudio, playTimerSound, unlockTimerAudio } from '@/shell/timer-sound';
 import { fieldError } from './field-error';
 import { buttonVariant, fromButton, fromMenuItem, useRunAction, type RunnableAction } from './use-run-action';
 

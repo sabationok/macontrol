@@ -7,7 +7,7 @@ description: |
   `mac/Sources/Sdui`), stale-layout refresh, UI routes with `@StatsRoute` + `StatsInterceptor`. Use it to implement,
   migrate or review that layer here. Not for what a module declares or which rows a page has
   (module-manifest-developer), not for the parity audit (macontrol-contract-keeper), not for lib components (web
-  `src/ui`, Umbra), not for module business logic.
+  `@sabationok/umbra-ui`, Umbra), not for module business logic.
 
   <example>
   user: "Сторінки мають підвантажуватись ліниво, а не все дерево одразу."

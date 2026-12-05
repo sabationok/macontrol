@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { Segmented, Slider } from '@/ui/primitives';
+import { Segmented, Slider } from '@sabationok/umbra-ui';
 import { setTimerPrefs, useTimerPrefs, type TimerSoundKind, type TimerStyle } from './timer-prefs';
 
 /** Секція «Таймер» на «Налаштуваннях», одразу після «Вигляду»: як таймер сесії рахує і звучить у цьому клієнті. */

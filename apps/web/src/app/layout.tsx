@@ -1,9 +1,9 @@
 import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
-import './globals.css';
-import '../ui/ui.css';
+import '@sabationok/umbra-ui/style.css';
 import '../shell/shell.css';
 import { DevBuildIndicator } from '../shell/dev-build-indicator';
+import { IconsProvider } from '../shell/icons-provider';
 import { THEME_BOOT_SCRIPT } from '../shell/theme-boot';
 
 const LOCAL = process.env.NEXT_PUBLIC_BUILD_TARGET === 'local';
@@ -30,7 +30,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
       </head>
       <body>
-        {children}
+        <IconsProvider>{children}</IconsProvider>
         <DevBuildIndicator />
       </body>
     </html>

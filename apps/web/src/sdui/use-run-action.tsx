@@ -1,7 +1,7 @@
 'use client';
 import type { UiAction, UiActionButton, UiButton, UiConfirm, UiEvent, UiForm, UiMenuItem } from '@macontrol/contracts';
 import { useState, type ReactNode } from 'react';
-import { Button, Dialog, Select, type ButtonVariant } from '@/ui/primitives';
+import { Button, Dialog, Select, type ButtonVariant } from '@sabationok/umbra-ui';
 import { useBusySend } from './event-scope';
 import { fieldError } from './field-error';
 

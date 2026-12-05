@@ -7,7 +7,7 @@ import { pathForNext } from '@/live/redirects/next-step';
 import { safeNextPath } from '@/live/redirects/safe-next';
 import { isPreviewAvailable, setPreview } from '@/mocks/preview-flag';
 import { SoloPage } from '@/shell/solo-page';
-import { Button, Field, Panel, Section, Select, TextInput } from '@/ui/primitives';
+import { Button, Field, Panel, Section, Select, TextInput } from '@sabationok/umbra-ui';
 import { webAuthApi } from './web-auth-api';
 
 const DEFAULT_IDLE: WebSessionIdleMinutes = 5;
