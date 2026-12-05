@@ -1,11 +1,11 @@
 import CoreBluetooth
 import Foundation
 
-/// Bluetooth-пристрої поруч для модуля «Поруч». Помічник лише бачить і згладжує сигнал; сканувати чи ні і коли
+/// Bluetooth-пристрої поруч для модуля «Поруч». Воркер лише бачить і згладжує сигнал; сканувати чи ні і коли
 /// блокувати, вирішує сервер (запит `bluetoothScan`). CBCentralManager сам показує системний запит доступу, тому
 /// створюється лише коли дозвіл уже є, або з кнопки «Надати…» (`requestAccess`). Без дозволу сканування не стартує
 /// і звіт каже `unauthorized`.
-/// Працює на main-черзі, як і решта помічника.
+/// Працює на main-черзі, як і решта воркера.
 final class BluetoothScanner: NSObject, CBCentralManagerDelegate {
     struct Device: Equatable {
         let id: String
@@ -42,7 +42,7 @@ final class BluetoothScanner: NSObject, CBCentralManagerDelegate {
     /// Id вибраного пристрою (`proximity.device`): потрапляє у звіт, навіть якщо в нього немає назви.
     private var target: String?
     var onReport: ((Report) -> Void)?
-    /// Дозвіл міг змінитись (після «Надати…»): стан помічника треба надіслати знову.
+    /// Дозвіл міг змінитись (після «Надати…»): стан воркера треба надіслати знову.
     var onAccessChange: (() -> Void)?
 
     /// `granted` | `denied` | `restricted` | `notDetermined` (PrivacyAccess). Читання запиту не показує.

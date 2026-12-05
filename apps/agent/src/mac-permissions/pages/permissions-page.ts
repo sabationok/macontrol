@@ -21,7 +21,7 @@ const ACCESS_STATUS: Record<PrivacyAccess, UiStatusBadge> = {
 };
 
 /**
- * Дозволи macOS помічника. Запит іде лише з кнопки: «Надати…», поки не запитано; «Відкрити налаштування…» після
+ * Дозволи macOS воркера. Запит іде лише з кнопки: «Надати…», поки не запитано; «Відкрити налаштування…» після
  * відмови (macOS удруге вікна не покаже). Видано — кнопки немає: відкликають у системних налаштуваннях.
  */
 function privacyNode(kind: PrivacyAccessKind, access: PrivacyAccess | null): UiNode {
@@ -47,7 +47,7 @@ function privacyNode(kind: PrivacyAccessKind, access: PrivacyAccess | null): UiN
 /**
  * «Дозволи». «Система» — що macOS видала серверу (правила sudoers); їх лише видно, а видати чи відкликати
  * можна тільки за самим Mac (кнопки зі scope mac: потрібне системне вікно пароля). «Приватність macOS» — геолокація і
- * Bluetooth помічника, з тим самим правилом: стан видно всюди, запит — лише кнопкою в аппці на Mac. Модульні секції —
+ * Bluetooth воркера, з тим самим правилом: стан видно всюди, запит — лише кнопкою в аппці на Mac. Модульні секції —
  * що з виданого лишено кожному модулю; це перемикає власник з будь-якого свого клієнта.
  */
 export function buildPermissionsPage(
@@ -135,7 +135,7 @@ export function buildPermissionsPage(
         type: 'section',
         title: 'Приватність macOS',
         footer:
-          'Дозволи macOS для MaControl Helper. Системне вікно з\'являється лише після «Надати…» в аппці на Mac; сам MaControl їх не питає.',
+          'Дозволи macOS для MaControl Worker. Системне вікно з\'являється лише після «Надати…» в аппці на Mac; сам MaControl їх не питає.',
         children: PRIVACY_ACCESS_KINDS.map((kind) => privacyNode(kind, access?.[kind] ?? null)),
       },
       ...moduleSections,

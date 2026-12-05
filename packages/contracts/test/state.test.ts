@@ -49,6 +49,10 @@ test('show: when / unless, null і обірваний шлях', () => {
   assert.equal(isShown(full.state, showWhen('system.sleepBlocked', 'true')), true);
   assert.equal(isShown(full.state, { path: 'nope.x', when: ['true'] }), true);
   assert.equal(isShown(undefined, showWhen('sessions.awake', 'null')), true);
+  // Сесії немає (гілка null): вузли фази не видно, `unless` — видно.
+  assert.equal(isShown(full.state, showWhen('sessions.sleeper.phase', 'running')), false);
+  assert.equal(isShown(full.state, showWhen('sessions.sleeper.phase', 'paused')), false);
+  assert.equal(isShown(full.state, showUnless('sessions.sleeper.phase', 'running')), true);
 });
 
 test('resolveNodeProps: пропи зі стейту, стан перемикача, без стейту — як є', () => {

@@ -77,7 +77,7 @@ Even in port mode, stop and ask instead of choosing when:
 - a port needs a new component, a new file outside the paired ones, or a lib (Umbra / `apps/web/src/ui`) change;
 - the two clients disagree and it is not clear which one is right;
 - the port would change something already on screen (moving, hiding or renaming UI);
-- it touches the contract, the server, the helper, the build scripts or a file with someone else's uncommitted
+- it touches the contract, the server, the worker, the build scripts or a file with someone else's uncommitted
   changes;
 - the change is larger than about 40 lines in one file, or the typecheck fails after your change.
 

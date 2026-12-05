@@ -5,6 +5,8 @@ import { DURATION_OPTIONS } from '../constants/awake-settings';
 import { UNTIL_OPTIONS } from '../../constants/until-options';
 import { formatBattery } from '../helpers/format-battery';
 import { planTabsNode } from '../../helpers/plan-tabs-node';
+import { sessionSettingsSection } from '../../helpers/power-settings-block';
+import { AWAKE_POWER_KEYS } from '../constants/awake-pages';
 import { type SessionCard, sessionButtons, sessionTimerNodes } from '../../helpers/session-card';
 import { durationSeconds, plannedDuration } from '../helpers/session-plan';
 import { sleepRows } from '../helpers/sleep-row';
@@ -16,8 +18,8 @@ const SESSION = 'sessions.awake';
 /**
  * Сторінка «Сесія»: великий таймер зверху, вкладки «Період» | «Час», перемикачі старту і кнопки внизу.
  * Layout не залежить від того, чи сесія йде: що з чого видно, вирішує `show` за `sessions.awake` (скіл `sdui`
- * «State, bind, show»), тож старт і стоп міняють лише стейт. Без сесії — «Старт»; під час неї — «Стоп» і «Старт»
- * (перезапуск з поточними налаштуваннями), без підтверджень.
+ * «State, bind, show»), тож старт, стоп і пауза міняють лише стейт. Без сесії — «Старт»; під час неї — «Стоп | Пауза»,
+ * на паузі — «Стоп | Продовжити», без підтверджень. Під карткою — акордеон «Розширені налаштування» сесії.
  */
 export function buildSessionPage(ctx: ModuleContext): UiPage {
   const mac = ctx.mac;
@@ -30,13 +32,15 @@ export function buildSessionPage(ctx: ModuleContext): UiPage {
     planTabsNode(
       ctx,
       'awake',
-      { key: 'duration', label: 'Тривалість', options: DURATION_OPTIONS },
+      { key: 'duration', label: 'Тривалість', options: DURATION_OPTIONS, session: true },
       { key: 'until', label: 'Не спати до', options: UNTIL_OPTIONS },
     ),
     // Видно завжди (owner, 2026-11-28): під час сесії вони діють на «Старт», що її перезапускає.
     ctx.settingNode('startDisplayOff'),
     ctx.settingNode('startLock'),
     ...(mac ? [sleepBlockedRow()] : []),
+    // Як у макеті: акордеон у картці сесії, між перемикачами старту і кнопками.
+    sessionSettingsSection(ctx, 'awake', AWAKE_POWER_KEYS, 'sessions.awake'),
     ...sessionButtons(card),
     { id: 'session-now', type: 'buttons', buttons: sessionNowButtons(), show: showUnless(SESSION, 'null') },
   ];
@@ -48,6 +52,7 @@ export function buildSessionPage(ctx: ModuleContext): UiPage {
       footer: 'Mac не засинає навіть із закритою кришкою. Сон повертається сам після таймера, при низькому заряді або перегріві, і коли ти виходиш з аппки.',
       children: session,
     },
+    // Ті самі рядки, що у вкладці «Налаштування», лише для цієї сесії (без сесії — для наступної).
     // Під час сесії «Погасити зараз» уже є в картці: окремий рядок був би дублем.
     { id: 'screen', type: 'section', show: showWhen(SESSION, 'null'), children: [displayOffNowRow(mac)] },
   ];

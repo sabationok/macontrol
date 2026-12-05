@@ -3,7 +3,7 @@ import CoreLocation
 import Foundation
 
 /// Стан дозволу macOS (TCC) словами протоколу: `granted` | `denied` | `restricted` | `notDetermined`.
-/// Системне вікно запиту помічник показує лише за запитом сервера `requestAccess` (кнопка «Надати…» в аппці на Mac),
+/// Системне вікно запиту воркер показує лише за запитом сервера `requestAccess` (кнопка «Надати…» в аппці на Mac),
 /// ніколи сам: ні на старті, ні після збірки чи встановлення.
 enum PrivacyAccess {
     static func name(_ status: CLAuthorizationStatus) -> String {

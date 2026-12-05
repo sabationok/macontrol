@@ -1,6 +1,6 @@
 'use client';
 import qrcode from 'qrcode-generator';
-import { isLinkHref } from '@macontrol/contracts';
+import { isLinkHref, isShown, readStatePath } from '@macontrol/contracts';
 import type {
   UiButton,
   UiButtons,
@@ -16,6 +16,7 @@ import type {
   UiQr,
   UiRow,
   UiSection,
+  UiSettingTarget,
   UiStatus,
   UiTabs,
   UiTimer,
@@ -24,9 +25,10 @@ import { Check, Copy, Inbox, Info, TriangleAlert, X, CircleX } from 'lucide-reac
 import { useEffect, useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { findSymbolIcon } from '@/lib/icons';
-import { Badge, Button, Chip, Dialog, Dot, DotMenu, EmptyState, FlipText, IconButton, LinkButton, RollingText, Segmented, Select, Slider, Spinner, Switch, SymbolIcon, toneStyle, toneVar } from '@/ui/primitives';
+import { Accordion, Badge, Button, Chip, Dialog, Dot, DotMenu, EmptyState, FlipText, IconButton, LinkButton, RollingText, Segmented, Select, Slider, Lockable, SectionHint, Spinner, Switch, SymbolIcon, toneStyle, toneVar } from '@/ui/primitives';
 import { EventScope, useBusySend, useEventScope } from './event-scope';
 import { useRuntime } from './runtime';
+import { useAppState } from './app-state-store';
 import { useTimerPrefs } from '@/shell/timer-prefs';
 import { armTimerAudio, playTimerSound, unlockTimerAudio } from '@/ui/timer-sound';
 import { fieldError } from './field-error';
@@ -48,6 +50,11 @@ function remaining(until: string | null | undefined, now: number): string | null
   if (!until) return null;
   const s = Math.floor((new Date(until).getTime() - now) / 1000);
   if (s <= 0) return null;
+  return clockSpan(s);
+}
+
+/** «H:MM:SS» для кількості секунд. */
+function clockSpan(s: number): string {
   return `${Math.floor(s / 3600)}:${String(Math.floor((s % 3600) / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
 }
 
@@ -143,45 +150,87 @@ function SectionNode({ node }: { node: UiSection }) {
   );
 }
 
+/**
+ * Секція заблокована за стейтом (`locked.when`, як `show`). Гілка null (сесії немає) — `isShown` дає ключ `'null'`,
+ * не блокує: без сесії налаштування пишуться в чернетку наступної. Шляху немає зовсім (клієнт без стейту) — теж не
+ * блокує, хоч `show` за такого стейту вузол показав би.
+ */
+function useSectionLocked(node: UiSection): boolean {
+  const state = useAppState();
+  if (!node.locked) return false;
+  return readStatePath(state, node.locked.when.path) !== undefined && isShown(state, node.locked.when);
+}
+
+function SectionChildren({ nodes }: { nodes: UiNode[] }) {
+  return nodes.map((child) =>
+    child.type === 'section' ? (
+      <div key={child.id} style={{ padding: 12 }}>
+        <NodeView node={child} />
+      </div>
+    ) : child.type === 'notice' ? (
+      <div key={child.id} style={{ padding: 10 }}>
+        <NodeView node={child} />
+      </div>
+    ) : (
+      <NodeView key={child.id} node={child} />
+    ),
+  );
+}
+
 function SectionBody({ node, error }: { node: UiSection; error: string | null }) {
   const children = node.children;
-  const hasHead = node.title || node.status || node.actions?.length;
-  return (
-    <section className="u-section">
-      {hasHead ? (
-        <div className="u-section-head">
-          <h3>{node.title}</h3>
-          {node.status ? <Badge {...node.status} /> : null}
-          {node.actions?.length ? <SectionActions actions={node.actions} /> : null}
-        </div>
-      ) : null}
-      {node.kind === 'summary' && children.every((child) => child.type === 'row') ? (
-        <div className="u-tiles">
-          {children.map((child) => (child.type === 'row' ? <TileNode key={child.id} node={child} /> : null))}
-        </div>
-      ) : children.length ? (
-        <div className="u-panel">
-          {children.map((child) =>
-            child.type === 'section' ? (
-              <div key={child.id} style={{ padding: 12 }}>
-                <NodeView node={child} />
-              </div>
-            ) : child.type === 'notice' ? (
-              <div key={child.id} style={{ padding: 10 }}>
-                <NodeView node={child} />
-              </div>
-            ) : (
-              <NodeView key={child.id} node={child} />
-            ),
-          )}
-        </div>
-      ) : null}
+  const locked = useSectionLocked(node);
+  const hint = locked ? node.locked?.hint : undefined;
+  const trailing = (
+    <>
+      {node.status ? <Badge {...node.status} /> : null}
+      {node.actions?.length ? <SectionActions actions={node.actions} /> : null}
+    </>
+  );
+  const foot = (
+    <>
       {node.footer ? <p className="u-section-foot">{node.footer}</p> : null}
       {error ? (
         <p className="u-section-foot" data-error="true" role="alert">
           {error}
         </p>
       ) : null}
+    </>
+  );
+  if (node.collapsible) {
+    return (
+      <div className="u-section">
+        <Accordion title={node.title ?? ''} trailing={trailing} hint={hint} defaultExpanded={node.collapsible.expanded ?? false}>
+          <Lockable locked={locked}>
+            <SectionChildren nodes={children} />
+          </Lockable>
+        </Accordion>
+        {foot}
+      </div>
+    );
+  }
+  const hasHead = node.title || node.status || node.actions?.length;
+  return (
+    <section className="u-section">
+      {hasHead ? (
+        <div className="u-section-head">
+          <h3>{node.title}</h3>
+          {trailing}
+        </div>
+      ) : null}
+      {hint ? <SectionHint>{hint}</SectionHint> : null}
+      {node.kind === 'summary' && children.every((child) => child.type === 'row') ? (
+        <div className="u-tiles">
+          {children.map((child) => (child.type === 'row' ? <TileNode key={child.id} node={child} /> : null))}
+        </div>
+      ) : children.length ? (
+        <Lockable locked={locked}>
+          <div className="u-panel">
+            <SectionChildren nodes={children} />
+          </div>
+        </Lockable>
+      ) : null}
+      {foot}
     </section>
   );
 }
@@ -359,6 +408,11 @@ function StatusNode({ node }: { node: UiStatus }) {
   );
 }
 
+/** Що пише вузол налаштування; `target: 'session'` — перевизначення сесії, іде в `UiSettingChange.target`. */
+function settingTarget(node: { module: string; key: string; target?: 'session' }): UiSettingTarget {
+  return node.target ? { module: node.module, key: node.key, target: node.target } : { module: node.module, key: node.key };
+}
+
 function SettingSwitchNode({ node }: { node: Extract<UiNode, { type: 'switch' }> }) {
   return (
     <RowNode
@@ -368,7 +422,7 @@ function SettingSwitchNode({ node }: { node: Extract<UiNode, { type: 'switch' }>
         label: node.label,
         hint: node.hint,
         icon: node.icon,
-        control: { type: 'switch', value: node.value, disabled: node.disabled, setting: { module: node.module, key: node.key } },
+        control: { type: 'switch', value: node.value, disabled: node.disabled, setting: settingTarget(node) },
       }}
     />
   );
@@ -383,7 +437,7 @@ function SettingSelectNode({ node }: { node: Extract<UiNode, { type: 'select' }>
         label: node.label,
         hint: node.hint,
         icon: node.icon,
-        control: { type: 'select', value: node.value, options: node.options, disabled: node.disabled, setting: { module: node.module, key: node.key } },
+        control: { type: 'select', value: node.value, options: node.options, disabled: node.disabled, setting: settingTarget(node) },
       }}
     />
   );
@@ -544,7 +598,8 @@ function TimerNode({ node }: { node: UiTimer }) {
   const caption = node.untilCaption && node.until ? `${node.untilCaption} ${clockOf(node.until)}` : node.caption;
   const color = fraction === null ? toneVar(node.tone) : `color-mix(in oklab, var(--ok) ${Math.round(fraction * 100)}%, var(--danger))`;
   const prefs = useTimerPrefs();
-  const text = left ?? node.value;
+  // Пауза: залишок стоїть, не тікає.
+  const text = left ?? (node.remainingSeconds != null ? clockSpan(Math.max(0, Math.floor(node.remainingSeconds))) : node.value);
   // Звук-забавка: навів або клікнув — таймер тікає prefs.seconds секунд, повторний клік вимикає.
   const [listenUntil, setListenUntil] = useState(0);
   const listening = prefs.sound !== 'off' && listenUntil > now;

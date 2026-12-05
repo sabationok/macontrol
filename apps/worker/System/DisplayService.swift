@@ -14,17 +14,17 @@ enum DisplayService {
     }
 }
 
-/// Гасить екран один раз за кожен період бездіяльності.
+/// Гасить екран один раз за кожен період бездіяльності і ніколи — поки якась аппка тримає екран (DisplayAssertions).
 struct IdleDisplayDimmer {
     private var fired = false
 
     mutating func update(limit: Int?) {
-        guard let limit else { return }
         let idle = DisplayService.idleSeconds()
         if idle < 2 { fired = false }
-        if !fired && idle >= Double(limit) {
-            fired = true
-            DisplayService.sleepNow()
-        }
+        guard let limit, !fired, idle >= Double(limit) else { return }
+        // Утримання перевіряємо лише перед тим, як гасити; поки воно є, спробуємо знову на наступному тіку.
+        guard !DisplayAssertions.displayHeld() else { return }
+        fired = true
+        DisplayService.sleepNow()
     }
 }

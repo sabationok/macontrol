@@ -5,7 +5,7 @@ import type { PowerSource, ThermalLevel } from './index';
 import type { SettingValue } from './modules';
 import type { MacPermission } from './ui';
 
-/** Дозвіл macOS (TCC), який видає система помічнику. `requesting` — вікно macOS зараз відкрите. */
+/** Дозвіл macOS (TCC), який видає система воркеру. `requesting` — вікно macOS зараз відкрите. */
 export type GrantState = 'granted' | 'denied' | 'notDetermined' | 'restricted' | 'requesting';
 
 /** Правило sudoers із фіксованою командою: є або немає. */
@@ -19,8 +19,8 @@ export interface AppState {
     system: Record<MacPermission, SudoersState>;
   };
   sessions: {
-    awake: { startedAt: string; until: string | null } | null;
-    sleeper: { startedAt: string; sleepAt: string } | null;
+    awake: SessionStateOf<{ until: string | null }> | null;
+    sleeper: SessionStateOf<{ sleepAt: string | null }> | null;
   };
   system: {
     battery: number | null;
@@ -132,6 +132,21 @@ export function defineProps<N extends object>(props: Partial<Record<keyof N & st
  * Коли вузол видно: значення за `path` серед `when` або НЕ серед `unless` (ключі як у `bind`: рядок, `'true'` /
  * `'false'`, `'null'`). Лише дані, без виразів. Шляху немає (клієнт без стейту, стара гілка) — видно.
  */
+/**
+ * Спільне для сесії в стейті. Пауза (owner, 2026-12-04) знімає вплив сесії на Mac, але зберігає залишок часу й
+ * налаштування: на паузі `until` / `sleepAt` — null, `remainingSeconds` — скільки лишилось.
+ */
+export type SessionStateOf<T> = T & {
+  startedAt: string;
+  /** Похідне від `pausedAt`, для `show` / `locked`. */
+  phase: SessionPhase;
+  pausedAt: string | null;
+  /** Лише на паузі: залишок часу в секундах. */
+  remainingSeconds: number | null;
+};
+
+export type SessionPhase = 'running' | 'paused';
+
 export type UiShow = { path: string; when: string[] } | { path: string; unless: string[] };
 
 /** Видно, коли значення за шляхом — один з `keys`. */
@@ -185,6 +200,17 @@ export function readStatePath(state: unknown, path: string): unknown {
   return node;
 }
 
+/** Як `readStatePath`, але null на шляху — значення null, а не обірваний шлях. */
+function readShowPath(state: unknown, path: string): unknown {
+  let node: unknown = state;
+  for (const key of path.split('.')) {
+    if (node === null) return null;
+    if (typeof node !== 'object' || !Object.hasOwn(node, key)) return undefined;
+    node = (node as Record<string, unknown>)[key];
+  }
+  return node;
+}
+
 /** Стан компонента для поточного стейту. */
 export function resolveBind<C extends UiComponentKind>(state: unknown, bind: UiBind<C>): UiComponentStates[C] {
   const value = readStatePath(state, bind.path);
@@ -200,10 +226,14 @@ function stateKey(value: unknown): string | null | undefined {
   return typeof value === 'string' || typeof value === 'boolean' ? String(value) : null;
 }
 
-/** Чи видно вузол за поточного стейту. Без `show` або без шляху в стейті — видно. */
+/**
+ * Чи видно вузол за поточного стейту. Без `show` або без шляху в стейті — видно. Гілка на шляху — null (сесії немає:
+ * `sessions.awake.phase` при `sessions.awake` = null) — значення null, ключ `'null'`: інакше вузли фази сесії було б
+ * видно без сесії.
+ */
 export function isShown(state: unknown, show: UiShow | undefined): boolean {
   if (!show) return true;
-  const key = stateKey(readStatePath(state, show.path));
+  const key = stateKey(readShowPath(state, show.path));
   if (key === undefined) return true;
   return 'when' in show ? key !== null && show.when.includes(key) : key === null || !show.unless.includes(key);
 }

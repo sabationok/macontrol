@@ -21,7 +21,8 @@ export class AwakeSessionListener implements OnModuleInit, OnModuleDestroy {
     this._subscription = this._bridge.state$
       .pipe(
         filter((state) => state !== null),
-        map((state) => state.active),
+        // Сесія на паузі неактивна, але ще є (початок лишається): кінцем сесії пауза не є.
+        map((state) => state.active || state.startedAt !== null),
         distinctUntilChanged(),
         pairwise(),
         filter(([was, now]) => was && !now),

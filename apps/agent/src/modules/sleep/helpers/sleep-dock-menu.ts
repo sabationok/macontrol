@@ -1,11 +1,15 @@
 import { defineProps, showUnless, showWhen } from '@macontrol/contracts';
 import type { UiNode, UiTimer } from '@macontrol/contracts';
+import { sessionRunButtons } from '../../helpers/session-card';
 import type { ModuleContext } from '../../types/mac-module';
 
 /** Таймер сну йде / ні: за цією гілкою AppState перемикаються рядок стану і кнопки меню. */
 const SESSION = 'sessions.sleeper';
 
-/** Пункти Sleeper в меню Dock: поки таймер йде — «Засне о HH:MM» і «Скасувати», без нього — «Старт». */
+/**
+ * Пункти Sleeper в меню Dock: поки таймер йде — «Засне о HH:MM» і «Скасувати | Пауза», на паузі — застиглий залишок і
+ * «Скасувати | Продовжити», без нього — «Старт».
+ */
 export function sleepDockMenu(ctx: ModuleContext): UiNode[] {
   return [
     {
@@ -14,14 +18,9 @@ export function sleepDockMenu(ctx: ModuleContext): UiNode[] {
       value: 'Засинає',
       untilCaption: 'Засне о',
       show: showUnless(SESSION, 'null'),
-      bind: defineProps<UiTimer>({ until: 'sessions.sleeper.sleepAt' }),
+      bind: defineProps<UiTimer>({ until: 'sessions.sleeper.sleepAt', remainingSeconds: 'sessions.sleeper.remainingSeconds' }),
     },
-    {
-      id: 'run',
-      type: 'buttons',
-      show: showUnless(SESSION, 'null'),
-      buttons: [{ id: 'stop', label: 'Скасувати', variant: 'destructive', action: { module: 'sleep', name: 'stop' } }],
-    },
+    ...sessionRunButtons({ module: 'sleep', session: SESSION, id: 'run', stop: 'Скасувати' }),
     {
       id: 'idle',
       type: 'buttons',

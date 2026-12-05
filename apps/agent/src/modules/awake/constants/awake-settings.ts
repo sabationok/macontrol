@@ -1,7 +1,7 @@
 import type { SettingDefinition, UiOption } from '@macontrol/contracts';
 import { UNTIL_OPTIONS } from '../../constants/until-options';
 import { statsPeriodSetting } from '../../../stats';
-import { AWAKE_TRACKING_PAGE } from './awake-pages';
+import { AWAKE_SETTINGS_PAGE, AWAKE_TRACKING_PAGE } from './awake-pages';
 
 export const DURATION_OPTIONS: UiOption[] = [
   { value: '30m', label: '30 хв' },
@@ -16,9 +16,11 @@ export const AWAKE_SETTINGS: SettingDefinition[] = [
   {
     type: 'select',
     key: 'duration',
-    label: 'Тривалість за замовчуванням',
+    label: 'Тривалість',
+    icon: { symbol: 'timer', tone: 'accent' },
     default: '2h',
-    page: 'session',
+    page: AWAKE_SETTINGS_PAGE,
+    power: 'both',
     options: DURATION_OPTIONS,
   },
   {
@@ -62,7 +64,8 @@ export const AWAKE_SETTINGS: SettingDefinition[] = [
     key: 'displayOff',
     label: 'Гасити екран під час сесії',
     icon: { symbol: 'display', tone: 'accent' },
-    page: 'session-settings',
+    page: AWAKE_SETTINGS_PAGE,
+    power: 'both',
     default: '-1',
     options: [
       { value: '-1', label: 'Як у системі' },
@@ -70,6 +73,9 @@ export const AWAKE_SETTINGS: SettingDefinition[] = [
       { value: '30', label: 'Через 30 с' },
       { value: '60', label: 'Через 1 хв' },
       { value: '120', label: 'Через 2 хв' },
+      { value: '180', label: 'Через 3 хв' },
+      { value: '300', label: 'Через 5 хв' },
+      { value: '600', label: 'Через 10 хв' },
     ],
   },
   {
@@ -78,7 +84,8 @@ export const AWAKE_SETTINGS: SettingDefinition[] = [
     label: 'Блокувати екран при закритті кришки',
     hint: 'Під час сесії Mac не засинає, тому сам не вимагатиме пароль',
     icon: { symbol: 'lock.laptopcomputer', tone: 'accent' },
-    page: 'session-settings',
+    page: AWAKE_SETTINGS_PAGE,
+    power: 'both',
     default: true,
   },
   {
@@ -86,7 +93,8 @@ export const AWAKE_SETTINGS: SettingDefinition[] = [
     key: 'batteryStop',
     label: 'Повернути сон при заряді',
     icon: { symbol: 'battery.0', tone: 'red' },
-    page: 'session-settings',
+    page: AWAKE_SETTINGS_PAGE,
+    power: 'battery',
     default: '10',
     options: [
       { value: '5', label: '5%' },
@@ -95,5 +103,19 @@ export const AWAKE_SETTINGS: SettingDefinition[] = [
       { value: '20', label: '20%' },
     ],
   },
-
+  // Був сталим рядком «Критичний» (AWAKE_THERMAL_STOP); тепер налаштування з тим самим значенням за замовчуванням.
+  {
+    type: 'select',
+    key: 'thermalStop',
+    label: 'Повернути сон при перегріві',
+    icon: { symbol: 'flame.fill', tone: 'orange' },
+    page: AWAKE_SETTINGS_PAGE,
+    power: 'both',
+    default: 'critical',
+    options: [
+      { value: 'off', label: 'Ні' },
+      { value: 'serious', label: 'Сильний' },
+      { value: 'critical', label: 'Критичний' },
+    ],
+  },
 ];

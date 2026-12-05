@@ -115,7 +115,23 @@ struct UiSection: Decodable, Hashable {
     var kind: String?
     var status: UiStatusBadge?
     var actions: [UiMenuItem]?
+    /// Accordion: the head with the title and a chevron, the content folds. `expanded` — how it starts; after that
+    /// open or closed is the renderer's state.
+    var collapsible: Collapsible?
+    /// Content visible but not changeable. `UiPageLayout.renderNodes` keeps it only while `when` matches the state,
+    /// so here it means "locked now"; `hint` — why and what to do.
+    var locked: Locked?
     var children: [UiNode]
+
+    struct Collapsible: Decodable, Hashable {
+        var expanded: Bool?
+    }
+
+    struct Locked: Decodable, Hashable {
+        /// `UiShow`, evaluated against AppState like `show`.
+        var when: JSONValue?
+        var hint: String
+    }
 }
 
 extension UiAction {

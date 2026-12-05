@@ -2,7 +2,7 @@ import type { SettingDefinition } from '@macontrol/contracts';
 import { UNTIL_OPTIONS } from '../../constants/until-options';
 import { SLEEP_TIMER_OPTIONS } from './sleep-timer-options';
 import { statsPeriodSetting } from '../../../stats';
-import { SLEEP_TRACKING_PAGE } from './sleep-pages';
+import { SLEEP_SETTINGS_PAGE, SLEEP_TRACKING_PAGE } from './sleep-pages';
 
 /** Як у сесії Awake: вкладка «Період» (через скільки) або «Час» (о котрій). */
 export const SLEEP_SETTINGS: SettingDefinition[] = [
@@ -11,8 +11,10 @@ export const SLEEP_SETTINGS: SettingDefinition[] = [
     type: 'select',
     key: 'minutes',
     label: 'Тривалість',
+    icon: { symbol: 'timer', tone: 'indigo' },
     default: '30',
-    page: 'sleep-timer',
+    page: SLEEP_SETTINGS_PAGE,
+    power: 'both',
     options: SLEEP_TIMER_OPTIONS,
   },
   {
@@ -34,13 +36,15 @@ export const SLEEP_SETTINGS: SettingDefinition[] = [
     page: 'sleep-timer',
     options: UNTIL_OPTIONS,
   },
-  // Без поля page: обидва на «Налаштуваннях» у секції Sleeper.
+  // Переїхали з системних «Налаштувань» у вкладку «Налаштування» Sleeper (owner, 2026-12-04).
   {
     type: 'select',
     key: 'sleepOnBattery',
     label: 'Приспати раніше при заряді',
     hint: 'Коли йде таймер і Mac на батареї',
     icon: { symbol: 'battery.25', tone: 'orange' },
+    page: SLEEP_SETTINGS_PAGE,
+    power: 'battery',
     default: '10',
     options: [
       { value: 'off', label: 'Ні' },
@@ -56,6 +60,8 @@ export const SLEEP_SETTINGS: SettingDefinition[] = [
     label: 'Приспати раніше при перегріві',
     hint: 'Коли йде таймер',
     icon: { symbol: 'thermometer.high', tone: 'red' },
+    page: SLEEP_SETTINGS_PAGE,
+    power: 'both',
     default: 'critical',
     options: [
       { value: 'off', label: 'Ні' },

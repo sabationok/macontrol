@@ -74,11 +74,12 @@
   padding: 14px 28px; background: color-mix(in oklab, var(--bg-solid) 55%, transparent); backdrop-filter: blur(16px) saturate(140%);
 }
 .s-top h1 { margin: 0; line-height: 30px; font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
+.s-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 2px 28px 6px; }
 .s-crumb { display: inline-flex; align-items: center; gap: 4px; color: var(--fg-3); font-size: 14px; }
 .s-crumb svg { width: 14px; height: 14px; }
 .s-crumb button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .s-crumb button:hover { color: var(--fg); }
-.s-back { margin-left: -6px; }
+.s-crumb[aria-current] { color: var(--fg-2, var(--fg)); }
 .s-demo-badge { margin-left: auto; }
 .s-trailing { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 .s-burger { display: none; }
@@ -125,7 +126,7 @@
   .s-top { padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 12px; }
   .s-tabs { padding: 0 16px; gap: 18px; }
   .s-content { padding: 16px 16px 56px; }
-  .s-crumb { display: none; }
+  .s-crumbs { padding: 0 16px 4px; }
 }
 
 /* ---------- банер джерела даних ---------- */

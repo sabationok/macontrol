@@ -1,0 +1,232 @@
+// Протокол сервер ↔ воркер (JSON lines через stdin/stdout воркера).
+// Воркер — маленький процес на чистому Swift, єдиний, хто звертається до macOS. Його запускає сервер.
+// Напрямок один: сервер просить, воркер виконує і звітує. Рішень воркер не приймає, крім охорони сесій: сервер
+// дає знімок (WorkerGuard), воркер сам стежить за часом, батареєю й нагрівом, перемикає сон і звітує подію.
+import type { PowerSource, ProximityReport, ThermalLevel } from './index';
+
+/** Стан дозволу macOS (TCC) воркера. Запит показується лише за `requestAccess`, тобто з кнопки «Надати…». */
+export type PrivacyAccess = 'granted' | 'denied' | 'restricted' | 'notDetermined';
+
+/** Дозволи macOS, які належать воркеру (MaControl Worker). */
+export type PrivacyAccessKind = 'location' | 'bluetooth';
+
+export const PRIVACY_ACCESS_KINDS: readonly PrivacyAccessKind[] = ['location', 'bluetooth'];
+
+/** Системна частина стану Mac: те, що воркер читає з macOS. Сесій тут немає, вони належать серверу. */
+export interface WorkerState {
+  host: string;
+  battery: number | null;
+  power: PowerSource;
+  thermal: ThermalLevel;
+  lidClosed: boolean;
+  /** Сон вимкнено через `pmset disablesleep` (ким завгодно). */
+  sleepBlocked: boolean;
+  /** null без дозволу геолокації (його дає власник воркеру, MaControl Worker) або без Wi-Fi. */
+  ssid: string | null;
+  /** Гучність виходу 0…100; null — пристрій не дає її змінювати. */
+  volume: number | null;
+  muted: boolean;
+  /** Яскравість вбудованого дисплея 0…100; null — його немає. */
+  brightness: number | null;
+  /** Секунди від останнього руху миші чи натискання клавіші. */
+  idleSeconds: number;
+  /** Дозволи, видані в системі (правила sudoers): `sleepControl`, `thermalRead`. */
+  granted: string[];
+  /** Дозволи macOS воркера: геолокація (назва Wi-Fi) і Bluetooth («Поруч»). Немає у воркера 0.1.0. */
+  access?: Record<PrivacyAccessKind, PrivacyAccess>;
+}
+
+/** Примітиви, які воркер уміє виконати. */
+export type WorkerAction =
+  | 'lock'
+  | 'displayOff'
+  | 'volume'
+  | 'mute'
+  | 'brightness'
+  /** `pmset -a disablesleep` через sudo (правило sudoers з install.sh): true — Mac не засинає навіть із закритою кришкою. */
+  | 'sleepDisabled'
+  /** Присипити Mac зараз. Не діє, поки сон вимкнено. */
+  | 'sleepNow'
+  /** Запустити скорочення з «Команд» з назвою `name` (`shortcuts run`). Скорочення створює власник; сервер вирішує, коли його запускати. */
+  | 'shortcut'
+  /** Видати або відкликати системний дозвіл `name`: воркер показує вікно пароля macOS і чекає відповіді власника. */
+  | 'permissionGrant'
+  | 'permissionRevoke'
+  /**
+   * Підтвердження власника: системне вікно Touch ID (або пароль Mac, коли Touch ID немає). `name` — чому питаємо,
+   * macOS показує це у вікні. ok: false з `error: 'cancelled'` — власник відмовив. Яким діям потрібне, вирішує сервер.
+   */
+  | 'authenticate'
+  /**
+   * Сканувати Bluetooth для «Поруч»: `value` true / false, `name` — id вибраного пристрою ('' — не вибрано).
+   * Поки ввімкнено, воркер раз на 2 с шле `proximity`. Без дозволу Bluetooth не сканує і запиту не показує.
+   */
+  | 'bluetoothScan'
+  /**
+   * Попросити дозвіл macOS `name` (PrivacyAccessKind): поки не визначено — системне вікно, після відмови — розділ
+   * «Приватність і безпека». Лише з кнопки «Надати…» в аппці на Mac; сам воркер дозволів не питає.
+   */
+  | 'requestAccess';
+
+export const WORKER_ACTIONS: readonly WorkerAction[] = ['lock', 'displayOff', 'volume', 'mute', 'brightness', 'sleepDisabled', 'sleepNow', 'shortcut', 'permissionGrant', 'permissionRevoke', 'authenticate', 'bluetoothScan', 'requestAccess'];
+
+export interface WorkerRequest {
+  id: string;
+  action: WorkerAction;
+  /** volume / brightness — 0…100, mute / sleepDisabled / bluetoothScan — boolean. */
+  value?: number | boolean;
+  /** permissionGrant / permissionRevoke — назва дозволу; authenticate — причина для вікна Touch ID; bluetoothScan — id пристрою; requestAccess — location | bluetooth. */
+  name?: string;
+}
+
+export interface WorkerResult {
+  id: string;
+  ok: boolean;
+  error?: string;
+}
+
+// MARK: охорона сесій
+
+/** Рівень нагріву, з якого охорона спрацьовує: `serious` — сильний і критичний, `critical` — лише критичний. */
+export type GuardThermal = 'serious' | 'critical';
+
+/** Через скільки секунд бездіяльності гасити екран під час Awake. null — як у системі (не гасити самому). */
+export interface WorkerDisplayOff {
+  ac: number | null;
+  battery: number | null;
+}
+
+/** Awake: до `until` сон вимкнено; на кінці воркер сам повертає сон (`disablesleep 0`). */
+export interface WorkerAwakeGuard {
+  /** ISO. */
+  until: string;
+  /** Повернути сон раніше, коли Mac на батареї і заряд ≤ стільки відсотків. null — не стежити. */
+  batteryStop: number | null;
+  /** Повернути сон раніше при такому нагріві. null — не стежити. */
+  thermalStop: GuardThermal | null;
+  /**
+   * Гасити екран раз за період бездіяльності; ліміт за джерелом живлення. Не гасить, поки якась аппка тримає екран
+   * (утримання PreventUserIdleDisplaySleep / NoDisplaySleepAssertion: відео, презентація, дзвінок).
+   */
+  displayOff: WorkerDisplayOff;
+  /** Закрили кришку — заблокувати екран (Mac не засне і сам пароля не спитає). */
+  lockOnLidClose: boolean;
+  /** Відсоток, з якого на батареї попередити (`notice` batteryLow, раз до заряджання чи нової сесії); null — ні. */
+  batteryWarn: number | null;
+  /** Скорочення з «Команд», які запускає воркер. */
+  shortcuts: WorkerShortcuts;
+}
+
+/** Назви скорочень власника (сервер — SHORTCUT). Нема скорочення чи збій — `notice` kind shortcut. */
+export interface WorkerShortcuts {
+  /** Нова сесія Awake (у попередньому знімку її не було; перезапуск не рахується). Воркер — єдиний власник. */
+  start: string;
+  /** Будь-який кінець Awake: свій (подія охорони) чи сервер прибрав його зі знімка. */
+  stop: string;
+  /** Кришку закрито під Awake: фокус «Сон». */
+  focusOn: string;
+  /** Кришку відкрито чи Awake скінчився: вимкнути фокус, якщо його ввімкнув воркер. */
+  focusOff: string;
+}
+
+/** Sleeper: о `sleepAt` воркер сам присипляє Mac (спершу повертає сон, якщо його вимкнено). */
+export interface WorkerSleeperGuard {
+  /** ISO. */
+  sleepAt: string;
+  /** Приспати раніше, коли Mac на батареї і заряд ≤ стільки відсотків. null — ні. */
+  earlyBattery: number | null;
+  /** Приспати раніше при такому нагріві. null — ні. */
+  earlyHeat: GuardThermal | null;
+}
+
+/**
+ * Знімок охорони: сервер шле його на кожну зміну сесій чи їх налаштувань і після кожного `hello`. Воркер сам стежить
+ * за часом, батареєю й нагрівом і сам перемикає сон; сесії, історія й Telegram лишаються на сервері.
+ * `rev` росте з кожним знімком; подія воркера несе `rev` знімка, за яким він діяв.
+ */
+export interface WorkerGuard {
+  rev: number;
+  awake: WorkerAwakeGuard | null;
+  sleeper: WorkerSleeperGuard | null;
+}
+
+export type GuardSession = 'awake' | 'sleeper';
+
+/** `timer` — кінець Awake за часом, `asleep` — Sleeper дійшов до `sleepAt`; `lowBattery` / `overheat` — раніше. */
+export type GuardEndReason = 'timer' | 'lowBattery' | 'overheat' | 'asleep';
+
+/** Що воркер зробив сам. Сервер лише записує це (історія, журнал, Telegram) і підтверджує `guardAck`. */
+export interface GuardEvent {
+  /** `rev` знімка, за яким воркер діяв. */
+  rev: number;
+  id: string;
+  /** ISO. */
+  at: string;
+  session: GuardSession;
+  event: 'ended';
+  reason: GuardEndReason;
+  battery: number | null;
+  thermal: ThermalLevel;
+  /** Сон повернуто (для Sleeper — якщо його треба було повертати). false — `error` каже чому. */
+  ok: boolean;
+  error?: string;
+}
+
+/** Що воркер зробив чи помітив під час Awake, без кінця сесії. Сервер лише пише журнал і Telegram; без сервера — губиться. */
+export type WorkerNoticeKind =
+  /** Кришку закрито, екран заблоковано (`ok: false` — лише погашено). */
+  | 'lidLock'
+  /** Змінилось джерело живлення (`power`). */
+  | 'power'
+  /** Заряд на батареї впав до `batteryWarn`, але ще вище `batteryStop`. */
+  | 'batteryLow'
+  /** Змінився нагрів (`thermal`); на critical не шле — тоді охорона закриває Awake подією. */
+  | 'thermal'
+  /** Сон хтось повернув посеред Awake, воркер вимкнув його знову (`ok: false` — не вдалося, `error`). */
+  | 'sleepBlock'
+  /** Скорочення не запустилось (`name`, `error`). */
+  | 'shortcut';
+
+export interface WorkerNotice {
+  /** ISO. */
+  at: string;
+  kind: WorkerNoticeKind;
+  battery: number | null;
+  power: PowerSource;
+  thermal: ThermalLevel;
+  /** Назва скорочення (kind shortcut). */
+  name?: string;
+  ok: boolean;
+  error?: string;
+}
+
+export interface GuardAck {
+  id: string;
+}
+
+export interface WorkerHello {
+  version: string;
+  pid: number;
+  /** Знімок з кешу воркера (він охороняв і до розмови з сервером). Сервер однаково шле свій: його сховище головне. */
+  guard: WorkerGuard | null;
+  /** Події, яких сервер ще не підтвердив (напр. воркер діяв сам, поки сервера не було). */
+  pending: GuardEvent[];
+}
+
+export type ServerToWorkerMessage =
+  | { type: 'request'; data: WorkerRequest }
+  | { type: 'guard'; data: WorkerGuard }
+  | { type: 'guardAck'; data: GuardAck };
+
+export type WorkerToServerMessage =
+  /** Перший рядок після старту. */
+  | { type: 'hello'; data: WorkerHello }
+  /** Воркер сам завершив сесію за знімком охорони. Шле знову в `hello.pending`, доки сервер не підтвердить. */
+  | { type: 'guardEvent'; data: GuardEvent }
+  /** Дія чи спостереження воркера під час Awake (WorkerNoticeKind). Без підтвердження і кешу. */
+  | { type: 'notice'; data: WorkerNotice }
+  /** Раз на кілька секунд і одразу після кожної виконаної дії. */
+  | { type: 'state'; data: WorkerState }
+  | { type: 'result'; data: WorkerResult }
+  /** Bluetooth-пристрої поруч, раз на 2 с, поки ввімкнено `bluetoothScan`. Рішення блокувати — за сервером. */
+  | { type: 'proximity'; data: ProximityReport };

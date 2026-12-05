@@ -1,36 +1,89 @@
-// Помічник MaControl: маленький процес на чистому Swift (без SwiftUI і AppKit), єдиний, хто звертається до macOS.
+// Воркер MaControl: маленький процес на чистому Swift (без SwiftUI і AppKit), єдиний, хто звертається до macOS.
 // Його запускає сервер (NestJS). Протокол — JSON-рядки: запити зі stdin, стан і відповіді в stdout
-// (contracts/src/helper.ts). Помічник нічого не вирішує: виконує примітив і звітує стан.
-// Системні сервіси — у Helper/System, список файлів у scripts/build-helper.sh.
-// Помічник — фоновий бандл MaControlHelper.app: дозволи Bluetooth і геолокації (назва Wi-Fi) macOS видає саме йому.
+// (contracts/src/worker.ts). Воркер нічого не вирішує: виконує примітив і звітує стан. Виняток — охорона сесій
+// (Guard/SessionGuard.swift): за знімком сервера воркер сам завершує Awake і Sleeper і живе далі «сиротою», якщо
+// сервер зник посеред сесії.
+// Системні сервіси — у System/, охорона — у Guard/, список файлів у scripts/build-worker.sh.
+// Воркер — фоновий бандл MaControlWorker.app: дозволи Bluetooth і геолокації (назва Wi-Fi) macOS видає саме йому.
 import Foundation
 import LocalAuthentication
 
-// Першим ділом: стати відповідальним за себе, щоб дозволи питались від імені помічника (Helper/System/Responsibility.swift).
+// Першим ділом: стати відповідальним за себе, щоб дозволи питались від імені воркера (System/Responsibility.swift).
 Responsibility.disclaimIfNeeded()
 
-let helperVersion = "0.2.0"
+let workerVersion = "0.4.0"
 /// Як часто стан іде серверу без запиту. Сервер вважає Mac офлайн після 30 с тиші.
 let statePeriod: TimeInterval = 5
+/// Як часто охорона перевіряє час.
+let guardPeriod: TimeInterval = 1
+/// Сирота (сервер зник) охороняє не довше за це; далі повертає сон, якщо Awake ще діє, і виходить.
+let orphanLimit: TimeInterval = 24 * 60 * 60
+
+// MARK: сигнали
+
+// Сервера може вже не бути: запис у закритий канал не має вбити воркер посеред сесії.
+signal(SIGPIPE, SIG_IGN)
+// Ctrl-C / закритий термінал зупиняють сервер; воркер дізнається про це з кінця stdin і вирішує сам (сирота).
+signal(SIGINT, SIG_IGN)
+signal(SIGHUP, SIG_IGN)
+
+let store = GuardStore()
+// SIGTERM шле новий воркер (WorkerHandover): вийти одразу, сон не чіпати — охорону бере новий.
+signal(SIGTERM, SIG_IGN)
+let terminateSource = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
+terminateSource.setEventHandler { exitWorker() }
+terminateSource.resume()
+
+// Старий воркер-сирота виходить, і лише тоді читаємо кеш, який він міг щойно дописати.
+WorkerHandover.takeOver(store)
+let sessionGuard = SessionGuard(store: store)
 
 // MARK: вихід
 
-/// Рядки пишуться з main-черги, тож не перемішуються.
+/// Сервер закрив канал або зник (`getppid() == 1`): рядки слати нікому.
+var orphan = false
+
+/// Рядки пишуться з main-черги, тож не перемішуються. write(2), а не FileHandle: у закритий канал FileHandle кидає
+/// виняток Objective-C і валить процес.
 func send(type: String, data: [String: Any]) {
-    guard var line = try? JSONSerialization.data(withJSONObject: ["type": type, "data": data]) else { return }
+    guard !orphan, var line = try? JSONSerialization.data(withJSONObject: ["type": type, "data": data]) else { return }
     line.append(0x0A)
-    FileHandle.standardOutput.write(line)
+    writeAll(1, line)
 }
 
-func orNull(_ value: Any?) -> Any { value ?? NSNull() }
+func log(_ text: String) {
+    writeAll(2, Data("mc-worker: \(text)\n".utf8))
+}
 
-func thermalName(_ state: ProcessInfo.ThermalState) -> String {
-    switch state {
-    case .nominal: "nominal"
-    case .fair: "fair"
-    case .serious: "serious"
-    case .critical: "critical"
-    @unknown default: "nominal"
+func writeAll(_ fd: Int32, _ data: Data) {
+    data.withUnsafeBytes { raw in
+        guard var pointer = raw.baseAddress else { return }
+        var left = raw.count
+        while left > 0 {
+            let written = write(fd, pointer, left)
+            if written < 0 && errno == EINTR { continue }
+            guard written > 0 else { return }
+            pointer += written
+            left -= written
+        }
+    }
+}
+
+func exitWorker() -> Never {
+    store.removePid(ifOwnedBy: getpid())
+    exit(0)
+}
+
+/// Сервер зник. Без охорони виходимо, як раніше; з охороною — стежимо далі, доки вона не вичерпається (тоді виходимо
+/// в `onSettled`), але не довше за `orphanLimit`.
+func becomeOrphan(_ why: String) {
+    guard !orphan else { return }
+    orphan = true
+    guard sessionGuard.isActive else { exitWorker() }
+    log("\(why): server gone, guarding alone until the guard runs out (at most 24 h)")
+    DispatchQueue.main.asyncAfter(deadline: .now() + orphanLimit) {
+        if sessionGuard.hasAwake, let error = PowerService.setSleepDisabled(false) { log("orphan limit: \(error)") }
+        exitWorker()
     }
 }
 
@@ -44,13 +97,16 @@ func sendState() {
     stateTicks += 1
     if stateTicks % 3 == 0 { grantedPermissions = SudoersRules.granted() }
     let power = PowerService.battery()
+    let thermal = PowerService.thermal()
+    let lidClosed = ClamshellService.isClosed()
+    let sleepBlocked = PowerService.isSleepBlocked()
     send(type: "state", data: [
         "host": Host.current().localizedName ?? "Mac",
         "battery": orNull(power.percent),
         "power": power.percent == nil ? "unknown" : (power.onAC ? "AC" : "BAT"),
-        "thermal": thermalName(ProcessInfo.processInfo.thermalState),
-        "lidClosed": ClamshellService.isClosed(),
-        "sleepBlocked": PowerService.isSleepBlocked(),
+        "thermal": thermal,
+        "lidClosed": lidClosed,
+        "sleepBlocked": sleepBlocked,
         // Без дозволу геолокації macOS віддає nil.
         "ssid": orNull(wifi.ssid),
         "volume": orNull(SoundService.volume()),
@@ -58,14 +114,28 @@ func sendState() {
         "brightness": orNull(BrightnessService.brightness()),
         "idleSeconds": Int(DisplayService.idleSeconds()),
         "granted": grantedPermissions.map(\.rawValue).sorted(),
-        // Дозволи macOS помічника; запит — лише через requestAccess.
+        // Дозволи macOS воркера; запит — лише через requestAccess.
         "access": ["location": wifi.access, "bluetooth": BluetoothScanner.access],
     ])
+    sessionGuard.observe(GuardReading(power: power, thermal: thermal, lidClosed: lidClosed, sleepBlocked: sleepBlocked))
 }
 
 // MARK: запити
 
-struct Request: Decodable {
+/// Лише тип рядка: далі він розбирається за своєю формою.
+struct Envelope: Decodable {
+    let type: String
+}
+
+struct Message<Payload: Decodable>: Decodable {
+    let data: Payload
+}
+
+struct GuardAck: Decodable {
+    let id: String
+}
+
+enum Request {
     struct Body: Decodable {
         let id: String
         let action: String
@@ -94,9 +164,6 @@ struct Request: Decodable {
             return flag
         }
     }
-
-    let type: String
-    let data: Body
 }
 
 /// nil — виконано; інакше текст помилки.
@@ -119,17 +186,14 @@ func perform(_ request: Request.Body) -> String? {
         return BrightnessService.setBrightness(percent) ? nil : "no built-in display"
     case "sleepDisabled":
         guard let disabled = request.value?.flag else { return "sleepDisabled needs true or false" }
-        // -n: без правила sudoers (scripts/install.sh) sudo не питає пароль, а одразу відмовляє.
-        let result = Shell.run("/usr/bin/sudo", ["-n", "/usr/bin/pmset", "-a", "disablesleep", disabled ? "1" : "0"])
-        return result.succeeded ? nil : "no sudoers rule for pmset disablesleep"
+        return PowerService.setSleepDisabled(disabled)
     case "sleepNow":
-        _ = Shell.run("/usr/bin/pmset", ["sleepnow"])
+        PowerService.sleepNow()
         return nil
     case "shortcut":
         // Скорочення з «Команд», яке створив власник: `name` — його назва. Виконується синхронно, як і решта примітивів.
         guard let name = request.name, !name.isEmpty else { return "shortcut needs a name" }
-        let result = Shell.run("/usr/bin/shortcuts", ["run", name])
-        return result.succeeded ? nil : "shortcut «\(name)» failed: \(result.output.trimmingCharacters(in: .whitespacesAndNewlines))"
+        return ShortcutService.run(name)
     case "requestAccess":
         switch request.name {
         case "location": wifi.requestAccess()
@@ -191,19 +255,43 @@ func finish(_ request: Request.Body, error: String?) {
 }
 
 func handle(_ line: String) {
-    guard let data = line.data(using: .utf8), let request = try? JSONDecoder().decode(Request.self, from: data),
-          request.type == "request" else { return }
-    switch request.data.action {
-    case "permissionGrant": changePermission(request.data, grant: true)
-    case "permissionRevoke": changePermission(request.data, grant: false)
-    case "authenticate": authenticate(request.data)
-    default: finish(request.data, error: perform(request.data))
+    let decoder = JSONDecoder()
+    guard let data = line.data(using: .utf8), let envelope = try? decoder.decode(Envelope.self, from: data) else { return }
+    switch envelope.type {
+    case "request":
+        guard let request = try? decoder.decode(Message<Request.Body>.self, from: data).data else { return }
+        switch request.action {
+        case "permissionGrant": changePermission(request, grant: true)
+        case "permissionRevoke": changePermission(request, grant: false)
+        case "authenticate": authenticate(request)
+        default: finish(request, error: perform(request))
+        }
+    case "guard":
+        guard let snapshot = try? decoder.decode(Message<WorkerGuard>.self, from: data).data else {
+            return log("bad guard: \(line.prefix(200))")
+        }
+        sessionGuard.apply(snapshot)
+    case "guardAck":
+        guard let ack = try? decoder.decode(Message<GuardAck>.self, from: data).data else { return }
+        sessionGuard.ack(ack.id)
+    default:
+        return
     }
 }
 
 // MARK: старт
 
-send(type: "hello", data: ["version": helperVersion, "pid": Int(ProcessInfo.processInfo.processIdentifier)])
+send(type: "hello", data: [
+    "version": workerVersion,
+    "pid": Int(ProcessInfo.processInfo.processIdentifier),
+    // Сервер однаково надішле свій знімок (його сховище головне); непідтверджені події він запише й підтвердить.
+    "guard": orNull(sessionGuard.snapshot?.json),
+    "pending": sessionGuard.pending.map(\.json),
+])
+sessionGuard.onEvent = { event in send(type: "guardEvent", data: event.json) }
+sessionGuard.onNotice = { notice in send(type: "notice", data: notice.json) }
+// Сирота виходить, щойно охороняти більше нічого.
+sessionGuard.onSettled = { if orphan && !sessionGuard.isActive { exitWorker() } }
 // Дозволів тут не питаємо: лише кнопка «Надати…» (requestAccess).
 wifi.onChange = { sendState() }
 bluetooth.onAccessChange = { sendState() }
@@ -213,19 +301,25 @@ sendState()
 let timer = DispatchSource.makeTimerSource(queue: .main)
 timer.schedule(deadline: .now() + statePeriod, repeating: statePeriod)
 timer.setEventHandler {
-    // Трамплін (Responsibility) або сервер зник: помічнику більше нема кому служити.
-    if getppid() == 1 { exit(0) }
-    sendState()
+    // Трамплін (Responsibility) або сервер зник: служити нікому, лишається охорона.
+    if getppid() == 1 { becomeOrphan("parent gone") }
+    // Сирота не читає повного стану (слати його нікому), лише те, що потрібне охороні.
+    if orphan { sessionGuard.observe(.read()) } else { sendState() }
 }
 timer.resume()
+
+let guardTimer = DispatchSource.makeTimerSource(queue: .main)
+guardTimer.schedule(deadline: .now(), repeating: guardPeriod)
+guardTimer.setEventHandler { sessionGuard.tick() }
+guardTimer.resume()
 
 // stdin читає окремий потік; сам запит виконується на main, як і таймер стану.
 Thread.detachNewThread {
     while let line = readLine() {
         DispatchQueue.main.async { handle(line) }
     }
-    // Сервер закрив канал або завершився: помічнику більше нема кому служити.
-    exit(0)
+    // Сервер закрив канал або завершився: служити нікому, лишається охорона.
+    DispatchQueue.main.async { becomeOrphan("stdin closed") }
 }
 
 // Run loop, а не dispatchMain(): CoreLocation кличе делегата лише в run loop потоку, де його створили.

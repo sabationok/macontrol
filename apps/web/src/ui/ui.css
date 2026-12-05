@@ -71,6 +71,25 @@ a.u-btn[aria-disabled='true'] { opacity: .4; cursor: not-allowed; pointer-events
 .u-section-head h3 { margin: 0; font-size: var(--fs-xs); font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--fg-2); flex: 1; min-width: 0; }
 .u-section-foot { margin: 0; padding: 0 4px; font-size: var(--fs-xs); color: var(--fg-3); line-height: 1.5; }
 .u-section-foot[data-error] { color: var(--danger); }
+.u-section-hint { margin: -4px 0 0; padding: 0 4px; font-size: var(--fs-xs); color: var(--fg-3); line-height: 1.45; }
+
+/* ---------- акордеон ---------- */
+.u-accordion { background: var(--surface-1); backdrop-filter: var(--glass-blur); border: 1px solid var(--line); border-radius: var(--r-md); min-width: 0; }
+.u-accordion-head { display: flex; align-items: center; gap: 10px; padding-right: 10px; min-height: 44px; }
+.u-accordion-toggle { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; align-self: stretch; padding: 0 4px 0 14px; border: 0; background: transparent; color: inherit; text-align: left; cursor: pointer; }
+.u-accordion-toggle h3 { margin: 0; flex: 1; min-width: 0; font-size: var(--fs-sm); font-weight: 600; color: var(--fg); overflow-wrap: anywhere; }
+.u-accordion-chevron { width: 14px; height: 14px; flex: none; color: var(--fg-3); transition: transform .2s var(--ease); }
+.u-accordion[data-expanded] .u-accordion-chevron { transform: rotate(180deg); }
+.u-accordion-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; border-radius: var(--r-md); }
+.u-accordion-hint { margin: -6px 0 0; padding: 0 14px 10px; font-size: var(--fs-xs); color: var(--fg-3); line-height: 1.45; }
+.u-accordion-body { border-top: 1px solid var(--line); }
+.u-accordion-body[hidden] { display: none; }
+.u-accordion-body > * + *, .u-accordion-body > .u-lock > * + * { border-top: 1px solid var(--line); }
+@media (prefers-reduced-motion: reduce) { .u-accordion-chevron { transition: none; } }
+
+/* ---------- заблокований вміст: видно, змінити не можна ---------- */
+.u-lock { display: block; margin: 0; padding: 0; border: 0; min-width: 0; }
+.u-lock[data-locked] { opacity: .5; cursor: not-allowed; }
 /* ---------- вкладки сторінки (період) ---------- */
 .u-page-tabs { display: flex; justify-content: center; }
 .u-page-tabs[data-sticky] { position: sticky; top: var(--page-sticky-top, 0px); z-index: 4; padding: 6px 0; }

@@ -49,7 +49,7 @@ code and this file disagree, report it in your result.
 | Notification registry (Telegram only today) | `agent/src/telegram/notifications/` (`TelegramNotificationsService`, `TelegramNotificationSource`) |
 | Permissions (server-owned) | `agent/src/mac-permissions/` (`MacPermissionsService.allowed()`, `constants/permissions.ts` `PERMISSION_INFO`, page «Дозволи») |
 | Bot router | `agent/src/bot/` (`@Bot`, `@BotAction`, `@BotScreen`, `BotRouterService`); bot name `agent/src/modules/constants/macontrol-bot.ts` |
-| Helper (the only process that calls macOS) | `Helper/` (`Helper/System/AppPermission.swift`, `Helper/SudoersRules.swift`), protocol `contracts/src/helper.ts` |
+| Worker (the only process that calls macOS) | `Worker/` (`Worker/System/AppPermission.swift`, `Worker/SudoersRules.swift`), protocol `contracts/src/worker.ts` |
 | Web renderer | `web/src/sdui/` (`node-view.tsx`), components only from `web/src/ui` |
 | Mac renderer | `mac/Sources/Contract/UiLayout.swift`, `mac/Sources/Sdui/NodeView.swift`, components from Umbra (`mac/Sources/Vendor/Umbra`) |
 
@@ -75,7 +75,7 @@ Fields (`agent/src/modules/types/mac-module.ts`):
 2. **`parent?`**: the module id under which this module's pages stand in the menu (`UiModuleInfo.parent`). This is
    today's grouping: `groups` has `parent = 'telegram'`. One level only.
 3. **`permissions`**: the `MacPermission` names it needs. Before acting, the server checks
-   `MacPermissionsService.allowed(module, permission)`: granted by the helper in macOS and not switched off for this
+   `MacPermissionsService.allowed(module, permission)`: granted by the worker in macOS and not switched off for this
    module on «Дозволи». `ctx.missingPermission(p)` gives the reason to show on the module's page. A module never
    assumes a permission it did not declare.
 4. **`settings`**: `SettingDefinition[]` from `constants/<id>-settings.ts`, stored as `<id>.<key>`. `page` = the id
@@ -104,7 +104,7 @@ Fields (`agent/src/modules/types/mac-module.ts`):
 
 `ModuleContext` is all a module gets from the host: `mac` (last state or null), `setting(key, ofModule?)`,
 `settingNode(key, ofModule?)`, `liveChart(spec)`, `missingPermission(p)`, `sendToMac(command, source)` (in standalone
-mode `MacBridgeService` runs it on the helper), `status()`. A module never reaches into SQLite, the helper or
+mode `MacBridgeService` runs it on the worker), `status()`. A module never reaches into SQLite, the worker or
 Upstash directly.
 
 Rules:
@@ -313,17 +313,17 @@ touches sign-in, pairing, sessions, guards or who may call what. Do not design a
 
 ## Adding a capability that the system does not have
 
-Go contract-first, then every consumer, in one change. Clients render and click; system calls only in the helper.
+Go contract-first, then every consumer, in one change. Clients render and click; system calls only in the worker.
 
 - **New Mac permission**: `MacPermission` in `contracts/src/ui.ts` → `PERMISSION_INFO` in
   `agent/src/mac-permissions/constants/permissions.ts` (title, icon, purpose) → `AppPermission` case in
-  `Helper/System/AppPermission.swift` with the same raw value, `title`, `symbol`, `purpose`, `commands` → the sudoers
-  rule in `Helper/SudoersRules.swift` (`mc-<permission>`; grant / revoke run as the helper actions `permissionGrant` /
-  `permissionRevoke`, `contracts/src/helper.ts`) → the module declares it in `permissions` and the server checks
-  `MacPermissionsService.allowed()` before the helper runs the command. Grant / revoke buttons stay Mac-only (scope
+  `Worker/System/AppPermission.swift` with the same raw value, `title`, `symbol`, `purpose`, `commands` → the sudoers
+  rule in `Worker/SudoersRules.swift` (`mc-<permission>`; grant / revoke run as the worker actions `permissionGrant` /
+  `permissionRevoke`, `contracts/src/worker.ts`) → the module declares it in `permissions` and the server checks
+  `MacPermissionsService.allowed()` before the worker runs the command. Grant / revoke buttons stay Mac-only (scope
   `mac`); the server refuses them from other sources.
-- **New helper primitive**: `HelperAction` / `HELPER_ACTIONS` in `contracts/src/helper.ts` → the service in
-  `Helper/System/` (file list in `scripts/build-helper.sh`) → the server calls it; the helper decides nothing.
+- **New worker primitive**: `WorkerAction` / `WORKER_ACTIONS` in `contracts/src/worker.ts` → the service in
+  `Worker/System/` (file list in `scripts/build-worker.sh`) → the server calls it; the worker decides nothing.
 - **New notification channel** (Mac push): the channel-neutral source / event types leave `telegram/` for a shared
   notifications module; each channel owns its own per-event switches and format. A module's manifest never names a
   channel, except a per-event list of allowed channels if the owner asks for it.
@@ -344,7 +344,7 @@ For each `*.mac-module.ts`:
 3. `id` is unique across modules; every page has `module: <id>` and a unique id starting with the module id.
 4. Every setting `page` points to an existing page of that module, and that page really renders it with
    `ctx.settingNode(key)`; no setting is shown twice or nowhere.
-5. Every declared permission is in `MacPermission`, `PERMISSION_INFO` and `Helper/System/AppPermission.swift` with the
+5. Every declared permission is in `MacPermission`, `PERMISSION_INFO` and `Worker/System/AppPermission.swift` with the
    same raw value, and the module actually uses it.
 6. Notification source id = module id, registered once (prefer the `notifications` field); every `notify({ source,
    type })` in the module's code has a declared event, and every declared event is sent somewhere.
@@ -420,8 +420,8 @@ error, not a silent success. First use: `docs/supergroups-module-spec.md` §5 (`
 
 Run `pnpm --filter @macontrol/agent typecheck`, `pnpm --filter @macontrol/agent check:sql` and
 `pnpm --filter @macontrol/web typecheck`; when Swift changed, build with `scripts/build-mac.sh` (app) or
-`scripts/build-helper.sh` (helper). Say plainly what you could not run.
+`scripts/build-worker.sh` (worker). Say plainly what you could not run.
 
-Return: what the manifest now declares (per module touched), files changed, system parts added (contract, helper,
+Return: what the manifest now declares (per module touched), files changed, system parts added (contract, worker,
 web, Mac), the checklist result with every failed item as `file:line`, modules still on imperative wiring, and
 anything that needs the owner's decision.

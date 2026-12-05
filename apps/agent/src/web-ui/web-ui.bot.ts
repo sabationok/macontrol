@@ -2,7 +2,7 @@ import { Bot, BotAction, BotParams, BotSource, type BotParamValue } from '../bot
 import { PairingService } from '../devices/services/pairing.service';
 import { MACONTROL_BOT } from '../modules/constants/macontrol-bot';
 import type { ModuleSource } from '../modules/types/module-source';
-import { OwnerAuthService } from '../mac-helper/services/owner-auth.service';
+import { OwnerAuthService } from '../mac-worker/services/owner-auth.service';
 import { AppSecretsService } from '../secrets';
 import { TrustedNetworksService } from '../trusted-networks';
 import { MIN_PASSWORD_LENGTH } from '../web-auth/constants/web-auth';

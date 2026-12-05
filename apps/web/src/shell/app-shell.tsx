@@ -1,6 +1,6 @@
 'use client';
 import type { UiPageInfo, UiShell } from '@macontrol/contracts';
-import { ChevronLeft, ChevronRight, CircleAlert, CircleCheck, DatabaseZap, FlaskConical, Info, Menu, Power, TriangleAlert, X, type LucideIcon } from 'lucide-react';
+import { ChevronRight, CircleAlert, CircleCheck, DatabaseZap, FlaskConical, Info, Menu, Power, TriangleAlert, X, type LucideIcon } from 'lucide-react';
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { levelOf, pathTo, sidebarPages, sidebarSections, type SidebarNode } from '@/lib/sidebar-sections';
 import { PageNodes } from '@/sdui/node-view';
@@ -9,7 +9,13 @@ import { useAppState, useAppStateStore } from '@/sdui/app-state-store';
 import { useRuntime, type LogType } from '@/sdui/runtime';
 import { AppearanceSection } from './appearance';
 import { TimerSection } from './timer-section';
-import { IconButton, SymbolIcon } from '@/ui/primitives';
+import { IconButton, SectionHint, SymbolIcon } from '@/ui/primitives';
+
+/** Де сторінку видно, якщо не всюди: тихий рядок у самому низу сторінки, не в шапці. */
+const SCOPE_NOTE: Partial<Record<NonNullable<UiPageInfo['scope']>, string>> = {
+  local: 'Лише на Mac',
+  mac: 'Лише в аппці MaControl',
+};
 
 /**
  * Сторінка живе в hash (`#awake`). Старий Web UI тримав її в `?page=<id>`: такі посилання при відкритті
@@ -58,7 +64,7 @@ function useServerToasts() {
   }, [store, toast]);
 }
 
-/** Каркас Web UI: бічне меню з індексу роутів, шапка з крихтами, вкладки рівня і вузли сторінки. Потрібен рантайм вище. */
+/** Каркас Web UI: бічне меню з індексу роутів, шапка з назвою модуля, крихти (з третього рівня), вкладки рівня і вузли сторінки. Потрібен рантайм вище. */
 export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) {
   const sections = useMemo(() => sidebarSections(shell), [shell]);
   const all = useMemo(() => sidebarPages(sections), [sections]);
@@ -98,9 +104,12 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
       else next.add(id);
       return next;
     });
-  const { tabs } = levelOf(path);
-  const crumbs = path.slice(0, -1);
-  const parent = crumbs[crumbs.length - 1];
+  const { level, tabs } = levelOf(path);
+  // Шапка завжди називає верхній пункт меню (модуль або системну сторінку); вкладки під нею — навігація всередині.
+  // Крихти лише глибше другого рівня: окремим рядком між шапкою і вкладками, від модуля до рівня вкладок.
+  const top = path[0];
+  const levelAt = level ? path.findIndex((n) => n.page.id === level.page.id) : -1;
+  const crumbs = levelAt > 0 ? path.slice(0, levelAt + 1) : [];
 
   return (
     <div className="s-app" data-drawer={drawer ? 'open' : undefined}>
@@ -136,21 +145,27 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
       <main className="s-main">
         <header className="s-top">
           <IconButton className="u-icon-btn s-burger" icon={Menu} label="Меню" onClick={() => setDrawer(true)} />
-          {parent ? (
-            <IconButton className="u-icon-btn s-back" icon={ChevronLeft} label={`Назад: ${labelOf(parent.page)}`} onClick={() => navigate(parent.page.id)} />
-          ) : null}
-          {crumbs.map((c) => (
-            <span key={c.page.id} className="s-crumb">
-              <button type="button" onClick={() => navigate(c.page.id)}>
-                {labelOf(c.page)}
-              </button>
-              <ChevronRight />
-            </span>
-          ))}
-          <h1>{page ? labelOf(page) : null}</h1>
-          {page?.scope === 'local' ? <span className="u-chip">лише в локальній мережі</span> : null}
+          <h1>{top ? labelOf(top.page) : null}</h1>
           {trailing ? <div className="s-trailing">{trailing}</div> : null}
         </header>
+        {crumbs.length ? (
+          <nav className="s-crumbs" aria-label="Шлях">
+            {crumbs.map((c, i) =>
+              i < crumbs.length - 1 ? (
+                <span key={c.page.id} className="s-crumb">
+                  <button type="button" onClick={() => navigate(c.page.id)}>
+                    {labelOf(c.page)}
+                  </button>
+                  <ChevronRight />
+                </span>
+              ) : (
+                <span key={c.page.id} className="s-crumb" aria-current="location">
+                  {labelOf(c.page)}
+                </span>
+              ),
+            )}
+          </nav>
+        ) : null}
         {tabs.length ? (
           <div className="s-tabs" role="tablist">
             {tabs.map((t) => (
@@ -169,6 +184,7 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
             </>
           ) : null}
           <PageNodes nodes={nodes} />
+          {page?.scope && SCOPE_NOTE[page.scope] ? <SectionHint>{SCOPE_NOTE[page.scope]}</SectionHint> : null}
         </div>
       </main>
       <Toasts />

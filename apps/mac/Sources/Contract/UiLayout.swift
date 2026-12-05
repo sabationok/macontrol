@@ -74,9 +74,30 @@ struct UiOption: Codable, Hashable {
     var disabled: Bool?
 }
 
+/// Яке значення пише налаштування: `session` — перевизначення лише для сесії модуля, не значення за замовчуванням.
+enum UiSettingTarget: String, Codable, Hashable {
+    case session
+}
+
 struct UiSettingRef: Codable, Hashable {
     var module: String
     var key: String
+    /// `UiSettingChange.target`; невідоме значення від новішого сервера — як без нього.
+    var target: UiSettingTarget?
+
+    init(module: String, key: String, target: UiSettingTarget? = nil) {
+        self.module = module
+        self.key = key
+        self.target = target
+    }
+
+    private enum Keys: String, CodingKey { case module, key, target }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: Keys.self)
+        module = try c.decode(String.self, forKey: .module)
+        key = try c.decode(String.self, forKey: .key)
+        target = (try? c.decodeIfPresent(String.self, forKey: .target)).flatMap(UiSettingTarget.init(rawValue:))
+    }
 }
 
 /// Керувальний елемент праворуч у рядку.
@@ -168,13 +189,18 @@ indirect enum UiNode: Decodable, Identifiable, Hashable {
     }
 
     private enum Keys: String, CodingKey {
-        case type, id, title, footer, children, word, expiresAt, label, hint, icon, module, key, value, options, disabled, buttons, items, empty, text, tone, tabs, setting
+        case type, id, title, footer, children, word, expiresAt, label, hint, icon, module, key, value, options, disabled, buttons, items, empty, text, tone, tabs, setting, target
     }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: Keys.self)
         let id = try c.decode(String.self, forKey: .id)
         let disabled = try c.decodeIfPresent(Bool.self, forKey: .disabled) ?? false
+        /// `switch` / `select` nodes carry `module`, `key` and `target` flat.
+        func settingRef() throws -> UiSettingRef {
+            UiSettingRef(module: try c.decode(String.self, forKey: .module), key: try c.decode(String.self, forKey: .key),
+                         target: (try? c.decodeIfPresent(String.self, forKey: .target)).flatMap(UiSettingTarget.init(rawValue:)))
+        }
         switch try c.decode(String.self, forKey: .type) {
         case "section":
             self = .section(try UiSection(from: decoder))
@@ -186,13 +212,13 @@ indirect enum UiNode: Decodable, Identifiable, Hashable {
             self = .toggle(id: id, label: try c.decode(String.self, forKey: .label),
                            hint: try c.decodeIfPresent(String.self, forKey: .hint),
                            icon: try c.decodeIfPresent(UiIcon.self, forKey: .icon),
-                           setting: UiSettingRef(module: try c.decode(String.self, forKey: .module), key: try c.decode(String.self, forKey: .key)),
+                           setting: try settingRef(),
                            value: try c.decode(Bool.self, forKey: .value), disabled: disabled)
         case "select":
             self = .select(id: id, label: try c.decode(String.self, forKey: .label),
                            hint: try c.decodeIfPresent(String.self, forKey: .hint),
                            icon: try c.decodeIfPresent(UiIcon.self, forKey: .icon),
-                           setting: UiSettingRef(module: try c.decode(String.self, forKey: .module), key: try c.decode(String.self, forKey: .key)),
+                           setting: try settingRef(),
                            value: try c.decode(String.self, forKey: .value),
                            options: try c.decode([UiOption].self, forKey: .options), disabled: disabled)
         case "buttons":
@@ -285,6 +311,9 @@ struct UiTimer: Decodable, Hashable {
     /// With `until`: «<untilCaption> HH:MM» (the end on this Mac's clock) instead of `caption`; `until` may come from state.
     var untilCaption: String?
     var tone: UiTone?
+    /// Session on pause: the remaining time, drawn frozen (H:MM:SS) while `until` is null; bound from
+    /// `sessions.<module>.remainingSeconds`.
+    var remainingSeconds: Double?
 }
 
 struct UiStatus: Decodable, Hashable {
@@ -367,7 +396,8 @@ struct UiPageLayout: Decodable, Hashable {
     /// розбираються тут.
     ///
     /// `state` — the app's AppState copy (`AppStateJSON`): a row whose `show` fails is not built, a section whose
-    /// children are all hidden by `show` neither; `bind` puts state values into the props. nil — rows as they came.
+    /// children are all hidden by `show` neither; `bind` puts state values into the props; a section's `locked` is
+    /// dropped unless its `when` matches. nil — rows as they came, nothing locked.
     func renderNodes(state: JSONValue? = nil) throws -> [UiNode] {
         func shown(_ id: String) -> Bool {
             guard let row = nodes[id], case .object(let props) = row.node else { return true }
@@ -383,6 +413,10 @@ struct UiPageLayout: Decodable, Hashable {
             case "section":
                 let present = row.children.filter { nodes[$0] != nil }
                 if !present.isEmpty, !present.contains(where: shown) { return nil }
+                // `locked` stays only while its `when` matches the state, so a decoded `locked` means "locked now".
+                if case .object(let locked)? = props["locked"], !AppStateJSON.isLocked(state, locked["when"]) {
+                    props["locked"] = nil
+                }
                 props["children"] = .array(row.children.compactMap(build))
             case "tabs":
                 props["tabs"] = .array(row.children.compactMap { tabId -> JSONValue? in
@@ -443,10 +477,16 @@ enum JSONValue: Codable, Hashable {
 /// Що рендерер повертає агенту.
 enum UiEvent: Encodable {
     case action(UiAction)
-    case setting(module: String, key: String, value: UiScalar)
+    /// `UiSettingChange`; `target: .session` — an override for the module's session, not the default.
+    case setting(module: String, key: String, value: UiScalar, target: UiSettingTarget? = nil)
+
+    /// The change for a setting reference: its module, key and target.
+    static func setting(_ ref: UiSettingRef, _ value: UiScalar) -> UiEvent {
+        .setting(module: ref.module, key: ref.key, value: value, target: ref.target)
+    }
 
     private enum Keys: String, CodingKey { case type, action, change }
-    private struct Change: Encodable { let module: String; let key: String; let value: UiScalar }
+    private struct Change: Encodable { let module: String; let key: String; let value: UiScalar; let target: UiSettingTarget? }
 
     func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: Keys.self)
@@ -454,9 +494,9 @@ enum UiEvent: Encodable {
         case .action(let action):
             try c.encode("action", forKey: .type)
             try c.encode(action, forKey: .action)
-        case .setting(let module, let key, let value):
+        case .setting(let module, let key, let value, let target):
             try c.encode("setting", forKey: .type)
-            try c.encode(Change(module: module, key: key, value: value), forKey: .change)
+            try c.encode(Change(module: module, key: key, value: value, target: target), forKey: .change)
         }
     }
 }

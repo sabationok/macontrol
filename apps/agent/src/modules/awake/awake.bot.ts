@@ -33,6 +33,18 @@ export class AwakeBot {
     ctx.sendToMac({ action: 'stop' }, source);
   }
 
+  /** Пауза: сон повертається, залишок часу й налаштування сесії зберігаються. */
+  @BotAction('pause')
+  async pause(@BotCtx() ctx: ModuleContext, @BotSource() source: ModuleSource) {
+    await ctx.pauseSession(source);
+  }
+
+  /** Продовжити сесію з паузи: залишок часу від зараз. */
+  @BotAction('resume')
+  async resume(@BotCtx() ctx: ModuleContext, @BotSource() source: ModuleSource) {
+    await ctx.resumeSession(source);
+  }
+
   @BotAction('restoreSleep')
   restoreSleep(@BotCtx() ctx: ModuleContext, @BotSource() source: ModuleSource) {
     ctx.sendToMac({ action: 'setting', key: 'awake.restoreSleep', value: true }, source);
@@ -51,13 +63,19 @@ export class AwakeBot {
   @BotScreen()
   main(@BotCtx() ctx: ModuleContext): BotMenu {
     const fields = awakeStatus(ctx.mac);
-    const text = fields ? `<b>☕️ Awake</b>\n<pre>${escapeHtml(JSON.stringify(fields, null, 2))}</pre>` : '💤 Mac офлайн';
+    const paused = ctx.session()?.phase === 'paused';
+    const text = paused
+      ? '<b>☕️ Awake</b>\n⏸ Сесія на паузі'
+      : fields
+        ? `<b>☕️ Awake</b>\n<pre>${escapeHtml(JSON.stringify(fields, null, 2))}</pre>`
+        : '💤 Mac офлайн';
     return {
       text,
       buttons: [
         QUICK_DURATIONS.map(({ duration, label }) => ({ label, action: 'start', params: { duration } })),
         [
           { label: 'Стоп', action: 'stop' },
+          paused ? { label: 'Продовжити', action: 'resume' } : { label: 'Пауза', action: 'pause' },
           { label: 'Екран', action: 'displayOff' },
           { label: 'Замок', action: 'lock' },
         ],

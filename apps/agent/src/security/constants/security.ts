@@ -51,8 +51,12 @@ export const COMMAND_GROUPS: CommandGroup[] = [
 export const ACTION_GROUPS: Record<string, string> = {
   'sleep.start': 'timer',
   'sleep.stop': 'timer',
+  'sleep.pause': 'timer',
+  'sleep.resume': 'timer',
   'awake.start': 'awake',
   'awake.stop': 'awake',
+  'awake.pause': 'awake',
+  'awake.resume': 'awake',
   'awake.restoreSleep': 'awake',
   'awake.lock': 'screen',
   'awake.displayOff': 'screen',
@@ -67,9 +71,9 @@ export const ACTION_GROUPS: Record<string, string> = {
 /** Налаштування `<модуль>.<ключ>` → група; `<модуль>.*` — усі ключі модуля. */
 export const SETTING_GROUPS: Record<string, string> = {
   'sleep.*': 'timer',
-  'awake.duration': 'awake',
-  'awake.mode': 'awake',
-  'awake.until': 'awake',
+  // Усі налаштування сесії Awake (тривалість, екран, кришка, пороги заряду й нагріву, і перевизначення сесії) —
+  // під тією ж політикою, що й старт: канал, якому сесія заборонена, не послабить її охорону.
+  'awake.*': 'awake',
   'proximity.*': 'nearby',
   'tailscale.enabled': 'channels',
   'relay.enabled': 'channels',

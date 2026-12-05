@@ -12,6 +12,30 @@ export interface SessionStatePaths {
   from: StatePath;
 }
 
+/** Шляхи фази й залишку сесії (пауза) у гілці `session`. */
+export function sessionPhasePaths(session: SessionStatePaths['session']) {
+  return session === 'sessions.awake'
+    ? {
+        running: showWhen('sessions.awake.phase', 'running'),
+        paused: showWhen('sessions.awake.phase', 'paused'),
+        remaining: 'sessions.awake.remainingSeconds' as const,
+      }
+    : {
+        running: showWhen('sessions.sleeper.phase', 'running'),
+        paused: showWhen('sessions.sleeper.phase', 'paused'),
+        remaining: 'sessions.sleeper.remainingSeconds' as const,
+      };
+}
+
+/** Кнопки сесії, що йде: id груп і підпис стопу (Sleeper — «Скасувати»). */
+export interface SessionRunButtons {
+  module: string;
+  session: SessionStatePaths['session'];
+  /** id групи, поки сесія йде; група на паузі — `<id>-paused`. */
+  id: string;
+  stop: string;
+}
+
 /** Таймер і кнопки сесії модуля (Awake, Sleeper): однакова поведінка, різні тексти й колір. */
 export interface SessionCard {
   module: string;
@@ -53,20 +77,21 @@ export function sessionTimerNodes(card: SessionCard): UiTimer[] {
       show: showWhen(paths.session, 'null'),
     },
     {
+      // Йде і на паузі: на паузі `until` — null, рендерер показує застиглий `remainingSeconds`.
       id,
       type: 'timer',
       value: card.texts.running,
       untilCaption: card.texts.untilCaption,
       tone: card.tone,
       show: showUnless(paths.session, 'null'),
-      bind: defineProps<UiTimer>({ until: paths.until, from: paths.from }),
+      bind: defineProps<UiTimer>({ until: paths.until, from: paths.from, remainingSeconds: sessionPhasePaths(paths.session).remaining }),
     },
   ];
 }
 
 /**
- * Без сесії — «Старт»; поки йде — «Стоп» і «Старт», який перезапускає сесію з поточними налаштуваннями (сервер
- * сприймає старт на ходу як перезапуск). Без підтверджень (owner, 2026-11-28).
+ * Дві кнопки завжди (owner, 2026-12-04): без сесії — «Старт»; поки йде — «Стоп | Пауза»; на паузі — «Стоп |
+ * Продовжити» (залишок часу з паузи, нові налаштування сесії). Без підтверджень (owner, 2026-11-28).
  */
 export function sessionButtons(card: SessionCard): UiButtons[] {
   const { module, mac, paths } = card;
@@ -77,10 +102,28 @@ export function sessionButtons(card: SessionCard): UiButtons[] {
     disabled: mac === null || Boolean(card.blocked),
     action: { module, name: 'start' },
   };
-  const stop: UiButton = { id: 'stop', label: card.texts.stop, variant: 'destructive', action: { module, name: 'stop' } };
   return [
     { id: card.buttonsId, type: 'buttons', buttons: [start], show: showWhen(paths.session, 'null') },
-    { id: `${card.buttonsId}-run`, type: 'buttons', buttons: [stop, start], show: showUnless(paths.session, 'null') },
+    ...sessionRunButtons({ module, session: paths.session, id: `${card.buttonsId}-run`, stop: card.texts.stop }, card.blocked),
+  ];
+}
+
+/** «Стоп | Пауза» поки сесія йде і «Стоп | Продовжити» на паузі: картка сесії і меню Dock. */
+export function sessionRunButtons(spec: SessionRunButtons, blocked?: string | null): UiButtons[] {
+  const { module, session } = spec;
+  const phase = sessionPhasePaths(session);
+  const stop: UiButton = { id: 'stop', label: spec.stop, variant: 'destructive', action: { module, name: 'stop' } };
+  const pause: UiButton = { id: 'pause', label: 'Пауза', variant: 'filled', action: { module, name: 'pause' } };
+  const resume: UiButton = {
+    id: 'resume',
+    label: 'Продовжити',
+    variant: 'filled',
+    disabled: Boolean(blocked),
+    action: { module, name: 'resume' },
+  };
+  return [
+    { id: spec.id, type: 'buttons', buttons: [stop, pause], show: phase.running },
+    { id: `${spec.id}-paused`, type: 'buttons', buttons: [stop, resume], show: phase.paused },
   ];
 }
 

@@ -106,6 +106,16 @@ export interface UiSection extends UiNodeBase {
    * Вигляд вирішує клієнт своїми компонентами (Web UI — сітка плиток); клієнт, що не знає `kind`, малює рядки.
    */
   kind?: 'summary';
+  /**
+   * Акордеон: шапка з `title` і стрілкою, вміст згортається. `expanded` — з чого почати; далі розгорнуто чи ні —
+   * стан рендерера, серверу не потрібен.
+   */
+  collapsible?: { expanded?: boolean };
+  /**
+   * Коли вміст секції видно, але змінити не можна (сірий, контроли вимкнені), за значенням у AppState — як `show`.
+   * `hint` — чому і що зробити («Постав сесію на паузу, щоб змінити»); рендерер показує його під шапкою.
+   */
+  locked?: { when: import('./state').UiShow; hint: string };
   children: UiNode[];
 }
 
@@ -119,6 +129,13 @@ export interface UiCompare {
   goodWhen?: 'up' | 'down';
 }
 
+/** Яке налаштування пише контрол рядка; `target` — як у `UiSettingChange.target`. */
+export interface UiSettingTarget {
+  module: string;
+  key: string;
+  target?: 'session';
+}
+
 /**
  * Керувальний елемент праворуч у рядку. Перемикач або вибір пишуть налаштування (`setting`),
  * а перемикач без налаштування викликає дії `on` / `off` (напр. старт і стоп сесії).
@@ -128,7 +145,7 @@ export type UiControl =
       type: 'switch';
       value: boolean;
       disabled?: boolean;
-      setting?: { module: string; key: string };
+      setting?: UiSettingTarget;
       on?: UiAction;
       off?: UiAction;
     }
@@ -138,7 +155,7 @@ export type UiControl =
       options: UiOption[];
       disabled?: boolean;
       /** Вибір пише налаштування модуля… */
-      setting?: { module: string; key: string };
+      setting?: UiSettingTarget;
       /** …або викликає дію з `params.value` = вибране значення (напр. таймер сну). */
       action?: UiAction;
       /** Як показати варіанти: `menu` — системне меню поверх поля (Mac: як `NSPopUpButton`); без поля — список Umbra. */
@@ -190,6 +207,8 @@ export interface UiSwitch extends UiNodeBase {
   key: string;
   value: boolean;
   disabled?: boolean;
+  /** Перевизначення для сесії, не значення за замовчуванням: рендерер кладе його в `UiSettingChange.target`. */
+  target?: 'session';
 }
 
 /** Випадний список налаштування модуля. */
@@ -203,6 +222,8 @@ export interface UiSelect extends UiNodeBase {
   value: string;
   options: UiOption[];
   disabled?: boolean;
+  /** Як у `UiSwitch.target`. */
+  target?: 'session';
 }
 
 /** Ряд кнопок однакової ширини. */
@@ -255,6 +276,11 @@ export interface UiTimer extends UiNodeBase {
    * може прийти зі стейту, а layout лишається той самий.
    */
   untilCaption?: string;
+  /**
+   * Сесія на паузі: `until` — null, рендерер показує цей залишок (секунди) застиглим замість `value`. Береться зі
+   * стейту (`sessions.<module>.remainingSeconds`).
+   */
+  remainingSeconds?: number | null;
   tone?: UiTone;
 }
 
@@ -590,6 +616,11 @@ export interface UiSettingChange {
   module: string;
   key: string;
   value: string | number | boolean;
+  /**
+   * `session` — перевизначення лише для сесії модуля (акордеон «Розширені налаштування»), не значення за
+   * замовчуванням. Без сесії — для наступної; під час сесії сервер приймає його лише на паузі.
+   */
+  target?: 'session';
 }
 
 /** Те, що рендерер шле на сервер. */

@@ -8,8 +8,8 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SRC="$ROOT/apps/mac/Sources"
 OUT="$ROOT/apps/mac/build"
 EXE="MaControl"
-# Ids (owner, 2026-11-27): the server side owns dev.vitalii.macontrol[.dev] — it is the helper bundle
-# MaControl Helper.app, which holds the Bluetooth and Location grants. What is the app's own says "app":
+# Ids (owner, 2026-11-27): the server side owns dev.vitalii.macontrol[.dev] — it is the worker bundle
+# MaControl Worker.app, which holds the Bluetooth and Location grants. What is the app's own says "app":
 # dev.vitalii.macontrol.app[.dev].
 SERVER_ID="dev.vitalii.macontrol"; ID="${BUNDLE_ID:-$SERVER_ID.app}"; NAME="MaControl"; FILE="MaControl"
 [ "${RELEASE:-0}" = "1" ] || { SERVER_ID="$SERVER_ID.dev"; ID="${BUNDLE_ID:-$ID.dev}"; FILE="MaControl__Dev"; }
@@ -42,13 +42,13 @@ if [ "${BIN_ONLY:-0}" = "1" ]; then
 fi
 # Stage (as scripts/build.sh): MACONTROL_STAGE dev | preview | production; RELEASE=1 means production.
 STAGE="${MACONTROL_STAGE:-dev}"; [ "${RELEASE:-0}" = "1" ] && STAGE="${MACONTROL_STAGE:-production}"
-# The app carries its own server: the helper bundle Contents/Library/Helpers/MaControlHelper.app
-# (scripts/build-helper.sh; it owns the Bluetooth and Location grants) and
+# The app carries its own server: the worker bundle Contents/Library/Helpers/MaControlWorker.app
+# (scripts/build-worker.sh; it owns the Bluetooth and Location grants) and
 # Contents/Resources/agent/{agent.cjs,web,build-info.json} (as scripts/build-agent.sh). WEB_OUT is the static
 # Web UI to bundle; apps/web/out (built with build:local when missing).
 WEB_OUT="${WEB_OUT:-$ROOT/apps/web/out}"
 server_parts() {
-  (cd "$ROOT" && HELPER_ID="$SERVER_ID" bash scripts/build-helper.sh >/dev/null)
+  (cd "$ROOT" && WORKER_ID="$SERVER_ID" bash scripts/build-worker.sh >/dev/null)
   if [ "${SKIP_AGENT_BUILD:-0}" != "1" ]; then
     (cd "$ROOT" && pnpm install --frozen-lockfile >/dev/null && pnpm --filter @macontrol/agent build >/dev/null)
   fi
@@ -59,7 +59,7 @@ server_parts
 rm -rf "$APP"; mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources/agent" "$APP/Contents/Library/Helpers"
 umbra_module
 app_swiftc -o "$APP/Contents/MacOS/$EXE"
-ditto "$ROOT/apps/helper/build/MaControlHelper.app" "$APP/Contents/Library/Helpers/MaControlHelper.app"
+ditto "$ROOT/apps/worker/build/MaControlWorker.app" "$APP/Contents/Library/Helpers/MaControlWorker.app"
 cp "$ROOT/apps/agent/dist/agent.cjs" "$APP/Contents/Resources/agent/agent.cjs"
 cp -R "$WEB_OUT" "$APP/Contents/Resources/agent/web"
 (cd "$ROOT" && node scripts/build-info.mjs "$APP/Contents/Resources/agent/build-info.json" >/dev/null)
@@ -78,8 +78,8 @@ for lang in en uk; do
   mkdir -p "$APP/Contents/Resources/$lang.lproj"
   printf '"CFBundleDisplayName" = "%s";\n"CFBundleName" = "%s";\n' "$LABEL" "$NAME" > "$APP/Contents/Resources/$lang.lproj/InfoPlist.strings"
 done
-# The helper's own texts (build-helper.sh) repeated here: the helper lives inside this bundle, and TCC (macOS 27)
-# looks for the usage string in the outer app too. Without it the helper aborts on «Надати…» for Bluetooth
+# The worker's own texts (build-worker.sh) repeated here: the worker lives inside this bundle, and TCC (macOS 27)
+# looks for the usage string in the outer app too. Without it the worker aborts on «Надати…» for Bluetooth
 # (crash 2026-11-30: "must contain an NSBluetoothAlwaysUsageDescription key"). Keep both texts in sync.
 PRIVACY_LOC="macOS показує назву мережі Wi-Fi лише з дозволом геолокації. За нею MaControl знає, чи Mac у довіреній мережі. Координати не зберігаються."
 PRIVACY_BT="MaControl стежить за сигналом вашого iPhone чи Apple Watch і блокує Mac, коли ви відходите (модуль «Поруч»)."
@@ -105,6 +105,6 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </dict></plist>
 PLIST
 passport "$APP/Contents/Resources/dev-build.json"
-# Ad-hoc. Inside out: the helper bundle is signed by build-helper.sh (ditto keeps it), then the app around it.
+# Ad-hoc. Inside out: the worker bundle is signed by build-worker.sh (ditto keeps it), then the app around it.
 codesign --force --sign - "$APP" >/dev/null
 echo "$APP"

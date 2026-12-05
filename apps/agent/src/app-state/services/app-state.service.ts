@@ -3,16 +3,20 @@ import { Subject, merge, type Subscription } from 'rxjs';
 import type { AppState, GrantState, MacPermission, MacState, StateFull, StatePatch, SudoersState, SettingValue, UiScope } from '@macontrol/contracts';
 import { MacBridgeService } from '../../mac-bridge/services/mac-bridge.service';
 import { MacPermissionsService } from '../../mac-permissions/mac-permissions.service';
+import { findSettingKey } from '../../modules/helpers/setting-power';
 import { ModulesService } from '../../modules/modules.service';
+import type { ModuleSessionView } from '../../modules/types/module-sessions-port';
 import { diffState } from '../helpers/diff-state';
 import { filterStateAt, type SettingScopeOf } from '../helpers/state-scope';
 
 const MAC_PERMISSIONS: readonly MacPermission[] = ['sleepControl', 'thermalRead'];
 /**
- * Після кінця сесії помічник ще секунду-дві звітує старий `sleepBlocked`: «сон вимкнено поза сесією» рахуємо лише
+ * Після кінця сесії воркер ще секунду-дві звітує старий `sleepBlocked`: «сон вимкнено поза сесією» рахуємо лише
  * після цієї паузи, щоб рядок «Повернути сон» не блимав на кожному «Стоп».
  */
 const SLEEP_OUTSIDE_GRACE_MS = 5_000;
+/** Сесія, що йде (не на паузі): поля фази в стейті. */
+const RUNNING = { phase: 'running', pausedAt: null, remainingSeconds: null } as const;
 
 /**
  * AppState — єдиний власник (скіл `sdui` «State, bind, show»): збирає стейт із моста Mac (сесії, система),
@@ -77,7 +81,8 @@ export class AppStateService implements OnModuleInit, OnModuleDestroy {
 
   /** Визначення знайдено без scope — 'all'; не знайдено — null (фільтр сховає гілку). */
   private readonly _settingScope: SettingScopeOf = (module, key) => {
-    const definition = this._modules.list().find((item) => item.id === module)?.settings.find((d) => d.key === key);
+    const settings = this._modules.list().find((item) => item.id === module)?.settings;
+    const definition = settings ? findSettingKey(settings, key)?.definition : undefined;
     return definition ? (definition.scope ?? 'all') : null;
   };
 
@@ -88,12 +93,32 @@ export class AppStateService implements OnModuleInit, OnModuleDestroy {
     const settled = now - this._awakeSeenAt > SLEEP_OUTSIDE_GRACE_MS;
     return {
       permissions: this._permissionsState(),
-      sessions: {
-        awake: mac?.active ? { startedAt: mac.startedAt ?? '', until: mac.until } : null,
-        sleeper: mac?.sleepAt ? { startedAt: mac.sleepStartedAt ?? mac.sleepAt, sleepAt: mac.sleepAt } : null,
-      },
+      sessions: this._sessionsState(mac),
       system: systemState(mac, settled),
       modules: this._modulesState(),
+    };
+  }
+
+  /**
+   * Сесії веде сервер (standalone) — з нього, разом із паузою; інакше їх веде аппка, і вони лише в стані Mac (паузи
+   * там немає).
+   */
+  private _sessionsState(mac: MacState | null): AppState['sessions'] {
+    const awake = this._modules.serverSession('awake');
+    const sleeper = this._modules.serverSession('sleep');
+    return {
+      awake:
+        awake !== undefined
+          ? awake && { startedAt: awake.startedAt, until: awake.endsAt, ...phaseFields(awake) }
+          : mac?.active
+            ? { startedAt: mac.startedAt ?? '', until: mac.until, ...RUNNING }
+            : null,
+      sleeper:
+        sleeper !== undefined
+          ? sleeper && { startedAt: sleeper.startedAt, sleepAt: sleeper.endsAt, ...phaseFields(sleeper) }
+          : mac?.sleepAt
+            ? { startedAt: mac.sleepStartedAt ?? mac.sleepAt, sleepAt: mac.sleepAt, ...RUNNING }
+            : null,
     };
   }
 
@@ -116,6 +141,10 @@ export class AppStateService implements OnModuleInit, OnModuleDestroy {
     }
     return modules;
   }
+}
+
+function phaseFields(session: ModuleSessionView) {
+  return { phase: session.phase, pausedAt: session.pausedAt, remainingSeconds: session.remainingSeconds };
 }
 
 /** `settled` — сесія Awake скінчилась давніше за SLEEP_OUTSIDE_GRACE_MS (або її не було). */
