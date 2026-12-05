@@ -5,6 +5,7 @@ import { MacBridgeService } from '../../mac-bridge/services/mac-bridge.service';
 import { MacPermissionsService } from '../../mac-permissions/mac-permissions.service';
 import { findSettingKey } from '../../modules/helpers/setting-power';
 import { ModulesService } from '../../modules/modules.service';
+import { ServerInfoService } from '../../server-info/services/server-info';
 import type { ModuleSessionView } from '../../modules/types/module-sessions-port';
 import { diffState } from '../helpers/diff-state';
 import { filterStateAt, type SettingScopeOf } from '../helpers/state-scope';
@@ -37,13 +38,14 @@ export class AppStateService implements OnModuleInit, OnModuleDestroy {
     private readonly _bridge: MacBridgeService,
     private readonly _modules: ModulesService,
     private readonly _permissions: MacPermissionsService,
+    private readonly _server: ServerInfoService,
   ) {
     this._state = this._build();
   }
 
   onModuleInit() {
     this._subscriptions.push(
-      merge(this._bridge.state$, this._modules.settingChanged$, this._permissions.changed$).subscribe(() => this.refresh()),
+      merge(this._bridge.state$, this._modules.settingChanged$, this._permissions.changed$, this._server.changed$).subscribe(() => this.refresh()),
     );
   }
 
@@ -95,6 +97,7 @@ export class AppStateService implements OnModuleInit, OnModuleDestroy {
       permissions: this._permissionsState(),
       sessions: this._sessionsState(mac),
       system: systemState(mac, settled),
+      server: this._server.state(),
       modules: this._modulesState(),
     };
   }

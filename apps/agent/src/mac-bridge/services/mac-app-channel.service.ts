@@ -18,7 +18,6 @@ const REPLAYED: ReadonlySet<AgentToMacMessage['type']> = new Set([
   'permissions',
   'trustedNetworks',
   'webhooks',
-  'server',
 ]);
 
 /**

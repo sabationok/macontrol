@@ -7,4 +7,5 @@ import type { UiScope } from '@macontrol/contracts';
 export const STATE_BRANCH_SCOPES: Readonly<Record<string, UiScope>> = {
   permissions: 'local',
   'system.ssid': 'local',
+  'server.ports': 'local',
 };

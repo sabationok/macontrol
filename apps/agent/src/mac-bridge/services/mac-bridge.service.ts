@@ -23,7 +23,6 @@ import type {
   SecretsSnapshot,
   ServerCharts,
   ServerChartsTick,
-  ServerInfo,
   StatsPeriod,
   WebhookAction,
   WebhookInfo,
@@ -204,10 +203,6 @@ export class MacBridgeService implements OnModuleInit {
 
   sendTrustedNetworks(ssids: string[]) {
     this._send({ type: 'trustedNetworks', data: { ssids } });
-  }
-
-  sendServerInfo(info: ServerInfo) {
-    this._send({ type: 'server', data: info });
   }
 
   sendServerCharts(charts: ServerCharts) {

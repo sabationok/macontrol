@@ -1,9 +1,12 @@
 // Спільний стан MaControl (скіл `sdui` «State, bind, show»; MaControl — docs/sdui.md). Сервер — єдиний власник: збирає AppState, шле його
 // клієнтам повністю при підключенні й далі патчами з `rev`. Клієнти тримають копію і рахують стан кожного
 // компонента з його `bind`, тож layout сторінок більше не несе значень і не перезбирається на кожну зміну.
-import type { PowerSource, ThermalLevel } from './index';
+import type { PowerSource, ServerInfo, ThermalLevel } from './index';
 import type { SettingValue } from './modules';
 import type { MacPermission } from './ui';
+
+/** Стан процесу сервера в AppState: без вебу й лічильників (вони для сторінок і графіків). */
+export type ServerState = Pick<ServerInfo, 'pid' | 'node' | 'stage' | 'startedAt' | 'usage' | 'ports'>;
 
 /** Дозвіл macOS (TCC), який видає система воркеру. `requesting` — вікно macOS зараз відкрите. */
 export type GrantState = 'granted' | 'denied' | 'notDetermined' | 'restricted' | 'requesting';
@@ -36,6 +39,8 @@ export interface AppState {
     /** Похідне від сервера: сон вимкнено, а сесії Awake немає (збій, скрипт) — показати «Повернути сон». */
     sleepBlockedOutside: boolean;
   };
+  /** Сам процес сервера: для всіх клієнтів, не лише Mac; порти — тільки локальним. */
+  server: ServerState;
   /** Налаштування модулів: `modules.<module>.<key>`. */
   modules: Record<string, Record<string, SettingValue>>;
 }

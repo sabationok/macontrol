@@ -233,7 +233,6 @@ export type AgentToMacMessage =
   /** Вебхуки з SQLite агента зі станом і лічильниками: на старті й після кожної зміни. */
   | { type: 'webhooks'; data: { webhooks: import('./webhooks').WebhookInfo[] } }
   /** Сам інстанс сервера агента (процес, навантаження, порти, звідки віддає веб): на старті й раз на 10 с. Лише для Mac-аппки. */
-  | { type: 'server'; data: ServerInfo }
   | { type: 'serverCharts'; data: ServerCharts }
   | { type: 'serverChartsTick'; data: ServerChartsTick }
   /** Live-тік графіків відкритих у Mac сторінок (статистика): поточний бакет кожного графіка, раз на 10 с. */

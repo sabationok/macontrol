@@ -1,6 +1,7 @@
 import { Inject, Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { loadavg } from 'node:os';
-import { StatGranularity, type ServerInfo, type ServerStats, type ServerUsage } from '@macontrol/contracts';
+import { Subject } from 'rxjs';
+import { StatGranularity, type ServerInfo, type ServerState, type ServerStats, type ServerUsage } from '@macontrol/contracts';
 import { AGENT_CONFIG, type AgentConfig } from '../../../config/agent-config';
 import { MacBridgeService } from '../../../mac-bridge/services/mac-bridge.service';
 import { flattenStatTotals, StatsService } from '../../../stats';
@@ -24,9 +25,12 @@ const THERMAL_LEVEL = { nominal: 0, fair: 1, serious: 2, critical: 3 } as const;
 /** Заміри читають графіки «Година» (хвилини), «Сьогодні» (години), 7 і 30 днів (дні). */
 const GAUGE_GRANULARITIES = [StatGranularity.MINUTE, StatGranularity.HOUR, StatGranularity.DAY];
 
-/** Сторінка «Сервер» у Mac-аппці: стан самого процесу агента, окремо від його бізнес-логіки. */
+/** Стан самого процесу агента, окремо від його бізнес-логіки: гілка `server` в AppState для всіх клієнтів. */
 @Injectable()
 export class ServerInfoService implements OnModuleInit, OnModuleDestroy {
+  /** Новий замір: AppState перезбирає гілку `server`. */
+  readonly changed$ = new Subject<void>();
+  private _state: ServerState | null = null;
   private readonly _startedAt = new Date().toISOString();
   private _timer?: NodeJS.Timeout;
   /** Точка відліку CPU: споживання рахуємо між знімками. */
@@ -54,6 +58,15 @@ export class ServerInfoService implements OnModuleInit, OnModuleDestroy {
 
   onModuleDestroy() {
     clearInterval(this._timer);
+  }
+
+  /** Останній замір для AppState; до першого — свіжий. */
+  state(): ServerState {
+    if (!this._state) {
+      const { pid, node, stage, startedAt, usage, ports } = this.snapshot();
+      this._state = { pid, node, stage, startedAt, usage, ports };
+    }
+    return this._state;
   }
 
   snapshot(): ServerInfo {
@@ -95,7 +108,9 @@ export class ServerInfoService implements OnModuleInit, OnModuleDestroy {
    */
   private _push() {
     const snapshot = this.snapshot();
-    this._bridge.sendServerInfo(snapshot);
+    const { pid, node, stage, startedAt, usage, ports } = snapshot;
+    this._state = { pid, node, stage, startedAt, usage, ports };
+    this.changed$.next();
     if (!this._recording()) {
       // Після паузи перший замір CPU рахував би всю паузу: як і після старту, його пропускаємо.
       this._cpuWarm = false;

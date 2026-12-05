@@ -1,3 +1,4 @@
+import { ServerInfoModule } from '../server-info/server-info.module';
 import { Module } from '@nestjs/common';
 import { MacPermissionsModule } from '../mac-permissions/mac-permissions.module';
 import { AppStateController } from './app-state.controller';
@@ -11,7 +12,7 @@ import { UiNotifyService } from './services/ui-notify.service';
  * socket і живий канал локального Web UI. ModulesService і MacBridgeService — з глобальних модулів.
  */
 @Module({
-  imports: [MacPermissionsModule],
+  imports: [MacPermissionsModule, ServerInfoModule],
   controllers: [AppStateController],
   providers: [AppStateService, UiNotifyService, MacStateListener, SessionNotifyListener],
   exports: [AppStateService, UiNotifyService],
