@@ -66,6 +66,8 @@ export interface PatchInsert {
   /** Сусід, перед яким / після якого стати; без обох — у кінець батька. */
   before?: string;
   after?: string;
+  /** Вставка — нова вкладка в серверному вузлі `tabs` (`parent`): `nodes` — її вміст. */
+  tab?: { id: string; label: string };
   nodes: (now: Date) => UiNode[];
 }
 

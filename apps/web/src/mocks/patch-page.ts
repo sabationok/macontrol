@@ -47,14 +47,19 @@ export function patchLayout(layout: UiPageLayout, patches: PagePatch[], now: Dat
     const parentId = insert.parent ? rowId(insert.parent) : layout.root;
     const parent = nodes[parentId];
     if (!parent) continue;
-    const added = normalizeMockPage({ id: layout.id, module: '', title: '', icon: { symbol: '', tone: 'gray' }, group: 'modules', children: insert.nodes(now).map(markPreview) });
-    const top = added.nodes[added.root].children;
+    // Нова вкладка в серверних `tabs`: вузли — її вміст, рядок вкладки стає дитиною серверних вкладок.
+    const inserted = insert.tab
+      ? [{ id: `tabs-${insert.tab.id}`, type: 'tabs' as const, tabs: [{ id: insert.tab.id, label: `${insert.tab.label} · ${PREVIEW_LABEL.toLowerCase()}`, children: insert.nodes(now) }] }]
+      : insert.nodes(now);
+    const added = normalizeMockPage({ id: layout.id, module: '', title: '', icon: { symbol: '', tone: 'gray' }, group: 'modules', children: inserted.map(markPreview) });
+    const wrapper = insert.tab ? added.nodes[added.root].children[0] : null;
+    const top = wrapper ? added.nodes[wrapper].children : added.nodes[added.root].children;
     if (top.some((id) => nodes[id])) continue;
     const children = insertAt(parent.children, top, insert, rowId);
     if (!children) continue;
     for (const row of Object.values(added.nodes)) {
-      if (row.id === added.root) continue;
-      nodes[row.id] = row.parentId === added.root ? { ...row, parentId } : row;
+      if (row.id === added.root || row.id === wrapper) continue;
+      nodes[row.id] = row.parentId === added.root || row.parentId === wrapper ? { ...row, parentId } : row;
     }
     nodes[parentId] = { ...parent, children };
     changed = true;

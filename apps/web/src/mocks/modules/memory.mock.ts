@@ -40,10 +40,42 @@ const SIZE_OPTIONS: UiOption[] = [
   { value: 'off', label: 'Ні' },
 ];
 
-/** Памʼять: тиск, своп, хто найбільше їсть, попередження в Telegram. Цифри — заглушки. */
+/**
+ * Події Памʼяті для месенджерів: модуль лише оголошує їх, а що приймати, вирішує кожен месенджер у своїх
+ * «Сповіщеннях» (вкладка «Памʼять»). Сам модуль про Telegram чи інші месенджери не знає.
+ */
+const NOTIFICATIONS = [
+  { type: 'pressureYellow', label: 'Тиск на памʼять жовтий', icon: { symbol: 'exclamationmark.triangle.fill', tone: 'yellow' } },
+  { type: 'pressureRed', label: 'Тиск на памʼять червоний', icon: { symbol: 'exclamationmark.octagon.fill', tone: 'red' } },
+  { type: 'bigApp', label: 'Програма їсть забагато', icon: { symbol: 'memorychip', tone: 'orange' } },
+  { type: 'swapFull', label: 'Своп майже повний', icon: { symbol: 'internaldrive', tone: 'orange' } },
+] as const;
+
+/** Памʼять: тиск, своп, хто найбільше їсть, коли попереджати. Цифри — заглушки. */
 export const memoryMock: MockModule = {
   moduleId: 'memory',
   module: { id: 'memory', title: 'Памʼять', icon: { symbol: 'memorychip', tone: 'yellow' }, permissions: [] },
+  patches: [
+    {
+      pageId: 'telegram-notifications',
+      inserts: [
+        {
+          parent: 'events-tabs',
+          tab: { id: 'memory', label: 'Памʼять' },
+          nodes: () =>
+            NOTIFICATIONS.map((event) => ({
+              id: `memory-${event.type}`,
+              type: 'switch' as const,
+              module: 'telegram',
+              key: `events.memory.${event.type}`,
+              label: event.label,
+              icon: { symbol: event.icon.symbol, tone: event.icon.tone },
+              value: true,
+            })),
+        },
+      ],
+    },
+  ],
   state: Object.keys(TITLES).map((id) => ({ path: `${S}.apps.${id}`, value: 'on' })),
   routes: {
     closeApp: ({ app }) => ({
@@ -66,7 +98,7 @@ export const memoryMock: MockModule = {
           variant: 'warn',
           icon: { symbol: 'exclamationmark.triangle.fill', tone: 'yellow' },
           title: 'Тиск на памʼять: жовтий',
-          text: 'Своп майже повний і росте. Попередження в Telegram надіслано о ' + hhmm(at(now, -12)) + '.',
+          text: 'Своп майже повний і росте. Попередження надіслано о ' + hhmm(at(now, -12)) + '.',
         },
         {
           id: 'now',
@@ -109,7 +141,7 @@ export const memoryMock: MockModule = {
               type: 'list',
               items: [
                 { id: 'e1', label: `Сьогодні ${hhmm(at(now, -12))} · жовтий`, value: 'Claude 21 ГБ', hint: 'попередження надіслано' },
-                { id: 'e2', label: `Сьогодні ${hhmm(at(now, -75))} · червоний`, value: 'Claude 23 ГБ', hint: 'закрито з Telegram' },
+                { id: 'e2', label: `Сьогодні ${hhmm(at(now, -75))} · червоний`, value: 'Claude 23 ГБ', hint: 'закрито з повідомлення' },
                 { id: 'e3', label: `Сьогодні ${hhmm(at(now, -110))} · жовтий`, value: 'Claude 14 ГБ', hint: 'попередження надіслано' },
                 { id: 'e4', label: 'Вчора 16:12 · норма', value: '—', hint: 'після 25 хв жовтого' },
               ],
@@ -128,8 +160,8 @@ export const memoryMock: MockModule = {
         {
           id: 'alerts',
           type: 'section',
-          title: 'Попередження в Telegram',
-          footer: 'Автоматично нічого не закривається: лише попередження і кнопка «Закрити».',
+          title: 'Коли попереджати',
+          footer: 'Що Памʼять вважає приводом попередити. Автоматично нічого не закривається: лише попередження і кнопка «Закрити». Які з цих попереджень отримувати, обирає кожен месенджер у своїх сповіщеннях.',
           children: [
             {
               id: 'level',
