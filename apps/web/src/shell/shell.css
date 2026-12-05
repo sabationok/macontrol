@@ -78,7 +78,7 @@
 .s-server small { font-size: 11px; color: var(--fg-2); }
 
 /* ---------- main ---------- */
-.s-main { min-width: 0; display: flex; flex-direction: column; background: var(--bg-main, transparent); }
+.s-main { min-width: 0; display: flex; flex-direction: column; background: var(--bg-main, transparent); backdrop-filter: var(--glass-blur); }
 .s-top {
   /* Однакова висота на кожному рівні: «назад», крихти й бейдж не роздувають хедер. */
   position: sticky; top: var(--dvi-inset-top, 0px); z-index: 5; display: flex; align-items: center; gap: 10px; box-sizing: border-box; min-height: 58px;
