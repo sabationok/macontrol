@@ -212,7 +212,7 @@ export const keepersMock: MockModule = {
               icon: { symbol: 'macwindow', tone: 'accent' },
               status: { label: 'до 4 год', tone: 'accent' },
               comment: 'Тримає під час дзвінка',
-              actions: [{ id: 'revoke', label: 'Забрати дозвіл', variant: 'danger', action: { module: 'keepers', name: 'revoke', params: { app: 'zoom' } } }],
+              actions: [{ id: 'revoke', label: 'Відкликати', variant: 'danger', action: { module: 'keepers', name: 'revoke', params: { app: 'zoom' } } }],
             },
             {
               id: 'allowed-claude-code',
@@ -222,7 +222,7 @@ export const keepersMock: MockModule = {
               icon: { symbol: 'terminal', tone: 'accent' },
               status: { label: 'до 2 год', tone: 'accent' },
               comment: 'Тримає, поки йде задача · через MCP',
-              actions: [{ id: 'revoke', label: 'Забрати дозвіл', variant: 'danger', action: { module: 'keepers', name: 'revoke', params: { app: 'claude-code' } } }],
+              actions: [{ id: 'revoke', label: 'Відкликати', variant: 'danger', action: { module: 'keepers', name: 'revoke', params: { app: 'claude-code' } } }],
             },
           ],
         },
