@@ -60,8 +60,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/contracts
       '@sabationok/umbra-ui':
-        specifier: 0.2.0-dev.20261205173802
-        version: 0.2.0-dev.20261205173802(lucide-react@1.70.0(@types/react@19.1.12)(react@19.1.10))(react-dom@19.1.10(react@19.1.10))(react@19.1.10)
+        specifier: 0.2.0-dev.20261205181653
+        version: 0.2.0-dev.20261205181653(lucide-react@1.70.0(@types/react@19.1.12)(react@19.1.10))(react-dom@19.1.10(react@19.1.10))(react@19.1.10)
       clsx:
         specifier: 2.1.1
         version: 2.1.1
@@ -606,8 +606,8 @@ packages:
     resolution: {integrity: sha512-pOr5+q1fLYKwFN3LAJuGZEnfXDcQ73zqgDHMtGy+K+uIoUqyY+6MeDCWFwfu+4EFuq76I5EPFofoNAI+Bmmq4A==}
     engines: {node: '>=22.13'}
 
-  '@sabationok/umbra-ui@0.2.0-dev.20261205173802':
-    resolution: {integrity: sha512-YpRgj/lnWTLhsGdKSALb6HdlJAjpJdppCXBg2YER3060j0kHavmWsqePq1gMi4Ef9F003WlEkh1EHYMmn0h1Mg==}
+  '@sabationok/umbra-ui@0.2.0-dev.20261205181653':
+    resolution: {integrity: sha512-AMJwUObFA/2NH6yfHbL4qYgKLWWI371tHEWlCBES5G8v05v4RTzTaGNiJ6HB/Cc1P09kAhMj1Yh5tu5Sgdf08w==}
     peerDependencies:
       lucide-react: ^1.70.0
       react: ^19.0.0
@@ -1685,7 +1685,7 @@ snapshots:
 
   '@pnpm/deps.graph-sequencer@1100.0.1': {}
 
-  '@sabationok/umbra-ui@0.2.0-dev.20261205173802(lucide-react@1.70.0(@types/react@19.1.12)(react@19.1.10))(react-dom@19.1.10(react@19.1.10))(react@19.1.10)':
+  '@sabationok/umbra-ui@0.2.0-dev.20261205181653(lucide-react@1.70.0(@types/react@19.1.12)(react@19.1.10))(react-dom@19.1.10(react@19.1.10))(react@19.1.10)':
     dependencies:
       lucide-react: 1.70.0(@types/react@19.1.12)(react@19.1.10)
       react: 19.1.10
