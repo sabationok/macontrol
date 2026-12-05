@@ -103,7 +103,7 @@
    клієнт бере одним запитом (Mac `layout.get {pageId, ifRev}`, web `/api/ui/…` з ETag). Коли структура відкритої
    сторінки змінилась, сервер шле лише `layout.updated {pageId, rev, auto}` (`pageId ''` — індекс, лише в NDJSON
    `/api/ui/live`): з `auto` клієнт тягне сторінку сам, без — показує «Сторінка оновилась · Оновити». `auto` — це
-   налаштування `system.autoRefreshPages` («Оновлювати сторінки самі»). Mac: `MacUiListener._check` на
+   налаштування `system.autoRefreshPages` («Автооновлення UI»). Mac: `MacUiListener._check` на
    `ModulesService.structureChanged$`; web: `LayoutUpdatesService`. Живі значення (батарея, тримачі, таймери) — лише
    `live.<module>.*` у стейті через `bind`. Upstash пише сторінки на `structureChanged$`, стейт — з `auditTime`.
    Ще в layout: значення select / switch налаштувань (зміна дає `layout.updated`).

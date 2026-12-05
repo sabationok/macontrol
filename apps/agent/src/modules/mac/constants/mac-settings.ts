@@ -37,7 +37,7 @@ export const MAC_SETTINGS: SettingDefinition[] = [
   {
     type: 'switch',
     key: AUTO_REFRESH_PAGES_KEY,
-    label: 'Оновлювати сторінки самі',
+    label: 'Автооновлення UI',
     hint: 'Коли сервер змінив сторінку, аппка і Web UI підтягують її самі. Вимкнено — над сторінкою з’являється «Оновити».',
     icon: { symbol: 'arrow.clockwise', tone: 'accent' },
     default: true,

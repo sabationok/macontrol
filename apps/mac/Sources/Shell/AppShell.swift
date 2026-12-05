@@ -63,7 +63,7 @@ struct AppShell: View {
             VStack(alignment: .leading, spacing: 18) {
                 SourceBanner(server: server)
                 if let id = page?.id, server.stale.contains(id) {
-                    // «Оновлювати сторінки самі» is off: the server only said this page changed.
+                    // «Автооновлення UI» is off: the server only said this page changed.
                     Notice(tone: .accent, symbol: "arrow.clockwise", title: "Сторінка оновилась",
                            text: "Сервер змінив цю сторінку") {
                         Button("Оновити") { server.reload(id) }.buttonStyle(.umbra(.accent, size: .small))

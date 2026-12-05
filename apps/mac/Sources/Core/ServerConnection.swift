@@ -26,7 +26,7 @@ final class ServerConnection: ObservableObject {
     @Published var origin: LayoutOrigin = .socket
     /// Toasts the server sent (`notify`), newest last, at most three.
     @Published var toasts: [Toast] = []
-    /// Pages the server changed while «Оновлювати сторінки самі» is off: they show «Оновити» until asked again.
+    /// Pages the server changed while «Автооновлення UI» is off: they show «Оновити» until asked again.
     @Published private(set) var stale: Set<String> = []
     /// `system.online` / `system.host` from AppState, for the sidebar.
     @Published private(set) var macOnline = false
