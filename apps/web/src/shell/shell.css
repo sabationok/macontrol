@@ -78,7 +78,7 @@
 .s-server small { font-size: 11px; color: var(--fg-2); }
 
 /* ---------- main ---------- */
-.s-main { min-width: 0; display: flex; flex-direction: column; }
+.s-main { min-width: 0; display: flex; flex-direction: column; background: var(--bg-main, transparent); }
 .s-top {
   /* Однакова висота на кожному рівні: «назад», крихти й бейдж не роздувають хедер. */
   position: sticky; top: var(--dvi-inset-top, 0px); z-index: 5; display: flex; align-items: center; gap: 10px; box-sizing: border-box; min-height: 58px;
@@ -163,3 +163,28 @@
 .s-solo-body { display: grid; gap: 18px; width: min(440px, 100%); }
 /* Форми міні-стору («Сховище», «Підключення»): поля стовпцем усередині Panel. */
 .store-form { display: grid; gap: 14px; padding: 14px; }
+
+/* ---------- «Вигляд»: шпалера й акцент (theme-boot.ts) ---------- */
+.s-wp-row { flex-direction: column; align-items: stretch; gap: 10px; padding-bottom: 14px; }
+.s-wp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
+.s-wp { display: grid; gap: 6px; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; color: var(--fg-2); }
+.s-wp-img {
+  display: flex; align-items: center; justify-content: center; gap: 6px; aspect-ratio: 16 / 10; border-radius: 9px;
+  background: #000 center / cover no-repeat; border: 1px solid var(--line-strong); color: var(--fg-3); font-size: var(--fs-xs);
+  transition: box-shadow .15s var(--ease);
+}
+.s-wp[data-kind='own'] .s-wp-img:not([style]) { background: var(--surface-3); border-style: dashed; }
+.s-wp:hover .s-wp-img { box-shadow: 0 0 0 2px var(--line-strong); }
+.s-wp[aria-pressed='true'] .s-wp-img { box-shadow: 0 0 0 2px var(--accent); }
+.s-wp-cap { display: flex; align-items: center; gap: 5px; font-size: var(--fs-xs); }
+.s-wp[aria-pressed='true'] .s-wp-cap { color: var(--fg); }
+.s-wp-cap svg { color: var(--accent); }
+.s-wp-link { display: flex; align-items: center; gap: 8px; color: var(--fg-3); }
+.s-wp-link .u-input { flex: 1; }
+.s-wp-error { color: var(--danger); font-size: var(--fs-xs); }
+.s-swatches { display: flex; gap: 10px; }
+.s-swatch {
+  width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: var(--sw); cursor: pointer;
+  transition: box-shadow .15s var(--ease);
+}
+.s-swatch[aria-checked='true'] { box-shadow: 0 0 0 2px var(--bg-main, var(--bg-solid)), 0 0 0 4px var(--sw); }

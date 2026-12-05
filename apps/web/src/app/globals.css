@@ -85,41 +85,28 @@
 }
 
 /*
- * Підкладка «як прозоре вікно macOS». У браузері прозорості немає, тож під сторінкою лежить фіксоване зображення
- * (зараз градієнти в кольорах акцентів; пізніше сюди можна поставити картинку `url(…)`), а шари стають
- * напівпрозорими. Градієнти вже розмиті самі по собі, тому панелям досить прозорості без backdrop-filter;
- * розмиття (`--glass-blur`) лише там, де під шаром рухається вміст: шапка, меню, тости, діалоги, мобільне меню.
+ * Шпалера під вікном, як прозоре вікно macOS (data-backdrop='photo', адресу ставить theme-boot.ts у --wallpaper).
+ * Шари як у Mac-аппці: сайдбар напівпрозорий і розмиває шпалеру, основа темна майже суцільна, картки ще темніші.
+ * Розмиття (`--glass-blur`) там, де під шаром видно шпалеру або рухається вміст: сайдбар, меню, тости, діалоги.
  */
-:root[data-backdrop='gradient'] {
-  /* Плями зверху, по центру і знизу; у темній темі всі в акцентному (помаранчевому) спектрі. */
-  --backdrop:
-    radial-gradient(48% 38% at 18% 0%, rgba(255, 155, 47, 0.45), transparent 71%),
-    radial-gradient(42% 34% at 86% 6%, rgba(255, 122, 69, 0.33), transparent 71%),
-    radial-gradient(40% 36% at 52% 52%, rgba(255, 183, 102, 0.18), transparent 71%),
-    radial-gradient(52% 38% at 30% 100%, rgba(255, 122, 69, 0.30), transparent 71%),
-    radial-gradient(42% 34% at 92% 96%, rgba(255, 155, 47, 0.24), transparent 71%),
-    #060403;
+:root[data-backdrop='photo'] {
+  --backdrop: var(--wallpaper) center / cover no-repeat, #060403;
   --bg: transparent;
-  --bg-app: rgba(8, 7, 7, 0.38);
-  --surface-1: rgba(20, 18, 18, 0.5);
-  --surface-2: rgba(32, 32, 36, 0.78);
-  --surface-3: rgba(52, 52, 58, 0.6);
+  --bg-app: rgba(30, 30, 33, 0.46);
+  --bg-main: rgba(22, 22, 24, 0.9);
+  --surface-1: rgba(11, 11, 12, 0.72);
+  --surface-2: rgba(34, 34, 38, 0.86);
+  --surface-3: rgba(60, 60, 66, 0.5);
   --line: rgba(255, 255, 255, 0.07);
   --line-strong: rgba(255, 255, 255, 0.12);
-  --glass-blur: blur(24px) saturate(160%);
+  --glass-blur: blur(34px) saturate(150%);
 }
-:root[data-theme='light'][data-backdrop='gradient'] {
-  /* Ті самі місця, у світлій — різні кольори акцентів. */
-  --backdrop:
-    radial-gradient(45% 35% at 18% 0%, rgba(255, 155, 47, 0.32), transparent 70%),
-    radial-gradient(40% 32% at 86% 6%, rgba(125, 107, 255, 0.24), transparent 70%),
-    radial-gradient(38% 34% at 52% 52%, rgba(255, 183, 102, 0.16), transparent 70%),
-    radial-gradient(50% 36% at 30% 100%, rgba(63, 207, 142, 0.18), transparent 70%),
-    radial-gradient(40% 32% at 92% 96%, rgba(255, 120, 150, 0.22), transparent 70%),
-    #f4f3f6;
-  --bg-app: rgba(255, 255, 255, 0.35);
-  --surface-1: rgba(255, 255, 255, 0.62);
-  --surface-2: rgba(255, 255, 255, 0.85);
+:root[data-theme='light'][data-backdrop='photo'] {
+  --backdrop: var(--wallpaper) center / cover no-repeat, #f4f3f6;
+  --bg-app: rgba(246, 246, 248, 0.55);
+  --bg-main: rgba(244, 244, 246, 0.9);
+  --surface-1: rgba(255, 255, 255, 0.82);
+  --surface-2: rgba(255, 255, 255, 0.92);
   --surface-3: rgba(0, 0, 0, 0.05);
   --line: rgba(0, 0, 0, 0.07);
   --line-strong: rgba(0, 0, 0, 0.12);

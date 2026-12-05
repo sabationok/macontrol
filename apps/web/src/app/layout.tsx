@@ -21,7 +21,7 @@ export const viewport: Viewport = { themeColor: '#060403', width: 'device-width'
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="uk" data-theme="dark" data-backdrop="gradient" suppressHydrationWarning>
+    <html lang="uk" data-theme="dark" suppressHydrationWarning>
       <head>
         {/* До першого малювання: збережена тема клієнта; `?theme=light|dark|system` перекриває, `?backdrop=off` — без підкладки. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
