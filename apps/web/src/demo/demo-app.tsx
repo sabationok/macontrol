@@ -106,7 +106,6 @@ function PreviewApp() {
         <Shell
           shell={shell}
           pages={pages}
-          banner={<Banner title="Stage preview — без сервера" details={["Тестові дані. Прості налаштування змінюються лише в цьому вікні, решта дій у прев'ю не підтримується."]} />}
           sideNote={<PreviewNote />}
           trailing={
             <span className="u-badge" style={{ ['--tone' as string]: 'var(--warn)' }}>
