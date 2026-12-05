@@ -1,7 +1,7 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { execFile } from 'node:child_process';
 import { Subject } from 'rxjs';
-import { KEEPERS_PMSET_PATH, KEEPERS_PMSET_TIMEOUT_MS, KEEPERS_POLL_MS } from './constants/keepers';
+import { KEEPERS_DISPLAY_GRACE_MS, KEEPERS_PMSET_PATH, KEEPERS_PMSET_TIMEOUT_MS, KEEPERS_POLL_MS } from './constants/keepers';
 import { parseAssertions } from './helpers/parse-assertions';
 import type { Keeper } from './types/keeper.types';
 
@@ -17,6 +17,8 @@ export class KeepersService implements OnModuleInit, OnModuleDestroy {
   private _keepers: Keeper[] = [];
   private _timer: NodeJS.Timeout | null = null;
   private _failed = false;
+  /** Коли востаннє якийсь процес тримав екран. */
+  private _displayAt = 0;
 
   onModuleInit() {
     void this._poll();
@@ -33,6 +35,11 @@ export class KeepersService implements OnModuleInit, OnModuleDestroy {
     return this._keepers;
   }
 
+  /** Інша програма тримає екран увімкненим (відео, презентація, дзвінок) зараз або щойно, з запасом на її паузи. */
+  displayHeld(): boolean {
+    return Date.now() - this._displayAt < KEEPERS_DISPLAY_GRACE_MS;
+  }
+
   private async _poll() {
     let output: string;
     try {
@@ -46,9 +53,13 @@ export class KeepersService implements OnModuleInit, OnModuleDestroy {
     }
     const known = new Map(this._keepers.map((keeper) => [keeper.id, keeper]));
     // `since` рахується з лічильника macOS і стрибає на секунду між читаннями: тримаємо перше значення.
-    const next = parseAssertions(output, Date.now()).map((keeper) => known.get(keeper.id) ?? keeper);
+    // pmset lists assertions in no fixed order: sorted here, so a reshuffle is not a change and the page is not resent.
+    const next = parseAssertions(output, Date.now())
+      .map((keeper) => known.get(keeper.id) ?? keeper)
+      .sort((a, b) => a.process.localeCompare(b.process) || a.id.localeCompare(b.id));
     const changed = next.length !== this._keepers.length || next.some((keeper, index) => keeper.id !== this._keepers[index].id);
     this._keepers = next;
+    if (next.some((keeper) => keeper.kind === 'display')) this._displayAt = Date.now();
     if (changed) this.changed$.next();
   }
 
