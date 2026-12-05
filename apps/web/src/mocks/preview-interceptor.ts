@@ -1,6 +1,6 @@
 // TODO(cleanup): прибрати разом з усією папкою `mocks/` і перемикачем прев'ю на логіні, коли нові екрани прийдуть із сервера.
 import { applyStatePatch, readStatePath, settingStatePath } from '@macontrol/contracts';
-import type { AppState, LiveMessage, SettingRef, StatePatchOp, UiAction, UiEvent, UiNode, UiNodeProps, UiNodeRow, UiPage, UiPageInfo, UiPageLayout, UiSettingChange, UiShell } from '@macontrol/contracts';
+import type { AppState, LiveMessage, SettingRef, StatePatchOp, UiAction, UiEvent, UiNodeProps, UiNodeRow, UiPage, UiPageInfo, UiPageLayout, UiSettingChange, UiShell } from '@macontrol/contracts';
 import type { Tagged } from '@/live/pairing/agent-api';
 import type { UiSource } from '@/live/sources';
 import type { MockModule } from './mock-module';
@@ -19,15 +19,6 @@ const MOCK_MODULES: MockModule[] = [awakeMock, sleeperMock, keepersMock, traffic
 const MOCK_TAG = 'mock';
 /** Тег сторінки в прев'ю: тег сервера (або `mock`) + версія локальних змін, щоб після зміни сторінку перечитали. */
 const TAG_SEPARATOR = '#';
-
-const PREVIEW_NOTICE: UiNode = {
-  id: 'mock-preview-notice',
-  type: 'notice',
-  variant: 'info',
-  icon: { symbol: 'info.circle', tone: 'orange' },
-  title: "Прев'ю: мок-дані",
-  text: 'Сервер ще не віддає цю сторінку: дані тестові. Перемикачі й вибір міняються лише тут, дії не надсилаються.',
-};
 
 function mockPages(): UiPage[] {
   const now = new Date();
@@ -291,7 +282,7 @@ export function withPreview(source: UiSource): UiSource {
         if (inner === MOCK_TAG) return null;
         const page = mockPages().find((p) => p.id === pageId);
         if (!page) return undefined;
-        return { tag: tagged(MOCK_TAG), data: store.serve(normalizeMockPage({ ...page, children: [PREVIEW_NOTICE, ...page.children] })) };
+        return { tag: tagged(MOCK_TAG), data: store.serve(normalizeMockPage(page)) };
       }
       const result = await source.page(pageId, inner);
       if (!result) return result;
