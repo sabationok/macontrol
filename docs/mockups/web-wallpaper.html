@@ -1,0 +1,189 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><title>Web UI — фон-шпалера, макет</title>
+<style>
+:root{--acc:#ff9b2f;--new:#3d8bff;--mov:#b46bff;--mut:#8f8f96;--fg:#ededef}
+*{box-sizing:border-box}
+body{margin:0;background:#0a0a0a;color:var(--fg);font:13px -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,sans-serif;width:1900px}
+.wrap{display:grid;grid-template-columns:740px 740px 340px;gap:26px;padding:26px}
+.col>h1{font-size:17px;margin:0 0 10px}.col>h1 small{color:var(--mut);font-size:12px;font-weight:400;margin-left:8px}
+.note{color:var(--mut);font-size:12px;margin:10px 2px 0;line-height:1.5}
+
+/* Вікно: шпалера — найнижчий шар, як робочий стіл під вікном macOS */
+.win{position:relative;height:620px;border-radius:14px;overflow:hidden;display:grid;grid-template-columns:220px 1fr;background-size:cover;background-position:center;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+/* Сайдбар: найпрозоріший шар, розмита шпалера (vibrancy) */
+.side{background:rgba(28,28,30,.38);backdrop-filter:blur(34px) saturate(170%);-webkit-backdrop-filter:blur(34px) saturate(170%);padding:14px 10px;border-right:1px solid rgba(255,255,255,.06);display:flex;flex-direction:column;gap:2px}
+.brand{display:flex;gap:9px;align-items:center;background:rgba(0,0,0,.35);border-radius:10px;padding:9px 10px;margin-bottom:10px}
+.brand i{width:28px;height:28px;border-radius:7px;background:#1a1208;border:1px solid #3a2a14;display:grid;place-items:center;color:var(--acc);font-style:normal;font-size:14px}
+.brand b{display:block;font-size:13px}.brand span{font-size:11px;color:#c9c9ce}
+.nav{display:flex;justify-content:space-between;padding:6px 8px;border-radius:7px;color:#e6e6e9}.nav.on{background:rgba(255,255,255,.12)}.nav em{color:#b5b5bb;font-style:normal}
+.sec{font-size:10px;letter-spacing:.12em;color:#c0c0c6;margin:12px 8px 4px;text-transform:uppercase}
+/* Основна частина: темна, майже непрозора */
+.main{background:rgba(22,22,24,.9);padding:18px 22px;overflow:hidden}
+.top{display:flex;justify-content:space-between;align-items:center}.top h2{margin:0;font-size:19px}
+.pill{background:rgba(255,155,47,.14);color:var(--acc);border-radius:20px;padding:3px 10px;font-size:12px}
+.tabs{display:flex;gap:18px;border-bottom:1px solid rgba(255,255,255,.08);margin:14px 0 6px}.tabs span{padding:7px 0;color:var(--mut)}.tabs .on{color:#fff;border-bottom:2px solid var(--acc)}
+.h{font-size:10.5px;letter-spacing:.12em;color:var(--mut);margin:16px 2px 7px;text-transform:uppercase;font-weight:600}
+/* Картки: ще темніші за основну частину */
+.card{background:rgba(10,10,11,.72);border-radius:11px;overflow:hidden}
+.row{display:flex;align-items:center;gap:10px;padding:10px 13px;border-top:1px solid rgba(255,255,255,.05)}.row:first-child{border-top:0}
+.ic{width:26px;height:26px;border-radius:7px;background:#2a1b0b;color:var(--acc);display:grid;place-items:center;font-size:13px}
+.t{flex:1}.s{color:var(--mut);font-size:11.5px;margin-top:2px}
+.tg{width:34px;height:20px;border-radius:10px;background:var(--acc);position:relative}.tg::after{content:'';position:absolute;right:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff}
+.tg.off{background:#3a3a3e}.tg.off::after{left:2px;right:auto;background:#9a9aa0}
+.ok{color:#3fcf8e;background:rgba(63,207,142,.12);border-radius:20px;padding:2px 9px;font-size:11.5px}
+.foot{color:var(--mut);font-size:11.5px;margin:7px 2px 0;line-height:1.45}
+.srv{margin-top:auto;background:rgba(63,207,142,.1);color:#5fe0a6;border-radius:9px;padding:8px 10px;font-size:11.5px;line-height:1.4}
+
+/* Вибір фону */
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:12px 13px}
+.wp{border-radius:9px;overflow:hidden;background:#111;border:2px solid transparent}
+.wp .img{height:70px;background-size:cover;background-position:center}
+.wp .cap{padding:5px 8px;font-size:11.5px;color:#d6d6da;display:flex;justify-content:space-between}
+.wp.on{border-color:var(--acc)}.wp.on .cap em{color:var(--acc);font-style:normal}
+.wp.none .img{background:#000;display:grid;place-items:center;color:#666;font-size:11px}
+.wp.own .img{background:repeating-linear-gradient(45deg,#18181a 0 8px,#1d1d20 8px 16px);display:grid;place-items:center;color:#bbb;font-size:12px}
+.btn{background:rgba(255,255,255,.08);border-radius:7px;padding:5px 11px;font-size:12px}
+.slider{width:150px;height:3px;border-radius:2px;background:linear-gradient(90deg,var(--acc) 60%,#3a3a3e 60%);position:relative}.slider::after{content:'';position:absolute;left:58%;top:-6px;width:14px;height:14px;border-radius:50%;background:#fff}
+
+.b{font-size:10px;border-radius:4px;padding:1px 6px;margin-left:6px;color:#fff;vertical-align:middle;font-weight:600;letter-spacing:0;text-transform:none}
+.new{background:var(--new)}.chg{background:var(--mov)}
+.hl-new{outline:2px solid var(--new);outline-offset:-2px;border-radius:11px}
+.hl-chg{outline:2px dashed var(--mov);outline-offset:-2px}
+
+.panel{background:#121214;border-radius:12px;padding:16px 18px;line-height:1.55;font-size:12.5px}
+.panel h3{font-size:13px;margin:12px 0 4px}.panel h3:first-child{margin-top:0}
+.panel ul{margin:4px 0 6px;padding-left:18px}.panel b{color:#fff}
+.lg{display:inline-block;width:22px;height:12px;border-radius:3px;vertical-align:middle;margin-right:6px}
+.layers div{display:flex;align-items:center;gap:8px;margin:3px 0}
+.layers i{width:46px;height:16px;border-radius:4px;display:inline-block}
+</style></head><body>
+<div class="wrap">
+
+<!-- 1. Агент на шпалері -->
+<div class="col">
+ <h1>Web UI · Агент <small>фон «Море»</small></h1>
+ <div class="win" style="background-image:url(wallpapers/sea.jpg)">
+  <div class="side hl-chg">
+   <div class="brand"><i>⏻</i><div><b>MaControl</b><span>MacBook Air - Vitalii · онлайн</span></div></div>
+   <div class="nav on"><span>Агент</span><em>›</em></div>
+   <div class="nav"><span>Awake</span><em>›</em></div>
+   <div class="nav"><span>Sleeper</span><em>›</em></div>
+   <div class="nav"><span>Keepers</span><em>›</em></div>
+   <div class="nav"><span>Telegram</span><em>›</em></div>
+   <div class="nav"><span>Екран і звук</span></div>
+   <div class="nav"><span>Трафік</span><em>›</em></div>
+   <div class="nav"><span>Памʼять</span><em>›</em></div>
+   <div class="sec">Система</div>
+   <div class="nav"><span>Журнал</span></div>
+   <div class="nav"><span>Стан Mac</span></div>
+   <div class="nav"><span>Налаштування</span></div>
+   <div class="srv">Сервер активний<br>Пінг · 12 с тому</div>
+  </div>
+  <div class="main">
+   <div class="top"><h2>Агент</h2><span class="pill">● Прев'ю</span></div>
+   <div class="tabs"><span class="on">Агент</span><span>Журнал</span><span>Статистика</span></div>
+   <div class="h">Агент</div>
+   <div class="card"><div class="row"><div class="ic">▣</div><div class="t">Агент<div class="s">Бізнес-логіка: дії й команди з Mac, Web UI і Telegram</div></div><div class="tg"></div></div></div>
+   <div class="h">Віддалений доступ</div>
+   <div class="card">
+    <div class="row"><div class="ic">⋈</div><div class="t">Tailscale<div class="s">Web UI на https://&lt;mac&gt;.ts.net</div></div><div class="tg"></div></div>
+    <div class="row"><div class="ic">Y</div><div class="t">Webhooxy<div class="s">Канал звʼязку через webhooxy</div></div><div class="tg off"></div></div>
+   </div>
+   <div class="h">Транспорти</div>
+   <div class="card">
+    <div class="row"><div class="t"><b>Веб</b><div class="s">Сьогодні 0 · https, порт 47800</div></div><span class="ok">● Працює</span></div>
+    <div class="row"><div class="t"><b>Mac</b><div class="s">Сьогодні 18 · MacBook Air - Vitalii</div></div><span class="ok">● Працює</span></div>
+   </div>
+  </div>
+ </div>
+ <div class="note">Шари як у Mac-аппці: шпалера знизу, сайдбар — найпрозоріший (розмита шпалера), основна частина темна майже без прозорості, картки ще темніші. Градієнтних плям більше немає.</div>
+</div>
+
+<!-- 2. Налаштування · Вигляд -->
+<div class="col">
+ <h1>Web UI · Налаштування <small>вкладка «Вигляд», обрано «Захід»</small></h1>
+ <div class="win" style="background-image:url(wallpapers/sunset.jpg)">
+  <div class="side">
+   <div class="brand"><i>⏻</i><div><b>MaControl</b><span>MacBook Air - Vitalii · онлайн</span></div></div>
+   <div class="nav"><span>Агент</span><em>›</em></div>
+   <div class="nav"><span>Awake</span><em>›</em></div>
+   <div class="nav"><span>Sleeper</span><em>›</em></div>
+   <div class="nav"><span>Keepers</span><em>›</em></div>
+   <div class="nav"><span>Telegram</span><em>›</em></div>
+   <div class="sec">Система</div>
+   <div class="nav"><span>Журнал</span></div>
+   <div class="nav"><span>Стан Mac</span></div>
+   <div class="nav on"><span>Налаштування</span></div>
+   <div class="srv">Сервер активний<br>Пінг · 12 с тому</div>
+  </div>
+  <div class="main">
+   <div class="top"><h2>Налаштування</h2><span class="pill">● Прев'ю</span></div>
+   <div class="tabs"><span>Загальні</span><span class="on">Вигляд <span class="b new">нове</span></span><span>Безпека</span></div>
+   <div class="h">Фон</div>
+   <div class="card hl-new">
+    <div class="grid">
+     <div class="wp"><div class="img" style="background-image:url(wallpapers/sea.jpg)"></div><div class="cap">Море</div></div>
+     <div class="wp"><div class="img" style="background-image:url(wallpapers/ocean.jpg)"></div><div class="cap">Океан</div></div>
+     <div class="wp"><div class="img" style="background-image:url(wallpapers/mountains.jpg)"></div><div class="cap">Гори</div></div>
+     <div class="wp on"><div class="img" style="background-image:url(wallpapers/sunset.jpg)"></div><div class="cap">Захід <em>✓</em></div></div>
+     <div class="wp none"><div class="img">чорний</div><div class="cap">Без фону</div></div>
+     <div class="wp own"><div class="img">＋ Своє фото…</div><div class="cap">JPG, PNG, WebP</div></div>
+    </div>
+   </div>
+   <div class="foot">Фон бачиш лише ти в цьому браузері. Своє фото не йде на сервер.</div>
+   <div class="h">Акцентний колір</div>
+   <div class="card hl-new">
+    <div class="row"><div class="t">Колір перемикачів, вкладок і позначок</div>
+     <div style="display:flex;gap:8px">
+      <span style="width:20px;height:20px;border-radius:50%;background:#ff9b2f;box-shadow:0 0 0 2px #161618,0 0 0 4px #ff9b2f"></span>
+      <span style="width:20px;height:20px;border-radius:50%;background:#3d8bff"></span>
+      <span style="width:20px;height:20px;border-radius:50%;background:#7d6bff"></span>
+      <span style="width:20px;height:20px;border-radius:50%;background:#3fcf8e"></span>
+      <span style="width:20px;height:20px;border-radius:50%;background:#ff6b9a"></span>
+      <span style="width:20px;height:20px;border-radius:50%;background:#ff5f5f"></span>
+     </div></div>
+   </div>
+   <div class="h">Прозорість</div>
+   <div class="card hl-new">
+    <div class="row"><div class="t">Розмиття бічної панелі<div class="s">Як «прозорість» у macOS</div></div><div class="slider"></div></div>
+    <div class="row"><div class="t">Зменшити прозорість<div class="s">Суцільні панелі, фон лише за вікном</div></div><div class="tg off"></div></div>
+   </div>
+  </div>
+ </div>
+ <div class="note">Нова вкладка «Вигляд»: шпалера (готові, «Без фону» або своє фото) і акцентний колір. Вибір одразу міняє весь веб.</div>
+</div>
+
+<!-- 3. Панель -->
+<div class="col">
+ <h1>Легенда і питання</h1>
+ <div class="panel">
+  <h3>Легенда</h3>
+  <div><span class="lg" style="outline:2px solid var(--new);outline-offset:-2px"></span>нове</div>
+  <div><span class="lg" style="outline:2px dashed var(--mov);outline-offset:-2px"></span>змінено (шар став прозорим)</div>
+
+  <h3>Правило</h3>
+  Фон — це картинка під вікном, а не намальовані плями. Шари йдуть як у Mac: сайдбар прозорий, основа темна, картки ще темніші.
+  <div class="layers" style="margin-top:8px">
+   <div><i style="background:rgba(120,120,130,.45)"></i>сайдбар · розмита шпалера</div>
+   <div><i style="background:#18181a"></i>основа · темна</div>
+   <div><i style="background:#0b0b0c"></i>картки · найтемніші</div>
+  </div>
+
+  <h3>Вирішено</h3>
+  <ul>
+   <li>Градієнтні плями прибираємо.</li>
+   <li>Фон обирає користувач: готові шпалери або своє фото.</li>
+  </ul>
+
+  <h3>Не впевнений</h3>
+  <ul>
+   <li><b>Де зберігати вибір?</b> Пропоную в браузері: це вигляд одного пристрою, не дані агента. Своє фото теж лише в браузері.</li>
+   <li><b>Готові шпалери:</b> на макеті системні шпалери Mac — лише як заглушка. У веб їх класти не можна, треба фото з вільною ліцензією.</li>
+   <li><b>Повзунок розмиття і «Зменшити прозорість»</b> — потрібні чи досить самого вибору фону?</li>
+   <li><b>Світла тема:</b> той самий порядок шарів, лише світлий.</li>
+  </ul>
+ </div>
+</div>
+
+</div>
+</body></html>
