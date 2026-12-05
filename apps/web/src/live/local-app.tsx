@@ -2,7 +2,6 @@
 import { PREVIEW_HEADER } from '@macontrol/contracts';
 import { Suspense, useMemo, useState } from 'react';
 import { isPreviewOn, setPreview } from '@/mocks/preview-flag';
-import { PreviewActionHost } from '@/mocks/preview-action-host';
 import { withPreview } from '@/mocks/preview-interceptor';
 import { AppStateProvider } from '@/sdui/app-state-store';
 import { ServerRuntimeProvider } from '@/sdui/runtime';
@@ -119,9 +118,8 @@ function LocalUi({ source: live, onLeave, leaveLabel }: { source: UiSource; onLe
 
   return (
     <AppStateProvider value={state}>
-      {/* У прев'ю `send` іде в інтерцептор: він кидає PreviewActionError, а PreviewActionHost показує тост. */}
+      {/* У прев'ю `send` іде в інтерцептор; чого він не імітує, повертає помилкою, як сервер. */}
       <ServerRuntimeProvider mode="live" send={send}>
-        {preview && <PreviewActionHost />}
         {body}
       </ServerRuntimeProvider>
     </AppStateProvider>

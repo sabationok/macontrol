@@ -5,11 +5,6 @@ import { errorText, useRuntime } from './runtime';
 
 type ScopedSend = (event: UiEvent, label?: string) => Promise<void>;
 
-/** Помилку вже показав свій обробник (напр. прев'ю): зона і тост її не дублюють. */
-function wasShown(error: unknown): boolean {
-  return typeof error === 'object' && error !== null && (error as { handled?: unknown }).handled === true;
-}
-
 const ScopeContext = createContext<ScopedSend | null>(null);
 
 /** Зона помилок секції: її контроли шлють сюди, а відхилена дія з'являється в підписі секції. */
@@ -27,7 +22,7 @@ export function useScopedSend(): ScopedSend {
       try {
         await send(event, label);
       } catch (e) {
-        if (!wasShown(e)) toast('error', label ?? 'Не вдалося виконати дію', errorText(e));
+        toast('error', label ?? 'Не вдалося виконати дію', errorText(e));
         throw e;
       }
     },
@@ -46,7 +41,7 @@ export function useEventScope() {
       try {
         await send(event, label);
       } catch (e) {
-        if (!wasShown(e)) setError(errorText(e));
+        setError(errorText(e));
         throw e;
       }
     },

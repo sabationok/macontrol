@@ -53,27 +53,11 @@ function mergeShell(shell: UiShell): UiShell {
   return { ...shell, modules, pages };
 }
 
-/** Дія, яку інтерцептор прев'ю не пустив на сервер. `handled` — обробник прев'ю вже показав повідомлення. */
-export class PreviewActionError extends Error {
-  readonly code = 'PREVIEW_FORBIDDEN';
-  handled = false;
-  constructor(readonly event: UiEvent) {
-    super("У режимі прев'ю ця дія заборонена");
-    this.name = 'PreviewActionError';
-  }
-}
-
-type PreviewActionHandler = (error: PreviewActionError) => void;
-
-let onPreviewAction: PreviewActionHandler | null = null;
-
-/** Один обробник заборонених дій на всю аппку; ставить головний лейаут (`PreviewActionHost`). Повертає зняття. */
-export function setPreviewActionHandler(handler: PreviewActionHandler): () => void {
-  onPreviewAction = handler;
-  return () => {
-    if (onPreviewAction === handler) onPreviewAction = null;
-  };
-}
+/**
+ * Відповідь інтерцептора на дію, яку прев'ю не імітує: як помилка сервера, тож клієнт показує її своїм звичайним
+ * шляхом (підпис секції або тост) і не знає, що це прев'ю.
+ */
+const UNSUPPORTED = "Ця дія не підтримується в прев'ю";
 
 type Value = string | number | boolean;
 
@@ -259,8 +243,7 @@ class PreviewStore {
  *   сторінки — тестові дані з фабрик `mocks/modules/`.
  * - Налаштування: на сервер не йдуть, значення лягає в стейт клієнта патчем, як від сервера (`PreviewStore.live`).
  * - Перемикачі / вибір на дії: значення міняється локально і видно після перечитування сторінки.
- * - Решта дій (кнопки, меню): інтерцептор кидає `PreviewActionError`, обробник з лейауту показує, що в прев'ю вона
- *   заборонена.
+ * - Решта дій (кнопки, меню): відповідь-помилка «не підтримується в прев'ю», як від сервера.
  * - Живий стейт (`live`) — від сервера, з початковими значеннями моків і налаштуваннями прев'ю зверху; без Mac —
  *   той самий стейт без сервера.
  */
@@ -291,12 +274,7 @@ export function withPreview(source: UiSource): UiSource {
     async send(event) {
       if (event.type === 'setting') return store.setting(event.change);
       if (store.control(event.action)) return;
-      const error = new PreviewActionError(event);
-      if (onPreviewAction) {
-        onPreviewAction(error);
-        error.handled = true;
-      }
-      throw error;
+      throw new Error(UNSUPPORTED);
     },
     live: store.live(source.live?.bind(source)),
   };

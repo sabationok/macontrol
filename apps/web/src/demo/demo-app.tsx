@@ -6,7 +6,6 @@ import type { Tagged } from '@/live/pairing/agent-api';
 import type { UiSource } from '@/live/sources';
 import { useUiLayout } from '@/live/use-ui-layout';
 import { isPreviewOn, setPreview } from '@/mocks/preview-flag';
-import { PreviewActionHost } from '@/mocks/preview-action-host';
 import { withPreview } from '@/mocks/preview-interceptor';
 import { useLiveState } from '@/live/use-live-state';
 import { AppStateProvider } from '@/sdui/app-state-store';
@@ -89,9 +88,8 @@ export function DemoApp() {
   if (!shell) return <div className="s-loading">{`Інтерфейсу немає${meta?.reason ? ` — Upstash: ${meta.reason}` : ''}`}</div>;
   return (
     <AppStateProvider value={state}>
-      {/* Живі сторінки з Upstash уже вимкнені; мок-сторінки прев'ю клікабельні, а їхні дії зупиняє інтерцептор. */}
-      <ServerRuntimeProvider mode={preview ? 'live' : 'readonly'} send={preview ? send : undefined}>
-        {preview && <PreviewActionHost />}
+      {/* Чи можна слати, вирішує джерело: Vercel лише показує, інтерцептор прев'ю приймає події, як сервер. */}
+      <ServerRuntimeProvider mode={source.send ? 'live' : 'readonly'} send={source.send ? send : undefined}>
         <Shell
           shell={shell}
           pages={pages}
