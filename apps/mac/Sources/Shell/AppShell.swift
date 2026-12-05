@@ -120,7 +120,7 @@ struct AppShell: View {
             SidebarSource("Сервер активний", detail: "Зміни видно одразу", symbol: "bolt.horizontal",
                                tone: .green)
         case .socket:
-            SidebarSource("Сервер недоступний", detail: "Пробую підключитися знову", symbol: "bolt.horizontal",
+            SidebarSource("Сервер недоступний", detail: server.launchNote ?? "Пробую підключитися знову", symbol: "bolt.horizontal",
                                tone: .red)
         case .file:
             SidebarSource("Знімок з файлу", detail: "Кнопки нічого не роблять")
@@ -145,17 +145,13 @@ struct AppShell: View {
     }
 }
 
-/// `SourceBanner`: shown when the layout is not live (the server stopped answering, or a page did not parse).
+/// `SourceBanner`: only a page that did not parse. Whether the server answers is the sidebar's server line, not a
+/// banner on every page.
 struct SourceBanner: View {
     @ObservedObject var server: ServerConnection
 
     var body: some View {
-        if !server.connected {
-            Notice(tone: .yellow, symbol: "externaldrive.badge.exclamationmark",
-                        title: server.shell == nil ? "Сервер не відповідає"
-                            : "Сервер не відповідає — показую останнє отримане",
-                        text: server.problem ?? "Перепідключення щосекунди…")
-        } else if let problem = server.problem {
+        if server.connected, let problem = server.problem {
             Notice(tone: .yellow, symbol: "exclamationmark.triangle", title: "Сторінка не розібралась", text: problem)
         }
     }

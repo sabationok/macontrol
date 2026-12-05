@@ -17,7 +17,10 @@ final class ServerConnection: ObservableObject {
     /// Pages the server does not know (`layout.notFound`).
     @Published var missing: Set<String> = []
     @Published var connected = false
+    /// A page or message that did not parse. Shown on top of the page.
     @Published var problem: String?
+    /// Why the app cannot start the server (no agent in the build, no Node…). Shown in the sidebar's server line.
+    @Published var launchNote: String?
     /// Where the layout comes from (web `UiSource`): the running server's socket, or a file for snapshots.
     @Published var origin: LayoutOrigin = .socket
     /// Toasts the server sent (`notify`), newest last, at most three.
@@ -87,12 +90,13 @@ final class ServerConnection: ObservableObject {
         link.onConnectFailed = { [weak self] in
             guard launch else { return }
             let note = ServerLauncher.launchIfNeeded()
-            Task { @MainActor in if let note { self?.problem = note } }
+            Task { @MainActor in self?.launchNote = note }
         }
         link.start()
         guard launch else { return }
         timer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
-            Task { @MainActor in if let note = ServerLauncher.checkRunning() { self?.problem = note } }
+            let note = ServerLauncher.checkRunning()
+            Task { @MainActor in if self?.launchNote != note { self?.launchNote = note } }
         }
     }
 
