@@ -71,7 +71,7 @@ struct AppShell: View {
                     // Where the page is seen, when not everywhere: a quiet line at the very bottom, not in the header.
                     if let note = scopeNote(page.scope) { Note(note) }
                 } else if server.connected, page.map({ !server.missing.contains($0.id) }) ?? true {
-                    EmptyState(page == nil ? "Чекаю дані від сервера…" : "Чекаю сторінку від сервера…", symbol: "hourglass")
+                    PageWaiting(label: page == nil ? "Чекаю дані від сервера…" : "Чекаю сторінку від сервера…")
                 }
             }
             .id(page?.id)

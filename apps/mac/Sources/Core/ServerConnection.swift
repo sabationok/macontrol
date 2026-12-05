@@ -46,7 +46,7 @@ final class ServerConnection: ObservableObject {
     private var recent: [String] = []
     /// Pages of separate windows (`PageWindows`): asked like `current`, never dropped while their window is open.
     private var watched: Set<String> = []
-    private let cachedPages = 8
+    private let cachedPages = 24
 
     private struct Envelope: Decodable { let type: String }
     private struct Payload<T: Decodable>: Decodable { let data: T }
