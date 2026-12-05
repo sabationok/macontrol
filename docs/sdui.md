@@ -97,11 +97,16 @@
 1. **Стейт і `bind`** — скіл «State, bind, show». Зроблено перший зріз (вище). Далі: «Дозволи» (sudoers і два
    «Надати…» на `permissions.*`), батарея / температура на «Сесії» і «Стані Mac» (зараз ще в layout, тож `rev`
    сторінки міняється з ними), системні слайдери (`system.volume` / `brightness`), select-налаштування; таймер
-   «Старт — до HH:MM» без сесії ще рахує сервер від `now` (layout міняється раз на хвилину). Pending 10 с. Коли всі
-   сторінки на `bind` — прибрати перезбирання раз на 5 с у `ui-sync.service.ts`; до того вузол з `bind` несе й
-   статичне значення (крім погоджених винятків у розділі 4).
-2. **Патчі layout і `layout.stale`** — скіл «Layout patches»: дифф у `ModulesService`, `layout.watch` з відкритих
-   сторінок (Mac уже тримає останні 4), Upstash і далі пише лише змінені сторінки.
+   «Старт — до HH:MM» без сесії ще рахує сервер від `now` (layout міняється раз на хвилину). Pending 10 с. Перезбирання раз на 5 с у `ui-sync.service.ts` прибрано (2026-12-05); вузол з `bind` ще може нести статичне
+   значення (крім погоджених винятків у розділі 4).
+2. **Pull замість push** (рішення owner, 2026-12-05; заміняє «Layout patches»). Сервер сам сторінок не шле. Структуру
+   клієнт бере одним запитом (Mac `layout.get {pageId, ifRev}`, web `/api/ui/…` з ETag). Коли структура відкритої
+   сторінки змінилась, сервер шле лише `layout.updated {pageId, rev, auto}` (`pageId ''` — індекс, лише в NDJSON
+   `/api/ui/live`): з `auto` клієнт тягне сторінку сам, без — показує «Сторінка оновилась · Оновити». `auto` — це
+   налаштування `system.autoRefreshPages` («Оновлювати сторінки самі»). Mac: `MacUiListener._check` на
+   `ModulesService.structureChanged$`; web: `LayoutUpdatesService`. Живі значення (батарея, тримачі, таймери) — лише
+   `live.<module>.*` у стейті через `bind`. Upstash пише сторінки на `structureChanged$`, стейт — з `auditTime`.
+   Ще в layout: значення select / switch налаштувань (зміна дає `layout.updated`).
 3. **Ліниві вузли** — скіл «Lazy loading and caching»: `lazy: true` на згорнутих секціях і довгих списках,
    `GET /api/ui/nodes/:id` і `layout.get { nodeId }` на Mac.
 4. **Застаріле дерево** — скіл «Stale layout, unknown nodes, node refresh». Зараз web мовчки не малює невідомий

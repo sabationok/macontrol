@@ -1,6 +1,7 @@
 'use client';
 import type { UiEvent, UiPageLayout, UiShell } from '@macontrol/contracts';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import type { AppStateStore } from '@/sdui/app-state-store';
 import type { PageStore } from '@/sdui/page-layout';
 import type { UiSource } from './sources';
 import { usePolling } from './use-polling';
@@ -8,12 +9,17 @@ import { usePolling } from './use-polling';
 /** Скільки відкритих сторінок тримаємо: перехід назад на них не чекає мережі, `rev` звіряється у фоні. */
 const CACHED_PAGES = 8;
 
+const NO_LIVE = () => false;
+const NO_SUBSCRIBE = () => () => undefined;
+
 /**
- * Індекс роутів і сторінка на екрані з джерела раз на `intervalMs`, поки вкладка видима. Кожен запит з ETag:
+ * Індекс роутів і сторінка на екрані. Поки живий канал `live` підключений, сервер сам каже, що сторінка змінилась
+ * (`layout.updated`): `auto` — тягнемо одразу, інакше сторінка в `stale` і чекає `reload`. Без каналу (Vercel, обрив) —
+ * опитування раз на `intervalMs`, поки вкладка видима. Кожен запит з ETag:
  * незмінне повертає `304` і не перемальовується. Інші сторінки не тягнемо. Після події одразу перечитує індекс і
  * сторінку, і `send` завершується лише тоді: контрол тримає лоадер до нового значення. Помилку сервера `send` кидає далі.
  */
-export function useUiLayout(source: UiSource, intervalMs: number) {
+export function useUiLayout(source: UiSource, intervalMs: number, live?: AppStateStore) {
   const [shell, setShell] = useState<UiShell | null>(null);
   const [pages, setPages] = useState<ReadonlyMap<string, UiPageLayout | null>>(new Map());
   const tags = useRef(new Map<string, string | null>());
@@ -50,7 +56,34 @@ export function useUiLayout(source: UiSource, intervalMs: number) {
     if (current.current) await loadPage(current.current);
   }, [source, loadPage]);
 
-  const { error, status, loaded, refresh } = usePolling(load, intervalMs, undefined);
+  const connected = useSyncExternalStore(live?.subscribeLive ?? NO_SUBSCRIBE, live?.getLive ?? NO_LIVE, NO_LIVE);
+  const { error, status, loaded, refresh } = usePolling(load, connected ? null : intervalMs, undefined);
+  const [stale, setStale] = useState<ReadonlySet<string>>(new Set());
+
+  // Канал щойно підключився (зокрема після рестарту сервера): звіряємо індекс і сторінку раз, далі — лише події.
+  useEffect(() => {
+    if (connected) void refresh();
+  }, [connected, refresh]);
+
+  useEffect(
+    () =>
+      live?.onLayoutUpdated(({ pageId, auto }) => {
+        const shown = pageId === '' || pageId === current.current;
+        if (!shown) {
+          // Закешована, але не на екрані: при переході вона звіриться за ETag сама.
+          return;
+        }
+        if (auto) void (pageId === '' ? refresh() : loadPage(pageId).catch(() => undefined));
+        else setStale((prev) => new Set(prev).add(pageId));
+      }),
+    [live, refresh, loadPage],
+  );
+
+  /** «Оновити» на плашці: підтягнути все, що сервер оголосив новим. */
+  const reload = useCallback(async () => {
+    setStale(new Set());
+    await refresh();
+  }, [refresh]);
 
   const open = useCallback(
     (pageId: string) => {
@@ -73,5 +106,5 @@ export function useUiLayout(source: UiSource, intervalMs: number) {
     [source, refresh],
   );
 
-  return { shell, pages: store, error, unauthorized: status === 401, loaded, send };
+  return { shell, pages: store, error, unauthorized: status === 401, loaded, send, stale: stale.size > 0, reload };
 }

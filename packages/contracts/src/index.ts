@@ -201,6 +201,15 @@ export interface ProximityReport {
   devices: NearbyDevice[];
 }
 
+/** `layout.updated`: є новіша структура сторінки. */
+export interface UiLayoutUpdated {
+  /** Сторінка; `''` — індекс роутів (shell), лише в живому каналі Web UI: аппці shell приходить сам. */
+  pageId: string;
+  rev: string;
+  /** Тягнути одразу, без кліку. */
+  auto: boolean;
+}
+
 export type AgentToMacMessage =
   | { type: 'ready'; data: { port: number } }
   /** Дозволи від сервера: на старті й після кожної зміни, хто б її не зробив. */
@@ -210,8 +219,13 @@ export type AgentToMacMessage =
   | { type: 'command'; data: CommandRequest & { id: string; source: SessionSource } }
   /** Індекс роутів (scope mac): при підключенні (останній повторюється новому клієнту) і коли змінився `rev`. */
   | { type: 'shell'; data: import('./ui').UiShell }
-  /** Сторінка таблицею вузлів: відповідь на `layout.get` і далі щоразу, коли змінився `rev` відкритої сторінки. */
+  /** Сторінка таблицею вузлів: лише відповідь на `layout.get`. Сам сервер сторінок не шле. */
   | { type: 'layout.page'; data: import('./ui').UiPageLayout }
+  /**
+   * Структура відкритої (чи закешованої) сторінки змінилась: новий `rev`, без вузлів. Аппка тягне її `layout.get`
+   * одразу, якщо `auto` (налаштування «Оновлювати сторінки самі»), інакше пропонує оновити кліком.
+   */
+  | { type: 'layout.updated'; data: UiLayoutUpdated }
   /** `ifRev` з `layout.get` збігся: сторінка та сама. */
   | { type: 'layout.notModified'; data: { pageId: string; rev: string } }
   /** Сторінки з таким id немає (модуль вимкнули, стара адреса). */

@@ -1,7 +1,8 @@
 'use client';
 import qrcode from 'qrcode-generator';
-import { isLinkHref, isShown, readStatePath } from '@macontrol/contracts';
+import { isLinkHref, isShown, readStatePath, sessionPlanEnd } from '@macontrol/contracts';
 import type {
+  SessionPlan,
   UiButton,
   UiButtons,
   UiChart,
@@ -585,7 +586,7 @@ function TabsNode({ node, page }: { node: UiTabs; page?: boolean }) {
 }
 
 function TimerNode({ node }: { node: UiTimer }) {
-  const now = useNow(Boolean(node.until));
+  const now = useNow(Boolean(node.until) || Boolean(node.plan));
   const left = remaining(node.until, now);
   let fraction: number | null = null;
   if (left && node.from && node.until) {
@@ -595,11 +596,13 @@ function TimerNode({ node }: { node: UiTimer }) {
   }
   // Від зеленого до червоного за часткою часу, що лишилась; без відліку — тон вузла.
   // Кінець зі стейту: підпис з часом кінця рахує рендерер, layout той самий.
-  const caption = node.untilCaption && node.until ? `${node.untilCaption} ${clockOf(node.until)}` : node.caption;
+  // План «Старту» зі стейту: тривалість і час кінця рахуються тут, за годинником клієнта.
+  const planned = !node.until && node.remainingSeconds == null && node.plan ? planText(node.plan, node.planCaption, now) : null;
+  const caption = node.untilCaption && node.until ? `${node.untilCaption} ${clockOf(node.until)}` : planned?.caption ?? node.caption;
   const color = fraction === null ? toneVar(node.tone) : `color-mix(in oklab, var(--ok) ${Math.round(fraction * 100)}%, var(--danger))`;
   const prefs = useTimerPrefs();
   // Пауза: залишок стоїть, не тікає.
-  const text = left ?? (node.remainingSeconds != null ? clockSpan(Math.max(0, Math.floor(node.remainingSeconds))) : node.value);
+  const text = left ?? (node.remainingSeconds != null ? clockSpan(Math.max(0, Math.floor(node.remainingSeconds))) : planned?.value ?? node.value);
   // Звук-забавка: навів або клікнув — таймер тікає prefs.seconds секунд, повторний клік вимикає.
   const [listenUntil, setListenUntil] = useState(0);
   const listening = prefs.sound !== 'off' && listenUntil > now;
@@ -652,6 +655,14 @@ function TimerNode({ node }: { node: UiTimer }) {
 }
 
 /** «HH:MM» кінця за годинником цього пристрою. */
+/** План без запуску: «H:MM:00» до кінця і «<planCaption> HH:MM». */
+function planText(plan: SessionPlan, planCaption: string | undefined, now: number): { value: string; caption: string | undefined } {
+  const end = sessionPlanEnd(plan, now);
+  const seconds = Math.max(60, Math.round((end - now) / 60_000) * 60);
+  const clock = new Date(end).toISOString();
+  return { value: clockSpan(seconds), caption: planCaption ? `${planCaption} ${clockOf(clock)}` : undefined };
+}
+
 function clockOf(iso: string): string {
   return new Date(iso).toLocaleTimeString('uk-UA', { hour: '2-digit', minute: '2-digit' });
 }

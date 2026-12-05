@@ -3,6 +3,7 @@ import type { Request, Response } from 'express';
 import type { LiveMessage } from '@macontrol/contracts';
 import { AppResponse } from '../common/app-response';
 import { sendCached } from '../modules/helpers/send-cached';
+import { LayoutUpdatesService } from '../modules/layout-updates.service';
 import { AppStateService } from './services/app-state.service';
 import { UiNotifyService } from './services/ui-notify.service';
 
@@ -16,6 +17,7 @@ export class AppStateController {
   constructor(
     private readonly _state: AppStateService,
     private readonly _notify: UiNotifyService,
+    private readonly _layouts: LayoutUpdatesService,
   ) {}
 
   /** Повний AppState (scope local) з ETag `"local:state:<rev>"`. */
@@ -26,8 +28,8 @@ export class AppStateController {
   }
 
   /**
-   * Живий канал Web UI: NDJSON, по рядку `LiveMessage`. Першим — `state.full`, далі `state.patch` з `rev` +1 і
-   * `notify`. Пропуск `rev` на клієнті — він перепідключається і знову отримує повний стейт.
+   * Живий канал Web UI: NDJSON, по рядку `LiveMessage`. Першим — `state.full`, далі `state.patch` з `rev` +1, `notify` і
+   * `layout.updated` (сторінку клієнт тягне сам). Пропуск `rev` на клієнті — він перепідключається і знову отримує повний стейт.
    */
   @Get('live')
   live(@Req() req: Request, @Res() res: Response) {
@@ -41,6 +43,7 @@ export class AppStateController {
     const subscriptions = [
       this._state.patches$.subscribe((patch) => write({ type: 'state.patch', ...this._state.patchFor(patch, SCOPE) })),
       this._notify.notify$.subscribe((notify) => write({ type: 'notify', notify })),
+      this._layouts.updated$.subscribe((updated) => write({ type: 'layout.updated', updated })),
     ];
     const keepalive = setInterval(() => res.write('\n'), KEEPALIVE_MS);
     req.on('close', () => {

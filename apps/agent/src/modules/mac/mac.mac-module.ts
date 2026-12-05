@@ -1,9 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import type { SettingValue, UiPage } from '@macontrol/contracts';
+import type { LiveValue, SettingValue, UiPage } from '@macontrol/contracts';
 import { TelegramNotificationsService } from '../../telegram/notifications';
 import { TrustedNetworksService } from '../../trusted-networks';
 import type { MacModule, ModuleContext } from '../types/mac-module';
 import { MAC_NOTIFICATIONS } from './constants/mac-notifications';
+import { macLive } from './helpers/mac-live';
 import { macStatus } from './helpers/mac-status';
 import { MAC_SETTINGS, METRICS_TRACKING_KEY } from './constants/mac-settings';
 import { buildStatusPage } from './pages/status-page';
@@ -27,12 +28,21 @@ export class MacStateMacModule implements MacModule {
     notifications.register(MAC_NOTIFICATIONS);
   }
 
+  /** Список довірених мереж змінився: «· довірена» в рядку мережі. */
+  get liveChanged$() {
+    return this._networks.changed$.asObservable();
+  }
+
   status(ctx: ModuleContext) {
     return macStatus(ctx.mac);
   }
 
   pages(ctx: ModuleContext): UiPage[] {
-    return [buildStatusPage(ctx, this._networks.isTrusted(ctx.mac?.ssid))];
+    return [buildStatusPage(ctx)];
+  }
+
+  live(ctx: ModuleContext): Record<string, LiveValue> {
+    return macLive(ctx.mac, this._networks.isTrusted(ctx.mac?.ssid));
   }
 
   onSettingChanged(key: string, value: SettingValue, ctx: ModuleContext) {

@@ -455,17 +455,19 @@ struct TimerNode: View {
     @State private var listenUntil: Date?
 
     var body: some View {
-        Ticking(active: node.until != nil) { now in
+        Ticking(active: node.until != nil || planned) { now in
             // On pause `until` is null and the remaining time stands still.
             let left = remaining(node.until, now) ?? (node.until == nil ? node.remainingSeconds.flatMap { clock(Int($0)) } : nil)
             let fraction = left == nil ? nil : fraction(now)
             let ink = fraction.map(color)
             let digits = ink ?? node.tone?.umbra.color(theme.palette) ?? theme.palette.fg
+            let text = left ?? planValue(now) ?? node.value
+            let caption = caption(now)
             Group {
                 switch style {
-                case .flip: valueBody(progress: fraction, color: ink) { FlipClock(text: left ?? node.value, ink: digits) }
-                case .roll: valueBody(progress: fraction, color: ink) { WheelText(text: left ?? node.value, ink: digits) }
-                case .off: BigValue(left ?? node.value, caption: caption, tone: node.tone?.umbra, color: ink, progress: fraction)
+                case .flip: valueBody(progress: fraction, color: ink, caption: caption) { FlipClock(text: text, ink: digits) }
+                case .roll: valueBody(progress: fraction, color: ink, caption: caption) { WheelText(text: text, ink: digits) }
+                case .off: BigValue(text, caption: caption, tone: node.tone?.umbra, color: ink, progress: fraction)
                 }
             }
             .overlay {
@@ -492,7 +494,7 @@ struct TimerNode: View {
     }
 
     /// Same order and padding as `BigValue`, with an animated value (flip cards or the wheel).
-    private func valueBody(progress: Double?, color: Color?, @ViewBuilder value: () -> some View) -> some View {
+    private func valueBody(progress: Double?, color: Color?, caption: String?, @ViewBuilder value: () -> some View) -> some View {
         VStack(spacing: 10) {
             value()
             if let progress { Progress(progress, color: color).frame(maxWidth: 320) }
@@ -504,9 +506,22 @@ struct TimerNode: View {
         .padding(.horizontal, 14)
     }
 
+    /// A plan from state is shown: no countdown and no pause.
+    private var planned: Bool {
+        node.plan != nil && node.until == nil && node.remainingSeconds == nil
+    }
+
+    /// The plan's length to its end (whole minutes, at least one), as H:MM:00.
+    private func planValue(_ now: Date) -> String? {
+        guard planned, let plan = node.plan else { return nil }
+        let minutes = max(1, Int((plan.end(from: now).timeIntervalSince(now) / 60).rounded()))
+        return clock(minutes * 60)
+    }
+
     /// The end from state: the caption with the end time is drawn here, the layout stays the same.
-    private var caption: String? {
+    private func caption(_ now: Date) -> String? {
         if let prefix = node.untilCaption, let until = node.until { return "\(prefix) \(timeFormat.string(from: until))" }
+        if planned, let plan = node.plan, let prefix = node.planCaption { return "\(prefix) \(timeFormat.string(from: plan.end(from: now)))" }
         return node.caption
     }
 

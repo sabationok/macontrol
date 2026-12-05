@@ -79,6 +79,7 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
   const pageId = page?.id;
   const layout = pageId ? pages.get(pageId) : undefined;
   const state = useAppState();
+  const online = state?.system.online === true;
   const nodes = useMemo(() => (layout ? layoutNodes(layout, state) : []), [layout, state]);
   useServerToasts();
 
@@ -115,12 +116,12 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
     <div className="s-app" data-drawer={drawer ? 'open' : undefined}>
       <aside className="s-side">
         <div className="s-host">
-          <span className="s-host-icon" data-online={shell.app.online ? 'true' : undefined}>
+          <span className="s-host-icon" data-online={online ? 'true' : undefined}>
             <Power />
           </span>
           <div>
             <b>{shell.app.title}</b>
-            <small>{shell.app.host} · {shell.app.online ? 'онлайн' : 'офлайн'}</small>
+            <small>{state?.system.host ?? 'Mac'} · {online ? 'онлайн' : 'офлайн'}</small>
           </div>
           <IconButton className="u-icon-btn s-close" icon={X} label="Закрити меню" onClick={() => setDrawer(false)} />
         </div>
@@ -252,7 +253,7 @@ function SubNode({ node, depth, ...props }: NavProps & { depth: number }) {
 }
 
 /** Банер над сторінкою: що не так зі свіжістю даних і чому. */
-export function Banner({ title, details }: { title: string; details?: string[] }) {
+export function Banner({ title, details, action }: { title: string; details?: string[]; action?: ReactNode }) {
   return (
     <div className="s-banner" role="status">
       <DatabaseZap />
@@ -262,6 +263,7 @@ export function Banner({ title, details }: { title: string; details?: string[] }
           <small key={line}>{line}</small>
         ))}
       </div>
+      {action}
     </div>
   );
 }

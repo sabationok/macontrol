@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import type { UiPage } from '@macontrol/contracts';
+import type { LiveValue, UiPage } from '@macontrol/contracts';
+import type { Observable } from 'rxjs';
 import type { MacModule, ModuleContext, StatusFields } from '../types/mac-module';
 import { KEEPERS_MODULE } from './constants/keepers';
+import { keepersLive } from './helpers/keepers-live';
 import { keepersSummary } from './helpers/keepers-summary';
 import { KeepersService } from './keepers.service';
 import { buildKeepersPage } from './pages/keepers-page';
@@ -28,7 +30,15 @@ export class KeepersMacModule implements MacModule {
     return { held: names.length > 0, by: names.length > 0 ? names.join(', ') : null, sleeper: Boolean(ctx.mac?.sleepAt) };
   }
 
-  pages(ctx: ModuleContext): UiPage[] {
-    return [buildKeepersPage(ctx.mac, this._keepers.keepers())];
+  pages(): UiPage[] {
+    return [buildKeepersPage()];
+  }
+
+  live(ctx: ModuleContext): Record<string, LiveValue> {
+    return keepersLive(ctx.mac, this._keepers.keepers());
+  }
+
+  get liveChanged$(): Observable<void> {
+    return this._keepers.changed$;
   }
 }

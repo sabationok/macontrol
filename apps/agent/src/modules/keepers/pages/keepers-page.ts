@@ -1,17 +1,13 @@
-import type { MacState, UiNode, UiPage } from '@macontrol/contracts';
-import { formatHhmm } from '../../../common/format-hhmm';
+import { defineProps } from '@macontrol/contracts';
+import type { UiItem, UiList, UiPage, UiSection } from '@macontrol/contracts';
 import { KEEPERS_MODULE } from '../constants/keepers';
-import { keepersSummary } from '../helpers/keepers-summary';
-import type { Keeper } from '../types/keeper.types';
-
-const KIND_LABEL: Record<Keeper['kind'], string> = { system: 'система', display: 'екран' };
 
 /**
  * «Keepers»: хто зараз тримає Mac без сну. Наші сесії (Awake, Sleeper) і сторонні процеси, які macOS показує як
- * утримувачів. Сторонні лише відстежуються: таймера їм не поставити.
+ * утримувачів. Сторонні лише відстежуються: таймера їм не поставити. Лише структура: статуси, коментар, заголовок
+ * і список — з `live.keepers.*` (`keepersLive`).
  */
-export function buildKeepersPage(mac: MacState | null, keepers: Keeper[]): UiPage {
-  const names = keepersSummary(mac, keepers);
+export function buildKeepersPage(): UiPage {
   return {
     id: KEEPERS_MODULE,
     module: KEEPERS_MODULE,
@@ -28,16 +24,36 @@ export function buildKeepersPage(mac: MacState | null, keepers: Keeper[]): UiPag
             type: 'item',
             title: 'Сон Mac',
             icon: { symbol: 'moon.zzz', tone: 'indigo' },
-            status: names.length > 0 ? { label: 'Не засне сам', tone: 'green' } : { label: 'Може заснути', tone: 'gray' },
-            comment: names.length > 0 ? `Тримають: ${names.join(', ')}` : 'Зараз його ніхто не тримає',
+            bind: defineProps<UiItem>({ status: 'live.keepers.status', comment: 'live.keepers.comment' }),
           },
         ],
       },
-      { id: 'keepers-sessions', type: 'section', title: 'Сесії MaControl', children: sessionRows(mac) },
+      {
+        id: 'keepers-sessions',
+        type: 'section',
+        title: 'Сесії MaControl',
+        children: [
+          {
+            id: 'keepers-awake',
+            type: 'item',
+            title: 'Awake',
+            comment: 'Тримає Mac без сну',
+            bind: defineProps<UiItem>({ status: 'live.keepers.awake' }),
+          },
+          {
+            id: 'keepers-sleeper',
+            type: 'item',
+            title: 'Sleeper',
+            comment: 'Не тримає, а присипляє: спрацює попри всіх у цьому списку',
+            bind: defineProps<UiItem>({ status: 'live.keepers.sleeper' }),
+          },
+        ],
+      },
       {
         id: 'keepers-others',
         type: 'section',
-        title: `Інші процеси · ${keepers.length}`,
+        title: 'Інші процеси',
+        bind: defineProps<UiSection>({ title: 'live.keepers.othersTitle' }),
         footer:
           'Програми, які самі попросили macOS не засинати: Claude під час роботи, браузер з відео, плеєр. Вони лише показуються, таймера їм поставити не можна. Sleeper присипляє Mac попри них.',
         children: [
@@ -45,45 +61,11 @@ export function buildKeepersPage(mac: MacState | null, keepers: Keeper[]): UiPag
             id: 'keepers-list',
             type: 'list',
             empty: 'Ніхто не тримає',
-            items: keepers.map((keeper) => ({
-              id: keeper.id,
-              label: keeper.process,
-              value: KIND_LABEL[keeper.kind],
-              hint: `з ${sinceLabel(keeper.since)} · ${keeper.reason} · pid ${keeper.pid}`,
-            })),
+            items: [],
+            bind: defineProps<UiList>({ items: 'live.keepers.items' }),
           },
         ],
       },
     ],
   };
-}
-
-/** Наші сесії: стан на статусі, пояснення в коментарі. */
-function sessionRows(mac: MacState | null): UiNode[] {
-  const awake = mac?.active === true;
-  const sleeper = mac?.sleepAt ?? null;
-  return [
-    {
-      id: 'keepers-awake',
-      type: 'item',
-      title: 'Awake',
-      status: { label: awake ? (mac?.until ? `до ${formatHhmm(mac.until)}` : 'йде') : 'немає', tone: awake ? 'green' : 'gray' },
-      comment: 'Тримає Mac без сну',
-    },
-    {
-      id: 'keepers-sleeper',
-      type: 'item',
-      title: 'Sleeper',
-      status: { label: sleeper ? `засне о ${formatHhmm(sleeper)}` : 'немає', tone: sleeper ? 'indigo' : 'gray' },
-      comment: 'Не тримає, а присипляє: спрацює попри всіх у цьому списку',
-    },
-  ];
-}
-
-/** «17:22», а якщо тримає не з сьогодні — «24.11 17:22». */
-function sinceLabel(since: string): string {
-  const date = new Date(since);
-  const time = formatHhmm(since) ?? '';
-  if (date.toDateString() === new Date().toDateString()) return time;
-  return `${String(date.getDate()).padStart(2, '0')}.${String(date.getMonth() + 1).padStart(2, '0')} ${time}`;
 }

@@ -1,6 +1,6 @@
 import { defineProps, showUnless, showWhen } from '@macontrol/contracts';
-import type { UiButton, UiNode, UiTimer } from '@macontrol/contracts';
-import { sessionRunButtons } from '../../helpers/session-card';
+import type { UiButtons, UiNode, UiTimer } from '@macontrol/contracts';
+import { sessionRunButtons, sessionStartButtons } from '../../helpers/session-card';
 import type { ModuleContext } from '../../types/mac-module';
 
 /** Сесія Awake йде / ні: за цією гілкою AppState перемикаються рядок стану і кнопки меню. */
@@ -12,15 +12,7 @@ const SESSION = 'sessions.awake';
  * Mac», а «Повернути сон» — лише коли сон вимкнено поза сесією (`system.sleepBlockedOutside`).
  */
 export function awakeDockMenu(ctx: ModuleContext): UiNode[] {
-  const offline = ctx.mac === null;
   const blocked = ctx.missingPermission('sleepControl');
-  const start: UiButton = {
-    id: 'start',
-    label: 'Старт',
-    variant: 'filled',
-    disabled: offline || blocked !== null,
-    action: { module: 'awake', name: 'start' },
-  };
   return [
     {
       id: 'status',
@@ -31,15 +23,9 @@ export function awakeDockMenu(ctx: ModuleContext): UiNode[] {
       bind: defineProps<UiTimer>({ until: 'sessions.awake.until', remainingSeconds: 'sessions.awake.remainingSeconds' }),
     },
     ...sessionRunButtons({ module: 'awake', session: SESSION, id: 'run', stop: 'Стоп' }, blocked),
-    { id: 'idle', type: 'buttons', buttons: [start], show: showWhen(SESSION, 'null') },
-    {
-      id: 'now',
-      type: 'buttons',
-      buttons: [
-        { id: 'display-off', label: 'Погасити екран зараз', variant: 'plain', disabled: offline, action: { module: 'awake', name: 'displayOff' } },
-        { id: 'lock', label: 'Заблокувати Mac', variant: 'plain', disabled: offline, action: { module: 'awake', name: 'lock' } },
-      ],
-    },
+    ...sessionStartButtons('awake', 'idle', blocked),
+    nowButtons(true),
+    nowButtons(false),
     {
       id: 'restore-sleep',
       type: 'buttons',
@@ -47,4 +33,17 @@ export function awakeDockMenu(ctx: ModuleContext): UiNode[] {
       buttons: [{ id: 'restore', label: 'Повернути сон', variant: 'plain', action: { module: 'awake', name: 'restoreSleep' } }],
     },
   ];
+}
+
+/** «Погасити» і «Заблокувати»: поки Mac офлайн — ті самі кнопки сірі (`system.online`). */
+function nowButtons(online: boolean): UiButtons {
+  return {
+    id: online ? 'now' : 'now-offline',
+    type: 'buttons',
+    show: showWhen('system.online', online ? 'true' : 'false'),
+    buttons: [
+      { id: 'display-off', label: 'Погасити екран зараз', variant: 'plain', disabled: !online, action: { module: 'awake', name: 'displayOff' } },
+      { id: 'lock', label: 'Заблокувати Mac', variant: 'plain', disabled: !online, action: { module: 'awake', name: 'lock' } },
+    ],
+  };
 }

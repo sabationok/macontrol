@@ -1,11 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import type { UiNode, UiPage } from '@macontrol/contracts';
+import type { LiveValue, UiNode, UiPage } from '@macontrol/contracts';
 import { SleepTimersService } from '../../sleep-timers/sleep-timers.service';
 import type { MacModule, ModuleContext } from '../types/mac-module';
 import { SLEEP_QUERY_LIMIT } from './constants/sleep-limits';
 import { SLEEP_SETTINGS } from './constants/sleep-settings';
 import { sleepDockMenu } from './helpers/sleep-dock-menu';
 import { sleepStatus } from './helpers/sleep-status';
+import { sessionCardLive, sessionPlan } from '../helpers/session-card';
 import { buildHistoryPage } from './pages/history-page';
 import { buildSleepSettingsPage } from './pages/settings-page';
 import { buildSleepTrackingPage } from './pages/tracking-page';
@@ -32,6 +33,12 @@ export class SleepMacModule implements MacModule {
   pages(ctx: ModuleContext): UiPage[] {
     const timers = this._timers.findMany({ pagination: { limit: SLEEP_QUERY_LIMIT } });
     return [buildTimerPage(ctx), buildSleepSettingsPage(ctx), buildSleepTrackingPage(ctx, timers), buildHistoryPage(timers)];
+  }
+
+  /** Картка таймера: яку показати і що запустить «Старт» (`live.sleep.card` / `.plan`). */
+  live(ctx: ModuleContext): Record<string, LiveValue> {
+    const plan = sessionPlan(ctx, () => Number(ctx.sessionSetting<string>('minutes')) * 60);
+    return sessionCardLive(ctx.mac !== null, ctx.session() !== null || Boolean(ctx.mac?.sleepAt), plan);
   }
 
   dockMenu(ctx: ModuleContext): UiNode[] {

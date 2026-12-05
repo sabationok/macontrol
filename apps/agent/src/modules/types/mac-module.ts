@@ -1,4 +1,5 @@
-import type { CommandRequest, MacPermission, MacState, SettingDefinition, SettingValue, UiChart, UiNode, UiPage } from '@macontrol/contracts';
+import type { CommandRequest, LiveValue, MacPermission, MacState, SettingDefinition, SettingValue, UiChart, UiNode, UiPage } from '@macontrol/contracts';
+import type { Observable } from 'rxjs';
 import type { TelegramNotificationSource } from '../../telegram/notifications';
 import type { PowerSourceKey } from '../helpers/setting-power';
 import type { LiveChartSpec } from './live-chart.types';
@@ -80,8 +81,18 @@ export interface MacModule {
   notifications?: TelegramNotificationSource;
   /** Декларація статистики для UI: сторінка, графіки, ключі namespace-ів, фільтри. Запис — у сервісах модуля. */
   stats?: UiModuleStats;
-  /** Сторінки модуля (вкладені вузли): з них сервер бере індекс роутів і одну сторінку таблицею. Будуються з поточного стану щоразу. */
+  /**
+   * Сторінки модуля (вкладені вузли): з них сервер бере індекс роутів і одну сторінку таблицею. Лише структура: що
+   * міняється, поки сторінка відкрита (батарея, список утримувачів, годинник), береться з `live` через `bind`.
+   */
   pages(ctx: ModuleContext): UiPage[] | Promise<UiPage[]>;
+  /**
+   * Живі значення сторінок модуля для AppState (`live.<id>.<key>`), готові до показу. Рахуються щоразу, коли стейт
+   * перезбирається (стан Mac, налаштування) і коли `liveChanged$` модуля каже, що змінилось його власне джерело.
+   */
+  live?(ctx: ModuleContext): Record<string, LiveValue>;
+  /** Власне джерело живих значень змінилось (напр. список утримувачів): стейт перезбирається. */
+  liveChanged$?: Observable<void>;
   /**
    * Пункти модуля в меню Dock Mac-аппки (сторінка `dock`, секція з назвою модуля): `timer` / `row` — рядки стану,
    * `buttons` — дії. Що видно, перемикає `show` / `bind` за AppState, щоб старт і стоп не міняли layout. Порожньо або

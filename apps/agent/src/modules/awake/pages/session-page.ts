@@ -1,16 +1,13 @@
-import { showUnless, showWhen } from '@macontrol/contracts';
-import type { MacState, UiButton, UiNode, UiPage, UiRow } from '@macontrol/contracts';
+import { defineProps, showUnless, showWhen } from '@macontrol/contracts';
+import type { UiButton, UiNode, UiPage, UiRow } from '@macontrol/contracts';
 import type { ModuleContext } from '../../types/mac-module';
 import { DURATION_OPTIONS } from '../constants/awake-settings';
 import { UNTIL_OPTIONS } from '../../constants/until-options';
-import { formatBattery } from '../helpers/format-battery';
 import { planTabsNode } from '../../helpers/plan-tabs-node';
 import { sessionSettingsSection } from '../../helpers/power-settings-block';
 import { AWAKE_POWER_KEYS } from '../constants/awake-pages';
 import { type SessionCard, sessionButtons, sessionTimerNodes } from '../../helpers/session-card';
-import { durationSeconds, plannedDuration } from '../helpers/session-plan';
 import { sleepRows } from '../helpers/sleep-row';
-import { thermalPresentation } from '../helpers/thermal-presentation';
 
 /** Сесія йде / ні: за цією гілкою AppState перемикаються таймер, кнопки й «зараз»-дії. */
 const SESSION = 'sessions.awake';
@@ -22,10 +19,9 @@ const SESSION = 'sessions.awake';
  * на паузі — «Стоп | Продовжити», без підтверджень. Під карткою — акордеон «Розширені налаштування» сесії.
  */
 export function buildSessionPage(ctx: ModuleContext): UiPage {
-  const mac = ctx.mac;
   // Без дозволу на керування сном сесію не почати: кажемо чому, а не лишаємо кнопку, яка нічого не зробить.
   const blocked = ctx.missingPermission('sleepControl');
-  const card: SessionCard = { ...sessionCard(ctx, mac, new Date()), blocked };
+  const card: SessionCard = { ...AWAKE_CARD, blocked };
   const session: UiNode[] = [
     ...(blocked ? [noPermissionRow(blocked)] : []),
     ...sessionTimerNodes(card),
@@ -38,7 +34,7 @@ export function buildSessionPage(ctx: ModuleContext): UiPage {
     // Видно завжди (owner, 2026-11-28): під час сесії вони діють на «Старт», що її перезапускає.
     ctx.settingNode('startDisplayOff'),
     ctx.settingNode('startLock'),
-    ...(mac ? [sleepBlockedRow()] : []),
+    sleepBlockedRow(),
     // Як у макеті: акордеон у картці сесії, між перемикачами старту і кнопками.
     sessionSettingsSection(ctx, 'awake', AWAKE_POWER_KEYS, 'sessions.awake'),
     ...sessionButtons(card),
@@ -54,11 +50,9 @@ export function buildSessionPage(ctx: ModuleContext): UiPage {
     },
     // Ті самі рядки, що у вкладці «Налаштування», лише для цієї сесії (без сесії — для наступної).
     // Під час сесії «Погасити зараз» уже є в картці: окремий рядок був би дублем.
-    { id: 'screen', type: 'section', show: showWhen(SESSION, 'null'), children: [displayOffNowRow(mac)] },
+    { id: 'screen', type: 'section', show: showWhen(SESSION, 'null'), children: displayOffNowRows() },
+    { id: 'state', type: 'section', title: 'Стан', show: showWhen('system.online', 'true'), children: stateRows() },
   ];
-  if (mac !== null) {
-    children.push({ id: 'state', type: 'section', title: 'Стан', children: stateRows(mac) });
-  }
   return {
     id: 'session',
     module: 'awake',
@@ -70,24 +64,14 @@ export function buildSessionPage(ctx: ModuleContext): UiPage {
 }
 
 /** Таймер і кнопки сесії Awake. */
-function sessionCard(ctx: ModuleContext, mac: MacState | null, now: Date): Omit<SessionCard, 'blocked'> {
-  return {
-    module: 'awake',
-    mac,
-    paths: { session: SESSION, until: 'sessions.awake.until', from: 'sessions.awake.startedAt' },
-    plannedSeconds: durationSeconds(plannedDuration(ctx, now)),
-    now,
-    tone: 'orange',
-    timerId: 'timer',
-    buttonsId: 'session-buttons',
-    texts: {
-      running: 'Не спить',
-      untilCaption: 'Не спить до',
-      idleCaption: (end) => `Старт — до ${end}`,
-      stop: 'Стоп',
-    },
-  };
-}
+const AWAKE_CARD: Omit<SessionCard, 'blocked'> = {
+  module: 'awake',
+  paths: { session: SESSION, until: 'sessions.awake.until', from: 'sessions.awake.startedAt' },
+  tone: 'orange',
+  timerId: 'timer',
+  buttonsId: 'session-buttons',
+  texts: { running: 'Не спить', untilCaption: 'Не спить до', planCaption: 'Старт — до', stop: 'Стоп' },
+};
 
 /**
  * Сесія вже йде: погасити чи заблокувати можна будь-коли кнопкою під «Стоп». Обидві кнопки є завжди, навіть якщо
@@ -120,42 +104,40 @@ function sleepBlockedRow(): UiRow {
   };
 }
 
-/** Дія, а не налаштування: тому тут, а не в «Налаштуваннях сесії». */
-function displayOffNowRow(mac: MacState | null): UiRow {
-  return {
-    id: 'display-off-now',
+/** Дія, а не налаштування: тому тут, а не в «Налаштуваннях сесії». Поки Mac офлайн — та сама кнопка сіра. */
+function displayOffNowRows(): UiRow[] {
+  const row = (online: boolean): UiRow => ({
+    id: online ? 'display-off-now' : 'display-off-now-offline',
     type: 'row',
     label: 'Погасити екран зараз',
+    show: showWhen('system.online', online ? 'true' : 'false'),
     control: {
       type: 'button',
-      button: {
-        id: 'display-off',
-        label: 'Погасити',
-        variant: 'plain',
-        disabled: mac === null,
-        action: { module: 'awake', name: 'displayOff' },
-      },
+      button: { id: 'display-off', label: 'Погасити', variant: 'plain', disabled: !online, action: { module: 'awake', name: 'displayOff' } },
     },
-  };
+  });
+  return [row(true), row(false)];
 }
 
-function stateRows(mac: MacState): UiRow[] {
-  const thermal = thermalPresentation(mac.thermal);
+/** Тексти зі стейту (`live.system.*`, модуль «Стан Mac»): сторінка не міняється разом із зарядом і температурою. */
+function stateRows(): UiRow[] {
   return [
     ...sleepRows(),
     {
       id: 'battery',
       type: 'row',
       label: 'Батарея',
-      value: `${formatBattery(mac.battery)} · ${mac.power === 'AC' ? 'від мережі' : 'від батареї'}`,
+      value: '—',
       icon: { symbol: 'battery.75', tone: 'green' },
+      bind: defineProps<UiRow>({ value: 'live.system.batteryPower' }),
     },
     {
       id: 'thermal',
       type: 'row',
       label: 'Температура',
-      value: thermal.label,
-      icon: { symbol: 'thermometer.medium', tone: thermal.tone },
+      value: '—',
+      icon: { symbol: 'thermometer.medium', tone: 'green' },
+      bind: defineProps<UiRow>({ value: 'live.system.thermal', icon: 'live.system.thermalIcon' }),
     },
   ];
 }

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { SettingValue, UiNode, UiPage } from '@macontrol/contracts';
+import type { LiveValue, SettingValue, UiNode, UiPage } from '@macontrol/contracts';
 import { LogsService } from '../../logs/logs.service';
 import { SessionsService } from '../../sessions/sessions.service';
 import { TelegramNotificationsService } from '../../telegram/notifications';
@@ -7,6 +7,8 @@ import { AWAKE_NOTIFICATIONS } from './constants/awake-notifications';
 import type { MacModule, ModuleContext } from '../types/mac-module';
 import { awakeDockMenu } from './helpers/awake-dock-menu';
 import { awakeStatus } from './helpers/awake-status';
+import { durationSeconds } from './helpers/session-plan';
+import { sessionCardLive, sessionPlan } from '../helpers/session-card';
 import { AWAKE_SETTINGS } from './constants/awake-settings';
 import { LOG_QUERY_LIMIT, TRACKING_HISTORY_LIMIT } from './constants/session-limits';
 import { STATS_PERIOD_KEY } from '../../stats';
@@ -45,6 +47,12 @@ export class AwakeMacModule implements MacModule {
       buildAwakeHistoryPage(this._sessions.findMany({ pagination: { limit: TRACKING_HISTORY_LIMIT } }), new Date()),
       buildLogPage(this._logs.findMany({ pagination: { limit: LOG_QUERY_LIMIT } }), new Date()),
     ];
+  }
+
+  /** Картка сесії: яку показати і що запустить «Старт» (`live.awake.card` / `.plan`). */
+  live(ctx: ModuleContext): Record<string, LiveValue> {
+    const plan = sessionPlan(ctx, () => durationSeconds(ctx.sessionSetting<string>('duration')));
+    return sessionCardLive(ctx.mac !== null, ctx.session() !== null || Boolean(ctx.mac?.active), plan);
   }
 
   dockMenu(ctx: ModuleContext): UiNode[] {

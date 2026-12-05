@@ -27,8 +27,9 @@ export function useLiveState(source: UiSource | null): AppStateStore {
             return store.apply(message);
           }, controller.signal);
         } catch {
-          // Обрив, 401 чи сервер недоступний: про це вже каже опитування індексу; тут лише пробуємо знову.
+          // Обрив, 401 чи сервер недоступний: про це скаже опитування індексу, яке вмикається без каналу.
         }
+        store.down();
         if (controller.signal.aborted) return;
         await new Promise((resolve) => setTimeout(resolve, delay));
         delay = Math.min(delay * 2, RETRY_MAX_MS);

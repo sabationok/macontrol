@@ -38,7 +38,7 @@ const PATCHED = patchedPageIds(PATCHES);
 const PREVIEW_STATUS = { label: "прев'ю", tone: 'orange' } as const;
 
 /** Індекс, коли сервер ще нічого не опублікував: прев'ю тоді показує самі мок-модулі. */
-const EMPTY_SHELL: UiShell = { rev: MOCK_TAG, app: { title: 'MaControl', host: "прев'ю", online: false }, modules: [], pages: [] };
+const EMPTY_SHELL: UiShell = { rev: MOCK_TAG, app: { title: 'MaControl' }, modules: [], pages: [] };
 
 /** Індекс сервера + мок-сторінки: та сама id — заміна на місці, нова — після сторінок свого модуля. */
 function mergeShell(shell: UiShell): UiShell {

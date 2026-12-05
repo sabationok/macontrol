@@ -4,8 +4,9 @@ enum LayoutOrigin { case socket, file }
 
 /// The app's only state: the route index the server pushed, the pages it has, and whether the socket is up. The page
 /// on screen is asked with `{"type":"layout.get","data":{pageId,ifRev}}`; the server answers with that page (or
-/// `layout.notModified`) and then pushes it again whenever its `rev` changes. Clicks go back as
-/// `{"type":"event","data":UiEvent}`. The app owns no session logic.
+/// `layout.notModified`) and never pushes pages by itself. When an open page's structure changes the server sends
+/// `layout.updated {pageId, rev, auto}`: with `auto` the app asks the page again, otherwise it marks it `stale` and
+/// the page shows «Оновити». Clicks go back as `{"type":"event","data":UiEvent}`. The app owns no session logic.
 /// AppState comes on the same socket: `state.full` on connect, then `state.patch` with `rev` +1 (a gap → `state.get`).
 /// A state change rebuilds the kept pages' nodes from their rows (`show` / `bind`), the layout is not asked again.
 /// `notify` lines are the server's toasts.
@@ -25,6 +26,11 @@ final class ServerConnection: ObservableObject {
     @Published var origin: LayoutOrigin = .socket
     /// Toasts the server sent (`notify`), newest last, at most three.
     @Published var toasts: [Toast] = []
+    /// Pages the server changed while «Оновлювати сторінки самі» is off: they show «Оновити» until asked again.
+    @Published private(set) var stale: Set<String> = []
+    /// `system.online` / `system.host` from AppState, for the sidebar.
+    @Published private(set) var macOnline = false
+    @Published private(set) var macHost = "Mac"
     /// Rows of the kept pages: rebuilt into `pages` when the state changes.
     private var layouts: [String: UiPageLayout] = [:]
     /// Rows of the server page `dock` (the Dock menu): asked on every connect, kept outside the page cache, and the
@@ -51,6 +57,7 @@ final class ServerConnection: ObservableObject {
     private struct Envelope: Decodable { let type: String }
     private struct Payload<T: Decodable>: Decodable { let data: T }
     private struct PageRef: Decodable { let pageId: String }
+    private struct LayoutUpdated: Decodable { let pageId: String; let rev: String; let auto: Bool }
     private struct Outgoing: Encodable { let type = "event"; let data: UiEvent }
     private struct StateGet: Encodable { let type = "state.get"; let data: [String: String] = [:] }
     private struct LayoutGet: Encodable {
@@ -67,6 +74,7 @@ final class ServerConnection: ObservableObject {
         case stateFull(StateFullMessage)
         case statePatch(StatePatchMessage)
         case notify(UiNotify)
+        case updated(pageId: String, rev: String, auto: Bool)
     }
     private var timer: Timer?
 
@@ -123,7 +131,7 @@ final class ServerConnection: ObservableObject {
         if recent.count > cachedPages {
             let dropped = recent.prefix(recent.count - cachedPages)
             recent.removeFirst(dropped.count)
-            dropped.filter { !watched.contains($0) }.forEach { pages[$0] = nil; layouts[$0] = nil; renders[$0] = nil }
+            dropped.filter { !watched.contains($0) }.forEach(forget)
         }
         request(pageId)
     }
@@ -136,6 +144,18 @@ final class ServerConnection: ObservableObject {
 
     func unwatch(_ pageId: String) {
         watched.remove(pageId)
+    }
+
+    /// «Оновити» on a page the server changed: ask it again.
+    func reload(_ pageId: String) {
+        request(pageId)
+    }
+
+    private func forget(_ pageId: String) {
+        pages[pageId] = nil
+        layouts[pageId] = nil
+        renders[pageId] = nil
+        stale.remove(pageId)
     }
 
     func send(_ event: UiEvent) {
@@ -191,6 +211,11 @@ final class ServerConnection: ObservableObject {
             return Result { .statePatch(try JSONDecoder().decode(Payload<StatePatchMessage>.self, from: line).data) }
         case "notify":
             return Result { .notify(try JSONDecoder().decode(Payload<UiNotify>.self, from: line).data) }
+        case "layout.updated":
+            return Result {
+                let updated = try JSONDecoder().decode(Payload<LayoutUpdated>.self, from: line).data
+                return .updated(pageId: updated.pageId, rev: updated.rev, auto: updated.auto)
+            }
         default:
             return nil
         }
@@ -205,6 +230,7 @@ final class ServerConnection: ObservableObject {
             dockLayout = next
         case .success(.page(let next)):
             lastPageLine = line
+            stale.remove(next.id)
             // Pushes for pages the app no longer keeps (watched on the server, dropped here) are ignored.
             // Pages of a separate window are only watched, never opened: they count as kept too.
             guard recent.contains(next.id) || watched.contains(next.id) || origin == .file else { return }
@@ -232,6 +258,18 @@ final class ServerConnection: ObservableObject {
             setState(next)
         case .success(.notify(let notify)):
             show(notify)
+        case .success(.updated(let pageId, let rev, _)) where pageId == DockMenu.pageId:
+            // The Dock menu is not on screen: always take the new one.
+            if dockLayout?.rev != rev { requestDock() }
+        case .success(.updated(let pageId, let rev, let auto)):
+            guard pages[pageId]?.rev != rev else { return }
+            if !(recent.contains(pageId) || watched.contains(pageId)) {
+                forget(pageId) // not kept any more: the next open asks it anew
+            } else if auto {
+                request(pageId)
+            } else {
+                stale.insert(pageId)
+            }
         case .failure(let error):
             problem = "Сторінка не розібралась: \(error)"
         }
@@ -245,6 +283,9 @@ final class ServerConnection: ObservableObject {
     private func setState(_ next: JSONValue) {
         guard next != state else { return }
         state = next
+        let online = AppStateJSON.read(next, "system.online") == .bool(true)
+        if macOnline != online { macOnline = online }
+        if case .string(let host) = AppStateJSON.read(next, "system.host"), macHost != host { macHost = host }
         layouts.keys.forEach(render)
     }
 

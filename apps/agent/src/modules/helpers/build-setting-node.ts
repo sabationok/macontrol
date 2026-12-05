@@ -1,4 +1,4 @@
-import { defineBind } from '@macontrol/contracts';
+import { defineBind, defineProps } from '@macontrol/contracts';
 import type { SettingDefinition, SettingValue, UiSelect, UiSwitch } from '@macontrol/contracts';
 
 /** Що змінити у вузлі налаштування відносно визначення. */
@@ -36,5 +36,8 @@ export function buildSettingNode(
     const bind = defineBind('switch', `modules.${moduleId}.${key}`, { true: 'on', false: 'off' }, 'off');
     return { ...base, type: 'switch', value: value === true, bind };
   }
-  return { ...base, type: 'select', value: String(value), options: definition.options };
+  if (options.target) return { ...base, type: 'select', value: String(value), options: definition.options };
+  // Як і перемикач: значення зі стейту, тож зміна налаштування не міняє саму сторінку.
+  const bind = defineProps<UiSelect>({ value: `modules.${moduleId}.${key}` });
+  return { ...base, type: 'select', value: String(value), options: definition.options, bind };
 }

@@ -16,7 +16,6 @@ import { MacStateMacModule } from './mac/mac.mac-module';
 import { MediaBot } from './media/media.bot';
 import { MediaMacModule } from './media/media.mac-module';
 import { SleepBot } from './sleep/sleep.bot';
-import { KeepersListener } from './keepers/keepers.listener';
 import { KeepersMacModule } from './keepers/keepers.mac-module';
 import { KeepersService } from './keepers/keepers.service';
 import { SleepMacModule } from './sleep/sleep.mac-module';
@@ -41,6 +40,7 @@ import { WebUiModule } from '../web-ui/web-ui.module';
 import { ModulesService } from './modules.service';
 import { ModuleOrderService } from './services/module-order.service';
 import { AgentBot } from './bot/agent.bot';
+import { LayoutUpdatesService } from './layout-updates.service';
 import { LiveChartsService } from './live-charts.service';
 import { MacUiListener } from './mac-ui.listener';
 import { UiController } from './ui.controller';
@@ -54,13 +54,13 @@ import { MAC_MODULES, type MacModule } from './types/mac-module';
     ModulesService,
     ModuleOrderService,
     LiveChartsService,
+    LayoutUpdatesService,
     MacUiListener,
     AwakeSessionListener,
     AwakeMacModule,
     SleepMacModule,
     KeepersService,
     KeepersMacModule,
-    KeepersListener,
     PermissionsTreeListener,
     SecurityTreeListener,
     WebUiTreeListener,
@@ -88,6 +88,6 @@ import { MAC_MODULES, type MacModule } from './types/mac-module';
       inject: [AwakeMacModule, SleepMacModule, KeepersMacModule, MediaMacModule, MacStateMacModule, TelegramMacModule, GroupsMacModule, BotMacModule, WebUiMacModule, RelayMacModule, TailscaleMacModule, ProximityMacModule, PermissionsMacModule, SecurityMacModule],
     },
   ],
-  exports: [ModulesService],
+  exports: [ModulesService, KeepersService, LayoutUpdatesService],
 })
 export class ModulesModule {}

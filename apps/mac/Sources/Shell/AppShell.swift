@@ -62,6 +62,13 @@ struct AppShell: View {
         } content: { _ in
             VStack(alignment: .leading, spacing: 18) {
                 SourceBanner(server: server)
+                if let id = page?.id, server.stale.contains(id) {
+                    // «Оновлювати сторінки самі» is off: the server only said this page changed.
+                    Notice(tone: .accent, symbol: "arrow.clockwise", title: "Сторінка оновилась",
+                           text: "Сервер змінив цю сторінку") {
+                        Button("Оновити") { server.reload(id) }.buttonStyle(.umbra(.accent, size: .small))
+                    }
+                }
                 if page?.id == "settings" {
                     AppearanceSection(theme: Binding(get: { theme }, set: { storedTheme = $0.rawValue }))
                     TimerSection()
@@ -75,7 +82,7 @@ struct AppShell: View {
                 }
             }
             .id(page?.id)
-            // The app asks only the page on screen; the server then keeps it fresh.
+            // The app asks only the page on screen; later changes come as `layout.updated` and are pulled.
             .task(id: page?.id) { if let id = page?.id { server.open(id) } }
         }
         // Server toasts (`notify`): the queue is ServerConnection's, Umbra only draws it.
@@ -105,9 +112,9 @@ struct AppShell: View {
 
     /// `.s-host`: app title, then «host · онлайн/офлайн»; the icon is accent while the Mac is online.
     private var host: some View {
-        let online = server.connected && (server.shell?.app.online ?? false)
+        let online = server.connected && server.macOnline
         return SidebarHost(server.shell?.app.title ?? "MaControl",
-                                subtitle: "\(server.shell?.app.host ?? "Mac") · \(online ? "онлайн" : "офлайн")",
+                                subtitle: "\(server.macHost) · \(online ? "онлайн" : "офлайн")",
                                 online: online)
     }
 

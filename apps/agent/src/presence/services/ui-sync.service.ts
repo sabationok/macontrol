@@ -1,15 +1,15 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { STORE_UI_KEYS } from '@macontrol/contracts';
 import type { StoreCommand, UiAlive } from '@macontrol/contracts';
-import type { Subscription } from 'rxjs';
+import { auditTime, type Subscription } from 'rxjs';
 import { AppStateService } from '../../app-state/services/app-state.service';
 import { ModulesService } from '../../modules/modules.service';
 import { WEB_UI_MODULE } from '../../web-ui/constants/web-ui';
 import { HEARTBEAT_OFF } from '../../web-ui/constants/web-ui-settings';
 import { WebStoreService } from '../../web-store';
 
-/** Як часто локально звіряти індекс і сторінки з опублікованими. На сайт іде лише зміна. */
-const CHECK_MS = 5_000;
+/** Стейт на сайт не частіше, ніж раз на стільки: сплеск патчів — один запис. */
+const STATE_EVERY_MS = 1_000;
 /** Ключ пульсу живе 2,5 інтервалу: один пропущений пульс ще не офлайн. */
 const ALIVE_TTL_FACTOR = 2.5;
 
@@ -17,8 +17,9 @@ const ALIVE_TTL_FACTOR = 2.5;
  * Публікація для Web UI на Vercel (scope all) у префікс цього сервера в сховищі сайту (`WebStoreService`,
  * `STORE_UI_KEYS`): індекс роутів, кожна сторінка під своїм ключем, AppState і окремо пульс агента. TTL записів —
  * префікса (сховище ставить його саме і продовжує при кожному зверненні); пульс має свій короткий. Пишеться лише те,
- * чий `rev` змінився (і все після кожного підключення); сторінка, якої більше немає, стирається. Пульс — з інтервалом
- * із налаштування Web UI «Пульс для Vercel». Дій з Vercel немає: керування йде у Web UI самого агента.
+ * чий `rev` змінився (і все після кожного підключення); сторінка, якої більше немає, стирається. Без опитування:
+ * індекс і сторінки — після зміни структури (`structureChanged$`), стейт — після патчів, пульс — таймером з
+ * налаштування Web UI «Пульс для Vercel». Дій з Vercel немає: керування йде у Web UI самого агента.
  */
 @Injectable()
 export class UiSyncService implements OnModuleInit, OnModuleDestroy {
@@ -34,7 +35,7 @@ export class UiSyncService implements OnModuleInit, OnModuleDestroy {
   private _timer: NodeJS.Timeout | null = null;
   private _failing = false;
   private _wasConnected = false;
-  private _sub: Subscription | null = null;
+  private readonly _subs: Subscription[] = [];
 
   constructor(
     private readonly _store: WebStoreService,
@@ -42,20 +43,27 @@ export class UiSyncService implements OnModuleInit, OnModuleDestroy {
     private readonly _state: AppStateService,
   ) {}
 
-  /** Таймер стартує завжди; публікує, лише поки сховище підключене. Нове підключення — публікується все наново. */
+  /** Публікує, лише поки сховище підключене. Нове підключення — публікується все наново. */
   onModuleInit() {
-    this._sub = this._store.changed$.subscribe(() => {
-      const connected = this._store.state.status === 'connected';
-      if (connected && !this._wasConnected) this._forget();
-      this._wasConnected = connected;
-    });
-    this._timer = setInterval(() => void this.sync(), CHECK_MS);
+    this._subs.push(
+      this._store.changed$.subscribe(() => {
+        const connected = this._store.state.status === 'connected';
+        if (connected && !this._wasConnected) {
+          this._forget();
+          void this.sync();
+        }
+        this._wasConnected = connected;
+      }),
+      this._modules.structureChanged$.subscribe(() => void this._whenConnected(() => this._publishLayout())),
+      this._state.patches$.pipe(auditTime(STATE_EVERY_MS)).subscribe(() => void this._whenConnected(() => this._publishState())),
+      this._modules.settingChanged$.subscribe((change) => change.module === WEB_UI_MODULE && void this._whenConnected(() => this._beat())),
+    );
     void this.sync();
   }
 
   async onModuleDestroy() {
-    if (this._timer) clearInterval(this._timer);
-    this._sub?.unsubscribe();
+    if (this._timer) clearTimeout(this._timer);
+    this._subs.forEach((sub) => sub.unsubscribe());
     if (!this._connected) return;
     // Сервер зупиняється сам: Vercel одразу бачить офлайн, а не чекає, поки ключ протухне.
     await this._run([['DEL', STORE_UI_KEYS.alive]]);
@@ -74,10 +82,15 @@ export class UiSyncService implements OnModuleInit, OnModuleDestroy {
   }
 
   async sync() {
-    if (!this._connected) return;
-    await this._publishLayout();
-    await this._publishState();
-    await this._beat();
+    await this._whenConnected(async () => {
+      await this._publishLayout();
+      await this._publishState();
+      await this._beat();
+    });
+  }
+
+  private async _whenConnected(run: () => Promise<void>) {
+    if (this._connected) await run();
   }
 
   private async _publishLayout() {
@@ -102,17 +115,24 @@ export class UiSyncService implements OnModuleInit, OnModuleDestroy {
     if (await this._run([['SET', STORE_UI_KEYS.state, JSON.stringify(full)]])) this._stateRev = full.rev;
   }
 
+  /** Пише пульс і ставить наступний через інтервал з налаштування; вимкнений пульс пишеться раз. */
   private async _beat() {
+    if (this._timer) clearTimeout(this._timer);
+    this._timer = null;
     const every = this._heartbeatSeconds();
     const now = Date.now();
     const changed = every !== this._lastEvery;
-    if (!changed && (every === null || now - this._lastBeatAt < every * 1000)) return;
-    const alive: UiAlive = { at: new Date(now).toISOString(), every };
-    // Вимкнений пульс пишеться один раз з TTL префікса: Vercel знає, що стан невідомий, а не що агент упав.
-    const command: StoreCommand = every === null ? ['SET', STORE_UI_KEYS.alive, JSON.stringify(alive)] : ['SET', STORE_UI_KEYS.alive, JSON.stringify(alive), 'EX', Math.ceil(every * ALIVE_TTL_FACTOR)];
-    if (!(await this._run([command]))) return;
-    this._lastBeatAt = now;
-    this._lastEvery = every;
+    const due = every !== null && now - this._lastBeatAt >= every * 1000;
+    if (changed || due) {
+      const alive: UiAlive = { at: new Date(now).toISOString(), every };
+      // Вимкнений пульс пишеться один раз з TTL префікса: Vercel знає, що стан невідомий, а не що агент упав.
+      const command: StoreCommand = every === null ? ['SET', STORE_UI_KEYS.alive, JSON.stringify(alive)] : ['SET', STORE_UI_KEYS.alive, JSON.stringify(alive), 'EX', Math.ceil(every * ALIVE_TTL_FACTOR)];
+      if (await this._run([command])) {
+        this._lastBeatAt = now;
+        this._lastEvery = every;
+      }
+    }
+    if (every !== null) this._timer = setTimeout(() => void this._whenConnected(() => this._beat()), every * 1000);
   }
 
   private _heartbeatSeconds(): number | null {

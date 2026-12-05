@@ -45,7 +45,9 @@ export class AppStateService implements OnModuleInit, OnModuleDestroy {
 
   onModuleInit() {
     this._subscriptions.push(
-      merge(this._bridge.state$, this._modules.settingChanged$, this._permissions.changed$, this._server.changed$).subscribe(() => this.refresh()),
+      merge(this._bridge.state$, this._modules.settingChanged$, this._modules.treeChanged$, this._modules.liveChanged$, this._permissions.changed$, this._server.changed$).subscribe(() =>
+        this.refresh(),
+      ),
     );
   }
 
@@ -99,6 +101,7 @@ export class AppStateService implements OnModuleInit, OnModuleDestroy {
       system: systemState(mac, settled),
       server: this._server.state(),
       modules: this._modulesState(),
+      live: this._modules.liveState(),
     };
   }
 
@@ -153,6 +156,8 @@ function phaseFields(session: ModuleSessionView) {
 /** `settled` — сесія Awake скінчилась давніше за SLEEP_OUTSIDE_GRACE_MS (або її не було). */
 function systemState(mac: MacState | null, settled: boolean): AppState['system'] {
   return {
+    online: mac !== null,
+    host: mac?.host ?? 'Mac',
     battery: mac?.battery ?? null,
     power: mac?.power ?? 'unknown',
     thermal: mac?.thermal ?? 'nominal',

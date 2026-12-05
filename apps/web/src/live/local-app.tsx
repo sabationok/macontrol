@@ -90,9 +90,10 @@ function LocalUi({ source: live, onLeave, leaveLabel }: { source: UiSource; onLe
     return on;
   });
   const source = useMemo(() => (preview ? withPreview(live) : live), [live, preview]);
-  const { shell, pages, error, unauthorized, loaded, send } = useUiLayout(source, POLL_MS);
-  // Стейт іде живим каналом окремо від сторінок: старт і стоп сесії міняють його, а не layout.
+  // Стейт іде живим каналом окремо від сторінок: старт і стоп сесії міняють його, а не layout. Той самий канал
+  // каже, коли сторінка змінилась; без нього індекс опитується.
   const state = useLiveState(source);
+  const { shell, pages, error, unauthorized, loaded, send, stale, reload } = useUiLayout(source, POLL_MS, state);
   const leave = (
     <Button size="sm" variant="ghost" onClick={onLeave}>
       {leaveLabel}
@@ -108,6 +109,8 @@ function LocalUi({ source: live, onLeave, leaveLabel }: { source: UiSource; onLe
   else {
     const banner = error ? (
       <Banner title="Сервер недоступний" details={[error, 'Показано останній отриманий стан.']} />
+    ) : stale ? (
+      <Banner title="Сторінка оновилась" details={['Сервер змінив цю сторінку.']} action={<Button size="sm" onClick={() => void reload()}>Оновити</Button>} />
     ) : preview ? (
       <Banner title="Прев'ю" details={['Нові фічі показано на тестових даних. Дії на Mac не надсилаються; вимкни прев\'ю на сторінці входу, щоб керувати.']} />
     ) : undefined;

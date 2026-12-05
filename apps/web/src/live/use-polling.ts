@@ -6,7 +6,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
  * `status` — HTTP-статус останньої помилки (401 — сервер живий, але не впізнав пристрій).
  * `loaded` — чи була вже хоч одна відповідь (успіх чи помилка), щоб до неї показувати завантаження, а не «офлайн».
  */
-export function usePolling<T>(load: () => Promise<T>, intervalMs: number, initial: T) {
+export function usePolling<T>(load: () => Promise<T>, intervalMs: number | null, initial: T) {
   const [data, setData] = useState<T>(initial);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<number | null>(null);
@@ -29,13 +29,13 @@ export function usePolling<T>(load: () => Promise<T>, intervalMs: number, initia
 
   useEffect(() => {
     void refresh();
-    const timer = setInterval(() => {
+    const timer = intervalMs === null ? null : setInterval(() => {
       if (document.visibilityState === 'visible') void refresh();
     }, intervalMs);
     const onVisible = () => document.visibilityState === 'visible' && void refresh();
     document.addEventListener('visibilitychange', onVisible);
     return () => {
-      clearInterval(timer);
+      if (timer) clearInterval(timer);
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [intervalMs, refresh]);

@@ -7,18 +7,8 @@ import { Subject } from 'rxjs';
 import type { AgentToMacMessage } from '@macontrol/contracts';
 import { AGENT_CONFIG, AgentConfig } from '../../config/agent-config';
 
-/** Типи, останній рядок яких новий клієнт отримує одразу після підключення. */
-const REPLAYED: ReadonlySet<AgentToMacMessage['type']> = new Set([
-  'ready',
-  'state',
-  'shell',
-  'settings',
-  'devices',
-  'secrets',
-  'permissions',
-  'trustedNetworks',
-  'webhooks',
-]);
+/** Типи, останній рядок яких новий клієнт отримує одразу після підключення: індекс роутів. Стейт — `state.full` йому окремо. */
+const REPLAYED: ReadonlySet<AgentToMacMessage['type']> = new Set(['shell']);
 
 /**
  * Канал для Mac-аппки як клієнта (режим standalone): локальний Unix-сокет з тими самими JSON-рядками,

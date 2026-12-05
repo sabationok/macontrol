@@ -1,13 +1,15 @@
-import type { MacState, UiPage, UiRow } from '@macontrol/contracts';
+import { defineProps, showWhen } from '@macontrol/contracts';
+import type { UiPage, UiRow } from '@macontrol/contracts';
 import type { ModuleContext } from '../../types/mac-module';
 import { sleepRows } from '../../awake/helpers/sleep-row';
-import { formatBattery } from '../../awake/helpers/format-battery';
-import { powerLabel } from '../../awake/helpers/power-label';
-import { thermalPresentation } from '../../awake/helpers/thermal-presentation';
 
-/** `trusted` — поточна мережа в довірених (TrustedNetworksService). */
-export function buildStatusPage(ctx: ModuleContext, trusted: boolean): UiPage {
-  const mac = ctx.mac;
+const ONLINE = showWhen('system.online', 'true');
+
+/**
+ * «Стан Mac»: лише структура. Значення рядків (заряд, живлення, температура, кришка, мережа) — з `live.system.*`
+ * (`macLive`), тож сторінка не міняється, коли міняється стан Mac.
+ */
+export function buildStatusPage(ctx: ModuleContext): UiPage {
   return {
     id: 'status',
     module: 'system',
@@ -18,7 +20,7 @@ export function buildStatusPage(ctx: ModuleContext, trusted: boolean): UiPage {
       {
         id: 'rows',
         type: 'section',
-        children: mac === null ? [{ id: 'no-data', type: 'row', label: 'Немає даних' }] : macRows(mac, trusted),
+        children: [{ id: 'no-data', type: 'row', label: 'Немає даних', show: showWhen('system.online', 'false') }, ...macRows()],
       },
       // Стосується Mac загалом, а не сесії: попередження приходить і без Awake.
       { id: 'warnings', type: 'section', title: 'Попередження', children: [ctx.settingNode('batteryWarn')] },
@@ -26,45 +28,54 @@ export function buildStatusPage(ctx: ModuleContext, trusted: boolean): UiPage {
   };
 }
 
-function macRows(mac: MacState, trusted: boolean): UiRow[] {
-  const thermal = thermalPresentation(mac.thermal);
+function macRows(): UiRow[] {
   return [
     ...sleepRows(),
     {
       id: 'battery',
       type: 'row',
       label: 'Батарея',
-      value: formatBattery(mac.battery),
+      value: '—',
       icon: { symbol: 'battery.75', tone: 'green' },
+      show: ONLINE,
+      bind: defineProps<UiRow>({ value: 'live.system.battery' }),
     },
     {
       id: 'power',
       type: 'row',
       label: 'Живлення',
-      value: powerLabel(mac.power),
+      value: '—',
       icon: { symbol: 'powerplug.fill', tone: 'accent' },
+      show: ONLINE,
+      bind: defineProps<UiRow>({ value: 'live.system.power' }),
     },
     {
       id: 'thermal',
       type: 'row',
       label: 'Температура',
-      value: thermal.label,
-      icon: { symbol: 'thermometer.medium', tone: thermal.tone },
+      value: '—',
+      icon: { symbol: 'thermometer.medium', tone: 'green' },
+      show: ONLINE,
+      bind: defineProps<UiRow>({ value: 'live.system.thermal', icon: 'live.system.thermalIcon' }),
     },
     {
       id: 'lid',
       type: 'row',
       label: 'Кришка',
-      value: mac.lidClosed ? 'Закрита' : 'Відкрита',
+      value: '—',
       icon: { symbol: 'laptopcomputer', tone: 'gray' },
+      show: ONLINE,
+      bind: defineProps<UiRow>({ value: 'live.system.lid' }),
     },
     {
       id: 'network',
       type: 'row',
       scope: 'local',
       label: 'Мережа',
-      value: `${mac.ssid ?? '—'}${trusted ? ' · довірена' : ''}`,
+      value: '—',
       icon: { symbol: 'wifi', tone: 'accent' },
+      show: ONLINE,
+      bind: defineProps<UiRow>({ value: 'live.system.network' }),
     },
   ];
 }

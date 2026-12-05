@@ -281,6 +281,13 @@ export interface UiTimer extends UiNodeBase {
    * стейту (`sessions.<module>.remainingSeconds`).
    */
   remainingSeconds?: number | null;
+  /**
+   * Без `until` і без паузи: що запустить «Старт» (зі стейту, `live.<module>.plan`). Рендерер сам показує тривалість
+   * (H:MM:00) і під нею «<planCaption> HH:MM» за своїм годинником, оновлюючи щохвилини, замість `value` / `caption`.
+   */
+  plan?: import('./state').SessionPlan | null;
+  /** Підпис перед часом кінця плану: «Старт — до» → «Старт — до 18:40». */
+  planCaption?: string;
   tone?: UiTone;
 }
 
@@ -573,10 +580,9 @@ export type UiPageInfo = Omit<UiPage, 'children'>;
 export interface UiShell {
   /** Хеш змісту: змінився — клієнт перебудовує меню. */
   rev: string;
+  /** Назва програми. Чи Mac онлайн і як він зветься — у стейті (`system.online`, `system.host`), не тут. */
   app: {
     title: string;
-    host: string;
-    online: boolean;
   };
   /** Порядок і назви модулів для бічного меню; сторінки групи system ідуть після них. */
   modules: UiModuleInfo[];

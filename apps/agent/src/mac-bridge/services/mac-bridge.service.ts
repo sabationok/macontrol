@@ -10,6 +10,7 @@ import type {
   UiEvent,
   UiLayoutRequest,
   UiPageLayout,
+  UiLayoutUpdated,
   UiShell,
   CommandRequest,
   PermissionsSnapshot,
@@ -36,6 +37,9 @@ import { writeProtocolLine } from './protocol-stdout';
 type SessionMessage = Extract<MacToAgentMessage, { type: 'session' }>['data'];
 type LogMessage = Extract<MacToAgentMessage, { type: 'log' }>['data'];
 type DevicesRequest = Extract<MacToAgentMessage, { type: 'devices' }>['data'];
+/** Що з `_send` іде аппці на сокеті (standalone); стейт і тости — окремо, `sendLive`. */
+const SOCKET_TYPES: ReadonlySet<AgentToMacMessage['type']> = new Set(['shell', 'layout.page', 'layout.notModified', 'layout.notFound', 'layout.updated']);
+
 /** Поля сесій у стані Mac. */
 export type MacSessionFields = Pick<MacState, 'active' | 'until' | 'startedAt' | 'duration' | 'sleepStartedAt' | 'sleepAt'>;
 
@@ -182,6 +186,11 @@ export class MacBridgeService implements OnModuleInit {
     this._send({ type: 'layout.notModified', data: { pageId, rev } });
   }
 
+  /** Структура відкритої сторінки змінилась: клієнт тягне її `layout.get` (сам, якщо `auto`, або по кліку). */
+  sendLayoutUpdated(updated: UiLayoutUpdated) {
+    this._send({ type: 'layout.updated', data: updated });
+  }
+
   sendPageNotFound(pageId: string) {
     this._send({ type: 'layout.notFound', data: { pageId } });
   }
@@ -230,9 +239,10 @@ export class MacBridgeService implements OnModuleInit {
   }
 
   private _send(message: AgentToMacMessage) {
-    // Аппка тут клієнт на сокеті; команд їй сервер не шле, системне виконує воркер.
+    // Аппка тут клієнт на сокеті і читає лише індекс роутів, відповіді на `layout.get` і подію оновлення; решту
+    // (стан Mac, налаштування, пристрої…) вона бере зі стейту. Старі типи йдуть лише старій аппці через stdout.
     if (this._config.standalone) {
-      if (message.type !== 'command') this._app.send(message);
+      if (SOCKET_TYPES.has(message.type)) this._app.send(message);
       return;
     }
     writeProtocolLine(message);
@@ -250,7 +260,6 @@ export class MacBridgeService implements OnModuleInit {
     this._stateAt = Date.now();
     const state: MacState = { ...worker, ...this._sessionFields, ssid: worker.ssid ?? this._clientSsid, appVersion: STANDALONE_APP_VERSION };
     this.state$.next(state);
-    this._app.send({ type: 'state', data: state });
   }
 
   /** Примітиви виконує воркер, решту (сесії, налаштування) — сервер. */

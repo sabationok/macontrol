@@ -1,6 +1,6 @@
 import { defineProps, showUnless, showWhen } from '@macontrol/contracts';
-import type { MacState, StatePath, UiButton, UiButtons, UiTimer, UiTone } from '@macontrol/contracts';
-import { formatClock } from './format-clock';
+import type { SessionCardState, SessionPlan, StatePath, UiButton, UiButtons, UiTimer, UiTone } from '@macontrol/contracts';
+import type { ModuleContext } from '../types/mac-module';
 
 /**
  * Гілка сесії в AppState і шляхи її кінця й початку. Таймер і кнопки перемикаються за нею через `show` / `bind`,
@@ -36,14 +36,13 @@ export interface SessionRunButtons {
   stop: string;
 }
 
-/** Таймер і кнопки сесії модуля (Awake, Sleeper): однакова поведінка, різні тексти й колір. */
+/**
+ * Таймер і кнопки сесії модуля (Awake, Sleeper): однакова поведінка, різні тексти й колір. Що з них видно, вирішує
+ * стейт: `live.<module>.card` (`sessionCardLive`) і гілка сесії; layout від стану Mac не залежить.
+ */
 export interface SessionCard {
   module: string;
-  mac: MacState | null;
   paths: SessionStatePaths;
-  /** Тривалість тієї сесії, яку запустить «Старт» за поточними налаштуваннями. */
-  plannedSeconds: number;
-  now: Date;
   tone: UiTone;
   timerId: string;
   buttonsId: string;
@@ -53,28 +52,51 @@ export interface SessionCard {
     running: string;
     /** Перед часом кінця під відліком: «Не спить до» → «Не спить до 14:30». */
     untilCaption: string;
-    /** Підпис без сесії: до котрої триватиме та, яку запустить «Старт». */
-    idleCaption: (end: string) => string;
+    /** Підпис без сесії перед часом кінця тієї, яку запустить «Старт»: «Старт — до» → «Старт — до 18:40». */
+    planCaption: string;
     stop: string;
   };
 }
 
+/** Шлях `live.<module>.<key>` картки сесії. */
+function livePath(module: string, key: 'card' | 'plan'): StatePath {
+  return `live.${module}.${key}`;
+}
+
+/** Картку показано, коли `live.<module>.card` — `state`. */
+function cardShow(module: string, state: SessionCardState) {
+  return showWhen(livePath(module, 'card'), state);
+}
+
 /**
- * Без сесії — тривалість і кінець тієї, яку запустить «Старт»; поки сесія йде — відлік, кінець і початок зі стейту.
- * Обидва вузли завжди в layout, видно один (`show`). Mac офлайн — один сірий таймер.
+ * Живі значення картки сесії (`live.<module>.card` і `.plan`): яку картку показати і що запустить «Старт». Час кінця
+ * плану рахує таймер клієнта, тож щохвилини тут нічого не міняється.
+ */
+export function sessionCardLive(online: boolean, hasSession: boolean, plan: SessionPlan): { card: SessionCardState; plan: SessionPlan } {
+  return { card: hasSession ? 'session' : online ? 'idle' : 'offline', plan };
+}
+
+/** План «Старту»: вкладка «Час» — кінець о `until`, інакше — тривалість. */
+export function sessionPlan(ctx: ModuleContext, seconds: () => number): SessionPlan {
+  return ctx.setting<string>('mode') === 'time' ? { clock: ctx.setting<string>('until') } : { seconds: seconds() };
+}
+
+/**
+ * Три таймери, видно один: Mac офлайн — сірий «—»; без сесії — план «Старту» (тривалість і кінець за годинником
+ * клієнта); поки сесія йде — відлік, кінець і початок зі стейту.
  */
 export function sessionTimerNodes(card: SessionCard): UiTimer[] {
-  const { mac, paths, timerId: id } = card;
-  if (mac === null) return [{ id, type: 'timer', value: '—', caption: 'Mac офлайн', tone: 'gray' }];
-  const end = new Date(card.now.getTime() + card.plannedSeconds * 1000);
+  const { paths, timerId: id, module } = card;
   return [
+    { id: `${id}-offline`, type: 'timer', value: '—', caption: 'Mac офлайн', tone: 'gray', show: cardShow(module, 'offline') },
     {
       id: `${id}-idle`,
       type: 'timer',
-      value: formatSpan(card.plannedSeconds),
-      caption: card.texts.idleCaption(formatClock(end.toISOString())),
+      value: '—',
+      planCaption: card.texts.planCaption,
       tone: 'gray',
-      show: showWhen(paths.session, 'null'),
+      show: cardShow(module, 'idle'),
+      bind: defineProps<UiTimer>({ plan: livePath(module, 'plan') }),
     },
     {
       // Йде і на паузі: на паузі `until` — null, рендерер показує застиглий `remainingSeconds`.
@@ -90,20 +112,25 @@ export function sessionTimerNodes(card: SessionCard): UiTimer[] {
 }
 
 /**
+ * «Старт» без сесії і сірий «Старт», поки Mac офлайн (недоступне видно сірим, не ховається). `blocked` — бракує
+ * дозволу: тоді обидва сірі.
+ */
+export function sessionStartButtons(module: string, id: string, blocked?: string | null): UiButtons[] {
+  const start = (disabled: boolean): UiButton => ({ id: 'start', label: 'Старт', variant: 'filled', disabled, action: { module, name: 'start' } });
+  return [
+    { id, type: 'buttons', buttons: [start(Boolean(blocked))], show: cardShow(module, 'idle') },
+    { id: `${id}-offline`, type: 'buttons', buttons: [start(true)], show: cardShow(module, 'offline') },
+  ];
+}
+
+/**
  * Дві кнопки завжди (owner, 2026-12-04): без сесії — «Старт»; поки йде — «Стоп | Пауза»; на паузі — «Стоп |
  * Продовжити» (залишок часу з паузи, нові налаштування сесії). Без підтверджень (owner, 2026-11-28).
  */
 export function sessionButtons(card: SessionCard): UiButtons[] {
-  const { module, mac, paths } = card;
-  const start: UiButton = {
-    id: 'start',
-    label: 'Старт',
-    variant: 'filled',
-    disabled: mac === null || Boolean(card.blocked),
-    action: { module, name: 'start' },
-  };
+  const { module, paths } = card;
   return [
-    { id: card.buttonsId, type: 'buttons', buttons: [start], show: showWhen(paths.session, 'null') },
+    ...sessionStartButtons(module, card.buttonsId, card.blocked),
     ...sessionRunButtons({ module, session: paths.session, id: `${card.buttonsId}-run`, stop: card.texts.stop }, card.blocked),
   ];
 }
@@ -125,12 +152,5 @@ export function sessionRunButtons(spec: SessionRunButtons, blocked?: string | nu
     { id: spec.id, type: 'buttons', buttons: [stop, pause], show: phase.running },
     { id: `${spec.id}-paused`, type: 'buttons', buttons: [stop, resume], show: phase.paused },
   ];
-}
-
-/** «2:00:00» для запланованої тривалості. */
-function formatSpan(seconds: number): string {
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  return `${h}:${String(m).padStart(2, '0')}:00`;
 }
 

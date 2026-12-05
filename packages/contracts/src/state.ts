@@ -26,6 +26,10 @@ export interface AppState {
     sleeper: SessionStateOf<{ sleepAt: string | null }> | null;
   };
   system: {
+    /** Mac (воркер) звітує: без нього — false, сесію не почати, дії над Mac сірі. */
+    online: boolean;
+    /** Назва Mac; без звіту — «Mac». */
+    host: string;
     battery: number | null;
     power: PowerSource;
     thermal: ThermalLevel;
@@ -43,7 +47,25 @@ export interface AppState {
   server: ServerState;
   /** Налаштування модулів: `modules.<module>.<key>`. */
   modules: Record<string, Record<string, SettingValue>>;
+  /**
+   * Живі значення сторінок модуля (`live.<module>.<key>`), готові до показу: текст рядка («66% · від батареї»), іконка,
+   * статус, рядки списку. Їх рахує модуль (`MacModule.live`), вузли беруть їх через `bind`, тож layout сторінки від них
+   * не залежить і не перезбирається (owner, 2026-12-05: сервер не шле сторінки, лише стан).
+   */
+  live: Record<string, Record<string, LiveValue>>;
 }
+
+/** Значення в `live`: текст, число, прапорець, null або готовий до показу обʼєкт (іконка, статус, рядки списку). */
+export type LiveValue = string | number | boolean | null | object;
+
+/**
+ * Що запустить «Старт» без сесії (`live.<module>.plan`): тривалість (`seconds`) або час кінця (`clock`, HH:MM). Таймер
+ * клієнта сам рахує з годинника кінець або залишок, тож сторінка не міняється щохвилини.
+ */
+export type SessionPlan = { seconds: number } | { clock: string };
+
+/** Яку картку сесії показати (`live.<module>.card`): Mac офлайн, без сесії, сесія йде або на паузі. */
+export type SessionCardState = 'offline' | 'idle' | 'session';
 
 // ── Шляхи ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -190,8 +212,11 @@ export interface UiNotify {
   detail?: string;
 }
 
-/** Рядок живого каналу локального Web UI (`GET /api/ui/live`, NDJSON): стейт і тости. */
-export type LiveMessage = StateMessage | { type: 'notify'; notify: UiNotify };
+/** Рядок живого каналу локального Web UI (`GET /api/ui/live`, NDJSON): стейт, тости і «є новіша сторінка». */
+export type LiveMessage =
+  | StateMessage
+  | { type: 'notify'; notify: UiNotify }
+  | { type: 'layout.updated'; updated: import('./index').UiLayoutUpdated };
 
 // ── Чисті функції для клієнтів і сервера ───────────────────────────────────────────────────────────────────────
 
@@ -291,4 +316,17 @@ function setPath(node: unknown, keys: string[], value: unknown): unknown {
   if (FORBIDDEN_KEYS.has(key)) throw new Error(`state patch: forbidden key "${key}"`);
   const base = node !== null && typeof node === 'object' && !Array.isArray(node) ? (node as Record<string, unknown>) : {};
   return { ...base, [key]: setPath(Object.hasOwn(base, key) ? base[key] : undefined, rest, value) };
+}
+
+/**
+ * Кінець плану сесії (мс) від `now`: `seconds` — через стільки; `clock` — найближче «HH:MM» за годинником клієнта,
+ * щонайменше за хвилину (інакше — завтра). Тривалість плану — `end - now`, округлена до хвилини.
+ */
+export function sessionPlanEnd(plan: SessionPlan, now: number): number {
+  if ('seconds' in plan) return now + plan.seconds * 1000;
+  const [hours, minutes] = plan.clock.split(':').map(Number);
+  const end = new Date(now);
+  end.setHours(hours, minutes, 0, 0);
+  if (end.getTime() - now < 60_000) end.setDate(end.getDate() + 1);
+  return end.getTime();
 }

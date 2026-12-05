@@ -1,8 +1,9 @@
 import { MacPermissionsService } from '../mac-permissions/mac-permissions.service';
 import { SecurityPolicyService } from '../security/services/security-policy.service';
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
-import { Subject } from 'rxjs';
+import { type Observable, Subject, debounceTime, distinctUntilChanged, map, merge, skip } from 'rxjs';
 import type {
+  LiveValue,
   SettingDefinition,
   SettingValue,
   UiEvent,
@@ -76,6 +77,40 @@ export class ModulesService {
       validateModuleManifest(module);
       if (module.notifications) notifications.register(module.notifications);
     }
+  }
+
+  /**
+   * Структура сторінок могла змінитись: дерево модулів, налаштування, журнал і історія сесій (списки сторінок), дозволи,
+   * Mac з'явився чи зник. Стан Mac сам по собі (батарея, сон) сюди не входить: він іде в AppState, а не в layout.
+   * Сплеск змін — одна подія.
+   */
+  get structureChanged$(): Observable<void> {
+    const online$ = this._bridge.state$.pipe(
+      map(() => this._bridge.state !== null),
+      distinctUntilChanged(),
+      skip(1),
+    );
+    return merge(this.treeChanged$, this.settingChanged$, this._bridge.logs$, this._bridge.sessions$, this._permissions.changed$, online$).pipe(
+      debounceTime(150),
+      map(() => undefined),
+    );
+  }
+
+  /** Власні джерела живих значень усіх модулів (`MacModule.liveChanged$`): AppState перезбирається. */
+  get liveChanged$(): Observable<void> {
+    return merge(...[...this._byId.values()].flatMap((module) => (module.liveChanged$ ? [module.liveChanged$] : [])));
+  }
+
+  /** `live` AppState: живі значення кожного увімкненого модуля під його id. */
+  liveState(): Record<string, Record<string, LiveValue>> {
+    const live: Record<string, Record<string, LiveValue>> = {};
+    for (const module of this._byId.values()) {
+      if (!module.live) continue;
+      const ctx = this.context(module.id);
+      if (module.disabled?.(ctx)) continue;
+      live[module.id] = module.live(ctx);
+    }
+    return live;
   }
 
   /** Модулі в порядку меню (ModuleOrderService): від нього — порядок сторінок і модулів в індексі роутів. */
@@ -197,7 +232,7 @@ export class ModulesService {
     const mac = this._bridge.state;
     const pages = all.filter((page) => isVisibleInScope(page, scope)).map(({ children: _children, ...info }) => info);
     const shell: Omit<UiShell, 'rev'> = {
-      app: { title: 'MaControl', host: mac?.host ?? 'Mac', online: mac !== null },
+      app: { title: 'MaControl' },
       modules: this.list().map((module) => {
         const disabled = module.disabled?.(this.context(module.id));
         return {

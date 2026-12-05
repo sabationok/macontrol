@@ -4,6 +4,9 @@ import type { SettingDefinition } from '@macontrol/contracts';
 export const METRICS_TRACKING_KEY = 'metricsTracking';
 export const METRICS_TRACKING = { session: 'session', always: 'always' } as const;
 
+/** Чи клієнти самі підтягують сторінку після події `layout.updated`, чи показують «Сторінка оновилась · Оновити». */
+export const AUTO_REFRESH_PAGES_KEY = 'autoRefreshPages';
+
 export const MAC_SETTINGS: SettingDefinition[] = [
   {
     type: 'select',
@@ -30,5 +33,13 @@ export const MAC_SETTINGS: SettingDefinition[] = [
       { value: METRICS_TRACKING.session, label: 'Лише під час сесії' },
       { value: METRICS_TRACKING.always, label: 'Завжди' },
     ],
+  },
+  {
+    type: 'switch',
+    key: AUTO_REFRESH_PAGES_KEY,
+    label: 'Оновлювати сторінки самі',
+    hint: 'Коли сервер змінив сторінку, аппка і Web UI підтягують її самі. Вимкнено — над сторінкою з’являється «Оновити».',
+    icon: { symbol: 'arrow.clockwise', tone: 'accent' },
+    default: true,
   },
 ];
