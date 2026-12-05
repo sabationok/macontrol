@@ -95,15 +95,7 @@ export function DemoApp() {
           shell={shell}
           pages={pages}
           banner={<SourceBanner meta={meta} offline={offline} />}
-          sideNote={preview ? (
-            <>
-              Прев'ю без пароля · тестові дані
-              <br />
-              Запис не йде на сервер
-            </>
-          ) : (
-            'Перегляд · керування лише у Web UI на Mac'
-          )}
+          sideNote={<LastPing meta={meta} />}
           trailing={
             <>
               <ServerBadge meta={meta} offline={offline} preview={preview} />
@@ -138,6 +130,19 @@ function ServerBadge({ meta, offline, preview }: { meta: ShellResponse | null; o
       {label}
     </span>
   );
+}
+
+/**
+ * Внизу бічного меню — останній пінг сервера на Mac в Upstash (`ui:alive`), з кожним опитуванням індексу. Прев'ю
+ * позначає значок у шапці, тож тут лише пінг (owner, 2026-12-05).
+ */
+function LastPing({ meta }: { meta: ShellResponse | null }) {
+  const at = meta?.agent?.at;
+  if (!at) return <>Пінгу від сервера немає</>;
+  const time = new Date(at);
+  const today = time.toDateString() === new Date().toDateString();
+  const label = time.toLocaleString('uk-UA', today ? { hour: '2-digit', minute: '2-digit', second: '2-digit' } : { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  return <>Останній пінг сервера · {label}</>;
 }
 
 /** Банер, коли дані не свіжі: сервер Web UI перестав відповідати або агент не шле пульс. */

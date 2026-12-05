@@ -1,6 +1,6 @@
 'use client';
 import type { UiPageInfo, UiShell } from '@macontrol/contracts';
-import { ChevronRight, CircleAlert, CircleCheck, DatabaseZap, FlaskConical, Info, Menu, Power, TriangleAlert, X, type LucideIcon } from 'lucide-react';
+import { ChevronRight, CircleAlert, CircleCheck, DatabaseZap, Activity, Info, Menu, Power, TriangleAlert, X, type LucideIcon } from 'lucide-react';
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { levelOf, pathTo, sidebarPages, sidebarSections, type SidebarNode } from '@/lib/sidebar-sections';
 import { PageNodes } from '@/sdui/node-view';
@@ -138,7 +138,7 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
         </nav>
         {sideNote ? (
           <div className="s-demo">
-            <FlaskConical />
+            <Activity />
             <span>{sideNote}</span>
           </div>
         ) : null}
