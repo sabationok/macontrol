@@ -78,7 +78,10 @@
 .s-server small { font-size: 11px; color: var(--fg-2); }
 
 /* ---------- main ---------- */
-.s-main { min-width: 0; display: flex; flex-direction: column; background: var(--bg-main, transparent); backdrop-filter: var(--glass-blur); }
+/* Фон і розмиття основи на окремому шарі: backdrop-filter на самому .s-main зробив би його «backdrop root», і шапка та
+   картки всередині розмивали б уже не шпалери, а лише темний фон основи (темна смуга під шапкою, майже чорні картки). */
+.s-main { position: relative; min-width: 0; display: flex; flex-direction: column; }
+.s-main::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--bg-main, transparent); backdrop-filter: var(--glass-blur); pointer-events: none; }
 .s-top {
   /* Однакова висота на кожному рівні: «назад», крихти й бейдж не роздувають хедер. */
   position: sticky; top: var(--dvi-inset-top, 0px); z-index: 5; display: flex; align-items: center; gap: 10px; box-sizing: border-box; min-height: 58px;
