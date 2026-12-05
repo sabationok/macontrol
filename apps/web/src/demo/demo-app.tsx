@@ -1,6 +1,6 @@
 'use client';
 import type { StateFull, UiPageLayout } from '@macontrol/contracts';
-import { Activity, FlaskConical } from 'lucide-react';
+import { Activity } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import type { Tagged } from '@/live/pairing/agent-api';
 import type { UiSource } from '@/live/sources';
@@ -94,7 +94,7 @@ export function DemoApp() {
           shell={shell}
           pages={pages}
           banner={preview ? undefined : <SourceBanner meta={meta} offline={offline} />}
-          sideNote={preview ? <PreviewNote /> : <ViewNote meta={meta} />}
+          sideNote={<ServerNote meta={meta} offline={offline} preview={preview} />}
           trailing={
             <>
               <ServerBadge meta={meta} offline={offline} preview={preview} />
@@ -131,55 +131,48 @@ function ServerBadge({ meta, offline, preview }: { meta: ShellResponse | null; o
   );
 }
 
-/** Прев'ю: стан змінює інтерцептор локально, тож про сервер тут нічого — лише що дані тестові. */
-function PreviewNote() {
-  return (
-    <>
-      <FlaskConical />
-      <span>
-        Прев'ю · тестові дані
-        <br />
-        Запис не йде на сервер
-      </span>
-    </>
-  );
-}
-
 /** Пінг вважається свіжим, поки не минуло два інтервали пульсу; інтервал невідомий — хвилина. */
 const PING_FALLBACK_S = 60;
 
-/**
- * Звичайний веб: лише перегляд, плюс скільки минуло від останнього пінгу сервера на Mac в Upstash (`ui:alive`).
- * Зелений — свіжий, жовтий — задовго або пінгу немає, сірий — пульс вимкнено (owner, 2026-12-05).
- */
-function ViewNote({ meta }: { meta: ShellResponse | null }) {
-  return (
-    <>
-      <Activity />
-      <span>
-        Перегляд · керування лише у Web UI на Mac
-        <br />
-        <PingTimer agent={meta?.agent} />
-      </span>
-    </>
-  );
-}
+type ServerTone = 'ok' | 'warn' | 'danger' | 'off';
 
-function PingTimer({ agent }: { agent: ShellResponse['agent'] }) {
+/**
+ * Плашка стану сервера внизу сайдбару, як «Сервер активний» у Mac-аппці. Показується і в прев'ю: інтерцептор
+ * підміняє лише записи, а стан сервера (пульс `ui:alive` з Upstash) читається справжній (owner, 2026-12-05).
+ * Перезапуску й інших дій над сервером у вебі немає — лише стан.
+ */
+function ServerNote({ meta, offline, preview }: { meta: ShellResponse | null; offline: boolean; preview: boolean }) {
   // Тік лише для показу «скільки минуло»; дані приходять з опитуванням індексу.
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(id);
   }, []);
-  if (agent?.status === 'unknown') return <small className="s-ping" data-tone="off">Пульс вимкнено на Mac</small>;
-  if (!agent?.at) return <small className="s-ping" data-tone="stale">Пінгу від сервера немає</small>;
-  const age = Math.max(0, Math.round((now - Date.parse(agent.at)) / 1000));
-  const tone = age <= 2 * (agent.every ?? PING_FALLBACK_S) ? 'fresh' : 'stale';
+  const agent = meta?.agent;
+  const age = agent?.at ? Math.max(0, Math.round((now - Date.parse(agent.at)) / 1000)) : null;
+  const fresh = age !== null && age <= 2 * (agent?.every ?? PING_FALLBACK_S);
+  const [title, tone, detail]: [string, ServerTone, string] = offline
+    ? ['Сайт не відповідає', 'danger', 'Показано останнє отримане']
+    : agent?.status === 'unknown'
+      ? ['Стан сервера невідомий', 'off', 'Пульс вимкнено на Mac']
+      : agent?.status === 'online' && fresh
+        ? ['Сервер активний', 'ok', `Пінг · ${formatAge(age ?? 0)} тому`]
+        : ["Сервер від'єднаний", 'warn', age === null ? 'Пінгу від сервера немає' : `Пінг · ${formatAge(age)} тому`];
   return (
-    <small className="s-ping" data-tone={tone}>
-      Пінг сервера · {formatAge(age)} тому
-    </small>
+    <div className="s-server" data-tone={tone}>
+      <Activity />
+      <span>
+        {title}
+        <br />
+        <small>{detail}</small>
+        {preview ? null : (
+          <>
+            <br />
+            <small>Перегляд · керування лише у Web UI на Mac</small>
+          </>
+        )}
+      </span>
+    </div>
   );
 }
 

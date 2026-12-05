@@ -140,7 +140,7 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
           ))}
         </nav>
         {sideNote ? (
-          <div className="s-demo">{sideNote}</div>
+          <div className="s-side-note">{sideNote}</div>
         ) : null}
       </aside>
       <div className="s-scrim" onClick={() => setDrawer(false)} />
