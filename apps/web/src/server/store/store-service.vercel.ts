@@ -6,6 +6,7 @@ import {
   STORE_MIN_PASSWORD,
   STORE_PREFIX_PATTERN,
   isReservedStorePrefix,
+  storeStageTtlSeconds,
   type StoreErrorCode,
   type StoreExecResponse,
   type StoreKeysPage,
@@ -129,7 +130,10 @@ export class StoreService {
 
   private async _meta(name: string): Promise<PrefixMeta | null> {
     const raw = await this._redis.command<string | null>(['GET', K.prefix(name)]);
-    return raw ? (JSON.parse(raw) as PrefixMeta) : null;
+    if (!raw) return null;
+    const meta = JSON.parse(raw) as PrefixMeta;
+    // Префікс stage: TTL з карти stage, а не той, що записали при створенні.
+    return { ...meta, ttlSeconds: storeStageTtlSeconds(meta.name) ?? meta.ttlSeconds };
   }
 
   async requireMeta(name: unknown): Promise<PrefixMeta> {
@@ -156,7 +160,7 @@ export class StoreService {
     const name = checkName(nameInput);
     checkReserve(name, reserveKey);
     const password = checkNewPassword(passwordInput);
-    const ttlSeconds = checkTtlDays(ttlDays);
+    const ttlSeconds = storeStageTtlSeconds(name) ?? checkTtlDays(ttlDays);
     if ((await this._redis.command<number>(['SCARD', K.prefixes])) >= STORE_MAX_PREFIXES) {
       throw fail(409, 'PREFIX_LIMIT', `Уже є ${STORE_MAX_PREFIXES} префікси: нових не створити`);
     }
@@ -220,7 +224,10 @@ export class StoreService {
   /** Зміна TTL чи пароля. Новий пароль гасить куки керування (ключ підпису — хеш пароля); токени лишаються. */
   async update(meta: PrefixMeta, patch: { ttlDays?: unknown; password?: unknown }): Promise<PrefixMeta> {
     const next: PrefixMeta = { ...meta };
-    if (patch.ttlDays !== undefined) next.ttlSeconds = checkTtlDays(patch.ttlDays);
+    if (patch.ttlDays !== undefined) {
+      if (storeStageTtlSeconds(meta.name) !== null) throw fail(400, 'BAD_REQUEST', 'TTL префікса stage задає сам stage');
+      next.ttlSeconds = checkTtlDays(patch.ttlDays);
+    }
     if (patch.password !== undefined) next.passwordHash = await hashPassword(checkNewPassword(patch.password));
     await this._redis.command(['SET', K.prefix(meta.name), JSON.stringify(next)]);
     return next;

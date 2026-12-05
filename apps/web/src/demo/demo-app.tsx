@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Tagged } from '@/live/pairing/agent-api';
 import type { UiSource } from '@/live/sources';
 import { useUiLayout } from '@/live/use-ui-layout';
-import { isPreviewOn, setPreview } from '@/mocks/preview-flag';
+import { isPreviewAvailable, isPreviewOn, setPreview } from '@/mocks/preview-flag';
 import { interceptorNotice, withPreview } from '@/mocks/preview-interceptor';
 import { useLiveState } from '@/live/use-live-state';
 import { AppStateProvider } from '@/sdui/app-state-store';
@@ -35,9 +35,10 @@ async function fetchUi(url: string, init?: RequestInit): Promise<Response> {
 
 /**
  * Джерело Vercel: індекс з `/api/ui/shell` (разом зі stage, причиною й пульсом агента — їх віддаємо в `onMeta`) і
- * сторінки з `/api/ui/pages/<id>` з ETag. Браузер нічого не підміняє.
+ * сторінки з `/api/ui/pages/<id>` з ETag. Браузер нічого не підміняє. `readOnly` — сторінки лише для перегляду;
+ * у прев'ю їх контроли лишаються живими, бо події приймає інтерцептор.
  */
-function vercelSource(onMeta: (meta: ShellResponse) => void): UiSource {
+function vercelSource(onMeta: (meta: ShellResponse) => void, readOnly: boolean): UiSource {
   return {
     async shell() {
       const res = await fetchUi('/api/ui/shell', { cache: 'no-store' });
@@ -51,7 +52,8 @@ function vercelSource(onMeta: (meta: ShellResponse) => void): UiSource {
       if (res.status === 304) return null;
       if (res.status === 404) return undefined;
       if (!res.ok) throw new Error(String(res.status));
-      return { tag: res.headers.get('ETag'), data: toReadOnlyLayout((await res.json()) as UiPageLayout) };
+      const layout = (await res.json()) as UiPageLayout;
+      return { tag: res.headers.get('ETag'), data: readOnly ? toReadOnlyLayout(layout) : layout };
     },
     /**
      * Стейт з `/api/ui/state` (ключ Upstash, scope all) раз на `POLL_MS`: патчів з Vercel немає, тож кожна нова
@@ -74,12 +76,28 @@ function vercelSource(onMeta: (meta: ShellResponse) => void): UiSource {
   };
 }
 
-/** Web UI на Vercel: лише перегляд індексу й сторінок з Upstash. Керування — лише у Web UI на Mac. */
+/** Сервера stage немає: пульс не приходить або він ще нічого не опублікував. */
+function serverMissing(meta: ShellResponse | null): boolean {
+  return meta !== null && (meta.shell === null || meta.agent?.status === 'offline');
+}
+
+/**
+ * Web UI на Vercel: перегляд індексу й сторінок з Upstash; керування — лише у Web UI на Mac. Прев'ю — кнопкою або
+ * само, коли сервера stage немає (owner, 2026-12-05): тоді інтерцептор приймає всі роути, прості налаштування
+ * лягають у стейт клієнта, решта дій — «не підтримується в прев'ю». На Mac нічого не йде.
+ * Зміна режиму перемонтовує екран (`key`): кеш сторінок і стейт прев'ю не змішуються з живими.
+ */
 export function DemoApp() {
   const [meta, setMeta] = useState<ShellResponse | null>(null);
   // TODO(cleanup): прибрати прев'ю разом з `src/mocks/`, коли нові екрани прийдуть із сервера.
-  const [preview] = useState(isPreviewOn);
-  const source = useMemo(() => (preview ? withPreview(vercelSource(setMeta)) : vercelSource(setMeta)), [preview]);
+  const [chosen] = useState(isPreviewOn);
+  const auto = !chosen && isPreviewAvailable() && serverMissing(meta);
+  const preview = chosen || auto;
+  return <DemoView key={preview ? 'preview' : 'live'} meta={meta} setMeta={setMeta} preview={preview} auto={auto} />;
+}
+
+function DemoView({ meta, setMeta, preview, auto }: { meta: ShellResponse | null; setMeta: (meta: ShellResponse) => void; preview: boolean; auto: boolean }) {
+  const source = useMemo(() => (preview ? withPreview(vercelSource(setMeta, false)) : vercelSource(setMeta, true)), [preview, setMeta]);
   const { shell, pages, error, loaded, send } = useUiLayout(source, POLL_MS);
   const state = useLiveState(source);
   const offline = Boolean(error);
@@ -93,7 +111,7 @@ export function DemoApp() {
         <Shell
           shell={shell}
           pages={pages}
-          banner={preview ? undefined : <SourceBanner meta={meta} offline={offline} />}
+          banner={auto ? <AutoPreviewBanner /> : preview ? undefined : <SourceBanner meta={meta} offline={offline} />}
           sideNote={<ServerNote meta={meta} offline={offline} preview={preview} />}
           trailing={
             <>
@@ -181,6 +199,16 @@ function formatAge(s: number): string {
   if (s < 3600) return `${Math.floor(s / 60)} хв`;
   if (s < 86400) return `${Math.floor(s / 3600)} год`;
   return `${Math.floor(s / 86400)} дн`;
+}
+
+/** Прев'ю увімкнулось саме: без цього клік по моку легко прийняти за справжню дію на Mac. */
+function AutoPreviewBanner() {
+  return (
+    <Banner
+      title="Сервер від'єднаний — увімкнено прев'ю"
+      details={["Прості налаштування змінюються лише в цьому вікні, решта дій у прев'ю не підтримується. На Mac нічого не йде."]}
+    />
+  );
 }
 
 /** Банер, коли дані не свіжі: сервер Web UI перестав відповідати або агент не шле пульс. */
