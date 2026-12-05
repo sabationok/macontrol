@@ -1,14 +1,10 @@
 'use client';
-import { PREVIEW_HEADER } from '@macontrol/contracts';
 import { Suspense, useMemo, useState } from 'react';
-import { isPreviewOn, setPreview } from '@/mocks/preview-flag';
-import { interceptorNotice, withPreview } from '@/mocks/preview-interceptor';
 import { AppStateProvider } from '@/sdui/app-state-store';
 import { ServerRuntimeProvider } from '@/sdui/runtime';
 import { Banner, Shell } from '@/shell/app-shell';
 import { SoloPage, StatusPage } from '@/shell/solo-page';
 import { Button } from '@/ui/primitives';
-import { setAgentHeader } from './pairing/agent-api';
 import { useDevicePairing, type PairingStatus } from './pairing/use-device-pairing';
 import { localSource, type UiSource } from './sources';
 import { useLiveState } from './use-live-state';
@@ -30,16 +26,7 @@ const PAIRING_TEXT: Record<Exclude<PairingStatus, 'checking' | 'paired'>, { labe
 const TAILNET_SOURCE = localSource(null);
 
 /**
- * TODO(cleanup): прибрати разом з `src/mocks/`. Прев'ю без сполучення: агент несполученому пристрою нічого не віддає,
- * тож лише мок-сторінки (інтерцептор додає їх до порожнього індексу); запису немає взагалі.
- */
-const NO_SERVER_SOURCE: UiSource = {
-  shell: async () => ({ tag: 'none', data: null }),
-  page: async () => undefined,
-};
-
-/**
- * LAN без сполучення: стартом є сторінка входу (з перемикачем прев'ю), але пароль без сполученого пристрою не пускає —
+ * LAN без сполучення: стартом є сторінка входу, але пароль без сполученого пристрою не пускає —
  * спершу QR і «Дозволити» на Mac. Сполучений через QR пристрій у LAN заходить одразу.
  */
 const LAN_UNPAIRED_LOGIN: LoginTarget = {
@@ -66,13 +53,11 @@ export function LocalApp() {
 function LanApp() {
   const { status, token, forget } = useDevicePairing();
   const source = useMemo(() => (token ? localSource(token) : null), [token]);
-  const [previewOnly, setPreviewOnly] = useState(false);
   if (status === 'checking') return <SoloPage />;
-  if (!source && previewOnly) return <LocalUi source={NO_SERVER_SOURCE} onLeave={() => { setPreview(false); setPreviewOnly(false); }} leaveLabel="До входу" />;
   if (!source && (status === 'unpaired' || status === 'paired')) {
     return (
       <Suspense fallback={<SoloPage />}>
-        <LoginFormPage target={{ ...LAN_UNPAIRED_LOGIN, openPreview: () => setPreviewOnly(true) }} />
+        <LoginFormPage target={LAN_UNPAIRED_LOGIN} />
       </Suspense>
     );
   }
@@ -80,15 +65,7 @@ function LanApp() {
   return <LocalUi source={source} onLeave={forget} leaveLabel="Забути пристрій" />;
 }
 
-function LocalUi({ source: live, onLeave, leaveLabel }: { source: UiSource; onLeave: () => void; leaveLabel: string }) {
-  // TODO(cleanup): прибрати разом з `src/mocks/`, коли нові екрани прийдуть із сервера.
-  // Прев'ю: сервер теж знає про режим (заголовок на кожен запит) і сам не пустить запис.
-  const [preview] = useState(() => {
-    const on = isPreviewOn();
-    setAgentHeader(PREVIEW_HEADER, on ? '1' : null);
-    return on;
-  });
-  const source = useMemo(() => (preview ? withPreview(live) : live), [live, preview]);
+function LocalUi({ source, onLeave, leaveLabel }: { source: UiSource; onLeave: () => void; leaveLabel: string }) {
   // Стейт іде живим каналом окремо від сторінок: старт і стоп сесії міняють його, а не layout. Той самий канал
   // каже, коли сторінка змінилась; без нього індекс опитується.
   const state = useLiveState(source);
@@ -110,16 +87,13 @@ function LocalUi({ source: live, onLeave, leaveLabel }: { source: UiSource; onLe
       <Banner title="Сервер недоступний" details={[error, 'Показано останній отриманий стан.']} />
     ) : stale ? (
       <Banner title="Сторінка оновилась" details={['Сервер змінив цю сторінку.']} action={<Button size="sm" onClick={() => void reload()}>Оновити</Button>} />
-    ) : preview ? (
-      <Banner title="Прев'ю" details={['Нові фічі показано на тестових даних. Дії на Mac не надсилаються; вимкни прев\'ю на сторінці входу, щоб керувати.']} />
     ) : undefined;
     body = <Shell shell={shell} pages={pages} trailing={leave} banner={banner} />;
   }
 
   return (
     <AppStateProvider value={state}>
-      {/* У прев'ю `send` іде в інтерцептор; чого він не імітує, повертає помилкою `INTERCEPTOR_*`, її показує `interceptorNotice`. */}
-      <ServerRuntimeProvider mode="live" send={send} notifyError={interceptorNotice}>
+      <ServerRuntimeProvider mode="live" send={send}>
         {body}
       </ServerRuntimeProvider>
     </AppStateProvider>

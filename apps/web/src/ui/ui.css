@@ -252,8 +252,6 @@ a.u-btn[aria-disabled='true'] { opacity: .4; cursor: not-allowed; pointer-events
 .u-qr small { color: var(--fg-3); font-size: var(--fs-xs); }
 
 /* TODO(cleanup): прибрати разом з `src/mocks/`. Вхід у прев'ю внизу сторінки входу: пояснення зліва, кнопка справа. */
-.u-preview-entry { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; padding: 0 4px; color: var(--fg-3); font-size: var(--fs-xs); line-height: 1.45; }
-.u-preview-entry .u-btn, .u-preview-entry button { flex: none; }
 
 /* Поле налаштування в рядку (`input`) і числове поле форми: поле + одиниця праворуч. */
 .u-input-control { display: flex; align-items: center; gap: 8px; min-width: 0; }

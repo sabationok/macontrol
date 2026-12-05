@@ -1,24 +1,12 @@
 // TODO(cleanup): видалити, коли модуль «Трафік» прийде з агента.
-import type { UiChartPoint, UiOption } from '@macontrol/contracts';
+import type { UiOption } from '@macontrol/contracts';
 import { shownWhenOn, type MockModule } from '../mock-module';
 
 /** Шматок стейту мок-модуля: рядок нового ліміту з форми «Додати ліміт». */
 const S = 'modules.traffic';
 
-const MB = 1024 * 1024;
-
-/** Останні 12 годин: прийнято і віддано по годинах, детерміновано (без Math.random — сторінка не «скаче»). */
-function hourly(now: Date): UiChartPoint[] {
-  const hour = new Date(now);
-  hour.setMinutes(0, 0, 0);
-  const points: UiChartPoint[] = [];
-  for (let i = 11; i >= 0; i--) {
-    const start = new Date(hour.getTime() - i * 3_600_000).toISOString();
-    points.push({ start, series: 'Прийнято', value: Math.round((40 + ((i * 37) % 90)) * MB) });
-    points.push({ start, series: 'Віддано', value: Math.round((5 + ((i * 13) % 20)) * MB) });
-  }
-  return points;
-}
+/** Погодинний графік: генерує мок-API Vercel, інтерцептор кладе його сюди. */
+const HOURLY = `${S}.hourly`;
 
 const LIMIT_OPTIONS: UiOption[] = [
   { value: 'off', label: 'Без ліміту' },
@@ -30,6 +18,7 @@ const LIMIT_OPTIONS: UiOption[] = [
 /** Трафік: скільки з'їли програми і ліміти на дорогих мережах. */
 export const trafficMock: MockModule = {
   moduleId: 'traffic',
+  stats: [{ name: 'traffic-hourly', path: HOURLY }],
   module: { id: 'traffic', title: 'Трафік', icon: { symbol: 'arrow.up.arrow.down', tone: 'green' }, permissions: [] },
   state: [
     { path: `${S}.limits.new`, value: 'off' },
@@ -82,7 +71,7 @@ export const trafficMock: MockModule = {
             { id: 'total-hotspot', type: 'row', label: 'Через хотспот', value: '640 МБ', compare: { previous: '120 МБ', deltaPct: 433, goodWhen: 'down' } },
           ],
         },
-        { id: 'chart', type: 'chart', title: 'По годинах', unit: 'hour', format: 'bytes', points: hourly(now), tones: { Прийнято: 'green', Віддано: 'accent' } },
+        { id: 'chart', type: 'chart', title: 'По годинах', unit: 'hour', format: 'bytes', points: [], bind: { props: { points: HOURLY } }, tones: { Прийнято: 'green', Віддано: 'accent' } },
         {
           id: 'apps',
           type: 'section',

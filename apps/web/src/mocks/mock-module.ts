@@ -23,6 +23,17 @@ export interface MockModule {
    * `show` / `bind`, маршрути міняють патчами. Лягає лише туди, де справжній сервер нічого не має.
    */
   state?: StatePatchOp[];
+  /**
+   * Статистика модуля з мок-API Vercel (`/api/mock/stats/<name>`): там вона генерується на перший запит і живе в
+   * сховищі з TTL. Інтерцептор кладе відповідь у стейт за `path`, вузол бере її через `bind: { props: … }`.
+   */
+  stats?: MockStat[];
+}
+
+export interface MockStat {
+  /** Ім'я на мок-API (`src/server/mock/mock-stats.vercel.ts`). */
+  name: string;
+  path: string;
 }
 
 export type MockRoute = (params: Record<string, string | number | boolean>, state: AppState) => MockReply;
