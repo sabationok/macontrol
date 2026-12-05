@@ -80,9 +80,14 @@ const read = (key: string) => {
 /** Шпалера й акцент: так само лише в цьому браузері; до першого малювання їх ставить той самий THEME_BOOT_SCRIPT. */
 function useAppearanceChoice() {
   const [value, setValue] = useState<AppearanceChoice>({ wallpaper: DEFAULT_WALLPAPER, photo: null, accent: null });
-  useEffect(() => setValue({ wallpaper: read(WALLPAPER_KEY) ?? DEFAULT_WALLPAPER, photo: read(WALLPAPER_PHOTO_KEY), accent: read(ACCENT_KEY) }), []);
+  // Останній вибір у ref: дві зміни підряд (фон, потім колір) не затирають одна одну старим значенням.
+  const latest = useRef(value);
+  useEffect(() => {
+    latest.current = { wallpaper: read(WALLPAPER_KEY) ?? DEFAULT_WALLPAPER, photo: read(WALLPAPER_PHOTO_KEY), accent: read(ACCENT_KEY) };
+    setValue(latest.current);
+  }, []);
   const change = (patch: Partial<AppearanceChoice>): string | null => {
-    const next = { ...value, ...patch };
+    const next = { ...latest.current, ...patch };
     try {
       localStorage.setItem(WALLPAPER_KEY, next.wallpaper);
       if (next.photo) localStorage.setItem(WALLPAPER_PHOTO_KEY, next.photo);
@@ -92,6 +97,7 @@ function useAppearanceChoice() {
     } catch {
       return 'Браузер не дав зберегти: забагато даних. Спробуй менше фото.';
     }
+    latest.current = next;
     setValue(next);
     applyAppearanceNow(next.wallpaper, next.photo, next.accent);
     return null;
