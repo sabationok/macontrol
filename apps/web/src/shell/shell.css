@@ -166,7 +166,3 @@
 .s-solo-body { display: grid; gap: 18px; width: min(440px, 100%); }
 /* Форми міні-стору («Сховище», «Підключення»): поля стовпцем усередині Panel. */
 .store-form { display: grid; gap: 14px; padding: 14px; }
-
-/* TODO(cleanup): прибрати разом з `src/mocks/`. Вхід у прев'ю внизу сторінки входу: пояснення зліва, кнопка справа. */
-.u-preview-entry { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 18px; padding: 0 4px; color: var(--fg-3); font-size: var(--fs-xs); line-height: 1.45; }
-.u-preview-entry .u-btn, .u-preview-entry button { flex: none; }

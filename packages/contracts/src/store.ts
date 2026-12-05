@@ -136,6 +136,22 @@ export const STORE_STAGE_PREFIX: Record<StoreStage, string> = {
 };
 
 /**
+ * TTL даних префікса stage, у днях (owner, 2026-12-05): задає stage, а не той, хто створив префікс. Кожне читання сайтом
+ * свого stage і кожен запис сервера продовжують ключ на цей строк, тож живий stage свої дані не губить; покинутий —
+ * вичищається сам. Dev коротший: там лише перевірки.
+ */
+export const STORE_STAGE_TTL_DAYS: Record<StoreStage, number> = {
+  dev: 14,
+  production: 90,
+};
+
+/** TTL префікса stage в секундах; для звичайного префікса — `null` (свій TTL з налаштувань префікса). */
+export function storeStageTtlSeconds(name: string): number | null {
+  const stage = (Object.keys(STORE_STAGE_PREFIX) as StoreStage[]).find((s) => STORE_STAGE_PREFIX[s] === name);
+  return stage ? STORE_STAGE_TTL_DAYS[stage] * 24 * 3600 : null;
+}
+
+/**
  * Префікси stage зарезервовані: їх читає сайт, тож хто створив префікс, той і малює інтерфейс. Створити такий
  * префікс можна лише з ключем резерву сайту (сервер MaControl свого stage), не зі сторінки «Сховище» чи Connect.
  */

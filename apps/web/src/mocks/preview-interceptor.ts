@@ -1,4 +1,4 @@
-// TODO(cleanup): прибрати разом з усією папкою `mocks/` і перемикачем прев'ю на логіні, коли нові екрани прийдуть із сервера.
+// Інтерцептор stage preview (owner, 2026-12-05): лише там, де сервера немає; на dev і production не вмикається.
 import { applyStatePatch, readStatePath, settingStatePath } from '@macontrol/contracts';
 import type { AppState, LiveMessage, SettingRef, StatePatchOp, UiEvent, UiNotify, UiNodeProps, UiNodeRow, UiPage, UiPageInfo, UiPageLayout, UiShell } from '@macontrol/contracts';
 import type { Tagged } from '@/live/pairing/agent-api';
@@ -25,6 +25,8 @@ function mockPages(): UiPage[] {
 }
 
 const PATCHES = MOCK_MODULES.flatMap((m) => m.patches ?? []);
+/** Що з мок-API Vercel (`/api/mock/stats/<name>`) класти в стейт і куди. */
+const STATS = MOCK_MODULES.flatMap((m) => m.stats ?? []);
 /** Маршрути мок-API за модулем: `module → name → відповідь`. */
 const ROUTES = new Map(MOCK_MODULES.filter((m) => m.routes).map((m) => [m.moduleId, m.routes!]));
 const PATCHED = patchedPageIds(PATCHES);
@@ -114,14 +116,33 @@ class PreviewStore {
    * Початкові значення мок-налаштувань: мок-сторінка — «сервер» прев'ю, тож її значення йдуть у стейт, а не
    * лишаються в сторінці. Лягають лише туди, де сервер нічого не має.
    */
-  private readonly _seeds = new Map<string, Value>();
+  private readonly _seeds = new Map<string, unknown>();
+  private _statsAsked = false;
   /** Останній стейт сервера: без Mac прев'ю показує його (або порожній) зі своїми значеннями зверху. */
   private _server: AppState | null = null;
   private _emit: ((ops: StatePatchOp[]) => void) | null = null;
   private _notify: ((notify: UiNotify) => void) | null = null;
 
-  constructor() {
-    for (const op of MOCK_MODULES.flatMap((m) => m.state ?? [])) this._seeds.set(op.path, op.value as Value);
+  constructor(private readonly _fetchStat?: StatFetcher) {
+    for (const op of MOCK_MODULES.flatMap((m) => m.state ?? [])) this._seeds.set(op.path, op.value);
+  }
+
+  /**
+   * Статистика мок-модулів: питаємо мок-API раз на інтерцептор, відповідь — у початковий стейт (`_seeds`) і, якщо
+   * клієнт уже має стейт, патчем, як від сервера. Не прийшла — вузол малюється порожнім, як без даних.
+   */
+  private _askStats(): void {
+    if (this._statsAsked || !this._fetchStat) return;
+    this._statsAsked = true;
+    for (const stat of STATS) {
+      this._fetchStat(stat.name)
+        .then((value) => {
+          if (value === undefined) return;
+          this._seeds.set(stat.path, value);
+          if (readStatePath(this._server, stat.path) === undefined) this._emit?.([{ path: stat.path, value }]);
+        })
+        .catch(() => undefined);
+    }
   }
 
   serve(layout: UiPageLayout): UiPageLayout {
@@ -161,6 +182,7 @@ class PreviewStore {
       // Після обриву `_emit` лишається: перемикач у прев'ю при офлайн-Mac однаково дає патч у той самий стор.
       this._emit = (ops) => void (rev > 0 && onMessage({ type: 'state.patch', rev: ++rev, ops }));
       this._notify = (notify) => void onMessage({ type: 'notify', notify });
+      this._askStats();
       if (!inner) {
         emitFull();
         return new Promise<void>((resolve) => signal.addEventListener('abort', () => resolve(), { once: true }));
@@ -194,7 +216,7 @@ class PreviewStore {
     return applyStatePatch(server, [...seeds, ...this._ops(this._overlay)]);
   }
 
-  private _ops(map: Map<string, Value>): StatePatchOp[] {
+  private _ops(map: Map<string, unknown>): StatePatchOp[] {
     return [...map].map(([path, value]) => ({ path, value }));
   }
 
@@ -216,6 +238,9 @@ class PreviewStore {
   }
 }
 
+/** Значення мок-статистики за іменем; `undefined` — немає. */
+export type StatFetcher = (name: string) => Promise<unknown>;
+
 /**
  * Клієнтський інтерцептор прев'ю: стоїть між Web UI і сервером, компоненти про нього не знають.
  * - Читання: індекс і живі сторінки — з сервера; живі сторінки доповнені вузлами з позначкою «прев'ю»; цілком нові
@@ -225,10 +250,11 @@ class PreviewStore {
  *   без маршруту — помилка «не підтримується в прев'ю», як від сервера. Що за контрол її надіслав — неважливо.
  * - Живий стейт (`live`) — від сервера, з початковими значеннями моків і налаштуваннями прев'ю зверху; без Mac —
  *   той самий стейт без сервера.
+ * - Статистика (`MockModule.stats`) — з мок-API через `fetchStat`: генерує і кешує її сервер Vercel, не браузер.
  */
-export function withPreview(source: UiSource): UiSource {
+export function withPreview(source: UiSource, fetchStat?: StatFetcher): UiSource {
   const ids = new Set(mockPages().map((p) => p.id));
-  const store = new PreviewStore();
+  const store = new PreviewStore(fetchStat);
   return {
     async shell(tag) {
       const result = await source.shell(tag);

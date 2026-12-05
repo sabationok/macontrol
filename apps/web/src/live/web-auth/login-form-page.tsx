@@ -5,7 +5,6 @@ import { useState, type FormEvent } from 'react';
 import type { AgentError } from '@/live/pairing/agent-api';
 import { pathForNext } from '@/live/redirects/next-step';
 import { safeNextPath } from '@/live/redirects/safe-next';
-import { isPreviewAvailable, setPreview } from '@/mocks/preview-flag';
 import { SoloPage } from '@/shell/solo-page';
 import { Button, Field, Panel, Section, Select, TextInput } from '@sabationok/umbra-ui';
 import { webAuthApi } from './web-auth-api';
@@ -27,8 +26,6 @@ export interface LoginTarget {
   home: string;
   footer: string;
   errors?: Record<string, string>;
-  /** Прев'ю без пароля: лише читання, запис фіктивний. Без цього кнопки «Прев'ю» внизу немає. */
-  openPreview?: (next: string) => void;
 }
 
 const AGENT_TARGET: LoginTarget = {
@@ -60,8 +57,6 @@ export function LoginFormPage({ target = AGENT_TARGET }: { target?: LoginTarget 
     setError(null);
     try {
       await target.login({ password, idleMinutes });
-      // Вхід паролем — повний режим із записом, не прев'ю.
-      setPreview(false);
       router.replace(next);
     } catch (e) {
       const err = e as AgentError;
@@ -107,21 +102,6 @@ export function LoginFormPage({ target = AGENT_TARGET }: { target?: LoginTarget 
           </Panel>
         </Section>
       </form>
-      {/* TODO(cleanup): прибрати разом з `src/mocks/`, коли нові екрани прийдуть із сервера. Прев'ю є всюди, крім проду. */}
-      {isPreviewAvailable() && target.openPreview && (
-        <div className="u-preview-entry">
-          <span>Прев'ю без пароля: лише перегляд, нові екрани на тестових даних, запису немає.</span>
-          <Button
-            type="button"
-            onClick={() => {
-              setPreview(true);
-              target.openPreview?.(next);
-            }}
-          >
-            Прев'ю
-          </Button>
-        </div>
-      )}
     </SoloPage>
   );
 }

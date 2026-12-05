@@ -5,8 +5,8 @@ import { useEffect, useMemo, useState } from 'react';
 import type { Tagged } from '@/live/pairing/agent-api';
 import type { UiSource } from '@/live/sources';
 import { useUiLayout } from '@/live/use-ui-layout';
-import { isPreviewOn, setPreview } from '@/mocks/preview-flag';
 import { interceptorNotice, withPreview } from '@/mocks/preview-interceptor';
+import { isPreviewStage } from '@/mocks/preview-stage';
 import { useLiveState } from '@/live/use-live-state';
 import { AppStateProvider } from '@/sdui/app-state-store';
 import { ServerRuntimeProvider } from '@/sdui/runtime';
@@ -35,7 +35,7 @@ async function fetchUi(url: string, init?: RequestInit): Promise<Response> {
 
 /**
  * Джерело Vercel: індекс з `/api/ui/shell` (разом зі stage, причиною й пульсом агента — їх віддаємо в `onMeta`) і
- * сторінки з `/api/ui/pages/<id>` з ETag. Браузер нічого не підміняє.
+ * сторінки з `/api/ui/pages/<id>` з ETag, лише для перегляду. Браузер нічого не підміняє.
  */
 function vercelSource(onMeta: (meta: ShellResponse) => void): UiSource {
   return {
@@ -51,7 +51,8 @@ function vercelSource(onMeta: (meta: ShellResponse) => void): UiSource {
       if (res.status === 304) return null;
       if (res.status === 404) return undefined;
       if (!res.ok) throw new Error(String(res.status));
-      return { tag: res.headers.get('ETag'), data: toReadOnlyLayout((await res.json()) as UiPageLayout) };
+      const layout = (await res.json()) as UiPageLayout;
+      return { tag: res.headers.get('ETag'), data: toReadOnlyLayout(layout) };
     },
     /**
      * Стейт з `/api/ui/state` (ключ Upstash, scope all) раз на `POLL_MS`: патчів з Vercel немає, тож кожна нова
@@ -74,13 +75,53 @@ function vercelSource(onMeta: (meta: ShellResponse) => void): UiSource {
   };
 }
 
-/** Web UI на Vercel: лише перегляд індексу й сторінок з Upstash. Керування — лише у Web UI на Mac. */
+/**
+ * Stage preview (owner, 2026-12-05): сервера немає зовсім. Індекс порожній, сторінки й стейт дають мок-модулі через
+ * інтерцептор, статистику — мок-API цього ж сайту (`/api/mock/stats/<name>`, генерує і кешує сервер Vercel).
+ */
+const NO_SERVER_SOURCE: UiSource = {
+  shell: async () => ({ tag: 'none', data: null }),
+  page: async () => undefined,
+};
+
+async function fetchMockStat(name: string): Promise<unknown> {
+  const res = await fetch(`/api/mock/stats/${encodeURIComponent(name)}`, { cache: 'no-store' });
+  return res.ok ? ((await res.json()) as unknown) : undefined;
+}
+
+/** Web UI на Vercel: на stage preview — моки без сервера, на dev і production — перегляд опублікованого сервером. */
 export function DemoApp() {
+  return isPreviewStage() ? <PreviewApp /> : <LiveApp />;
+}
+
+function PreviewApp() {
+  const source = useMemo(() => withPreview(NO_SERVER_SOURCE, fetchMockStat), []);
+  const { shell, pages, loaded, send } = useUiLayout(source, POLL_MS);
+  const state = useLiveState(source);
+  if (!loaded || !shell) return <div className="s-loading">MaControl…</div>;
+  return (
+    <AppStateProvider value={state}>
+      {/* Події приймає інтерцептор: прості налаштування — у стейт, дії з мок-маршрутом — відповідь, решта — тост. */}
+      <ServerRuntimeProvider mode="live" send={send} notifyError={interceptorNotice}>
+        <Shell
+          shell={shell}
+          pages={pages}
+          sideNote={<PreviewNote />}
+          trailing={
+            <span className="u-badge" style={{ ['--tone' as string]: 'var(--warn)' }}>
+              Прев&apos;ю
+            </span>
+          }
+        />
+      </ServerRuntimeProvider>
+    </AppStateProvider>
+  );
+}
+
+function LiveApp() {
   const [meta, setMeta] = useState<ShellResponse | null>(null);
-  // TODO(cleanup): прибрати прев'ю разом з `src/mocks/`, коли нові екрани прийдуть із сервера.
-  const [preview] = useState(isPreviewOn);
-  const source = useMemo(() => (preview ? withPreview(vercelSource(setMeta)) : vercelSource(setMeta)), [preview]);
-  const { shell, pages, error, loaded, send } = useUiLayout(source, POLL_MS);
+  const source = useMemo(() => vercelSource(setMeta), []);
+  const { shell, pages, error, loaded } = useUiLayout(source, POLL_MS);
   const state = useLiveState(source);
   const offline = Boolean(error);
 
@@ -88,21 +129,17 @@ export function DemoApp() {
   if (!shell) return <div className="s-loading">{`Інтерфейсу немає${meta?.reason ? ` — Upstash: ${meta.reason}` : ''}`}</div>;
   return (
     <AppStateProvider value={state}>
-      {/* Чи можна слати, вирішує джерело: Vercel лише показує, інтерцептор прев'ю приймає події, як сервер. */}
-      <ServerRuntimeProvider mode={source.send ? 'live' : 'readonly'} send={source.send ? send : undefined} notifyError={interceptorNotice}>
+      <ServerRuntimeProvider mode="readonly">
         <Shell
           shell={shell}
           pages={pages}
-          banner={preview ? undefined : <SourceBanner meta={meta} offline={offline} />}
-          sideNote={<ServerNote meta={meta} offline={offline} preview={preview} />}
+          banner={<SourceBanner meta={meta} offline={offline} />}
+          sideNote={<ServerNote meta={meta} offline={offline} />}
           trailing={
             <>
-              <ServerBadge meta={meta} offline={offline} preview={preview} />
+              <ServerBadge meta={meta} offline={offline} />
               {/* TODO(cleanup): тимчасовий вхід Vercel-збірки, поки немає справжньої авторизації. */}
-              <Button size="sm" variant="ghost" onClick={() => {
-                  setPreview(false);
-                  void vercelLogout().finally(() => location.replace('/app/login'));
-                }}>
+              <Button size="sm" variant="ghost" onClick={() => void vercelLogout().finally(() => location.replace('/app/login'))}>
                 Вийти
               </Button>
             </>
@@ -114,10 +151,8 @@ export function DemoApp() {
 }
 
 /** Стан сервера в хедері: чи відповідає сайт і чи шле пульс агент на Mac. */
-function ServerBadge({ meta, offline, preview }: { meta: ShellResponse | null; offline: boolean; preview: boolean }) {
-  const [label, tone] = preview
-    ? ["Прев'ю", 'var(--warn)']
-    : offline
+function ServerBadge({ meta, offline }: { meta: ShellResponse | null; offline: boolean }) {
+  const [label, tone] = offline
       ? ['Сайт не відповідає', 'var(--danger)']
       : meta?.agent?.status === 'online'
         ? ['Сервер на Mac онлайн', 'var(--ok)']
@@ -137,11 +172,10 @@ const PING_FALLBACK_S = 60;
 type ServerTone = 'ok' | 'warn' | 'danger' | 'off';
 
 /**
- * Плашка стану сервера внизу сайдбару, як «Сервер активний» у Mac-аппці. Показується і в прев'ю: інтерцептор
- * підміняє лише записи, а стан сервера (пульс `ui:alive` з Upstash) читається справжній (owner, 2026-12-05).
+ * Плашка стану сервера внизу сайдбару, як «Сервер активний» у Mac-аппці: пульс `ui:alive` з Upstash.
  * Перезапуску й інших дій над сервером у вебі немає — лише стан.
  */
-function ServerNote({ meta, offline, preview }: { meta: ShellResponse | null; offline: boolean; preview: boolean }) {
+function ServerNote({ meta, offline }: { meta: ShellResponse | null; offline: boolean }) {
   // Тік лише для показу «скільки минуло»; дані приходять з опитуванням індексу.
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
@@ -165,12 +199,8 @@ function ServerNote({ meta, offline, preview }: { meta: ShellResponse | null; of
         {title}
         <br />
         <small>{detail}</small>
-        {preview ? null : (
-          <>
-            <br />
-            <small>Перегляд · керування лише у Web UI на Mac</small>
-          </>
-        )}
+        <br />
+        <small>Перегляд · керування лише у Web UI на Mac</small>
       </span>
     </div>
   );
@@ -181,6 +211,20 @@ function formatAge(s: number): string {
   if (s < 3600) return `${Math.floor(s / 60)} хв`;
   if (s < 86400) return `${Math.floor(s / 3600)} год`;
   return `${Math.floor(s / 86400)} дн`;
+}
+
+/** Плашка внизу сайдбару на stage preview: сервера тут немає за задумом, а не через збій. */
+function PreviewNote() {
+  return (
+    <div className="s-server" data-tone="off">
+      <Activity />
+      <span>
+        Сервера немає
+        <br />
+        <small>Stage preview · тестові дані</small>
+      </span>
+    </div>
+  );
 }
 
 /** Банер, коли дані не свіжі: сервер Web UI перестав відповідати або агент не шле пульс. */

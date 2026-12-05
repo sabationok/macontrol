@@ -4,21 +4,23 @@ import { StoreUnavailableError } from './store/store-redis.vercel';
 import { storeService, StoreHttpError } from './store/store-service.vercel';
 
 /**
- * Stage цього деплою Web UI з env (`STAGE`), не з NODE_ENV: `production` лише явно, інакше `dev` (dev-only фаза).
- * Сайт читає інтерфейс зі сховища, з префікса сервера MaControl свого stage (`STORE_STAGE_PREFIX`): dev → `macontrol-dev`.
- * Прев'ю — режим сайту, не stage: окремого префікса в нього немає.
+ * Stage цього деплою Web UI з env (`STAGE`), не з NODE_ENV: `production` і `preview` лише явно, інакше `dev`.
+ * dev і production читають інтерфейс зі сховища, з префікса сервера MaControl свого stage (`STORE_STAGE_PREFIX`).
+ * `preview` (owner, 2026-12-05) — stage без сервера: сторінки, стейт і статистика — моки (`src/mocks`, `/api/mock`).
  */
-export type Stage = StoreStage;
+export type Stage = StoreStage | 'preview';
 
 export function readStage(env: NodeJS.ProcessEnv = process.env): Stage {
-  return env.STAGE === 'production' ? 'production' : 'dev';
+  return env.STAGE === 'production' || env.STAGE === 'preview' ? env.STAGE : 'dev';
 }
 
 export type UiRead = { values: (string | null)[]; prefix: string; reason: null } | { values: null; prefix: string; reason: string };
 
 /** Ключі UI з префікса свого stage. Сховища чи префікса немає — причина замість значень; вигаданого нічого. */
 export async function readUi(keys: string[]): Promise<UiRead> {
-  const prefix = STORE_STAGE_PREFIX[readStage()];
+  const stage = readStage();
+  if (stage === 'preview') return { values: null, prefix: '', reason: 'stage preview без сервера: інтерфейс — моки' };
+  const prefix = STORE_STAGE_PREFIX[stage];
   try {
     const values = await storeService.readOwn(prefix, keys);
     if (!values) return { values: null, prefix, reason: `префікса «${prefix}» у сховищі ще немає: агент цього stage ще не підключився` };
