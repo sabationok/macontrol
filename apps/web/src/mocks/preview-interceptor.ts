@@ -74,7 +74,10 @@ export const interceptorNotice: ErrorNotifier = (error) => {
   return { kind: 'warning', title: "Прев'ю", detail: (error as Error).message };
 };
 
-type Value = string | number | boolean;
+type Value = string | number | boolean | null;
+
+/** Затримка відповіді мок-API: як мережа, щоб клієнт показав «летить» так само, як із сервером. */
+const LATENCY_MS = 350;
 
 /** Адреса значення налаштування в стейті; у сесії — поле `value` запису `{ value, hint }`. */
 function settingValuePath(ref: SettingRef): string {
@@ -116,6 +119,10 @@ class PreviewStore {
   private _server: AppState | null = null;
   private _emit: ((ops: StatePatchOp[]) => void) | null = null;
   private _notify: ((notify: UiNotify) => void) | null = null;
+
+  constructor() {
+    for (const op of MOCK_MODULES.flatMap((m) => m.state ?? [])) this._seeds.set(op.path, op.value as Value);
+  }
 
   serve(layout: UiPageLayout): UiPageLayout {
     return this._seed(layout);
@@ -240,6 +247,7 @@ export function withPreview(source: UiSource): UiSource {
       return { tag: result.tag, data: store.serve(patchLayout(result.data, PATCHES, new Date())) };
     },
     async send(event) {
+      await new Promise((resolve) => setTimeout(resolve, LATENCY_MS));
       const reply = store.handle(event);
       if (!reply) throw new InterceptorError('INTERCEPTOR_UNSUPPORTED', "Ця дія в прев'ю не підтримується");
       store.reply(reply);

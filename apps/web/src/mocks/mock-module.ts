@@ -1,5 +1,5 @@
 // TODO(cleanup): прибрати разом з усією папкою `mocks/`, коли нові екрани прийдуть із сервера.
-import type { AppState, StatePatchOp, UiModuleInfo, UiNode, UiNotify, UiPage } from '@macontrol/contracts';
+import { readStatePath, type AppState, type StatePatchOp, type UiModuleInfo, type UiNode, type UiNotify, type UiPage } from '@macontrol/contracts';
 
 /**
  * Фабрика мок-сторінок одного модуля в режимі прев'ю. Лише сторінки, яких сервер ще не віддає (або віддає старою
@@ -18,6 +18,11 @@ export interface MockModule {
    * помилкою «не підтримується в прев'ю». Клієнт про прев'ю не знає: стейт приходить патчем, тост — `notify`.
    */
   routes?: Record<string, MockRoute>;
+  /**
+   * Початковий стейт модуля в прев'ю (як його віддав би сервер): рядки списків, підписи. Сторінки читають його через
+   * `show` / `bind`, маршрути міняють патчами. Лягає лише туди, де справжній сервер нічого не має.
+   */
+  state?: StatePatchOp[];
 }
 
 export type MockRoute = (params: Record<string, string | number | boolean>, state: AppState) => MockReply;
@@ -32,6 +37,17 @@ export interface MockReply {
 /** Типова відповідь на форму чи запит, який прев'ю лише приймає: 202 і тост «прийнято». */
 export function accepted(title: string, detail?: string): MockReply {
   return { status: 202, notify: { kind: 'success', title, detail } };
+}
+
+/** Рядок видно, поки його ключ у стейті модуля `on`; маршрут ховає його, ставлячи `off`. */
+export function shownWhenOn(path: string): { show: { path: string; when: string[] } } {
+  return { show: { path, when: ['on'] } };
+}
+
+/** Скільки записів гілки стейту зараз `on` (для підписів «Правила · 4»). */
+export function countOn(state: AppState, path: string, override: Record<string, string> = {}): number {
+  const branch = { ...((readStatePath(state, path) as Record<string, unknown> | undefined) ?? {}), ...override };
+  return Object.values(branch).filter((v) => v === 'on').length;
 }
 
 /**

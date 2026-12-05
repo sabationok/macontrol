@@ -1,6 +1,9 @@
 // TODO(cleanup): видалити, коли модуль «Трафік» прийде з агента.
 import type { UiChartPoint, UiOption } from '@macontrol/contracts';
-import { accepted, type MockModule } from '../mock-module';
+import { shownWhenOn, type MockModule } from '../mock-module';
+
+/** Шматок стейту мок-модуля: рядок нового ліміту з форми «Додати ліміт». */
+const S = 'modules.traffic';
 
 const MB = 1024 * 1024;
 
@@ -28,8 +31,21 @@ const LIMIT_OPTIONS: UiOption[] = [
 export const trafficMock: MockModule = {
   moduleId: 'traffic',
   module: { id: 'traffic', title: 'Трафік', icon: { symbol: 'arrow.up.arrow.down', tone: 'green' }, permissions: [] },
+  state: [
+    { path: `${S}.limits.new`, value: 'off' },
+    { path: `${S}.newLimit.title`, value: '' },
+    { path: `${S}.newLimit.status`, value: { label: '', tone: 'gray' } },
+  ],
   routes: {
-    addLimit: ({ app, limit }) => accepted('Ліміт прийнято', `${app ?? ''} · ${limit ?? ''} МБ на день`),
+    addLimit: ({ app, limit }) => ({
+      status: 201,
+      ops: [
+        { path: `${S}.limits.new`, value: 'on' },
+        { path: `${S}.newLimit.title`, value: String(app) },
+        { path: `${S}.newLimit.status`, value: { label: `0 МБ з ${limit} МБ`, tone: 'green' } },
+      ],
+      notify: { kind: 'success', title: 'Ліміт додано', detail: `${app} · ${limit} МБ на день` },
+    }),
   },
   pages: (now) => [
     {
@@ -153,6 +169,14 @@ export const trafficMock: MockModule = {
             { id: 'limit-chrome-used', type: 'progress', label: 'Google Chrome сьогодні', value: 612, max: 1024, valueLabel: '612 з 1024 МБ', warnAt: 0.8, alertAt: 1, tone: 'green' },
             { id: 'limit-dropbox', type: 'item', title: 'Dropbox', status: { label: 'на паузі', tone: 'orange' }, control: { type: 'select', value: '500', options: LIMIT_OPTIONS, setting: { module: 'traffic', key: 'limit.dropbox' } } },
             { id: 'limit-dropbox-used', type: 'progress', label: 'Dropbox сьогодні', value: 512, max: 500, valueLabel: '512 з 500 МБ', warnAt: 0.8, alertAt: 1, tone: 'green' },
+            {
+              // Місце під ліміт з форми: назву й лічильник кладе маршрут `addLimit`.
+              id: 'limit-new',
+              ...shownWhenOn(`${S}.limits.new`),
+              type: 'item',
+              title: '',
+              bind: { props: { title: `${S}.newLimit.title`, status: `${S}.newLimit.status` } },
+            },
           ],
         },
       ],

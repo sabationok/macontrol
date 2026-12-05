@@ -1,11 +1,16 @@
 // TODO(cleanup): видалити, коли модуль «Памʼять» прийде з агента.
 import type { UiItem, UiOption } from '@macontrol/contracts';
-import { at, hhmm, type MockModule } from '../mock-module';
+import { at, hhmm, shownWhenOn, type MockModule } from '../mock-module';
+
+/** Шматок стейту мок-модуля: які програми ще в списку «Найбільше їдять». */
+const S = 'modules.memory';
+const TITLES: Record<string, string> = { claude: 'Claude', chrome: 'Google Chrome', webstorm: 'WebStorm', macontrol: 'MaControl' };
 
 /** Програма зі списку «Найбільше їдять»: «Закрити…» з підтвердженням; сам MaControl закрити не можна. */
 function app(id: string, title: string, size: string, hint: string, closable = true): UiItem {
   return {
     id: `app-${id}`,
+    ...shownWhenOn(`${S}.apps.${id}`),
     type: 'item',
     title,
     status: { label: size, tone: closable && parseFloat(size) >= 8 ? 'red' : 'gray' },
@@ -39,6 +44,14 @@ const SIZE_OPTIONS: UiOption[] = [
 export const memoryMock: MockModule = {
   moduleId: 'memory',
   module: { id: 'memory', title: 'Памʼять', icon: { symbol: 'memorychip', tone: 'yellow' }, permissions: [] },
+  state: Object.keys(TITLES).map((id) => ({ path: `${S}.apps.${id}`, value: 'on' })),
+  routes: {
+    closeApp: ({ app }) => ({
+      status: 202,
+      ops: [{ path: `${S}.apps.${app}`, value: 'off' }],
+      notify: { kind: 'success', title: `${TITLES[String(app)] ?? String(app)} закрито` },
+    }),
+  },
   pages: (now) => [
     {
       id: 'memory',
