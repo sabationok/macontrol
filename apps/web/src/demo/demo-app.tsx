@@ -1,6 +1,7 @@
 'use client';
 import type { StateFull, UiPageLayout } from '@macontrol/contracts';
-import { useMemo, useState } from 'react';
+import { Activity, FlaskConical } from 'lucide-react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Tagged } from '@/live/pairing/agent-api';
 import type { UiSource } from '@/live/sources';
 import { useUiLayout } from '@/live/use-ui-layout';
@@ -94,8 +95,8 @@ export function DemoApp() {
         <Shell
           shell={shell}
           pages={pages}
-          banner={<SourceBanner meta={meta} offline={offline} />}
-          sideNote={<LastPing meta={meta} />}
+          banner={preview ? undefined : <SourceBanner meta={meta} offline={offline} />}
+          sideNote={preview ? <PreviewNote /> : <ViewNote meta={meta} />}
           trailing={
             <>
               <ServerBadge meta={meta} offline={offline} preview={preview} />
@@ -132,17 +133,63 @@ function ServerBadge({ meta, offline, preview }: { meta: ShellResponse | null; o
   );
 }
 
+/** Прев'ю: стан змінює інтерцептор локально, тож про сервер тут нічого — лише що дані тестові. */
+function PreviewNote() {
+  return (
+    <>
+      <FlaskConical />
+      <span>
+        Прев'ю · тестові дані
+        <br />
+        Запис не йде на сервер
+      </span>
+    </>
+  );
+}
+
+/** Пінг вважається свіжим, поки не минуло два інтервали пульсу; інтервал невідомий — хвилина. */
+const PING_FALLBACK_S = 60;
+
 /**
- * Внизу бічного меню — останній пінг сервера на Mac в Upstash (`ui:alive`), з кожним опитуванням індексу. Прев'ю
- * позначає значок у шапці, тож тут лише пінг (owner, 2026-12-05).
+ * Звичайний веб: лише перегляд, плюс скільки минуло від останнього пінгу сервера на Mac в Upstash (`ui:alive`).
+ * Зелений — свіжий, жовтий — задовго або пінгу немає, сірий — пульс вимкнено (owner, 2026-12-05).
  */
-function LastPing({ meta }: { meta: ShellResponse | null }) {
-  const at = meta?.agent?.at;
-  if (!at) return <>Пінгу від сервера немає</>;
-  const time = new Date(at);
-  const today = time.toDateString() === new Date().toDateString();
-  const label = time.toLocaleString('uk-UA', today ? { hour: '2-digit', minute: '2-digit', second: '2-digit' } : { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
-  return <>Останній пінг сервера · {label}</>;
+function ViewNote({ meta }: { meta: ShellResponse | null }) {
+  return (
+    <>
+      <Activity />
+      <span>
+        Перегляд · керування лише у Web UI на Mac
+        <br />
+        <PingTimer agent={meta?.agent} />
+      </span>
+    </>
+  );
+}
+
+function PingTimer({ agent }: { agent: ShellResponse['agent'] }) {
+  // Тік лише для показу «скільки минуло»; дані приходять з опитуванням індексу.
+  const [now, setNow] = useState(() => Date.now());
+  useEffect(() => {
+    const id = setInterval(() => setNow(Date.now()), 1000);
+    return () => clearInterval(id);
+  }, []);
+  if (agent?.status === 'unknown') return <small className="s-ping" data-tone="off">Пульс вимкнено на Mac</small>;
+  if (!agent?.at) return <small className="s-ping" data-tone="stale">Пінгу від сервера немає</small>;
+  const age = Math.max(0, Math.round((now - Date.parse(agent.at)) / 1000));
+  const tone = age <= 2 * (agent.every ?? PING_FALLBACK_S) ? 'fresh' : 'stale';
+  return (
+    <small className="s-ping" data-tone={tone}>
+      Пінг сервера · {formatAge(age)} тому
+    </small>
+  );
+}
+
+function formatAge(s: number): string {
+  if (s < 60) return `${s} с`;
+  if (s < 3600) return `${Math.floor(s / 60)} хв`;
+  if (s < 86400) return `${Math.floor(s / 3600)} год`;
+  return `${Math.floor(s / 86400)} дн`;
 }
 
 /** Банер, коли дані не свіжі: сервер Web UI перестав відповідати або агент не шле пульс. */

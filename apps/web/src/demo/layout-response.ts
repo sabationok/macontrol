@@ -12,7 +12,7 @@ export interface ShellResponse {
   reason: string | null;
   /**
    * Пульс агента з Upstash: `online` — ключ є і пульс увімкнено; `offline` — ключа немає (агент зупинився або
-   * пропустив пульси); `unknown` — пульс вимкнено в Web UI на Mac.
+   * пропустив пульси); `unknown` — пульс вимкнено в Web UI на Mac. `every` — інтервал пульсу в секундах.
    */
-  agent?: { status: 'online' | 'offline' | 'unknown'; at: string | null };
+  agent?: { status: 'online' | 'offline' | 'unknown'; at: string | null; every: number | null };
 }

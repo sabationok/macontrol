@@ -9,9 +9,9 @@ const NO_STORE = { 'Cache-Control': 'no-store' };
 
 /** Пульс агента: окремий ключ зі своїм коротким TTL. Немає — агент офлайн; `every: null` — пульс вимкнено. */
 function agentPulse(raw: string | null): NonNullable<ShellResponse['agent']> {
-  if (!raw) return { status: 'offline', at: null };
+  if (!raw) return { status: 'offline', at: null, every: null };
   const alive = JSON.parse(raw) as UiAlive;
-  return { status: alive.every === null ? 'unknown' : 'online', at: alive.at };
+  return { status: alive.every === null ? 'unknown' : 'online', at: alive.at, every: alive.every };
 }
 
 /**
