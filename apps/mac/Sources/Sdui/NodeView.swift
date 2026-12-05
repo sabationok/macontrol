@@ -162,7 +162,7 @@ struct SectionNode: View {
         } else if hasHead {
             Section(node.title, footer: node.footer) { content } trailing: {
                 HStack(spacing: 8) {
-                    if let s = node.status { Badge(s.label, tone: s.tone.umbra, pulse: s.pulse ?? false) }
+                    if let s = node.status { Badge(s.label, tone: s.tone.umbra) }
                     if let actions = node.actions, !actions.isEmpty { SectionActions(actions: actions, send: send) }
                 }
             }
@@ -289,7 +289,7 @@ struct RowNode: View {
             Row(node.label, hint: hint.isEmpty ? nil : hint, value: node.control == nil ? node.value : nil,
                      symbol: node.icon?.symbol, tone: node.icon?.tone.umbra, prominent: node.prominent ?? false) {
                 HStack(spacing: 10) {
-                    if let dot = node.dot { Dot(dot.tone.umbra, pulse: dot.pulse ?? false) }
+                    if let dot = node.dot { Dot(dot.tone.umbra) }
                     if let control = node.control { ControlView(id: node.id, control: control, label: node.label, send: send) }
                 }
             }
@@ -305,7 +305,7 @@ struct StatusNode: View {
         Ticking(active: node.countdownTo != nil) { now in
             Row(node.label, hint: node.hint, value: remaining(node.countdownTo, now) ?? node.value,
                      symbol: node.icon?.symbol, tone: node.icon?.tone.umbra ?? node.tone.umbra, prominent: true) {
-                if node.icon == nil { Dot(node.tone.umbra, pulse: node.pulse ?? false) }
+                if node.icon == nil { Dot(node.tone.umbra) }
             }
         }
     }
@@ -582,7 +582,7 @@ struct ItemNode: View {
                   copyCaption: node.copy?.label, comment: node.comment) {
             ForEach(Array((node.tags ?? []).enumerated()), id: \.offset) { Chip($0.element.label, tone: $0.element.tone?.umbra) }
         } trailing: {
-            if let s = node.status { Badge(s.label, tone: s.tone.umbra, pulse: s.pulse ?? false) }
+            if let s = node.status { Badge(s.label, tone: s.tone.umbra) }
             if let control = node.control { ControlView(id: node.id, control: control, label: node.title, send: send) }
             if let actions = node.actions, !actions.isEmpty { SectionActions(actions: actions, send: send) }
         }

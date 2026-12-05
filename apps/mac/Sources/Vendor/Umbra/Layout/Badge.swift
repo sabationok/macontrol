@@ -1,24 +1,21 @@
-import AppKit
 import SwiftUI
 
-/// Badge (`.u-badge`): pill with a dot in the tone; `pulse` for a live state.
+/// Badge (`.u-badge`): pill with a dot in the tone.
 public struct Badge: View {
     private let label: String
     private let tone: Tone
-    private let pulse: Bool
     @Environment(\.umbra) private var theme
 
-    public init(_ label: String, tone: Tone = .gray, pulse: Bool = false) {
+    public init(_ label: String, tone: Tone = .gray) {
         self.label = label
         self.tone = tone
-        self.pulse = pulse
     }
 
     public var body: some View {
         let p = theme.palette
         let color = tone == .gray ? p.fg2 : tone.color(p)
         HStack(spacing: 6) {
-            Dot(tone, pulse: pulse, size: 6).foregroundStyle(color)
+            Dot(tone, size: 6).foregroundStyle(color)
             Text(label).font(.system(size: 11, weight: .medium)).lineLimit(1)
         }
         .foregroundStyle(color)
@@ -28,87 +25,21 @@ public struct Badge: View {
     }
 }
 
-/// Dot (`.u-dot`). Pulses at 1.6 s like the web; respects «Reduce motion».
-/// The pulse is a Core Animation opacity animation on the dot's own layer, like a CSS animation: the render server
-/// runs it, SwiftUI never re-evaluates or re-lays out anything per frame. (A SwiftUI `withAnimation(.repeatForever)`
-/// in `onAppear` leaked the endless transaction onto the whole window and redrew it at screen rate.)
+/// Dot (`.u-dot`): a plain circle in the tone. No pulse: an endless animation redraws the host window.
 public struct Dot: View {
     private let tone: Tone
-    private let pulse: Bool
     private let size: CGFloat
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.umbra) private var theme
 
-    public init(_ tone: Tone, pulse: Bool = false, size: CGFloat = 7) {
+    public init(_ tone: Tone, size: CGFloat = 7) {
         self.tone = tone
-        self.pulse = pulse
         self.size = size
     }
 
     public var body: some View {
-        if pulse && !reduceMotion {
-            PulsingDotLayer(color: NSColor(tone.color(theme.palette)))
-                .frame(width: size, height: size)
-                .accessibilityHidden(true)
-        } else {
-            Circle()
-                .fill(tone.color(theme.palette))
-                .frame(width: size, height: size)
-        }
-    }
-}
-
-/// A layer-backed circle whose opacity pulses in Core Animation (0.8 s each way, autoreverse, forever).
-private struct PulsingDotLayer: NSViewRepresentable {
-    let color: NSColor
-
-    func makeNSView(context: Context) -> PulsingDotView { PulsingDotView() }
-
-    func updateNSView(_ view: PulsingDotView, context: Context) { view.color = color }
-}
-
-final class PulsingDotView: NSView {
-    private static let key = "umbra.dot.pulse"
-
-    var color: NSColor = .clear {
-        didSet { if color != oldValue { needsDisplay = true; updateLayer() } }
-    }
-
-    override init(frame: NSRect) {
-        super.init(frame: frame)
-        wantsLayer = true
-        layerContentsRedrawPolicy = .never
-    }
-
-    required init?(coder: NSCoder) { nil }
-
-    override var wantsUpdateLayer: Bool { true }
-
-    override func updateLayer() {
-        guard let layer else { return }
-        layer.backgroundColor = color.cgColor
-        layer.cornerRadius = min(bounds.width, bounds.height) / 2
-    }
-
-    override func layout() {
-        super.layout()
-        layer?.cornerRadius = min(bounds.width, bounds.height) / 2
-    }
-
-    override func viewDidMoveToWindow() {
-        super.viewDidMoveToWindow()
-        guard let layer else { return }
-        layer.removeAnimation(forKey: Self.key)
-        guard window != nil else { return }
-        let animation = CABasicAnimation(keyPath: "opacity")
-        animation.fromValue = 1
-        animation.toValue = 0.35
-        animation.duration = 0.8
-        animation.autoreverses = true
-        animation.repeatCount = .infinity
-        animation.timingFunction = CAMediaTimingFunction(name: .easeInEaseOut)
-        animation.isRemovedOnCompletion = false
-        layer.add(animation, forKey: Self.key)
+        Circle()
+            .fill(tone.color(theme.palette))
+            .frame(width: size, height: size)
     }
 }
 
