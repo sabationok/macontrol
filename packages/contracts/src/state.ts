@@ -345,7 +345,7 @@ export function readSetting(state: unknown, ref: SettingRef): { value: unknown; 
   return value === undefined ? undefined : { value, hint: typeof hint === 'string' ? hint : undefined };
 }
 
-/** Значення налаштувань у пропи: вузол `switch` / `select`, `control` рядка з `setting`, `tabs` з `setting`. */
+/** Значення налаштувань у пропи: вузол `switch` / `select` / `input`, `control` рядка чи елемента з `setting`, `tabs` з `setting`. */
 function resolveSettingProps<T extends object>(props: T, state: unknown): T {
   const node = props as Record<string, unknown>;
   if ((node.type === 'switch' || node.type === 'select' || node.type === 'input') && typeof node.module === 'string' && typeof node.key === 'string') {
@@ -354,11 +354,12 @@ function resolveSettingProps<T extends object>(props: T, state: unknown): T {
     return { ...props, value: node.type === 'select' ? String(found.value) : found.value, ...(found.hint ? { hint: found.hint } : {}) };
   }
   const control = node.control as { type?: string; setting?: SettingRef } | undefined;
-  if (node.type === 'row' && control?.setting) {
+  // `control` є і в рядка, і в елемента списку; підпис сесії — лише в рядка (у елемента немає `hint`).
+  if ((node.type === 'row' || node.type === 'item') && control?.setting) {
     const found = readSetting(state, control.setting);
     if (!found) return props;
     const value = control.type === 'select' ? String(found.value) : found.value;
-    return { ...props, control: { ...control, value }, ...(found.hint ? { hint: found.hint } : {}) };
+    return { ...props, control: { ...control, value }, ...(found.hint && node.type === 'row' ? { hint: found.hint } : {}) };
   }
   const setting = node.setting as SettingRef | undefined;
   if (node.type === 'tabs' && setting) {

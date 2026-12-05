@@ -111,15 +111,16 @@ enum AppStateJSON {
     private static func resolveSetting(_ props: [String: JSONValue], _ state: JSONValue?) -> [String: JSONValue] {
         var next = props
         let type = props["type"]
-        if type == .string("switch") || type == .string("select") {
+        if type == .string("switch") || type == .string("select") || type == .string("input") {
             guard let found = readSetting(state, props) else { return props }
             next["value"] = type == .string("select") ? text(found.value) : found.value
             if let hint = found.hint { next["hint"] = hint }
-        } else if type == .string("row"), case .object(var control)? = props["control"], case .object(let ref)? = control["setting"] {
+        } else if type == .string("row") || type == .string("item"), case .object(var control)? = props["control"], case .object(let ref)? = control["setting"] {
+            // `control` is on both rows and list items; only a row has a `hint` for the session caption.
             guard let found = readSetting(state, ref) else { return props }
             control["value"] = control["type"] == .string("select") ? text(found.value) : found.value
             next["control"] = .object(control)
-            if let hint = found.hint { next["hint"] = hint }
+            if let hint = found.hint, type == .string("row") { next["hint"] = hint }
         } else if type == .string("tabs"), case .object(let ref)? = props["setting"] {
             guard let found = readSetting(state, ref) else { return props }
             next["value"] = text(found.value)

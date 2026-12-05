@@ -79,7 +79,8 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
   const pageId = page?.id;
   const layout = pageId ? pages.get(pageId) : undefined;
   const state = useAppState();
-  const online = state?.system.online === true;
+  // Прев'ю без Mac дає стейт лише зі своїми гілками (налаштування моків), без `system`.
+  const online = state?.system?.online === true;
   const nodes = useMemo(() => (layout ? layoutNodes(layout, state) : []), [layout, state]);
   useServerToasts();
 
@@ -121,7 +122,7 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
           </span>
           <div>
             <b>{shell.app.title}</b>
-            <small>{state?.system.host ?? 'Mac'} · {online ? 'онлайн' : 'офлайн'}</small>
+            <small>{state?.system?.host ?? 'Mac'} · {online ? 'онлайн' : 'офлайн'}</small>
           </div>
           <IconButton className="u-icon-btn s-close" icon={X} label="Закрити меню" onClick={() => setDrawer(false)} />
         </div>
