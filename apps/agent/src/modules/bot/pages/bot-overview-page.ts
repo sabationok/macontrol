@@ -31,11 +31,11 @@ function transportNodes(transport: AgentTransport, proxies: AgentProxy[], metric
   ];
 }
 
-/** Перемикач шляху сірий, коли його модуль вимкнено (у своїй вкладці чи жорстко в агенті); вимкнений шлях — вимкнений. */
+/** Перемикач шляху сірий, коли його модуль вимкнено (у своїй вкладці чи жорстко в агенті); значення — зі стейту, як у всіх налаштувань. */
 function remoteAccessNodes(ctx: ModuleContext, available: Record<RemotePath, boolean>): UiNode[] {
   return REMOTE_PATHS.map((path) => {
     const node = ctx.settingNode(REMOTE_ACCESS_KEYS[path]) as UiSwitch;
-    return available[path] ? node : { ...node, value: false, disabled: true };
+    return available[path] ? node : { ...node, disabled: true };
   });
 }
 

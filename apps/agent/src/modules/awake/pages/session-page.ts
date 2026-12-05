@@ -26,7 +26,6 @@ export function buildSessionPage(ctx: ModuleContext): UiPage {
     ...(blocked ? [noPermissionRow(blocked)] : []),
     ...sessionTimerNodes(card),
     planTabsNode(
-      ctx,
       'awake',
       { key: 'duration', label: 'Тривалість', options: DURATION_OPTIONS, session: true },
       { key: 'until', label: 'Не спати до', options: UNTIL_OPTIONS },

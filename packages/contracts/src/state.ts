@@ -48,11 +48,25 @@ export interface AppState {
   /** Налаштування модулів: `modules.<module>.<key>`. */
   modules: Record<string, Record<string, SettingValue>>;
   /**
+   * Діючі для сесії значення модулів, що мають сесії (Awake, Sleeper): `sessionSettings.<module>.<key>`, де key — уже
+   * з джерелом живлення (`durationBattery`). Перевизначення сесії або значення за замовчуванням, плюс підпис
+   * «<значення модуля> — за замовчуванням». Сторінка несе лише шлях, тож зміна не міняє layout.
+   */
+  sessionSettings: Record<string, Record<string, SessionSettingState>>;
+  /** Те саме для поточного джерела живлення під ключем визначення (`duration`) і з ключем, куди писати. */
+  sessionSettingsNow: Record<string, Record<string, SessionSettingState & { key: string }>>;
+  /**
    * Живі значення сторінок модуля (`live.<module>.<key>`), готові до показу: текст рядка («66% · від батареї»), іконка,
    * статус, рядки списку. Їх рахує модуль (`MacModule.live`), вузли беруть їх через `bind`, тож layout сторінки від них
    * не залежить і не перезбирається (owner, 2026-12-05: сервер не шле сторінки, лише стан).
    */
   live: Record<string, Record<string, LiveValue>>;
+}
+
+/** Значення налаштування для сесії і підпис значення модуля під ним. */
+export interface SessionSettingState {
+  value: SettingValue;
+  hint: string;
 }
 
 /** Значення в `live`: текст, число, прапорець, null або готовий до показу обʼєкт (іконка, статус, рядки списку). */
@@ -273,8 +287,10 @@ export function isShown(state: unknown, show: UiShow | undefined): boolean {
  * перемикача й кнопки. Без `bind` або без значення в стейті — пропи як є (статичні з layout). Не мутує.
  */
 export function resolveNodeProps<T extends object>(props: T, state: unknown): T {
+  if (state === undefined || state === null) return props;
+  props = resolveSettingProps(props, state);
   const bind = (props as { bind?: UiNodeBind }).bind;
-  if (!bind || state === undefined || state === null) return props;
+  if (!bind) return props;
   if ('props' in bind || 'value' in bind) {
     const entries = 'props' in bind ? Object.entries(bind.props) : [['value', bind.value] as const];
     let next: T = props;
@@ -302,6 +318,55 @@ export function resolveNodeProps<T extends object>(props: T, state: unknown): T 
 }
 
 const FORBIDDEN_KEYS = new Set(['__proto__', 'prototype', 'constructor']);
+
+/** Що пише контрол налаштування: модуль, ключ, сесія, поточне джерело живлення. */
+export interface SettingRef {
+  module: string;
+  key: string;
+  target?: 'session';
+  power?: 'current';
+}
+
+/**
+ * Де в стейті значення налаштування, яке контрол пише (owner, 2026-12-05): контрол читає звідти ж, куди пише, тож
+ * значення в layout немає і `bind` на нього не потрібен. Для сесії там `{ value, hint }`.
+ */
+export function settingStatePath(ref: SettingRef): string {
+  if (ref.target !== 'session') return `modules.${ref.module}.${ref.key}`;
+  return `${ref.power === 'current' ? 'sessionSettingsNow' : 'sessionSettings'}.${ref.module}.${ref.key}`;
+}
+
+/** Значення (і для сесії — підпис) налаштування зі стейту; undefined — у стейті ще немає. */
+export function readSetting(state: unknown, ref: SettingRef): { value: unknown; hint?: string } | undefined {
+  const found = readStatePath(state, settingStatePath(ref));
+  if (found === undefined || found === null) return undefined;
+  if (ref.target !== 'session') return { value: found };
+  const { value, hint } = found as { value?: unknown; hint?: unknown };
+  return value === undefined ? undefined : { value, hint: typeof hint === 'string' ? hint : undefined };
+}
+
+/** Значення налаштувань у пропи: вузол `switch` / `select`, `control` рядка з `setting`, `tabs` з `setting`. */
+function resolveSettingProps<T extends object>(props: T, state: unknown): T {
+  const node = props as Record<string, unknown>;
+  if ((node.type === 'switch' || node.type === 'select' || node.type === 'input') && typeof node.module === 'string' && typeof node.key === 'string') {
+    const found = readSetting(state, node as unknown as SettingRef);
+    if (!found) return props;
+    return { ...props, value: node.type === 'select' ? String(found.value) : found.value, ...(found.hint ? { hint: found.hint } : {}) };
+  }
+  const control = node.control as { type?: string; setting?: SettingRef } | undefined;
+  if (node.type === 'row' && control?.setting) {
+    const found = readSetting(state, control.setting);
+    if (!found) return props;
+    const value = control.type === 'select' ? String(found.value) : found.value;
+    return { ...props, control: { ...control, value }, ...(found.hint ? { hint: found.hint } : {}) };
+  }
+  const setting = node.setting as SettingRef | undefined;
+  if (node.type === 'tabs' && setting) {
+    const found = readSetting(state, setting);
+    return found ? { ...props, value: String(found.value) } : props;
+  }
+  return props;
+}
 
 /** Новий стейт з патчем (без мутацій). Відсутні проміжні вузли створюються; заборонені ключі — помилка. */
 export function applyStatePatch<T>(state: T, ops: readonly StatePatchOp[]): T {

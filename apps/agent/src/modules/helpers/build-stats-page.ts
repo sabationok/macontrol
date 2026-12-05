@@ -63,7 +63,6 @@ export function buildStatsPage(ctx: ModuleContext, spec: StatsPageSpec): UiPage 
         id: `${spec.id}-period`,
         type: 'tabs',
         sticky: true,
-        value: ctx.setting<string>(key),
         setting: { module: spec.module, key },
         tabs: STATS_PAGE_PERIODS.map(({ value, label }) => ({ id: value, label, children: periodNodes(ctx, spec, value) })),
       },

@@ -3,6 +3,7 @@ import { SecurityPolicyService } from '../security/services/security-policy.serv
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { type Observable, Subject, debounceTime, distinctUntilChanged, map, merge, skip } from 'rxjs';
 import type {
+  AppState,
   LiveValue,
   SettingDefinition,
   SettingValue,
@@ -26,6 +27,7 @@ import { isVisibleInScope } from './helpers/is-visible-in-scope';
 import { isValidSettingValue } from './helpers/is-valid-setting-value';
 import { contentRev, normalizePage } from './helpers/normalize-page';
 import { resolveSettingValue } from './helpers/resolve-setting-value';
+import { defaultHint } from './helpers/power-settings-block';
 import { findSettingKey, powerSourceOf, settingKeyFor, type PowerSourceKey, type ResolvedSettingKey } from './helpers/setting-power';
 import { validateModuleManifest } from './helpers/validate-module-manifest';
 import { DOCK_PAGE_ID } from './constants/dock-page';
@@ -53,6 +55,8 @@ export class ModulesService {
    * TODO(cleanup): перейменувати в `layoutChanged$`, коли сесія web-ui / tailscale закомітить свої правки.
    */
   readonly treeChanged$ = new Subject<void>();
+  /** Перевизначення сесії змінилось: лише стейт (`sessionSettings*`), сторінки не перебудовуються. */
+  readonly overrideChanged$ = new Subject<void>();
   private readonly _byId: Map<string, MacModule>;
   /** Сторінка → модуль з останнього збирання індексу: `buildPage` будує спершу його. */
   private readonly _pageOwner = new Map<string, string>();
@@ -152,7 +156,7 @@ export class ModulesService {
       resumeSession: (source) => this._requireSessions(module.id).resume(module.id, source),
       settingNode: (key: string, ofModule?: string): UiNode => {
         const owner = ofModule ? this._find(ofModule) : module;
-        return buildSettingNode(owner.id, this._definition(owner, key).definition, this._readSetting(owner, key), { key });
+        return buildSettingNode(owner.id, this._definition(owner, key).definition, { key });
       },
       liveChart: (spec) => this._liveCharts.build(spec, charts),
       missingPermission: (permission) => this._permissions.missing(module.id, permission),
@@ -363,10 +367,12 @@ export class ModulesService {
       throw new AppException(API_ERROR_CODES.invalidCommand, `Setting ${moduleId}.${key} is Mac-only`);
     }
     if (event.change.target === 'session') {
-      // Перевизначення лише для сесії: значення за замовчуванням не міняється, сторінки перебудовуються.
-      const refused = this._requireSessions(moduleId).writeOverride({ module: moduleId, key, value });
+      // Перевизначення лише для сесії: значення за замовчуванням не міняється, клієнти отримують його стейтом.
+      // `power: 'current'` — ключ визначення для поточного джерела живлення (рядок «Тривалість» над стартом).
+      const valueKey = event.change.power === 'current' ? settingKeyFor(definition, powerSourceOf(this._bridge.state)) : key;
+      const refused = this._requireSessions(moduleId).writeOverride({ module: moduleId, key: valueKey, value });
       if (refused) throw new AppException(API_ERROR_CODES.invalidCommand, refused);
-      this.treeChanged$.next();
+      this.overrideChanged$.next();
       return;
     }
     const rejected = module.rejectSetting?.(key, value, this.context(moduleId));
@@ -374,6 +380,36 @@ export class ModulesService {
     this._settings.set(moduleId, key, value);
     this.settingChanged$.next({ module: moduleId, key, value });
     await module.onSettingChanged?.(key, value, this.context(moduleId));
+  }
+
+  /**
+   * `sessionSettings` / `sessionSettingsNow` AppState: для модулів із сесіями — діюче значення кожного ключа (з
+   * джерелом живлення) і підпис значення модуля; `Now` — те саме для поточного джерела під ключем визначення.
+   */
+  sessionSettingsState(): Pick<AppState, 'sessionSettings' | 'sessionSettingsNow'> {
+    const all: AppState['sessionSettings'] = {};
+    const now: AppState['sessionSettingsNow'] = {};
+    const current = powerSourceOf(this._bridge.state);
+    for (const moduleId of this._sessions?.modules ?? []) {
+      const module = this._byId.get(moduleId);
+      if (!module) continue;
+      const values: AppState['sessionSettings'][string] = {};
+      const nowValues: AppState['sessionSettingsNow'][string] = {};
+      for (const definition of module.settings) {
+        for (const power of ['ac', 'battery'] as const) {
+          const key = settingKeyFor(definition, power);
+          const entry = {
+            value: this.sessionSetting(moduleId, definition.key, power),
+            hint: defaultHint(definition, this.settingFor(moduleId, definition.key, power)),
+          };
+          values[key] = entry;
+          if (power === current) nowValues[definition.key] = { ...entry, key };
+        }
+      }
+      all[moduleId] = values;
+      now[moduleId] = nowValues;
+    }
+    return { sessionSettings: all, sessionSettingsNow: now };
   }
 
   /** Усі налаштування як `<module>.<key>` → значення (з default): знімок для Mac-аппки. */
@@ -459,7 +495,7 @@ export class ModulesService {
         type: 'section',
         title: module.title,
         children: definitions.map((definition) =>
-          buildSettingNode(module.id, definition, this._readSetting(module, definition.key)),
+          buildSettingNode(module.id, definition),
         ),
       });
     }

@@ -274,7 +274,7 @@ function ControlView({ id, control, label }: { id: string; control: UiControl; l
 function SwitchControl({ id, control, label }: { id: string; control: Extract<UiControl, { type: 'switch' }>; label: string }) {
   const runtime = useRuntime();
   const { send, busy } = useBusySend();
-  const value = control.setting ? runtime.setting(control.setting.module, control.setting.key, control.value) : runtime.local(id, control.value);
+  const value = control.setting ? runtime.setting(control.setting.module, control.setting.key, control.value ?? false) : runtime.local(id, control.value ?? false);
   return (
     <Switch
       label={label}
@@ -295,7 +295,7 @@ function SwitchControl({ id, control, label }: { id: string; control: Extract<Ui
 function SelectControl({ id, control, label }: { id: string; control: Extract<UiControl, { type: 'select' }>; label: string }) {
   const runtime = useRuntime();
   const { send, busy } = useBusySend();
-  const value = control.setting ? runtime.setting(control.setting.module, control.setting.key, control.value) : runtime.local(id, control.value);
+  const value = control.setting ? runtime.setting(control.setting.module, control.setting.key, control.value ?? '') : runtime.local(id, control.value ?? '');
   return (
     <Select
       id={`ctl-${id}`}
@@ -451,7 +451,7 @@ function SettingSelectNode({ node }: { node: Extract<UiNode, { type: 'select' }>
 function InputNode({ node }: { node: UiInput }) {
   const runtime = useRuntime();
   const { send, busy } = useBusySend();
-  const saved = String(runtime.setting(node.module, node.key, node.value));
+  const saved = String(runtime.setting(node.module, node.key, node.value ?? ''));
   const [draft, setDraft] = useState<string | null>(null);
   const text = draft ?? saved;
   const error = draft === null ? null : fieldError(node.kind, text, node.min, node.max);

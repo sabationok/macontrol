@@ -134,6 +134,8 @@ export interface UiSettingTarget {
   module: string;
   key: string;
   target?: 'session';
+  /** Лише з `target: 'session'`: ключ визначення для поточного джерела живлення, сервер сам додає `Battery`. */
+  power?: 'current';
 }
 
 /**
@@ -143,7 +145,8 @@ export interface UiSettingTarget {
 export type UiControl =
   | {
       type: 'switch';
-      value: boolean;
+      /** З `setting` значення в layout немає: клієнт читає його зі стейту там, куди пише (`settingStatePath`). */
+      value?: boolean;
       disabled?: boolean;
       setting?: UiSettingTarget;
       on?: UiAction;
@@ -151,7 +154,8 @@ export type UiControl =
     }
   | {
       type: 'select';
-      value: string;
+      /** Як у перемикача: значення налаштування приходить зі стейту. */
+      value?: string;
       options: UiOption[];
       disabled?: boolean;
       /** Вибір пише налаштування модуля… */
@@ -205,7 +209,8 @@ export interface UiSwitch extends UiNodeBase {
   icon?: UiIcon;
   module: string;
   key: string;
-  value: boolean;
+  /** Значення налаштування не в layout (owner, 2026-12-05): клієнт читає його зі стейту за `module` / `key` / `target`. */
+  value?: boolean;
   disabled?: boolean;
   /** Перевизначення для сесії, не значення за замовчуванням: рендерер кладе його в `UiSettingChange.target`. */
   target?: 'session';
@@ -219,7 +224,8 @@ export interface UiSelect extends UiNodeBase {
   icon?: UiIcon;
   module: string;
   key: string;
-  value: string;
+  /** Як у `UiSwitch.value`. */
+  value?: string;
   options: UiOption[];
   disabled?: boolean;
   /** Як у `UiSwitch.target`. */
@@ -251,7 +257,8 @@ export interface UiText extends UiNodeBase {
  */
 export interface UiTabs extends UiNodeBase {
   type: 'tabs';
-  tabs: { id: string; label: string; children: UiNode[] }[];
+  /** `bind` — пропи вкладки зі стейту (підпис «· зараз»), як у вузла. */
+  tabs: { id: string; label: string; bind?: import('./state').UiPropsBind; children: UiNode[] }[];
   /** Вкладка, з якої почати. */
   value?: string;
   /** Вибір вкладки пише це налаштування (id вкладки), коли від нього залежить дія модуля. */
@@ -442,7 +449,8 @@ export interface UiInput extends UiNodeBase {
   module: string;
   key: string;
   kind: 'text' | 'number';
-  value: string | number;
+  /** Не шле сервер: клієнт читає значення зі стейту за адресою `module` / `key` (`settingStatePath`). */
+  value?: string | number;
   placeholder?: string;
   /** Лише для `number`. */
   min?: number;
@@ -543,6 +551,7 @@ export interface UiTab {
   type: 'tab';
   value: string;
   label: string;
+  bind?: import('./state').UiPropsBind;
 }
 
 /** Пропси вузла в рядку: без `id` (він у рядку) і без дітей (вони в `children` рядка). */
@@ -627,6 +636,8 @@ export interface UiSettingChange {
    * замовчуванням. Без сесії — для наступної; під час сесії сервер приймає його лише на паузі.
    */
   target?: 'session';
+  /** Як у `UiSettingTarget.power`. */
+  power?: 'current';
 }
 
 /** Те, що рендерер шле на сервер. */

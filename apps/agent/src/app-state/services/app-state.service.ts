@@ -45,7 +45,7 @@ export class AppStateService implements OnModuleInit, OnModuleDestroy {
 
   onModuleInit() {
     this._subscriptions.push(
-      merge(this._bridge.state$, this._modules.settingChanged$, this._modules.treeChanged$, this._modules.liveChanged$, this._permissions.changed$, this._server.changed$).subscribe(() =>
+      merge(this._bridge.state$, this._modules.settingChanged$, this._modules.treeChanged$, this._modules.overrideChanged$, this._modules.liveChanged$, this._permissions.changed$, this._server.changed$).subscribe(() =>
         this.refresh(),
       ),
     );
@@ -101,6 +101,7 @@ export class AppStateService implements OnModuleInit, OnModuleDestroy {
       system: systemState(mac, settled),
       server: this._server.state(),
       modules: this._modulesState(),
+      ...this._modules.sessionSettingsState(),
       live: this._modules.liveState(),
     };
   }

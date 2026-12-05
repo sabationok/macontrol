@@ -43,7 +43,7 @@ export function normalizePage(page: UiPage, onNode?: OnPageNode): UiPageLayout {
           const tabId = `${id}.${tab.id}`;
           taken.add(tabId);
           row.children.push(tabId);
-          walk(tab.children, add(tabId, id, { type: 'tab', value: tab.id, label: tab.label }));
+          walk(tab.children, add(tabId, id, { type: 'tab', value: tab.id, label: tab.label, ...(tab.bind ? { bind: tab.bind } : {}) }));
         }
       } else {
         const { id: _id, ...props } = node;

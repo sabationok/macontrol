@@ -28,7 +28,11 @@ export function layoutNodes(layout: UiPageLayout, state?: unknown): UiNode[] {
         return {
           ...node,
           id: row.id,
-          tabs: rowsOf(row).flatMap((tab) => (tab.node.type === 'tab' ? [{ id: tab.node.value, label: tab.node.label, children: inflate(tab) }] : [])),
+          tabs: rowsOf(row).flatMap((tab) => {
+            if (tab.node.type !== 'tab') return [];
+            const props = resolveNodeProps(tab.node, state);
+            return [{ id: props.value, label: props.label, children: inflate(tab) }];
+          }),
         };
       default:
         return { ...node, id: row.id } as UiNode;

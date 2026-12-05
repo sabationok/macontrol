@@ -1,5 +1,5 @@
-import { showWhen } from '@macontrol/contracts';
-import type { SettingDefinition, SettingValue, UiNode, UiSection, UiTabs } from '@macontrol/contracts';
+import { defineProps, showWhen } from '@macontrol/contracts';
+import type { SettingDefinition, SettingValue, UiNode, UiSection, UiTab, UiTabs } from '@macontrol/contracts';
 import type { ModuleContext } from '../types/mac-module';
 import { buildSettingNode } from './build-setting-node';
 import { settingKeyFor, type PowerSourceKey } from './setting-power';
@@ -27,14 +27,16 @@ export function buildPowerSettingsBlock(ctx: ModuleContext, module: string, keys
   return {
     id: session ? 'session-power' : 'power',
     type: 'tabs',
-    value: ctx.power,
+    // Поточне джерело й «· зараз» — зі стейту: від живлення сторінка не міняється.
+    bind: defineProps<UiTabs>({ value: 'live.system.powerTab' }),
     tabs: POWER_TABS.map(({ id, label }) => ({
       id,
-      label: session && id === ctx.power ? `${label} · зараз` : label,
+      label,
+      ...(session ? { bind: defineProps<UiTab>({ label: `live.system.powerTabsNow.${id}` }) } : {}),
       children: keys.flatMap((key) => {
         const definition = ctx.settingDefinition(key);
         if (definition.power === 'battery' && id === 'ac') return [];
-        return [session ? sessionNode(ctx, module, definition, id) : defaultsNode(ctx, module, definition, id)];
+        return [session ? sessionNode(module, definition, id) : defaultsNode(module, definition, id)];
       }),
     })),
   };
@@ -63,20 +65,19 @@ export function defaultHint(definition: SettingDefinition, value: SettingValue):
   return `${valueLabel(definition, value)} — за замовчуванням`;
 }
 
-function defaultsNode(ctx: ModuleContext, module: string, definition: SettingDefinition, power: PowerSourceKey): UiNode {
+function defaultsNode(module: string, definition: SettingDefinition, power: PowerSourceKey): UiNode {
   const key = settingKeyFor(definition, power);
   // Налаштування без `power` стоїть в обох сегментах: id з джерелом, щоб не повторювався на сторінці.
   const id = definition.power ? `${module}.${key}` : `${module}.${key}.${power}`;
-  return buildSettingNode(module, definition, ctx.settingFor(definition.key, power), { key, id });
+  return buildSettingNode(module, definition, { key, id });
 }
 
-function sessionNode(ctx: ModuleContext, module: string, definition: SettingDefinition, power: PowerSourceKey): UiNode {
+function sessionNode(module: string, definition: SettingDefinition, power: PowerSourceKey): UiNode {
   const key = settingKeyFor(definition, power);
-  return buildSettingNode(module, definition, ctx.sessionSetting(definition.key, power), {
+  return buildSettingNode(module, definition, {
     key,
     id: definition.power ? `session.${module}.${key}` : `session.${module}.${key}.${power}`,
     target: 'session',
-    hint: defaultHint(definition, ctx.settingFor(definition.key, power)),
   });
 }
 

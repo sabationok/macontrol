@@ -80,10 +80,59 @@ enum AppStateJSON {
         }
     }
 
-    /// `resolveNodeProps`: state values into props (`{props}` / `{value}`), component state into a switch's
-    /// `value` / `disabled` and a button's `disabled`.
-    static func resolve(_ props: [String: JSONValue], _ state: JSONValue?) -> [String: JSONValue] {
-        guard case .object(let bind)? = props["bind"], let state else { return props }
+    /// `settingStatePath`: where the value a setting control writes lives in the state; the control reads it there,
+    /// so a layout carries no value and a change comes as `state.patch` only. Session entries are `{value, hint}`.
+    static func settingPath(_ ref: [String: JSONValue]) -> String? {
+        guard case .string(let module)? = ref["module"], case .string(let key)? = ref["key"] else { return nil }
+        guard ref["target"] == .string("session") else { return "modules.\(module).\(key)" }
+        return "\(ref["power"] == .string("current") ? "sessionSettingsNow" : "sessionSettings").\(module).\(key)"
+    }
+
+    /// `readSetting`: the value (and for a session its hint) of a setting; nil — not in the state yet.
+    static func readSetting(_ state: JSONValue?, _ ref: [String: JSONValue]) -> (value: JSONValue, hint: JSONValue?)? {
+        guard let path = settingPath(ref), let found = read(state, path), found != .null else { return nil }
+        guard ref["target"] == .string("session") else { return (found, nil) }
+        guard case .object(let entry) = found, let value = entry["value"] else { return nil }
+        if case .string? = entry["hint"] { return (value, entry["hint"]) }
+        return (value, nil)
+    }
+
+    /// A select shows strings: a number or a bool from the state becomes its text, as `String(value)` on the web.
+    private static func text(_ value: JSONValue) -> JSONValue {
+        switch value {
+        case .number(let n): return .string(n.rounded() == n ? String(Int(n)) : String(n))
+        case .bool(let b): return .string(b ? "true" : "false")
+        default: return value
+        }
+    }
+
+    /// `resolveSettingProps`: a `switch` / `select` node with `module` / `key`, a row's `control.setting` and a
+    /// `tabs.setting` take their value (and a session hint) from the state.
+    private static func resolveSetting(_ props: [String: JSONValue], _ state: JSONValue?) -> [String: JSONValue] {
+        var next = props
+        let type = props["type"]
+        if type == .string("switch") || type == .string("select") {
+            guard let found = readSetting(state, props) else { return props }
+            next["value"] = type == .string("select") ? text(found.value) : found.value
+            if let hint = found.hint { next["hint"] = hint }
+        } else if type == .string("row"), case .object(var control)? = props["control"], case .object(let ref)? = control["setting"] {
+            guard let found = readSetting(state, ref) else { return props }
+            control["value"] = control["type"] == .string("select") ? text(found.value) : found.value
+            next["control"] = .object(control)
+            if let hint = found.hint { next["hint"] = hint }
+        } else if type == .string("tabs"), case .object(let ref)? = props["setting"] {
+            guard let found = readSetting(state, ref) else { return props }
+            next["value"] = text(found.value)
+        }
+        return next
+    }
+
+    /// `resolveNodeProps`: setting values from their own address, then state values into props (`{props}` /
+    /// `{value}`), component state into a switch's `value` / `disabled` and a button's `disabled`.
+    static func resolve(_ raw: [String: JSONValue], _ state: JSONValue?) -> [String: JSONValue] {
+        guard let state else { return raw }
+        let props = resolveSetting(raw, state)
+        guard case .object(let bind)? = props["bind"] else { return props }
         var next = props
         if case .object(let map)? = bind["props"] {
             for (prop, path) in map where !forbidden.contains(prop) {

@@ -79,24 +79,33 @@ enum UiSettingTarget: String, Codable, Hashable {
     case session
 }
 
+/// Лише з `target: .session`: ключ визначення для поточного джерела живлення, сервер сам додає `Battery`.
+enum UiSettingPower: String, Codable, Hashable {
+    case current
+}
+
 struct UiSettingRef: Codable, Hashable {
     var module: String
     var key: String
     /// `UiSettingChange.target`; невідоме значення від новішого сервера — як без нього.
     var target: UiSettingTarget?
+    /// `UiSettingChange.power`; невідоме значення — як без нього.
+    var power: UiSettingPower?
 
-    init(module: String, key: String, target: UiSettingTarget? = nil) {
+    init(module: String, key: String, target: UiSettingTarget? = nil, power: UiSettingPower? = nil) {
         self.module = module
         self.key = key
         self.target = target
+        self.power = power
     }
 
-    private enum Keys: String, CodingKey { case module, key, target }
+    private enum Keys: String, CodingKey { case module, key, target, power }
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: Keys.self)
         module = try c.decode(String.self, forKey: .module)
         key = try c.decode(String.self, forKey: .key)
         target = (try? c.decodeIfPresent(String.self, forKey: .target)).flatMap(UiSettingTarget.init(rawValue:))
+        power = (try? c.decodeIfPresent(String.self, forKey: .power)).flatMap(UiSettingPower.init(rawValue:))
     }
 }
 
@@ -118,13 +127,13 @@ enum UiControl: Decodable, Hashable {
         switch try c.decode(String.self, forKey: .type) {
         case "switch":
             self = .toggle(
-                value: try c.decode(Bool.self, forKey: .value), disabled: disabled,
+                value: try c.decodeIfPresent(Bool.self, forKey: .value) ?? false, disabled: disabled,
                 setting: try c.decodeIfPresent(UiSettingRef.self, forKey: .setting),
                 on: try c.decodeIfPresent(UiAction.self, forKey: .on),
                 off: try c.decodeIfPresent(UiAction.self, forKey: .off))
         case "select":
             self = .select(
-                value: try c.decode(String.self, forKey: .value),
+                value: try c.decodeIfPresent(String.self, forKey: .value) ?? "",
                 options: try c.decode([UiOption].self, forKey: .options), disabled: disabled,
                 setting: try c.decodeIfPresent(UiSettingRef.self, forKey: .setting),
                 action: try c.decodeIfPresent(UiAction.self, forKey: .action),
@@ -213,13 +222,13 @@ indirect enum UiNode: Decodable, Identifiable, Hashable {
                            hint: try c.decodeIfPresent(String.self, forKey: .hint),
                            icon: try c.decodeIfPresent(UiIcon.self, forKey: .icon),
                            setting: try settingRef(),
-                           value: try c.decode(Bool.self, forKey: .value), disabled: disabled)
+                           value: try c.decodeIfPresent(Bool.self, forKey: .value) ?? false, disabled: disabled)
         case "select":
             self = .select(id: id, label: try c.decode(String.self, forKey: .label),
                            hint: try c.decodeIfPresent(String.self, forKey: .hint),
                            icon: try c.decodeIfPresent(UiIcon.self, forKey: .icon),
                            setting: try settingRef(),
-                           value: try c.decode(String.self, forKey: .value),
+                           value: try c.decodeIfPresent(String.self, forKey: .value) ?? "",
                            options: try c.decode([UiOption].self, forKey: .options), disabled: disabled)
         case "buttons":
             self = .buttons(id: id, buttons: try c.decode([UiButton].self, forKey: .buttons))
@@ -451,7 +460,8 @@ struct UiPageLayout: Decodable, Hashable {
                 props["children"] = .array(row.children.compactMap(build))
             case "tabs":
                 props["tabs"] = .array(row.children.compactMap { tabId -> JSONValue? in
-                    guard let tab = nodes[tabId], case .object(let t) = tab.node, t["type"] == .string("tab") else { return nil }
+                    guard let tab = nodes[tabId], case .object(let raw) = tab.node, raw["type"] == .string("tab") else { return nil }
+                    let t = AppStateJSON.resolve(raw, state)
                     return .object(["id": t["value"] ?? .string(tabId), "label": t["label"] ?? .string(""),
                                     "children": .array(tab.children.compactMap(build))])
                 })
@@ -509,15 +519,15 @@ enum JSONValue: Codable, Hashable {
 enum UiEvent: Encodable {
     case action(UiAction)
     /// `UiSettingChange`; `target: .session` — an override for the module's session, not the default.
-    case setting(module: String, key: String, value: UiScalar, target: UiSettingTarget? = nil)
+    case setting(module: String, key: String, value: UiScalar, target: UiSettingTarget? = nil, power: UiSettingPower? = nil)
 
     /// The change for a setting reference: its module, key and target.
     static func setting(_ ref: UiSettingRef, _ value: UiScalar) -> UiEvent {
-        .setting(module: ref.module, key: ref.key, value: value, target: ref.target)
+        .setting(module: ref.module, key: ref.key, value: value, target: ref.target, power: ref.power)
     }
 
     private enum Keys: String, CodingKey { case type, action, change }
-    private struct Change: Encodable { let module: String; let key: String; let value: UiScalar; let target: UiSettingTarget? }
+    private struct Change: Encodable { let module: String; let key: String; let value: UiScalar; let target: UiSettingTarget?; let power: UiSettingPower? }
 
     func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: Keys.self)
@@ -525,9 +535,9 @@ enum UiEvent: Encodable {
         case .action(let action):
             try c.encode("action", forKey: .type)
             try c.encode(action, forKey: .action)
-        case .setting(let module, let key, let value, let target):
+        case .setting(let module, let key, let value, let target, let power):
             try c.encode("setting", forKey: .type)
-            try c.encode(Change(module: module, key: key, value: value, target: target), forKey: .change)
+            try c.encode(Change(module: module, key: key, value: value, target: target, power: power), forKey: .change)
         }
     }
 }

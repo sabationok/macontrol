@@ -18,7 +18,6 @@ export function buildTimerPage(ctx: ModuleContext): UiPage {
   const children: UiNode[] = [
     ...sessionTimerNodes(card),
     planTabsNode(
-      ctx,
       'sleep',
       { key: 'minutes', label: 'Тривалість', options: SLEEP_TIMER_OPTIONS, session: true },
       { key: 'until', label: 'Заснути о', options: UNTIL_OPTIONS },
