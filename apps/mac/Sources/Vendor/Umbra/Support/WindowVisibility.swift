@@ -1,15 +1,16 @@
-// TODO(cleanup): move to umbra-ui (Swift package, Feedback / utilities) and delete here once the lib ships it.
 import AppKit
 import SwiftUI
 
-extension View {
-    /// Reports whether the hosting window is on screen (not minimized, hidden or fully covered). Key status is the wrong
-    /// signal: a window without focus is still visible. Endless animations and timelines pause on `false`.
+public extension View {
+    /// Reports whether the hosting window is on screen (not minimized, hidden or fully covered), at once on attach
+    /// and on every occlusion change. Key status is the wrong signal: a window without focus is still visible.
+    /// Endless animations and timelines pause on `false` (see `Skeleton`).
     func onWindowVisibility(_ onChange: @escaping (Bool) -> Void) -> some View {
         background(WindowVisibilityProbe(onChange: onChange).frame(width: 0, height: 0).allowsHitTesting(false))
     }
 }
 
+/// A zero-size `NSView` that follows its window's `didChangeOcclusionStateNotification`.
 private struct WindowVisibilityProbe: NSViewRepresentable {
     let onChange: (Bool) -> Void
 
