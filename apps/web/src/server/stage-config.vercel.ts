@@ -2,11 +2,13 @@ import 'server-only';
 import { STORE_STAGE_PREFIX, type StoreStage } from '@macontrol/contracts';
 import { StoreUnavailableError } from './store/store-redis.vercel';
 import { storeService, StoreHttpError } from './store/store-service.vercel';
+import { readDevSnapshot, SNAPSHOT_PREFIX } from './mock/dev-snapshot.vercel';
 
 /**
  * Stage цього деплою Web UI з env (`STAGE`), не з NODE_ENV: `production` і `preview` лише явно, інакше `dev`.
  * dev і production читають інтерфейс зі сховища, з префікса сервера MaControl свого stage (`STORE_STAGE_PREFIX`).
- * `preview` (owner, 2026-12-05) — stage без сервера: сторінки, стейт і статистика — моки (`src/mocks`, `/api/mock`).
+ * `preview` (owner, 2026-12-05) — stage без сервера: моки (`src/mocks`, `/api/mock`) поверх застиглого знімка dev
+ * (owner, 2026-12-06; `mock/dev-snapshot.vercel.ts`). Знімка немає — лише моки.
  */
 export type Stage = StoreStage | 'preview';
 
@@ -19,9 +21,9 @@ export type UiRead = { values: (string | null)[]; prefix: string; reason: null }
 /** Ключі UI з префікса свого stage. Сховища чи префікса немає — причина замість значень; вигаданого нічого. */
 export async function readUi(keys: string[]): Promise<UiRead> {
   const stage = readStage();
-  if (stage === 'preview') return { values: null, prefix: '', reason: 'stage preview без сервера: інтерфейс — моки' };
-  const prefix = STORE_STAGE_PREFIX[stage];
+  const prefix = stage === 'preview' ? SNAPSHOT_PREFIX : STORE_STAGE_PREFIX[stage];
   try {
+    if (stage === 'preview') return { values: await readDevSnapshot(keys), prefix, reason: null };
     const values = await storeService.readOwn(prefix, keys);
     if (!values) return { values: null, prefix, reason: `префікса «${prefix}» у сховищі ще немає: агент цього stage ще не підключився` };
     return { values, prefix, reason: null };

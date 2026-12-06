@@ -76,26 +76,51 @@ function vercelSource(onMeta: (meta: ShellResponse) => void): UiSource {
 }
 
 /**
- * Stage preview (owner, 2026-12-05): сервера немає зовсім. Індекс порожній, сторінки й стейт дають мок-модулі через
- * інтерцептор, статистику — мок-API цього ж сайту (`/api/mock/stats/<name>`, генерує і кешує сервер Vercel).
+ * Stage preview (owner, 2026-12-05/06): свого сервера немає. Індекс, сторінки й стейт — застиглий знімок dev з
+ * `/api/ui/*` (сервер Vercel копіює його зі сховища з TTL), мок-модулі інтерцептора зверху, статистика моків — мок-API
+ * (`/api/mock/stats/<name>`). Знімка немає чи запит упав — те саме, що без сервера: порожній індекс і лише моки.
  */
-const NO_SERVER_SOURCE: UiSource = {
-  shell: async () => ({ tag: 'none', data: null }),
-  page: async () => undefined,
-};
+function snapshotSource(): UiSource {
+  return {
+    async shell() {
+      try {
+        const res = await fetch('/api/ui/shell', { cache: 'no-store' });
+        const meta = res.ok ? ((await res.json()) as ShellResponse) : null;
+        return { tag: 'snapshot', data: meta?.shell ?? null };
+      } catch {
+        return { tag: 'none', data: null };
+      }
+    },
+    async page(pageId, tag): Promise<Tagged<UiPageLayout> | null | undefined> {
+      try {
+        const res = await fetch(`/api/ui/pages/${encodeURIComponent(pageId)}`, { headers: tag ? { 'If-None-Match': tag } : {} });
+        if (res.status === 304) return null;
+        if (!res.ok) return undefined;
+        return { tag: res.headers.get('ETag'), data: (await res.json()) as UiPageLayout };
+      } catch {
+        return undefined;
+      }
+    },
+    /** Знімок стейту один раз: він застиглий, опитувати нічого. */
+    async live(onMessage) {
+      const res = await fetch('/api/ui/state').catch(() => null);
+      if (res?.ok) onMessage({ type: 'state.full', ...((await res.json()) as StateFull) });
+    },
+  };
+}
 
 async function fetchMockStat(name: string): Promise<unknown> {
   const res = await fetch(`/api/mock/stats/${encodeURIComponent(name)}`, { cache: 'no-store' });
   return res.ok ? ((await res.json()) as unknown) : undefined;
 }
 
-/** Web UI на Vercel: на stage preview — моки без сервера, на dev і production — перегляд опублікованого сервером. */
+/** Web UI на Vercel: на stage preview — знімок dev і моки, на dev і production — перегляд опублікованого сервером. */
 export function DemoApp() {
   return isPreviewStage() ? <PreviewApp /> : <LiveApp />;
 }
 
 function PreviewApp() {
-  const source = useMemo(() => withPreview(NO_SERVER_SOURCE, fetchMockStat), []);
+  const source = useMemo(() => withPreview(snapshotSource(), fetchMockStat), []);
   const { shell, pages, loaded, send } = useUiLayout(source, POLL_MS);
   const state = useLiveState(source);
   if (!loaded || !shell) return <div className="s-loading">MaControl…</div>;

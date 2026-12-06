@@ -84,8 +84,10 @@ from the branch `dev` only. Decided by the owner, 2026-12-05:
   preview mode, no mocks, no «Прев'ю» button. The Mac's local Web UI has no preview either.
 - **preview** (`macontrol-preview.vercel.app`): a stage with no login. It may get a server of its own later, but it must
   always work without one; today there is none. The Web UI always runs through the preview interceptor
-  (`apps/web/src/mocks/preview-interceptor.ts`), today over an empty index: the mock modules give the
-  pages and the state; simple settings become a local state patch; actions with a mock route get its reply; any other
+  (`apps/web/src/mocks/preview-interceptor.ts`), today over a frozen snapshot of dev (owner, 2026-12-06): the Vercel
+  server copies dev's `ui:shell` / `ui:page:*` / `ui:state` from the store into `macontrol:mock:preview:snapshot:*`
+  with a TTL (`src/server/mock/dev-snapshot.vercel.ts`) and serves it on `/api/ui/*`; no snapshot means an empty
+  index. The mock modules sit on top and give their pages and state; simple settings become a local state patch; actions with a mock route get its reply; any other
   action gets `INTERCEPTOR_UNSUPPORTED` and a toast.
 - Mock statistics belong to the Vercel server, not the browser: `/api/mock/stats/<name>` (only on stage preview) reads
   `macontrol:mock:preview:stats:<name>` from Upstash, or generates it (`src/server/mock/mock-stats.vercel.ts`) and
