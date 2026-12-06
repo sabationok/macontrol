@@ -20,17 +20,22 @@ func clock(_ seconds: Int) -> String? {
     return String(format: "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
 }
 
-/// `useNow`: redraws every second while `active`, like the web hook's interval.
+/// `useNow`: redraws every second while `active` and the window is on screen, like the web hook's interval. A hidden,
+/// minimized or covered window stops the clock (swiftui skill, rule 8); it catches up on the next tick when shown.
 struct Ticking<Content: View>: View {
     let active: Bool
     @ViewBuilder let content: (Date) -> Content
+    @State private var visible = true
 
     var body: some View {
-        if active {
-            TimelineView(.periodic(from: .now, by: 1)) { ctx in content(ctx.date) }
-        } else {
-            content(.now)
+        Group {
+            if active && visible {
+                TimelineView(.periodic(from: .now, by: 1)) { ctx in content(ctx.date) }
+            } else {
+                content(.now)
+            }
         }
+        .onWindowVisibility { visible = $0 }    // outside the branch: the probe stays while paused
     }
 }
 
