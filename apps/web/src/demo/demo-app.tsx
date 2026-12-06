@@ -107,11 +107,6 @@ function PreviewApp() {
           shell={shell}
           pages={pages}
           sideNote={<PreviewNote />}
-          trailing={
-            <span className="u-badge" style={{ ['--tone' as string]: 'var(--warn)' }}>
-              Прев&apos;ю
-            </span>
-          }
         />
       </ServerRuntimeProvider>
     </AppStateProvider>
