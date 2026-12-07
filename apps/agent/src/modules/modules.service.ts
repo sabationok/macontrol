@@ -484,21 +484,31 @@ export class ModulesService {
     };
   }
 
-  /** Налаштування з полем page показує сама сторінка модуля, тому на «Налаштуваннях» їх немає. */
+  /**
+   * Налаштування з полем page показує сама сторінка модуля, тому на «Налаштуваннях» їх немає. Налаштування з полем
+   * section ідуть у спільну секцію (напр. «Інтерфейс»), вона стоїть перед секціями модулів.
+   */
   private _settingsPage(): UiPage {
+    const shared = new Map<string, UiSection>();
     const sections: UiSection[] = [];
     for (const module of this._byId.values()) {
-      const definitions = module.settings.filter((definition) => definition.page === undefined);
-      if (definitions.length === 0) continue;
-      sections.push({
-        id: `settings-${module.id}`,
-        type: 'section',
-        title: module.title,
-        children: definitions.map((definition) =>
-          buildSettingNode(module.id, definition),
-        ),
-      });
+      const own: UiNode[] = [];
+      for (const definition of module.settings) {
+        if (definition.page !== undefined) continue;
+        const node = buildSettingNode(module.id, definition);
+        if (!definition.section) {
+          own.push(node);
+          continue;
+        }
+        const { id, title } = definition.section;
+        const section = shared.get(id) ?? { id: `settings-${id}`, type: 'section', title, children: [] };
+        section.children.push(node);
+        shared.set(id, section);
+      }
+      if (own.length === 0) continue;
+      sections.push({ id: `settings-${module.id}`, type: 'section', title: module.title, children: own });
     }
+    sections.unshift(...shared.values());
     const children: UiNode[] =
       sections.length > 0 ? sections : [{ id: 'settings-empty', type: 'text', text: 'Загальних налаштувань поки немає' }];
     return {

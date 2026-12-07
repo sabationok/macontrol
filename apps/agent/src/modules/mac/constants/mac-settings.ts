@@ -1,4 +1,5 @@
 import type { SettingDefinition } from '@macontrol/contracts';
+import { INTERFACE_SETTINGS_SECTION } from '../../constants/settings-sections';
 
 /** Коли сервер пише заміри (CPU, пам'ять, навантаження, нагрів) у статистику. */
 export const METRICS_TRACKING_KEY = 'metricsTracking';
@@ -40,6 +41,8 @@ export const MAC_SETTINGS: SettingDefinition[] = [
     label: 'Автооновлення UI',
     hint: 'Коли сервер змінив сторінку, аппка і Web UI підтягують її самі. Вимкнено — над сторінкою з’являється «Оновити».',
     icon: { symbol: 'arrow.clockwise', tone: 'accent' },
+    // Стосується всіх клієнтів, не Mac: секція «Інтерфейс», ключ лишається `system.autoRefreshPages` (owner, 2026-12-07).
+    section: INTERFACE_SETTINGS_SECTION,
     default: true,
   },
 ];
