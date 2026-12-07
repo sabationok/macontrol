@@ -9,7 +9,7 @@
 /* ---------- sidebar ---------- */
 .s-side {
   position: sticky; top: var(--dvi-inset-top, 0px); height: var(--s-vh); display: flex; flex-direction: column;
-  background: var(--bg-app); border-right: 1px solid var(--line); overflow-y: auto; backdrop-filter: var(--glass-blur);
+  background: var(--bg-app); border-right: 1px solid var(--line); overflow-y: auto;
 }
 /* Картка Mac угорі сайдбару, як у Mac-аппці: окрема підкладка під назвою й хостом. */
 .s-host {
@@ -78,15 +78,14 @@
 .s-server small { font-size: 11px; color: var(--fg-2); }
 
 /* ---------- main ---------- */
-/* Фон і розмиття основи на окремому шарі: backdrop-filter на самому .s-main зробив би його «backdrop root», і шапка та
-   картки всередині розмивали б уже не шпалери, а лише темний фон основи (темна смуга під шапкою, майже чорні картки). */
+/* Одне скло на вікно: шпалери розмиває лише body::before (umbra-ui), основа й сайдбар тільки затемнюють його. */
 .s-main { position: relative; min-width: 0; display: flex; flex-direction: column; }
-.s-main::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--bg-main, transparent); backdrop-filter: var(--glass-blur); pointer-events: none; }
+.s-main::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--bg-main, transparent); pointer-events: none; }
 .s-top {
   /* Однакова висота на кожному рівні: «назад», крихти й бейдж не роздувають хедер. */
   position: sticky; top: var(--dvi-inset-top, 0px); z-index: 5; display: flex; align-items: center; gap: 10px; box-sizing: border-box; min-height: 58px;
-  /* Своєї смуги фону немає: у спокої шапка зливається з основою, розмиття видно лише під прокрученим вмістом. */
-  padding: 14px 28px; background: transparent; backdrop-filter: blur(16px);
+  /* Без власного скла: шпалери розмиває лише body::before. Під прокрученим вмістом шапка — тонований шар, як вкладки. */
+  padding: 14px 28px; background: var(--surface-float);
 }
 .s-top h1 { margin: 0; line-height: 30px; font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
 .s-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 2px 28px 6px; }
@@ -133,7 +132,7 @@
   .s-app { grid-template-columns: minmax(0, 1fr); }
   .s-side {
     position: fixed; inset: var(--dvi-inset-top, 0px) auto var(--dvi-inset-bottom, 0px) 0; z-index: 30; width: min(300px, 86vw);
-    transform: translateX(-100%); transition: transform .2s ease; backdrop-filter: var(--glass-blur);
+    transform: translateX(-100%); transition: transform .2s ease; background: var(--bg-solid);
   }
   .s-app[data-drawer] .s-side { transform: none; }
   .s-app[data-drawer] .s-scrim { display: block; position: fixed; inset: 0; z-index: 20; background: var(--scrim); }
