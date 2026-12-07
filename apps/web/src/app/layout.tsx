@@ -29,9 +29,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
         {/* Розмиття скла з конфігу stage (кеш останньої відповіді сервера), теж до першого малювання. */}
         <script dangerouslySetInnerHTML={{ __html: GLASS_BLUR_BOOT_SCRIPT }} />
-        <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
-        <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
       </head>
       <body>
         <IconsProvider>{children}</IconsProvider>

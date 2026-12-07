@@ -44,7 +44,7 @@
 .s-item-main span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .s-item-main:disabled { cursor: not-allowed; }
 .s-item-icon { display: grid; place-items: center; color: var(--fg-3); }
-.s-item-icon svg { width: 16px; height: 16px; }
+.s-item-icon svg { width: 14px; height: 14px; }
 .s-chevron {
   width: 26px; height: 26px; margin-right: 4px; display: grid; place-items: center; border: 0; border-radius: 6px;
   background: none; color: var(--fg-3); cursor: pointer;
@@ -102,13 +102,13 @@
   display: flex; gap: 22px; padding: 0 28px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none;
 }
 .s-tabs button {
-  position: relative; padding: 10px 0 12px; border: 0; background: none; color: var(--fg-3);
+  position: relative; padding: 10px 2px 12px; border: 0; background: none; color: var(--fg-3);
   font: inherit; font-size: 13.5px; white-space: nowrap; cursor: pointer;
 }
 .s-tabs button:hover { color: var(--fg); }
 .s-tabs button[aria-selected='true'] { color: var(--fg); }
 .s-tabs button[aria-selected='true']::after {
-  content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: var(--accent);
+  content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 1px; background: var(--accent);
 }
 
 .s-content { --page-sticky-top: 58px; display: grid; gap: 18px; width: 100%; max-width: 760px; margin-inline: auto; padding: 22px 28px 64px; }
