@@ -1,5 +1,6 @@
 import {
   Activity,
+  RotateCw,
   AppWindow,
   BatteryLow,
   BatteryMedium,
@@ -143,6 +144,7 @@ const SYMBOL_ICON: Record<string, LucideIcon | undefined> = {
   'macwindow': AppWindow,
   'cpu': Bot,
   'terminal': Bot,
+  'arrow.clockwise': RotateCw,
   'arrow.triangle.branch': GitBranch,
   'arrow.up.circle': CircleArrowUp,
   'arrow.uturn.backward': Undo2,
