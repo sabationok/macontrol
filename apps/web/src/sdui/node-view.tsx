@@ -731,7 +731,7 @@ function ChartNode({ node }: { node: UiChart }) {
                 const value = node.points.find((p) => p.start === start && (p.series ?? '') === s)?.value ?? 0;
                 const h = (value / max) * (H - 4);
                 y -= h;
-                // Висота й y ще й стилем: так їх зміну підхоплює CSS-перехід (motion.css), атрибути лишаються запасом.
+                // Висота й y ще й стилем: так їх зміну підхоплює CSS-перехід (umbra-ui), атрибути лишаються запасом.
                 return h > 0 ? <rect key={s} className="u-chart-bar" x={i * slot + (slot - bar) / 2} y={y} width={bar} height={h} rx="0.6" fill={colorOf(s, si)} style={{ y, height: h }} /> : null;
               })}
             </g>
