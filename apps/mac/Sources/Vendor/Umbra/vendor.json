@@ -2,8 +2,8 @@
   "name": "umbra-ui (swift)",
   "source": "~/projects/umbra-ui",
   "path": "packages/swift/Sources/Umbra",
-  "version": "2.7.0",
-  "sourceCommit": "2479f38",
+  "version": "2.8.0",
+  "sourceCommit": "63d000f",
   "note": "Re-sync with rsync -a --delete --exclude vendor.json and update version / sourceCommit.",
-  "syncedAt": "2026-12-06"
+  "syncedAt": "2026-12-07"
 }
