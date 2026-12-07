@@ -66,16 +66,21 @@ export type WorkerAction =
    * Попросити дозвіл macOS `name` (PrivacyAccessKind): поки не визначено — системне вікно, після відмови — розділ
    * «Приватність і безпека». Лише з кнопки «Надати…» в аппці на Mac; сам воркер дозволів не питає.
    */
-  | 'requestAccess';
+  | 'requestAccess'
+  /**
+   * Закрити програму (модуль «Памʼять», кнопка «Закрити…»): `name` — шлях до її `.app`, `value` — секунди. Спершу мʼяко,
+   * як ⌘Q; якщо за `value` секунд не закрилась — примусово. Сам воркер нічого не вирішує: що закривати, каже сервер.
+   */
+  | 'quitApp';
 
-export const WORKER_ACTIONS: readonly WorkerAction[] = ['lock', 'displayOff', 'volume', 'mute', 'brightness', 'sleepDisabled', 'sleepNow', 'shortcut', 'permissionGrant', 'permissionRevoke', 'authenticate', 'bluetoothScan', 'requestAccess'];
+export const WORKER_ACTIONS: readonly WorkerAction[] = ['lock', 'displayOff', 'volume', 'mute', 'brightness', 'sleepDisabled', 'sleepNow', 'shortcut', 'permissionGrant', 'permissionRevoke', 'authenticate', 'bluetoothScan', 'requestAccess', 'quitApp'];
 
 export interface WorkerRequest {
   id: string;
   action: WorkerAction;
   /** volume / brightness — 0…100, mute / sleepDisabled / bluetoothScan — boolean. */
   value?: number | boolean;
-  /** permissionGrant / permissionRevoke — назва дозволу; authenticate — причина для вікна Touch ID; bluetoothScan — id пристрою; requestAccess — location | bluetooth. */
+  /** permissionGrant / permissionRevoke — назва дозволу; authenticate — причина для вікна Touch ID; bluetoothScan — id пристрою; requestAccess — location | bluetooth; quitApp — шлях до `.app`. */
   name?: string;
 }
 
@@ -241,4 +246,38 @@ export type WorkerToServerMessage =
   | { type: 'state'; data: WorkerState }
   | { type: 'result'; data: WorkerResult }
   /** Bluetooth-пристрої поруч, раз на 2 с, поки ввімкнено `bluetoothScan`. Рішення блокувати — за сервером. */
-  | { type: 'proximity'; data: ProximityReport };
+  | { type: 'proximity'; data: ProximityReport }
+  /** Памʼять Mac (модуль «Памʼять»), одразу після `hello` і далі раз на `MEMORY_REPORT_INTERVAL_MS`. Лише факти. */
+  | { type: 'memory'; data: MemoryReport };
+
+/** Як часто воркер шле `memory`. Сервер вважає звіт застарілим, якщо нового немає втричі довше. */
+export const MEMORY_REPORT_INTERVAL_MS = 15_000;
+
+/** Тиск на памʼять, як його дає macOS (`kern.memorystatus_vm_pressure_level` 1 / 2 / 4). */
+export type MemoryReportPressure = 'normal' | 'warning' | 'critical';
+
+/** Програма разом з усіма своїми процесами (усе з одного `.app`) або окремий процес поза програмами. */
+export interface MemoryReportApp {
+  /** Назва програми (`CFBundleName`) або імʼя процесу. */
+  title: string;
+  /** Шлях до зовнішнього `.app`; null — процес поза програмою. */
+  bundlePath: string | null;
+  /** Сума RSS усіх процесів, байти. */
+  bytes: number;
+  processes: number;
+}
+
+/** Замір памʼяті. Байти. Що з цього тривога і коли попереджати, вирішує сервер. */
+export interface MemoryReport {
+  pressure: MemoryReportPressure;
+  /** `hw.memsize`. */
+  totalBytes: number;
+  /** Як «Використано памʼяті» в Моніторі активності: app + wired + compressed (`vm_stat`). */
+  usedBytes: number;
+  compressedBytes: number;
+  /** `vm.swapusage`; total 0 — своп ще не виділено. */
+  swapUsedBytes: number;
+  swapTotalBytes: number;
+  /** Найбільші за `bytes`, за спаданням, не більше 10. */
+  apps: MemoryReportApp[];
+}

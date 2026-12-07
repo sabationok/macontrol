@@ -11,6 +11,7 @@ import { groupsLiveUniqueMigration } from './2026-11-25-009-groups-live-unique.m
 import { webLoginFailuresMigration } from './2026-11-27-010-web-login-failures.migration';
 import { proximityLocksMigration } from './2026-11-30-011-proximity-locks.migration';
 import { trafficAppLimitsMigration } from './2026-12-07-012-traffic-app-limits.migration';
+import { memoryEventsMigration } from './2026-12-07-013-memory-events.migration';
 
 /**
  * Усі міграції агента. Нова зміна схеми — новий файл `<yyyy-mm-dd>-<nnn>-<what>.migration.ts` тут і рядок у списку;
@@ -29,4 +30,5 @@ export const DATABASE_MIGRATIONS: MigrationEntry[] = [
   webLoginFailuresMigration,
   proximityLocksMigration,
   trafficAppLimitsMigration,
+  memoryEventsMigration,
 ];

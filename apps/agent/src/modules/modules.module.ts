@@ -24,6 +24,7 @@ import { RelayBot } from '../relay/relay.bot';
 import { RelayMacModule } from '../relay/relay.mac-module';
 import { ProximityMacModule } from '../proximity/proximity.mac-module';
 import { TrafficBot, TrafficMacModule } from '../traffic';
+import { MemoryBot, MemoryMacModule } from '../memory';
 import { TailscaleMacModule } from '../tailscale/tailscale.mac-module';
 import { BotMacModule } from './bot/bot.mac-module';
 import { BotEventsListener } from './bot/listeners/bot-events.listener';
@@ -75,6 +76,7 @@ import { MAC_MODULES, type MacModule } from './types/mac-module';
     RelayMacModule,
     ProximityMacModule,
     TrafficMacModule,
+    MemoryMacModule,
     TailscaleMacModule,
     // Дії й екрани модулів: @Bot(MACONTROL_BOT, { namespace }). Порядок — порядок команд у Telegram.
     AwakeBot,
@@ -84,11 +86,12 @@ import { MAC_MODULES, type MacModule } from './types/mac-module';
     RelayBot,
     AgentBot,
     TrafficBot,
+    MemoryBot,
     {
       provide: MAC_MODULES,
       useFactory: (...modules: MacModule[]) => modules,
       // GroupsMacModule і бот /groups живуть у GroupsModule (імпорт вище): тут лише місце модуля в списку.
-      inject: [AwakeMacModule, SleepMacModule, KeepersMacModule, MediaMacModule, MacStateMacModule, TelegramMacModule, GroupsMacModule, BotMacModule, WebUiMacModule, RelayMacModule, TailscaleMacModule, ProximityMacModule, TrafficMacModule, PermissionsMacModule, SecurityMacModule],
+      inject: [AwakeMacModule, SleepMacModule, KeepersMacModule, MediaMacModule, MacStateMacModule, TelegramMacModule, GroupsMacModule, BotMacModule, WebUiMacModule, RelayMacModule, TailscaleMacModule, ProximityMacModule, TrafficMacModule, MemoryMacModule, PermissionsMacModule, SecurityMacModule],
     },
   ],
   exports: [ModulesService, KeepersService, LayoutUpdatesService],
