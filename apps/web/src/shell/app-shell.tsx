@@ -11,6 +11,7 @@ import { useRuntime, type LogType } from '@/sdui/runtime';
 import { AppearanceSection } from './appearance';
 import { TimerSection } from './timer-section';
 import { PreviewSectionIfStage } from './preview-section';
+import { GlassBlurSectionIfStage } from './glass-blur';
 import { IconButton, SectionHint, SymbolIcon } from '@sabationok/umbra-ui';
 
 /** Де сторінку видно, якщо не всюди: тихий рядок у самому низу сторінки, не в шапці. */
@@ -186,6 +187,7 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
           {page?.id === 'settings' ? (
             <>
               <AppearanceSection />
+              <GlassBlurSectionIfStage />
               <TimerSection />
               <PreviewSectionIfStage />
             </>

@@ -3,6 +3,8 @@ import type { ReactNode } from 'react';
 import '@sabationok/umbra-ui/style.css';
 import '../shell/shell.css';
 import { DevBuildIndicator } from '../shell/dev-build-indicator';
+import { GlassBlurBoot } from '../shell/glass-blur';
+import { GLASS_BLUR_BOOT_SCRIPT } from '../shell/web-config';
 import { IconsProvider } from '../shell/icons-provider';
 import { THEME_BOOT_SCRIPT } from '../shell/theme-boot';
 
@@ -25,6 +27,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <head>
         {/* До першого малювання: збережена тема клієнта; `?theme=light|dark|system` перекриває, `?backdrop=off` — без підкладки. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+        {/* Розмиття скла з конфігу stage (кеш останньої відповіді сервера), теж до першого малювання. */}
+        <script dangerouslySetInnerHTML={{ __html: GLASS_BLUR_BOOT_SCRIPT }} />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
@@ -32,6 +36,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <body>
         <IconsProvider>{children}</IconsProvider>
         <DevBuildIndicator />
+        <GlassBlurBoot />
       </body>
     </html>
   );

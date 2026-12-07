@@ -608,8 +608,8 @@ packages:
     resolution: {integrity: sha512-pOr5+q1fLYKwFN3LAJuGZEnfXDcQ73zqgDHMtGy+K+uIoUqyY+6MeDCWFwfu+4EFuq76I5EPFofoNAI+Bmmq4A==}
     engines: {node: '>=22.13'}
 
-  '@sabationok/umbra-ui@0.2.0-dev.20261207221122':
-    resolution: {integrity: sha512-mho19jtmBr8hNP3sUrR0lJfqXtf/vIS7XXyD/Nijm02SECUFwUSTEizjNyD14lbJFXgU1UTV9GRE2UfGicmXqg==}
+  '@sabationok/umbra-ui@0.2.0-dev.20261207222252':
+    resolution: {integrity: sha512-iRCpo4ZSSxjOo7pUzeBIHb3BGRhCToHoTydQfbOvgA1AvSwmUTi0EZ8I1xhVrTBaWZeyOmGuVyZ5aET1BIa46g==}
     peerDependencies:
       lucide-react: ^1.70.0
       react: ^19.0.0
@@ -1687,7 +1687,7 @@ snapshots:
 
   '@pnpm/deps.graph-sequencer@1100.0.1': {}
 
-  '@sabationok/umbra-ui@0.2.0-dev.20261207221122(lucide-react@1.70.0(@types/react@19.1.12)(react@19.1.10))(react-dom@19.1.10(react@19.1.10))(react@19.1.10)':
+  '@sabationok/umbra-ui@0.2.0-dev.20261207222252(lucide-react@1.70.0(@types/react@19.1.12)(react@19.1.10))(react-dom@19.1.10(react@19.1.10))(react@19.1.10)':
     dependencies:
       lucide-react: 1.70.0(@types/react@19.1.12)(react@19.1.10)
       react: 19.1.10
