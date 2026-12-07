@@ -130,6 +130,8 @@ private struct FormFields: View {
             if f.required == true && v.trimmingCharacters(in: .whitespaces).isEmpty { out[f.name] = "Обовʼязкове поле" }
             else if let min = f.minLength, v.count < min { out[f.name] = "Щонайменше \(min) символів" }
             else if let other = f.sameAs, v != values[other] { out[f.name] = "Значення не збігаються" }
+            else if f.kind == "number", !v.trimmingCharacters(in: .whitespaces).isEmpty || f.required == true,
+                    let error = fieldError(f.kind, v, min: f.min, max: f.max) { out[f.name] = error }
         }
         return out
     }
@@ -149,7 +151,7 @@ private struct FormFields: View {
                     }
                 } else {
                     TextField(f.label, text: binding, placeholder: f.placeholder ?? "", hint: f.hint, error: error,
-                                   secure: f.kind == "password")
+                                   secure: f.kind == "password", unit: f.unit)
                 }
             }
         }
