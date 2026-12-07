@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { Segmented, Slider } from '@sabationok/umbra-ui';
 import { setTimerPrefs, useTimerPrefs, type TimerSoundKind, type TimerStyle } from './timer-prefs';
 
-/** Секція «Таймер» на «Налаштуваннях», одразу після «Вигляду»: як таймер сесії рахує і звучить у цьому клієнті. */
+/** Секція «Таймер» на вкладці «Налаштування › Вигляд», після «Скла»: як таймер сесії рахує і звучить у цьому клієнті. */
 const STYLE_OPTIONS: { value: TimerStyle; label: string }[] = [
   { value: 'off', label: 'Просто' },
   { value: 'roll', label: 'Вкочування' },

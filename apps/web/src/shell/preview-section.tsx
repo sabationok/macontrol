@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { Button, Panel, Row, Section, Segmented } from "@sabationok/umbra-ui";
-import { isPreviewStage } from "@/mocks/preview-stage";
 import {
   SNAPSHOT_INTERVALS,
   type SnapshotInterval,
@@ -11,7 +10,7 @@ import {
 import { useRuntime } from "@/sdui/runtime";
 
 /**
- * Секція «Прев'ю» на «Налаштуваннях», лише на stage preview (owner, 2026-12-07): як часто копія dev оновлюється сама
+ * Секція вкладки «Налаштування › Прев'ю», лише на stage preview (owner, 2026-12-07): як часто копія dev оновлюється сама
  * і кнопка «Оновити», що бере свіжу копію одразу. Налаштування належить серверу preview (`/api/mock/snapshot`), не браузеру.
  */
 const ENDPOINT = "/api/mock/snapshot";
@@ -102,6 +101,3 @@ export function PreviewSection() {
   );
 }
 
-export function PreviewSectionIfStage() {
-  return isPreviewStage() ? <PreviewSection /> : null;
-}

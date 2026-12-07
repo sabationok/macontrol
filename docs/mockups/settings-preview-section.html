@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><title>Налаштування · Прев'ю — макет</title>
+<style>
+:root{--card:rgba(40,40,42,.78);--line:rgba(255,255,255,.08);--mut:#8a8a8a;--acc:#ff9f2e;--new:#3d8bff;--mov:#b46bff}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#2b2a28,#1d2326 60%,#262220);color:#f2f2f2;font:14px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;width:1700px}
+.wrap{display:grid;grid-template-columns:repeat(3,520px);gap:28px;padding:28px}
+h1{font-size:19px;margin:0 0 10px}h1 small{color:var(--mut);font-size:12px;font-weight:400;margin-left:8px}
+h2{font-size:11px;letter-spacing:.12em;color:var(--mut);margin:18px 0 8px;text-transform:uppercase}
+.tabs{display:flex;gap:18px;border-bottom:1px solid var(--line);margin-bottom:4px}.tabs span{padding:7px 0;color:var(--mut)}.tabs .on{color:#fff;border-bottom:2px solid var(--acc)}
+.card{background:var(--card);border-radius:12px;overflow:hidden}.row{display:flex;align-items:center;gap:10px;padding:11px 14px;border-top:1px solid var(--line)}.row:first-child{border-top:0}
+.t{flex:1}.s{color:var(--mut);font-size:12px;margin-top:2px}.sel{background:#2a2a2a;border-radius:7px;padding:4px 10px;font-size:13px}
+.ic{width:30px;height:30px;border-radius:8px;background:rgba(255,159,46,.18);color:var(--acc);display:grid;place-items:center;font-size:15px}
+.seg{display:flex;background:#0b0b0b;border-radius:8px;padding:3px}.seg span{padding:4px 10px;border-radius:6px;color:#bbb;font-size:13px}.seg .on{background:#3a3a3a;color:#fff}
+.btn{border:1px solid #444;border-radius:7px;padding:4px 10px;font-size:13px}.tg{width:34px;height:20px;border-radius:10px;background:var(--acc)}.tg.off{background:#3a3a3a}
+.slider{width:140px;height:4px;background:#444;border-radius:2px;position:relative}.slider:after{content:"";position:absolute;left:40%;top:-6px;width:16px;height:16px;border-radius:50%;background:#ddd}
+.b{font-size:10px;border-radius:4px;padding:1px 5px;margin-left:6px;color:#fff;vertical-align:middle}.new{background:var(--new)}.mov{background:var(--mov)}
+.hl-new{outline:2px solid var(--new);outline-offset:-2px}.hl-mov{outline:2px dashed var(--mov);outline-offset:-2px}
+.note{color:var(--mut);font-size:12px;margin:8px 2px;line-height:1.5}
+.panel{background:rgba(0,0,0,.45);border-radius:12px;padding:14px 16px;line-height:1.55}.panel ul{margin:4px 0 10px;padding-left:18px}.panel b{color:#fff}
+</style></head><body>
+<div class="wrap">
+
+<div class="col">
+ <h1>Налаштування <small>варіант А · вкладки</small></h1>
+ <div class="tabs"><span class="on">Загальні</span><span>Вигляд <span class="b new">нове</span></span><span>Прев'ю <span class="b new">нове</span></span></div>
+ <h2>Таймер</h2>
+ <div class="card"><div class="row"><div class="t">Анімація<div class="s">Як міняються цифри відліку</div></div><span class="sel">Перегортання</span></div>
+ <div class="row"><div class="t">Звук<div class="s">Навели курсор або клікнули по таймеру…</div></div><div class="tg"></div></div></div>
+ <h2>Стан Mac</h2>
+ <div class="card"><div class="row"><div class="ic">⌁</div><div class="t">Заміри сервера і Mac<div class="s">CPU, пам'ять, навантаження…</div></div><div class="tg"></div></div>
+ <div class="row"><div class="ic">◯</div><div class="t">Автооновлення UI<div class="s">Коли сервер змінив сторінку…</div></div><div class="tg off"></div></div></div>
+ <p class="note">На «Загальних» лишаються таймер і секції модулів із сервера (Стан Mac та інші).</p>
+
+ <h1 style="margin-top:26px">Налаштування <small>вкладка «Вигляд»</small></h1>
+ <div class="tabs"><span>Загальні</span><span class="on">Вигляд</span><span>Прев'ю</span></div>
+ <h2>Вигляд</h2>
+ <div class="card hl-mov"><div class="row"><div class="t">Тема <span class="b mov">переїжджає з «Налаштувань»</span></div><div class="seg"><span class="on">Системна</span><span>Світла</span><span>Темна</span></div></div>
+ <div class="row"><div class="t">Акцентний колір</div><span class="sel">●●●●●</span></div><div class="row"><div class="t">Фон</div><span class="sel">Море</span></div></div>
+ <h2>Скло</h2>
+ <div class="card hl-mov"><div class="row"><div class="t">Розмиття фону <span class="b mov">переїжджає</span><div class="s">34 px · для цього stage</div></div><div class="slider"></div></div></div>
+</div>
+
+<div class="col">
+ <h1>Налаштування <small>варіант А · вкладка «Прев'ю»</small></h1>
+ <div class="tabs"><span>Загальні</span><span>Вигляд</span><span class="on">Прев'ю</span></div>
+ <h2>Копія dev</h2>
+ <div class="card hl-mov"><div class="row"><div class="ic">↻</div><div class="t">Оновлювати копію dev <span class="b mov">переїжджає</span><div class="s">Як часто прев'ю саме бере свіжі сторінки з dev</div></div><div class="seg"><span class="on">1 хв</span><span>5 хв</span><span>10 хв</span></div></div>
+ <div class="row"><div class="ic">⤓</div><div class="t">Оновити зараз<div class="s">Востаннє вручну: 23:22</div></div><span class="btn">Оновити</span></div></div>
+ <p class="note">Вкладка є лише на stage preview. На dev і в Mac-аппці її немає.</p>
+
+ <h1 style="margin-top:26px">Налаштування <small>варіант Б · без вкладок</small></h1>
+ <h2>Вигляд</h2><div class="card"><div class="row"><div class="t">Тема · Акцент · Фон</div></div></div>
+ <h2>Скло</h2><div class="card"><div class="row"><div class="t">Розмиття фону</div><div class="slider"></div></div></div>
+ <h2>Таймер</h2><div class="card"><div class="row"><div class="t">Анімація · Звук</div></div></div>
+ <h2>Стан Mac</h2><div class="card"><div class="row"><div class="ic">⌁</div><div class="t">Заміри сервера і Mac</div><div class="tg"></div></div></div>
+ <h2>Прев'ю <span class="b mov">в самий низ</span></h2>
+ <div class="card hl-mov"><div class="row"><div class="ic">↻</div><div class="t">Оновлювати копію dev<div class="s">Рядки з іконками, як у «Стан Mac»</div></div><div class="seg"><span class="on">1 хв</span><span>5</span><span>10</span></div></div>
+ <div class="row"><div class="ic">⤓</div><div class="t">Оновити зараз</div><span class="btn">Оновити</span></div></div>
+ <p class="note">Одна сторінка: спершу все про вигляд, потім модулі, прев'ю останнім і з іконками, як секції модулів.</p>
+</div>
+
+<div class="col"><div class="panel">
+ <b>Легенда</b><ul><li><span class="b new">нове</span> з'являється</li><li><span class="b mov">переїжджає</span> переноситься з поточного місця</li></ul>
+ <b>Правило</b><p style="margin:4px 0 10px">Налаштування не в купі: вигляд окремо, прев'ю окремо, модулі окремо. Нічого не зникає.</p>
+ <b>Не впевнений</b><ul>
+ <li>Варіант А чи Б? Я раджу А: вкладки «Загальні · Вигляд · Прев'ю».</li>
+ <li>Таймер — на «Загальних» чи у «Вигляді»? У макеті на «Загальних».</li>
+ <li>Назви вкладок зараз дає веб, бо сервер про вигляд і прев'ю не знає. Мак-аппка без змін.</li>
+ </ul>
+ <p class="note">Значення в рядках — заглушки.</p>
+</div></div>
+
+</div></body></html>

@@ -8,10 +8,7 @@ import type { PageStore } from '@/sdui/page-layout';
 import { useAppStateStore, useStateSelector } from '@/sdui/app-state-store';
 import { usePageNodes } from '@/sdui/use-page-nodes';
 import { useRuntime, type LogType } from '@/sdui/runtime';
-import { AppearanceSection } from './appearance';
-import { TimerSection } from './timer-section';
-import { PreviewSectionIfStage } from './preview-section';
-import { GlassBlurSectionIfStage } from './glass-blur';
+import { parseSettingsHash, SETTINGS_PAGE_ID, SettingsTabContent, settingsTabs } from './settings-tabs';
 import { IconButton, SectionHint, SymbolIcon } from '@sabationok/umbra-ui';
 
 /** Де сторінку видно, якщо не всюди: тихий рядок у самому низу сторінки, не в шапці. */
@@ -84,7 +81,8 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
     observer.observe(head);
     return () => observer.disconnect();
   }, []);
-  const page = all.find((p) => p.id === hash) ?? all[0];
+  const { pageHash, tab: settingsTab } = parseSettingsHash(hash);
+  const page = all.find((p) => p.id === pageHash) ?? all[0];
   const path = useMemo(() => pathTo(sections, page?.id), [sections, page?.id]);
   const [open, setOpen] = useState<Set<string>>(() => new Set(path.slice(0, -1).map((n) => n.page.id)));
   const disabledOf = (p: UiPageInfo) => shell.modules.find((m) => m.id === p.module)?.disabled;
@@ -122,7 +120,12 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
       else next.add(id);
       return next;
     });
-  const { level, tabs } = levelOf(path);
+  const { level, tabs: pageTabs } = levelOf(path);
+  // «Налаштування» без серверних вкладок ділить сам клієнт: одна тема на вкладку (docs/sdui.md §4).
+  const isSettings = page?.id === SETTINGS_PAGE_ID && !pageTabs.length;
+  const tabs = isSettings
+    ? settingsTabs().map((t) => ({ key: t.hash, title: t.title, selected: t.id === settingsTab }))
+    : pageTabs.map((t) => ({ key: t.id, title: t.title, selected: t.id === page?.id }));
   // Шапка завжди називає верхній пункт меню (модуль або системну сторінку); вкладки під нею — навігація всередині.
   // Крихти лише глибше другого рівня: окремим рядком між шапкою і вкладками, від модуля до рівня вкладок.
   const top = path[0];
@@ -189,7 +192,7 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
         {tabs.length ? (
           <div className="s-tabs" role="tablist">
             {tabs.map((t) => (
-              <button key={t.id} type="button" role="tab" aria-selected={t.id === page?.id} onClick={() => navigate(t.id)}>
+              <button key={t.key} type="button" role="tab" aria-selected={t.selected} onClick={() => navigate(t.key)}>
                 {t.title}
               </button>
             ))}
@@ -197,16 +200,8 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
         ) : null}
         </div>
         {banner}
-        <div className="s-content" key={page?.id}>
-          {page?.id === 'settings' ? (
-            <>
-              <AppearanceSection />
-              <GlassBlurSectionIfStage />
-              <TimerSection />
-              <PreviewSectionIfStage />
-            </>
-          ) : null}
-          <PageNodes nodes={nodes} />
+        <div className="s-content" key={isSettings ? `${page?.id}/${settingsTab}` : page?.id}>
+          {isSettings && settingsTab !== 'general' ? <SettingsTabContent tab={settingsTab} /> : <PageNodes nodes={nodes} />}
           {page?.scope && SCOPE_NOTE[page.scope] ? <SectionHint>{SCOPE_NOTE[page.scope]}</SectionHint> : null}
         </div>
       </main>
