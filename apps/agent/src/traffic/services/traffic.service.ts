@@ -1,0 +1,121 @@
+import { Injectable } from '@nestjs/common';
+import { StatGranularity, type StatTimeline, type UiChartPoint } from '@macontrol/contracts';
+import { Subject } from 'rxjs';
+import { counterChartPoints, StatsService, type StatsPeriodWindow } from '../../stats';
+import { TRAFFIC_COSTLY, TRAFFIC_FREE, TRAFFIC_IN, TRAFFIC_OUT, TRAFFIC_STAT_NS } from '../constants/traffic';
+import { sumTrafficMetrics } from '../helpers/sum-traffic-metrics';
+import type { TrafficProcessCounters, TrafficReport } from '../types/traffic-report.types';
+import type { TrafficAppUsage, TrafficBytes, TrafficDays, TrafficTotals } from '../types/traffic-usage.types';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+/** Скільки програм читати за день: з запасом, щоб програма з лімітом не випала з верхівки. */
+const APPS_READ_LIMIT = 200;
+
+/**
+ * Трафік програм: з накопичених лічильників процесів (звіт лічильника) рахує дельти й пише їх у статистику
+ * (`traffic.apps`), а сторінкам віддає підсумки дня і погодинні точки. Чи мережа дорога, каже воркер
+ * (`setCostly`); поки не каже — усе йде як безкоштовне.
+ */
+@Injectable()
+export class TrafficService {
+  /** Прийшов новий звіт або змінилась мережа: живі значення сторінок перераховуються. */
+  readonly changed$ = new Subject<void>();
+  /** Останні лічильники кожного pid: база для дельт. */
+  private _last = new Map<number, TrafficProcessCounters>();
+  private _reports = 0;
+  private _costly: boolean | null = null;
+  private _reportedAt: string | null = null;
+
+  constructor(private readonly _stats: StatsService) {}
+
+  /** Чи поточна мережа дорога; null — невідомо (воркер не каже). */
+  get costly(): boolean | null {
+    return this._costly;
+  }
+
+  /** Коли прийшов останній звіт лічильника; null — жодного (лічильник не підключено). */
+  get reportedAt(): string | null {
+    return this._reportedAt;
+  }
+
+  setCostly(costly: boolean | null) {
+    if (costly === this._costly) return;
+    this._costly = costly;
+    this.changed$.next();
+  }
+
+  /**
+   * Звіт лічильника → дельти по програмах у статистику. Перший звіт після старту — лише база: накопичене до нас
+   * не рахуємо, інакше перша година отримала б увесь трафік від запуску програм. Процес, що з'явився між звітами,
+   * рахується з нуля; pid, що скинув лічильник (перевикористаний), — теж.
+   */
+  ingest(report: TrafficReport) {
+    const first = this._reports === 0;
+    this._reports++;
+    const next = new Map<number, TrafficProcessCounters>();
+    const byApp = new Map<string, TrafficBytes>();
+    for (const sample of report.processes) {
+      const current = { name: sample.name, in: Math.max(0, sample.bytesIn), out: Math.max(0, sample.bytesOut) };
+      next.set(sample.pid, current);
+      if (first) continue;
+      const previous = this._last.get(sample.pid);
+      const same = previous && previous.name === current.name && current.in >= previous.in && current.out >= previous.out;
+      const delta = same ? { in: current.in - previous.in, out: current.out - previous.out } : { in: current.in, out: current.out };
+      if (!delta.in && !delta.out) continue;
+      const app = byApp.get(current.name) ?? { in: 0, out: 0 };
+      app.in += delta.in;
+      app.out += delta.out;
+      byApp.set(current.name, app);
+    }
+    this._last = next;
+    this._reportedAt = report.at;
+    const at = new Date(report.at);
+    const seriesKey = this._costly ? TRAFFIC_COSTLY : TRAFFIC_FREE;
+    for (const [name, bytes] of byApp) {
+      this._stats.increment({ namespace: TRAFFIC_STAT_NS, seriesKey, at, metrics: { [name]: { [TRAFFIC_IN]: bytes.in, [TRAFFIC_OUT]: bytes.out } } });
+    }
+    this.changed$.next();
+  }
+
+  /** Сьогодні і вчора за локальним днем Mac. */
+  days(now = new Date()): TrafficDays {
+    const [yesterday, today] = this._stats.localDays({ namespace: TRAFFIC_STAT_NS }, 2, now);
+    const [costlyYesterday, costlyToday] = this._stats.localDays({ namespace: TRAFFIC_STAT_NS, seriesKey: TRAFFIC_COSTLY }, 2, now);
+    const totals = (all: typeof today, costly: typeof today): TrafficTotals => {
+      const sum = sumTrafficMetrics(all.metrics);
+      const costlySum = sumTrafficMetrics(costly.metrics);
+      return { ...sum, costly: costlySum.in + costlySum.out };
+    };
+    return { today: totals(today, costlyToday), yesterday: totals(yesterday, costlyYesterday) };
+  }
+
+  /** Програми за сьогодні, від найбільшої. */
+  apps(now = new Date()): TrafficAppUsage[] {
+    const all = this._today(now);
+    const costly = this._today(now, TRAFFIC_COSTLY);
+    return all.values
+      .map((name) => {
+        const statuses = all.totals[name] ?? {};
+        const costlyStatuses = costly.totals[name] ?? {};
+        return {
+          name,
+          in: statuses[TRAFFIC_IN] ?? 0,
+          out: statuses[TRAFFIC_OUT] ?? 0,
+          costly: (costlyStatuses[TRAFFIC_IN] ?? 0) + (costlyStatuses[TRAFFIC_OUT] ?? 0),
+        };
+      })
+      .sort((a, b) => b.in + b.out - (a.in + a.out));
+  }
+
+  /** Прийнято і віддано по бакетах вікна: дві серії графіка. */
+  points(window: StatsPeriodWindow): UiChartPoint[] {
+    const timeline = this._stats.timeline({ namespace: TRAFFIC_STAT_NS, granularity: window.granularity, from: window.from, to: window.to });
+    return counterChartPoints(timeline, 'status', { [TRAFFIC_IN]: 'Прийнято', [TRAFFIC_OUT]: 'Віддано' });
+  }
+
+  private _today(now: Date, seriesKey?: string): StatTimeline {
+    const from = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const to = new Date(from.getTime() + DAY_MS);
+    return this._stats.timeline({ namespace: TRAFFIC_STAT_NS, granularity: StatGranularity.HOUR, from, to, limit: APPS_READ_LIMIT, ...(seriesKey ? { seriesKey } : {}) });
+  }
+}

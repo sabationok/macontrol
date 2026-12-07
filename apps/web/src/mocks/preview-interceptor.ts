@@ -8,13 +8,12 @@ import type { MockModule, MockReply } from './mock-module';
 import { awakeMock } from './modules/awake.mock';
 import { keepersMock } from './modules/keepers.mock';
 import { sleeperMock } from './modules/sleeper.mock';
-import { trafficMock } from './modules/traffic.mock';
 import { memoryMock } from './modules/memory.mock';
 import { normalizeMockPage, pageInfo } from './normalize-mock-page';
 import { patchedPageIds, patchLayout } from './patch-page';
 
 /** Модулі з мок-сторінками. Новий екран без сервера — ще одна фабрика тут. */
-const MOCK_MODULES: MockModule[] = [awakeMock, sleeperMock, keepersMock, trafficMock, memoryMock];
+const MOCK_MODULES: MockModule[] = [awakeMock, sleeperMock, keepersMock, memoryMock];
 // Модуль, якого сервер не віддає, додається лише разом із власними сторінками: самі доповнення його не створюють.
 
 const MOCK_TAG = 'mock';

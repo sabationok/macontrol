@@ -1,5 +1,5 @@
 import 'server-only';
-import { REDIS_KEY_PREFIX, type UiChartPoint } from '@macontrol/contracts';
+import { REDIS_KEY_PREFIX } from '@macontrol/contracts';
 import { upstashStore } from '../store/store-redis.vercel';
 
 /**
@@ -12,25 +12,11 @@ interface MockStat {
   generate(now: Date): unknown;
 }
 
-const MB = 1024 * 1024;
-const HOUR = 3_600_000;
-
-/** Останні 12 годин трафіку: прийнято і віддано по годинах, випадково в правдоподібних межах. */
-function trafficHourly(now: Date): UiChartPoint[] {
-  const hour = Math.floor(now.getTime() / HOUR) * HOUR;
-  const points: UiChartPoint[] = [];
-  for (let i = 11; i >= 0; i--) {
-    const start = new Date(hour - i * HOUR).toISOString();
-    points.push({ start, series: 'Прийнято', value: Math.round((30 + Math.random() * 110) * MB) });
-    points.push({ start, series: 'Віддано', value: Math.round((4 + Math.random() * 26) * MB) });
-  }
-  return points;
-}
-
-/** Ім'я → генератор. Нова статистика для моку — ще один рядок тут і `stats` у мок-модулі. */
-const MOCK_STATS: Record<string, MockStat> = {
-  'traffic-hourly': { ttlSeconds: 3600, generate: trafficHourly },
-};
+/**
+ * Ім'я → генератор. Нова статистика для моку — ще один рядок тут і `stats` у мок-модулі. Порожньо: трафік
+ * став справжнім модулем сервера з погодинним графіком зі статистики.
+ */
+const MOCK_STATS: Record<string, MockStat> = {};
 
 const key = (name: string) => `${REDIS_KEY_PREFIX}mock:preview:stats:${name}`;
 
