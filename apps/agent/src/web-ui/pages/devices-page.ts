@@ -132,7 +132,7 @@ function channelNodes(channel: PairingChannel, snapshot: DevicesSnapshot): UiNod
               type: 'item',
               title: request.name,
               icon: { symbol: 'questionmark.circle', tone: 'orange' },
-              status: { label: 'Чекає', tone: 'orange' },
+              status: { label: 'Чекає', tone: 'orange', pulse: true },
               comment: `Запит ${formatWhen(request.createdAt)} · згасне ${formatWhen(request.expiresAt)}`,
               actions: [
                 menuItem(`webui-pairing-allow-${request.id}`, 'Дозволити', webUiAction('answerPairing', { id: request.id, approve: true }), {

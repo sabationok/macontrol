@@ -48,7 +48,7 @@ function requestRow(request: KeeperRequestEntity): UiNode {
     type: 'item',
     title: request.title,
     icon: { symbol: request.via === 'app' ? 'terminal' : 'moon.zzz', tone: 'accent' },
-    status: { label: 'чекає', tone: 'orange' },
+    status: { label: 'чекає', tone: 'orange', pulse: true },
     comment: requestComment(request),
     actions: answer,
   };

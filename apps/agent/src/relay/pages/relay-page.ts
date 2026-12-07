@@ -30,7 +30,7 @@ export function buildRelayPage(state: RelayStateSnapshot, enabledNode: UiNode): 
             id: 'status',
             type: 'item',
             title: 'Host',
-            status: { label: view.label, tone: view.tone },
+            status: { label: view.label, tone: view.tone, pulse: state.status === 'connecting' },
             ...(state.reason ? { comment: state.reason } : {}),
           },
           { id: 'viewers', type: 'row', label: 'Сесій зараз', value: String(state.viewers.length) },

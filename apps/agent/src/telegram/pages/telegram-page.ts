@@ -24,7 +24,7 @@ export function buildTelegramPage(ctx: ModuleContext, run: TelegramRunState): Ui
             id: 'run',
             type: 'item',
             title: 'Polling',
-            status: run.running ? { label: 'Працює', tone: 'green' } : { label: 'Зупинено', tone: 'gray' },
+            status: run.running ? { label: 'Працює', tone: 'green', pulse: true } : { label: 'Зупинено', tone: 'gray' },
             comment: run.since ? `з ${formatSessionStart(run.since)}` : 'Бот вимкнено або немає telegram.env',
           },
         ],

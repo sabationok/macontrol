@@ -374,7 +374,7 @@ function RowNode({ node }: { node: UiRow }) {
         <span className="u-row-label">{node.label}</span>
         {hint || node.dot ? (
           <span className="u-row-hint">
-            {node.dot ? <Dot tone={node.dot.tone} /> : null}
+            {node.dot ? <Dot tone={node.dot.tone} pulse={node.dot.pulse} /> : null}
             <span className="tnum">{hint}</span>
           </span>
         ) : null}
@@ -395,7 +395,7 @@ function StatusNode({ node }: { node: UiStatus }) {
   const left = remaining(node.countdownTo, now);
   return (
     <div className="u-row" data-prominent="true" style={toneStyle(node.tone)}>
-      {node.icon ? <SymbolIcon symbol={node.icon.symbol} tone={node.icon.tone} /> : <Dot tone={node.tone} />}
+      {node.icon ? <SymbolIcon symbol={node.icon.symbol} tone={node.icon.tone} /> : <Dot tone={node.tone} pulse={node.pulse} />}
       <div className="u-row-text">
         <span className="u-row-label">{node.label}</span>
         {node.hint ? <span className="u-row-hint">{node.hint}</span> : null}
