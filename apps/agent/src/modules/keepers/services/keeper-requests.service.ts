@@ -1,10 +1,12 @@
 import { Injectable } from '@nestjs/common';
+import { randomBytes } from 'node:crypto';
 import { Subject } from 'rxjs';
 import { TelegramNotificationsService } from '../../../telegram/notifications';
 import { KEEPERS_MODULE, KEEPERS_RECENT_LIMIT } from '../constants/keepers';
 import { KEEPERS_NOTIFICATION } from '../constants/keepers-notifications';
 import type { CreateKeeperRequestDto } from '../dto/create-keeper-request.dto';
 import type { KeeperRequestIdDto } from '../dto/keeper-request-id.dto';
+import type { KeeperRequestResultDto } from '../dto/keeper-request-result.dto';
 import type { KeepersPolicyDto } from '../dto/keepers-policy.dto';
 import type { KeeperRequestEntity } from '../entities/keeper-request.entity';
 import { keeperAppKey } from '../helpers/keeper-app-key';
@@ -50,17 +52,17 @@ export class KeeperRequestsService {
 
   /**
    * Новий запит: за правилом програми одразу дозволений чи відхилений, або чекає власника (і йде в Telegram).
-   * Програма, що вже чекає, нового запиту не отримує: повертається той самий.
+   * Програма, що вже чекає, нового запиту не отримує: повертається той самий (`created: false`).
    */
-  request(dto: CreateKeeperRequestDto, policy: KeepersPolicyDto): KeeperRequestEntity {
+  request(dto: CreateKeeperRequestDto, policy: KeepersPolicyDto): KeeperRequestResultDto {
     const app = keeperAppKey(dto.app);
     const [waiting] = this._requests.findMany({ app, via: dto.via, allowed: false, denied: false, pagination: { limit: 1 } });
-    if (waiting) return waiting;
+    if (waiting) return { request: waiting, created: false };
     const rule = this._rules.find(app);
     const decision = rule?.rule ?? (dto.via === 'app' ? policy.newRequest : policy.newAssertion);
-    const created = this._requests.create({ ...dto, app });
-    if (decision === 'allow') return this._allow(created, policy);
-    if (decision === 'deny') return this._deny(created);
+    const created = this._requests.create({ ...dto, app, token: randomBytes(24).toString('base64url') });
+    if (decision === 'allow') return { request: this._allow(created, policy), created: true };
+    if (decision === 'deny') return { request: this._deny(created), created: true };
     this._notifications.notify({
       source: KEEPERS_MODULE,
       type: KEEPERS_NOTIFICATION.request,
@@ -73,7 +75,7 @@ export class KeeperRequestsService {
       },
     });
     this.changed$.next();
-    return created;
+    return { request: created, created: true };
   }
 
   /**

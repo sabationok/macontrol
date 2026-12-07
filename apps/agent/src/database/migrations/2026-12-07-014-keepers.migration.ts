@@ -23,6 +23,7 @@ export const keepersMigration = defineMigration({
         title TEXT NOT NULL,
         reason TEXT,
         via TEXT NOT NULL,
+        token TEXT NOT NULL,
         hold_minutes INTEGER,
         created_at TEXT NOT NULL,
         allowed_at TEXT,

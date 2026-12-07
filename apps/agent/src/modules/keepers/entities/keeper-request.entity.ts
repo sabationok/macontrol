@@ -14,6 +14,8 @@ export class KeeperRequestEntity {
   /** Навіщо, словами програми («поки йде задача»); для macOS — причина з утримання. */
   @Column({ type: 'text', nullable: true }) reason!: string | null;
   @Column({ type: 'text' }) via!: KeeperRequestVia;
+  /** Секрет запиту: лише програма, що його створила, бачить стан і відпускає Mac (id послідовні). */
+  @Column({ type: 'text' }) token!: string;
   /** Скільки програма просила, хв; null — не сказала. */
   @Column({ type: 'integer', nullable: true }) holdMinutes!: number | null;
   @CreateDateColumn() createdAt!: string;

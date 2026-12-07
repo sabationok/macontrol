@@ -1,4 +1,4 @@
-import { Body, Controller, Delete, Get, HttpStatus, Param, Post } from '@nestjs/common';
+import { Body, Controller, Delete, Get, Headers, HttpStatus, Param, Post } from '@nestjs/common';
 import { API_ERROR_CODES, AppException } from '../../../common/app-exception';
 import { AppResponse } from '../../../common/app-response';
 import { ModulesService } from '../../modules.service';
@@ -7,11 +7,13 @@ import type { CreateKeeperRequestDto } from '../dto/create-keeper-request.dto';
 import type { KeeperRequestBodyDto } from '../dto/keeper-request-body.dto';
 import type { KeeperRequestViewDto } from '../dto/keeper-request-view.dto';
 import { keeperRequestView } from '../helpers/keeper-request-view';
+import { keeperTokenMatches } from '../helpers/keeper-token-matches';
 import { keepersPolicy } from '../helpers/keepers-policy';
 import { KeeperRequestsService } from '../services/keeper-requests.service';
 
 const MAX_TEXT = 200;
 const MAX_HOLD_MINUTES = 24 * 60;
+const TOKEN_HEADER = 'x-keeper-token';
 
 function invalid(message: string): AppException {
   return new AppException(API_ERROR_CODES.invalidCommand, message, HttpStatus.BAD_REQUEST);
@@ -42,7 +44,8 @@ function id(raw: string): number {
 
 /**
  * Запити програм тримати Mac без сну (Keepers). Кличе MCP-сервер MaControl чи хук програми з цього Mac. Рішення —
- * правило програми, «Нові програми» або власник на сторінці «Програми»; програма питає стан за id.
+ * правило програми, «Нові програми» або власник на сторінці «Програми». Програма питає стан і відпускає Mac за id з
+ * токеном запиту (`x-keeper-token`), який отримала при створенні: чужий запит за послідовним id не відкрити.
  */
 @Controller('api/keepers/requests')
 export class KeepersController {
@@ -62,21 +65,27 @@ export class KeepersController {
       holdMinutes: minutes(body?.holdMinutes),
     };
     const policy = keepersPolicy(this._modules.context(KEEPERS_MODULE));
-    return AppResponse.ok(keeperRequestView(this._requests.request(dto, policy)));
+    const { request, created } = this._requests.request(dto, policy);
+    // Токен — лише тому, хто створив запит: назва програми не перевіряється, тож повтор чужим не віддає секрет.
+    return AppResponse.ok(created ? { ...keeperRequestView(request), token: request.token } : keeperRequestView(request));
   }
 
   @Get(':id')
-  get(@Param('id') raw: string): AppResponse<KeeperRequestViewDto> {
-    const request = this._requests.find({ id: id(raw) });
-    if (!request) throw invalid('No such request');
-    return AppResponse.ok(keeperRequestView(request));
+  get(@Param('id') raw: string, @Headers(TOKEN_HEADER) token?: string): AppResponse<KeeperRequestViewDto> {
+    return AppResponse.ok(keeperRequestView(this._own(raw, token)));
   }
 
   /** Програма відпускає Mac або знімає запит, що ще чекає. */
   @Delete(':id')
-  release(@Param('id') raw: string): AppResponse<KeeperRequestViewDto> {
-    const request = this._requests.release({ id: id(raw) });
-    if (!request) throw invalid('No such request');
-    return AppResponse.ok(keeperRequestView(request));
+  release(@Param('id') raw: string, @Headers(TOKEN_HEADER) token?: string): AppResponse<KeeperRequestViewDto> {
+    const request = this._requests.release({ id: this._own(raw, token).id });
+    return AppResponse.ok(keeperRequestView(request!));
+  }
+
+  /** Запит цієї програми: є і токен збігається. Інакше — та сама відповідь, що й «немає», без підказки про id. */
+  private _own(raw: string, token: string | undefined) {
+    const request = this._requests.find({ id: id(raw) });
+    if (!request || !keeperTokenMatches(request.token, token)) throw invalid('No such request');
+    return request;
   }
 }
