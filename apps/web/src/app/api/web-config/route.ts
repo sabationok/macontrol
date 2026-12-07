@@ -20,7 +20,7 @@ export async function PUT(request: Request) {
   if (blocked) return blocked;
   const body = (await request.json().catch(() => null)) as WebConfigPatch | null;
   if (!body || !isGlassBlur(body.glassBlur)) {
-    return NextResponse.json({ code: 'BAD_GLASS_BLUR', message: 'Розмиття: none, soft, medium або strong' }, { status: 400 });
+    return NextResponse.json({ code: 'BAD_GLASS_BLUR', message: 'Розмиття: ціле число px від 0 до 80' }, { status: 400 });
   }
   return NextResponse.json(await updateWebConfig({ glassBlur: body.glassBlur }));
 }

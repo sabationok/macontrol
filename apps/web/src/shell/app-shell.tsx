@@ -1,7 +1,7 @@
 'use client';
 import type { UiPageInfo, UiShell } from '@macontrol/contracts';
 import { ChevronRight, CircleAlert, CircleCheck, DatabaseZap, Info, Menu, Power, TriangleAlert, X, type LucideIcon } from 'lucide-react';
-import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { levelOf, pathTo, sidebarPages, sidebarSections, type SidebarNode } from '@/lib/sidebar-sections';
 import { PageNodes } from '@/sdui/node-view';
 import type { PageStore } from '@/sdui/page-layout';
@@ -73,6 +73,17 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
   const all = useMemo(() => sidebarPages(sections), [sections]);
   const [hash, go] = useHash();
   const [drawer, setDrawer] = useState(false);
+  const mainRef = useRef<HTMLElement>(null);
+  const headRef = useRef<HTMLDivElement>(null);
+  // Липкі елементи сторінки (перемикачі режимів) стають під смугу шапки, якої б висоти вона не була.
+  useEffect(() => {
+    const head = headRef.current;
+    const main = mainRef.current;
+    if (!head || !main) return;
+    const observer = new ResizeObserver(() => main.style.setProperty('--page-sticky-top', `${head.offsetHeight}px`));
+    observer.observe(head);
+    return () => observer.disconnect();
+  }, []);
   const page = all.find((p) => p.id === hash) ?? all[0];
   const path = useMemo(() => pathTo(sections, page?.id), [sections, page?.id]);
   const [open, setOpen] = useState<Set<string>>(() => new Set(path.slice(0, -1).map((n) => n.page.id)));
@@ -149,7 +160,9 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
         ) : null}
       </aside>
       <div className="s-scrim" onClick={() => setDrawer(false)} />
-      <main className="s-main">
+      <main className="s-main" ref={mainRef}>
+        {/* Шапка, крихти й вкладки — одна липка смуга з одним розмиттям: вкладки не їдуть під шапку (owner, 2026-12-07). */}
+        <div className="s-head" ref={headRef}>
         <header className="s-top">
           <IconButton className="u-icon-btn s-burger" icon={Menu} label="Меню" onClick={() => setDrawer(true)} />
           <h1>{top ? labelOf(top.page) : null}</h1>
@@ -182,6 +195,7 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
             ))}
           </div>
         ) : null}
+        </div>
         {banner}
         <div className="s-content" key={page?.id}>
           {page?.id === 'settings' ? (

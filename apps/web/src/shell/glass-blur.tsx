@@ -1,17 +1,9 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { Panel, Row, Section, Segmented } from '@sabationok/umbra-ui';
+import { Panel, Row, Section, Slider } from '@sabationok/umbra-ui';
 import { useRuntime } from '@/sdui/runtime';
-import {
-  GLASS_BLURS,
-  GLASS_BLUR_CACHE_KEY,
-  GLASS_BLUR_LABELS,
-  glassFilter,
-  isGlassBlur,
-  type GlassBlur,
-  type WebConfig,
-} from './web-config';
+import { GLASS_BLUR_CACHE_KEY, GLASS_BLUR_MAX, GLASS_BLUR_MIN, GLASS_BLUR_STEP, glassFilter, type WebConfig } from './web-config';
 
 /**
  * Ступінь розмиття скла (owner, 2026-12-07). Значення належить stage, а не браузеру: Vercel-сервер тримає його в конфігу
@@ -20,13 +12,12 @@ import {
  */
 const ENDPOINT = '/api/web-config';
 const HAS_STAGE_CONFIG = process.env.NEXT_PUBLIC_BUILD_TARGET !== 'local';
-const OPTIONS = GLASS_BLURS.map((value) => ({ value, label: GLASS_BLUR_LABELS[value] }));
 
 /** Ставить розмиття на сторінку і запам'ятовує його лише як кеш до наступної відповіді сервера. */
-function applyGlassBlur(blur: GlassBlur) {
+function applyGlassBlur(blur: number) {
   document.documentElement.style.setProperty('--wallpaper-filter', glassFilter(blur));
   try {
-    localStorage.setItem(GLASS_BLUR_CACHE_KEY, blur);
+    localStorage.setItem(GLASS_BLUR_CACHE_KEY, String(blur));
   } catch {}
 }
 
@@ -52,25 +43,34 @@ export function GlassBlurBoot() {
 
 export function GlassBlurSection() {
   const { toast } = useRuntime();
-  const [blur, setBlur] = useState<GlassBlur | null>(null);
+  const [blur, setBlur] = useState<number | null>(null);
+  const [saved, setSaved] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    call('GET').then((config) => setBlur(config.glassBlur), (e: Error) => setError(e.message));
+    call('GET').then(
+      (config) => {
+        setBlur(config.glassBlur);
+        setSaved(config.glassBlur);
+      },
+      (e: Error) => setError(e.message),
+    );
   }, []);
 
-  const change = (next: string) => {
-    if (!isGlassBlur(next)) return;
-    const previous = blur;
+  // Тягнемо — фон змінюється одразу; відпустили — значення йде в конфіг stage.
+  const preview = (next: number) => {
     setBlur(next);
     applyGlassBlur(next);
+  };
+
+  const commit = (next: number) => {
     call('PUT', { glassBlur: next }).then(
-      (config) => setBlur(config.glassBlur),
+      (config) => {
+        setBlur(config.glassBlur);
+        setSaved(config.glassBlur);
+      },
       (e: Error) => {
-        if (previous) {
-          setBlur(previous);
-          applyGlassBlur(previous);
-        }
+        if (saved !== null) preview(saved);
         toast('error', 'Розмиття не змінено', e.message);
       },
     );
@@ -81,8 +81,20 @@ export function GlassBlurSection() {
       <Panel>
         <Row
           label="Розмиття фону"
-          hint="Для цього stage, у всіх браузерах"
-          value={blur ? <Segmented value={blur} options={OPTIONS} onChange={change} /> : null}
+          hint={blur === null ? 'Для цього stage, у всіх браузерах' : `${blur} px · для цього stage, у всіх браузерах`}
+          value={
+            blur === null ? null : (
+              <Slider
+                label="Розмиття фону"
+                value={blur}
+                min={GLASS_BLUR_MIN}
+                max={GLASS_BLUR_MAX}
+                step={GLASS_BLUR_STEP}
+                onChange={preview}
+                onCommit={commit}
+              />
+            )
+          }
         />
       </Panel>
     </Section>
