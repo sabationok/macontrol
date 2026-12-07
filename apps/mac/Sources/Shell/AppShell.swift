@@ -13,6 +13,7 @@ struct AppShell: View {
     @ObservedObject var server: ServerConnection
     let options: LaunchOptions
     @State private var hash: String?
+    @State private var settingsTab = SettingsTab.general
     @StateObject private var runner = RunAction()
     @AppStorage(ThemeChoice.key) private var storedTheme = ThemeChoice.defaultTheme.rawValue
     private let devBuild: DevBuild?
@@ -20,7 +21,10 @@ struct AppShell: View {
     init(server: ServerConnection, options: LaunchOptions) {
         self.server = server
         self.options = options
-        _hash = State(initialValue: options.page)
+        // `--page settings/appearance` opens a client settings tab (screenshots), the same hash as the web.
+        let parts = options.page?.split(separator: "/", maxSplits: 1).map(String.init)
+        _hash = State(initialValue: parts?.first)
+        _settingsTab = State(initialValue: parts.flatMap { $0.count > 1 ? SettingsTab(rawValue: $0[1]) : nil } ?? .general)
         devBuild = AppInfo.devBuild(options)
     }
 
@@ -37,6 +41,8 @@ struct AppShell: View {
         let levelAt = level.level.flatMap { l in path.firstIndex { $0.page.id == l.page.id } } ?? -1
         let crumbs = levelAt > 0 ? Array(path[...levelAt]) : []
         let labelOf = moduleLabels(server.shell, sections)
+        // «Налаштування» without server tabs gets the client's own: «Загальні» (server sections) · «Вигляд» (theme, timer).
+        let isSettings = page?.id == SettingsTab.pageId && tabs.isEmpty
 
         Shell(chrome: .unifiedToolbar) {
             Sidebar(groups: navGroups(sections, labelOf), selection: $hash) {
@@ -57,6 +63,8 @@ struct AppShell: View {
                 if !tabs.isEmpty, let id = page?.id {
                     NavTabs(selection: Binding(get: { id }, set: { hash = $0 }),
                                  options: tabs.map { Option($0.id, $0.title) })
+                } else if isSettings {
+                    NavTabs(selection: $settingsTab, options: SettingsTab.allCases.map { Option($0, $0.title) })
                 }
             }
         } content: { _ in
@@ -69,11 +77,10 @@ struct AppShell: View {
                         Button("Оновити") { server.reload(id) }.buttonStyle(.umbra(.accent, size: .small))
                     }
                 }
-                if page?.id == "settings" {
+                if isSettings, settingsTab == .appearance {
                     AppearanceSection(theme: Binding(get: { theme }, set: { storedTheme = $0.rawValue }))
                     TimerSection()
-                }
-                if let page, let content = server.pages[page.id] {
+                } else if let page, let content = server.pages[page.id] {
                     PageNodes(nodes: content.nodes, send: server.send)
                     // Where the page is seen, when not everywhere: a quiet line at the very bottom, not in the header.
                     if let note = scopeNote(page.scope) { Note(note) }
@@ -81,7 +88,7 @@ struct AppShell: View {
                     PageWaiting(label: page == nil ? "Чекаю дані від сервера…" : "Чекаю сторінку від сервера…")
                 }
             }
-            .id(page?.id)
+            .id(isSettings ? "\(SettingsTab.pageId)/\(settingsTab.rawValue)" : page?.id)
             // The app asks only the page on screen; later changes come as `layout.updated` and are pulled.
             .task(id: page?.id) { if let id = page?.id { server.open(id) } }
         }

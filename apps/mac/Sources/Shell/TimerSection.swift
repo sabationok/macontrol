@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Port of `web/src/shell/timer-section.tsx` (`TimerSection`).
-/// «Таймер»: drawn by the client right after «Вигляд» on the server's «Налаштування» page; values live in this client only.
+/// «Таймер»: drawn by the client under «Вигляд» on the client tab «Вигляд» of «Налаштування»; values live in this client only.
 struct TimerSection: View {
     @AppStorage(TimerPrefs.styleKey) private var style = TimerPrefs.initialStyle
     @AppStorage(TimerPrefs.soundKey) private var sound = TimerSoundKind.off
