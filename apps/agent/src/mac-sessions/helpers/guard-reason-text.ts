@@ -12,5 +12,7 @@ export function guardReasonText(event: GuardEvent): string {
       return event.battery === null ? STOP_REASON.lowBattery : `${STOP_REASON.lowBattery} ${event.battery}%`;
     case 'overheat':
       return `${STOP_REASON.overheat} (${event.thermal})`;
+    case 'emergencyStop':
+      return STOP_REASON.emergencyStop;
   }
 }

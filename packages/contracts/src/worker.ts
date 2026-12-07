@@ -152,8 +152,12 @@ export interface WorkerGuard {
 
 export type GuardSession = 'awake' | 'sleeper';
 
-/** `timer` — кінець Awake за часом, `asleep` — Sleeper дійшов до `sleepAt`; `lowBattery` / `overheat` — раніше. */
-export type GuardEndReason = 'timer' | 'lowBattery' | 'overheat' | 'asleep';
+/**
+ * `timer` — кінець Awake за часом, `asleep` — Sleeper дійшов до `sleepAt`; `lowBattery` / `overheat` — раніше.
+ * `emergencyStop` — власник зупинив воркер з терміналу (`mc-worker stop`): сон повернуто, Sleeper Mac не присипляє,
+ * воркер виходить. Хто викликав — лише в журналі воркера (`~/Library/Logs/MaControl/worker.log`).
+ */
+export type GuardEndReason = 'timer' | 'lowBattery' | 'overheat' | 'asleep' | 'emergencyStop';
 
 /** Що воркер зробив сам. Сервер лише записує це (історія, журнал, Telegram) і підтверджує `guardAck`. */
 export interface GuardEvent {
@@ -170,6 +174,8 @@ export interface GuardEvent {
   /** Сон повернуто (для Sleeper — якщо його треба було повертати). false — `error` каже чому. */
   ok: boolean;
   error?: string;
+  /** Хто зупинив (reason `emergencyStop`): процес команди з терміналу, напр. «pid 123, parent zsh (100), user …». */
+  by?: string;
 }
 
 /** Що воркер зробив чи помітив під час Awake, без кінця сесії. Сервер лише пише журнал і Telegram; без сервера — губиться. */

@@ -70,6 +70,8 @@ struct GuardEvent: Codable {
     let thermal: String
     let ok: Bool
     let error: String?
+    /// Хто зупинив (reason emergencyStop): процес команди з терміналу. Немає в кеші воркера до 0.5.0.
+    var by: String? = nil
 
     var json: [String: Any] {
         var data: [String: Any] = [
@@ -77,6 +79,7 @@ struct GuardEvent: Codable {
             "battery": orNull(battery), "thermal": thermal, "ok": ok,
         ]
         if let error { data["error"] = error }
+        if let by { data["by"] = by }
         return data
     }
 }
