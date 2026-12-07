@@ -82,9 +82,6 @@
    картки всередині розмивали б уже не шпалери, а лише темний фон основи (темна смуга під шапкою, майже чорні картки). */
 .s-main { position: relative; min-width: 0; display: flex; flex-direction: column; }
 .s-main::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--bg-main, transparent); backdrop-filter: var(--glass-blur); pointer-events: none; }
-/* Пульсуюча крапка («чекає») над розмитою основою: без власного шару її анімація змушує Chrome раз у раз перемальовувати
-   розмиття шпалери, і основа блимає. TODO(cleanup): прибрати, коли umbra-ui дасть will-change у .u-dot / .u-badge з пульсом. */
-.u-badge[data-pulse="true"]::before, .u-dot[data-pulse="true"] { will-change: opacity; transform: translateZ(0); }
 .s-top {
   /* Однакова висота на кожному рівні: «назад», крихти й бейдж не роздувають хедер. */
   position: sticky; top: var(--dvi-inset-top, 0px); z-index: 5; display: flex; align-items: center; gap: 10px; box-sizing: border-box; min-height: 58px;

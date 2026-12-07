@@ -179,7 +179,7 @@ export interface UiRow extends UiNodeBase {
   /** Головний рядок модуля: більша іконка, назва жирним, hint як опис у кілька рядків. */
   prominent?: boolean;
   /** Крапка стану перед hint. */
-  dot?: { tone: UiTone; pulse?: boolean };
+  dot?: { tone: UiTone };
   /** ISO-час: рендерер дописує до hint зворотний відлік H:MM:SS і оновлює його щосекунди. */
   countdownTo?: string | null;
   /** Елемент праворуч замість value. */
@@ -195,7 +195,6 @@ export interface UiStatus extends UiNodeBase {
   hint?: string;
   icon?: UiIcon;
   tone: UiTone;
-  pulse?: boolean;
   value?: string;
   /** ISO-час: рендерер сам рахує зворотний відлік до нього щосекунди. */
   countdownTo?: string | null;
@@ -398,7 +397,6 @@ export interface UiTag {
 export interface UiStatusBadge {
   label: string;
   tone: UiTone;
-  pulse?: boolean;
 }
 
 /**

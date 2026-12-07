@@ -76,7 +76,6 @@ struct UiTag: Decodable, Hashable {
 struct UiStatusBadge: Decodable, Hashable {
     var label: String
     var tone: UiTone
-    var pulse: Bool?
 }
 
 /// Картка елемента: заголовок (назва; праворуч статус, керування, дії), теги, значення для копіювання, коментар.

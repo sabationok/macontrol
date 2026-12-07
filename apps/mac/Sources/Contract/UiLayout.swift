@@ -152,7 +152,6 @@ enum UiControl: Decodable, Hashable {
 
 struct UiDot: Codable, Hashable {
     var tone: UiTone
-    var pulse: Bool?
 }
 
 struct UiListItem: Codable, Hashable, Identifiable {
@@ -429,7 +428,6 @@ struct UiStatus: Decodable, Hashable {
     var hint: String?
     var icon: UiIcon?
     var tone: UiTone
-    var pulse: Bool?
     var value: String?
     var countdownTo: Date?
 }
