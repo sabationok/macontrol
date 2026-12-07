@@ -169,6 +169,11 @@
 /* Форми міні-стору («Сховище», «Підключення»): поля стовпцем усередині Panel. */
 .store-form { display: grid; gap: 14px; padding: 14px; }
 
-/* TODO(cleanup): перенести в umbra-ui (.u-seg) наступною пачкою. Рамка фокуса вибраної кнопки обрізалась краями групи
-   (overflow-x: auto у треку), тож малюємо її всередині кнопки (owner, 2026-12-07). */
-.u-seg button:focus-visible { outline-offset: -2px; }
+/* Рух оболонки на класах umbra-ui (u-pill, u-tab-bar, u-vt-page, data-stagger): тут лише те, що належить самій
+   оболонці — плашка лягає під вміст пункту, стара смужка вкладки вимкнена, натискання пунктів меню. */
+.s-item { position: relative; }
+.s-item > :not(.u-pill) { position: relative; }
+.s-item[data-active] { background: none; }
+.s-tabs button[aria-selected='true']::after { content: none; }
+.s-item-main, .s-sub { transition-property: background, border-color, color, transform; }
+.s-item-main:active:not(:disabled), .s-sub:active { transform: scale(.97); }

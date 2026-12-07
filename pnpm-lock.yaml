@@ -60,8 +60,8 @@ importers:
         specifier: workspace:*
         version: link:../../packages/contracts
       '@sabationok/umbra-ui':
-        specifier: 0.2.0-dev.20261207221122
-        version: 0.2.0-dev.20261207221122(lucide-react@1.70.0(@types/react@19.1.12)(react@19.1.10))(react-dom@19.1.10(react@19.1.10))(react@19.1.10)
+        specifier: 0.2.0-dev.20261207233451
+        version: 0.2.0-dev.20261207233451(lucide-react@1.70.0(@types/react@19.1.12)(react@19.1.10))(react-dom@19.1.10(react@19.1.10))(react@19.1.10)
       clsx:
         specifier: 2.1.1
         version: 2.1.1
@@ -609,7 +609,7 @@ packages:
     engines: {node: '>=22.13'}
 
   '@sabationok/umbra-ui@0.2.0-dev.20261207222816':
-    resolution: {integrity: sha512-eDCvCNyAJfSmUC5RMz+Jx/qZ9eSTizdIyW6D8kwnwjruEj2tD7ZtZ7vtJ4exLE7iwhmncvTtcaZNSa3iZfIeKw==}
+    resolution: {integrity: sha512-PaA6I5sj+4iTYDBK1z8oDBXOUvwSUNGOKmnzNafWm55Hn/JG5GcHnc9fwaFSjgYRK/Fy1Gx8/y7AnxogmeREDQ==}
     peerDependencies:
       lucide-react: ^1.70.0
       react: ^19.0.0
