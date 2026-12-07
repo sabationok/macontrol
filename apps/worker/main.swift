@@ -15,6 +15,7 @@ WorkerCli.runIfCommand(CommandLine.arguments)
 // Першим ділом: стати відповідальним за себе, щоб дозволи питались від імені воркера (System/Responsibility.swift).
 Responsibility.disclaimIfNeeded()
 
+/// Дорівнює version у apps/worker/package.json (build-worker.sh звіряє).
 let workerVersion = "0.5.0"
 /// Як часто стан іде серверу без запиту. Сервер вважає Mac офлайн після 30 с тиші.
 let statePeriod: TimeInterval = 5

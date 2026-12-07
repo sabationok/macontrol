@@ -10,6 +10,12 @@ set -euo pipefail
 cd "$(dirname "$0")/../apps/worker"
 # Серверний id (власник, 2026-11-27): воркер тримає дозволи Bluetooth і геолокації. Аппка — …macontrol.app.dev.
 WORKER_ID="${WORKER_ID:-dev.vitalii.macontrol.dev}"
+# Версія воркера одна: package.json пакета @macontrol/worker; workerVersion у main.swift мусить їй дорівнювати.
+VERSION="$(node -p "require('./package.json').version")"
+if ! grep -q "^let workerVersion = \"$VERSION\"" main.swift; then
+  echo "workerVersion у main.swift не дорівнює $VERSION з apps/worker/package.json" >&2
+  exit 1
+fi
 APP="build/MaControlWorker.app"
 rm -rf "$APP" build/mc-worker
 mkdir -p "$APP/Contents/MacOS"
@@ -55,8 +61,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleDisplayName</key><string>MaControl Worker</string>
   <key>CFBundleExecutable</key><string>mc-worker</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>0.5.0</string>
-  <key>CFBundleVersion</key><string>5</string>
+  <key>CFBundleShortVersionString</key><string>$VERSION</string>
+  <key>CFBundleVersion</key><string>$VERSION</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSUIElement</key><true/>
   <key>NSLocationUsageDescription</key><string>$LOC</string>

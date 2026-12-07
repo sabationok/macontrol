@@ -57,6 +57,13 @@ One direction: clients → server → helper → macOS. Answers and events come 
   reason `emergencyStop` and records it like any session end (history, journal, Telegram), then restarts a clean
   worker. Server dead: the event waits in the worker's cache for the next `hello`. No worker: the command does the
   same from the cache itself. Who called and when goes to the worker's own log `~/Library/Logs/MaControl/worker.log`.
+- **Worker is its own package** (owner, 2026-12-07): `apps/worker` is the workspace package `@macontrol/worker`
+  (`pnpm --filter @macontrol/worker build`, `README.md` there). Its version lives in its `package.json`; `workerVersion`
+  in `main.swift` must equal it (`scripts/build-worker.sh` checks). It still ships inside the server bundle: the server
+  starts it, watches it and restarts it; nothing installs or runs it apart from the server, except the CLI above.
+- **Dropped grants are fine on dev** (owner, 2026-12-07): while we are on dev builds, signed ad-hoc, a reinstall may
+  drop the macOS grants (Bluetooth, Location, Accessibility) and they are given again by hand. That is accepted; no
+  stable certificate and no workaround until the owner asks.
 - **Clients**: the SwiftUI app (`apps/mac/`, built by `scripts/build-mac.sh`), the Web UI (`apps/web/`), the Telegram bot. They render what the server
   gives and send clicks; no session logic, no system calls. The app is also the double-click entry point: it starts
   the server when none is running, or when a different build is running, and then connects to it over the local

@@ -2,6 +2,7 @@ packages:
   - apps/app
   - apps/agent
   - apps/web
+  - apps/worker
   - packages/contracts
 allowBuilds:
   esbuild: true
