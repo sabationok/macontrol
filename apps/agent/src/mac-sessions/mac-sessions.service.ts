@@ -35,6 +35,7 @@ import {
 import { buildWorkerGuard } from './helpers/build-worker-guard';
 import { durationSeconds } from './helpers/duration-seconds';
 import { guardReasonText } from './helpers/guard-reason-text';
+import { SleeperSoundFade } from './helpers/sleeper-sound-fade';
 import type { AwakeSession, SessionCommon, SessionOverrides, SleepRestoreResult, SleeperSession } from './types/mac-session.types';
 
 /** Сесія скрипта `awake` з термінала: її сон сервер не чіпає. */
@@ -70,6 +71,13 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy, Module
   private _guardRev = 0;
   /** Id уже записаних подій воркера: та сама може прийти наживо і ще раз у `hello.pending`. */
   private readonly _guardSeen = new Set<string>();
+  /** «Стишувати звук наприкінці»: стежить за кінцем таймера, що йде (`_publish`). */
+  private readonly _fade = new SleeperSoundFade({
+    volume: () => this._last?.volume ?? null,
+    enabled: () => this._effective(SLEEP_MODULE, 'fadeSound', powerSourceOf(this._last)) !== false,
+    setVolume: (volume) => this._worker.run('volume', volume),
+    log: (text) => this._log(text),
+  });
 
   constructor(
     @Inject(AGENT_CONFIG) private readonly _config: AgentConfig,
@@ -103,6 +111,7 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy, Module
   }
 
   onModuleDestroy() {
+    this._fade.dispose();
     this._subscriptions.forEach((subscription) => subscription.unsubscribe());
   }
 
@@ -366,7 +375,8 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy, Module
     const session = this._sleeper;
     if (!session || event.rev < (session.guardRev ?? 0)) return this._log(`Воркер завершив попередній Sleeper (${reason}): подію пропущено`);
     if (!event.ok) this._log(`Sleeper: сон не повернуто перед засинанням: ${this._sleepError(event.error)}`);
-    // Mac засинає за паузу після події (воркер чекає, щоб сповіщення встигло піти).
+    // Mac засинає за паузу після події (воркер чекає, щоб сповіщення встигло піти); гучність — після сну.
+    this._fade.endWithSleep();
     this._endSleeper(reason, 'mac', false);
   }
 
@@ -426,6 +436,7 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy, Module
             ac: String(this._effective(AWAKE_MODULE, 'displayOff', 'ac')),
             battery: String(this._effective(AWAKE_MODULE, 'displayOff', 'battery')),
           },
+          awakeBatteryDim: this._effective(AWAKE_MODULE, 'batteryDim', 'battery') !== false,
           // Mac під Awake не засне і сам не заблокується: закриту кришку блокує воркер.
           awakeLockOnLidClose: this._effective(AWAKE_MODULE, 'lockOnLidClose', power) !== false,
           sleeperBattery: String(this._effective(SLEEP_MODULE, 'sleepOnBattery', 'battery')),
@@ -498,6 +509,7 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy, Module
       sleepStartedAt: this._sleeper?.startedAt ?? null,
       sleepAt: sleeper?.sleepAt ?? null,
     });
+    this._fade.sync(sleeper?.sleepAt ?? null);
   }
 
   private _say(source: string, type: string, title: string, fields: Record<string, string | number>) {

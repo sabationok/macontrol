@@ -109,6 +109,12 @@ export interface WorkerAwakeGuard {
    * (утримання PreventUserIdleDisplaySleep / NoDisplaySleepAssertion: відео, презентація, дзвінок).
    */
   displayOff: WorkerDisplayOff;
+  /**
+   * На батареї притемнювати вбудований дисплей за бездіяльності (той самий облік, що й `displayOff`: не, поки аппка
+   * тримає екран — відео, презентація, дзвінок) і повертати яскравість на дію, від мережі чи на кінці Awake.
+   * TODO(worker): воркер ще не читає це поле (apps/worker Guard/SessionGuard.swift).
+   */
+  dimOnBattery: boolean;
   /** Закрили кришку — заблокувати екран (Mac не засне і сам пароля не спитає). */
   lockOnLidClose: boolean;
   /** Відсоток, з якого на батареї попередити (`notice` batteryLow, раз до заряджання чи нової сесії); null — ні. */

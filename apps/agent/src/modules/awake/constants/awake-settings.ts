@@ -78,6 +78,17 @@ export const AWAKE_SETTINGS: SettingDefinition[] = [
       { value: '600', label: 'Через 10 хв' },
     ],
   },
+  // Лише на батареї: притемнення робить воркер разом із «Гасити екран» (той самий облік відео й бездіяльності).
+  {
+    type: 'switch',
+    key: 'batteryDim',
+    label: 'Притемнювати на батареї',
+    hint: 'Якщо ніхто не дивиться відео',
+    icon: { symbol: 'sun.min.fill', tone: 'orange' },
+    page: AWAKE_SETTINGS_PAGE,
+    power: 'battery',
+    default: true,
+  },
   {
     type: 'switch',
     key: 'lockOnLidClose',

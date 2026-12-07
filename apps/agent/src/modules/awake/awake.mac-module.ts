@@ -7,6 +7,7 @@ import { AWAKE_NOTIFICATIONS } from './constants/awake-notifications';
 import type { MacModule, ModuleContext } from '../types/mac-module';
 import { awakeDockMenu } from './helpers/awake-dock-menu';
 import { awakeStatus } from './helpers/awake-status';
+import { PowerSwitchTracker, powerNowLive } from './helpers/power-now';
 import { durationSeconds } from './helpers/session-plan';
 import { sessionCardLive, sessionPlan } from '../helpers/session-card';
 import { AWAKE_SETTINGS } from './constants/awake-settings';
@@ -26,6 +27,7 @@ export class AwakeMacModule implements MacModule {
   readonly icon = { symbol: 'cup.and.saucer.fill', tone: 'orange' } as const;
   readonly permissions: MacModule['permissions'] = ['sleepControl', 'thermalRead'];
   readonly settings = AWAKE_SETTINGS;
+  private readonly _powerSwitch = new PowerSwitchTracker();
 
   status(ctx: ModuleContext) {
     return awakeStatus(ctx.mac);
@@ -49,10 +51,14 @@ export class AwakeMacModule implements MacModule {
     ];
   }
 
-  /** Картка сесії: яку показати і що запустить «Старт» (`live.awake.card` / `.plan`). */
+  /** Картка сесії (`live.awake.card` / `.plan`) і рядок «Зараз: від мережі · 84%» (`live.awake.powerNow*`). */
   live(ctx: ModuleContext): Record<string, LiveValue> {
     const plan = sessionPlan(ctx, () => durationSeconds(ctx.sessionSetting<string>('duration')));
-    return sessionCardLive(ctx.mac !== null, ctx.session() !== null || Boolean(ctx.mac?.active), plan);
+    const since = ctx.mac ? this._powerSwitch.observe(ctx.mac.power, new Date()) : null;
+    return {
+      ...sessionCardLive(ctx.mac !== null, ctx.session() !== null || Boolean(ctx.mac?.active), plan),
+      ...powerNowLive(ctx.mac, since),
+    };
   }
 
   dockMenu(ctx: ModuleContext): UiNode[] {
