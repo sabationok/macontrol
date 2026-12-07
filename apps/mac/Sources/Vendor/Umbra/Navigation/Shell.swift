@@ -75,7 +75,8 @@ public struct Shell<Sidebar: View, Header: View, Bar: View, Content: View>: View
         .frame(maxHeight: .infinity)
         .background {
             if theme.translucent {
-                VisualEffect(.sidebar).overlay(theme.palette.bgApp.opacity(0.35))
+                // Tints the window's one glass (`Backdrop`); no glass of its own.
+                theme.palette.bgApp.opacity(0.35)
             } else {
                 theme.palette.bgApp
             }
@@ -106,6 +107,8 @@ public struct Shell<Sidebar: View, Header: View, Bar: View, Content: View>: View
             .clipped()
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+        // The same glass as the sidebar, only darker.
+        .background { if theme.translucent { theme.palette.windowTint.ignoresSafeArea() } }
     }
 
     private func compactLayout(_ context: ShellContext) -> some View {
@@ -119,6 +122,8 @@ public struct Shell<Sidebar: View, Header: View, Bar: View, Content: View>: View
                     .onTapGesture { context.toggleSidebar() }
                     .transition(.opacity)
                 sidebarColumn
+                    // Over the content there is no glass to tint: the overlay is solid.
+                    .background(theme.palette.bgSolid)
                     .overlay(alignment: .trailing) { Rectangle().fill(theme.palette.lineStrong).frame(width: 1) }
                     .shadow(color: theme.palette.shadow, radius: 24, x: 8)
                     .transition(.move(edge: .leading))

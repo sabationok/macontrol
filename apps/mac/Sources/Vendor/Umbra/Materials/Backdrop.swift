@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// Window background. Translucent: the desktop through `.underWindowBackground`, darkened (or lightened) by
-/// `windowTint` so the Umbra blacks stay black. Solid when «Reduce transparency» is on.
+/// Window background. Translucent: the one glass of the window, `VisualEffect(.sidebar)` (columns only tint it,
+/// never stack a second glass). Solid when «Reduce transparency» is on.
 /// `glow: .accent` adds the soft accent spots of the web backdrop (top, centre, bottom), much weaker here
 /// because the real desktop already gives colour.
 public struct Backdrop: View {
@@ -17,8 +17,7 @@ public struct Backdrop: View {
     public var body: some View {
         ZStack {
             if theme.translucent {
-                VisualEffect(.underWindowBackground)
-                theme.palette.windowTint
+                VisualEffect(.sidebar)
             } else {
                 theme.palette.bgSolid
             }
