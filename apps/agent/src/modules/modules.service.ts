@@ -42,6 +42,11 @@ import { ModuleOrderService } from './services/module-order.service';
 
 /** Системна сторінка «Налаштування»: її будує сам реєстр, не модуль. */
 const SETTINGS_PAGE_ID = 'settings';
+/**
+ * Вкладка «Вигляд» «Налаштувань»: назву дає сервер, а вміст (тема, таймер) малює кожен клієнт сам за id сторінки —
+ * погоджений виняток про тему (CLAUDE.md, «Who owns what»). Вузлів у сторінки немає.
+ */
+const SETTINGS_APPEARANCE_PAGE_ID = 'settings-appearance';
 
 /**
  * Реєстр модулів MaControl: з них будуються індекс роутів і сторінки (по одній, таблицею вузлів), сюди приходять дії
@@ -212,6 +217,7 @@ export class ModulesService {
    */
   async buildPage(pageId: string, scope: UiScope, charts?: LiveChartRegistry): Promise<UiPageLayout | null> {
     if (pageId === SETTINGS_PAGE_ID) return this._layout(this._settingsPage(), scope);
+    if (pageId === SETTINGS_APPEARANCE_PAGE_ID) return this._layout(this._settingsAppearancePage(), scope);
     if (pageId === DOCK_PAGE_ID) return this._layout(this._dockPage(), scope);
     // Спершу модуль, якому сторінка належала в останньому індексі: зазвичай будується лише він.
     const owner = this._pageOwner.get(pageId);
@@ -263,7 +269,7 @@ export class ModulesService {
       for (const page of own) this._pageOwner.set(page.id, module.id);
       pages.push(...own);
     }
-    pages.push(this._settingsPage());
+    pages.push(this._settingsPage(), this._settingsAppearancePage());
     return pages;
   }
 
@@ -515,9 +521,23 @@ export class ModulesService {
       id: SETTINGS_PAGE_ID,
       module: 'host',
       title: 'Налаштування',
+      tab: 'Загальні',
       icon: { symbol: 'gearshape.fill', tone: 'gray' },
       group: 'system',
       children,
+    };
+  }
+
+  /** Вкладка «Вигляд» «Налаштувань»: лише назва, вміст клієнтський (див. SETTINGS_APPEARANCE_PAGE_ID). */
+  private _settingsAppearancePage(): UiPage {
+    return {
+      id: SETTINGS_APPEARANCE_PAGE_ID,
+      module: 'host',
+      title: 'Вигляд',
+      icon: { symbol: 'paintbrush', tone: 'gray' },
+      group: 'system',
+      parent: SETTINGS_PAGE_ID,
+      children: [],
     };
   }
 }

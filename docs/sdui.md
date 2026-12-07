@@ -42,10 +42,11 @@
 - **Хеш-роутинг** у web (`/app/#pageId`): одна статична сторінка в експорті, без редіректів (поки owner не вирішив
   інакше; чисті URL — відкрите питання).
 - **Тема** належить кожному клієнту (owner, 2026-11-27): web `localStorage macontrol:theme`, Mac `UserDefaults theme`.
-- **Клієнтські вкладки «Налаштувань»** (owner, 2026-12-07; правило «one subject per page» зі скіла `sdui`): web сам
-  ділить сторінку `settings` на «Загальні» (вузли сервера), «Вигляд» (тема, акцент, фон, скло, таймер) і «Прев'ю»
-  (лише stage preview: копія dev). Хеш `#settings`, `#settings/appearance`, `#settings/preview`
-  (`apps/web/src/shell/settings-tabs.tsx`). Назви цих трьох вкладок дає клієнт. Mac-аппка поки без вкладок.
+- **Вкладки «Налаштувань» від сервера, вміст «Вигляду» від клієнта** (owner, 2026-12-08; правило «one subject per
+  page» зі скіла `sdui`): сервер дає `settings` з `tab: 'Загальні'` і дочірню системну сторінку `settings-appearance`
+  «Вигляд» (`parent: 'settings'`, без вузлів). Її вміст (тема, акцент, фон, скло, таймер) малює кожен клієнт сам за id
+  (web `apps/web/src/shell/client-pages.tsx`, Mac `AppShell.swift`). На stage preview інтерцептор так само додає
+  `settings-preview` «Прев'ю» (`apps/web/src/mocks/preview-settings-page.ts`). Назви вкладок клієнт не вигадує.
 - **Vercel тільки читає**: дій звідти немає; пульс агента `macontrol:ui:alive` з налаштування «Пульс для Vercel».
 - Назви від сервера: `shell.modules[].title`, `page.title` (`CLAUDE.md`).
 - **Індекс і сторінки під `/api/ui/…`**, не `/ui/…`: решта API агента теж під `/api`.

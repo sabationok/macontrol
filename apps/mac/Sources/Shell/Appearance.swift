@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Port of `web/src/shell/appearance.tsx` (`AppearanceSection`).
-/// «Вигляд»: drawn by the client itself on its own tab «Вигляд» of the server page «Налаштування» (`settings`).
+/// «Вигляд»: drawn by the client itself on the server's tab page «Вигляд» of «Налаштування» (`settings-appearance`).
 /// The server knows nothing about it; the values live in this client only (`ThemeChoice`).
 struct AppearanceSection: View {
     @Binding var theme: ThemeChoice

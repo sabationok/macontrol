@@ -30,7 +30,11 @@ export function sidebarSections(shell: UiShell | null): SidebarSection[] {
     return page ? [{ page, children: [...rest.map((p) => ({ page: p, children: [] })), ...nested] }] : [];
   };
   const nodes = modules.filter((module) => !module.parent).flatMap((module) => moduleNode(module.id));
-  const system = pages.filter((item) => item.group === 'system').map((page) => ({ page, children: [] }));
+  // Системна сторінка з `parent` (не вікна) — дочірня свого батька, як сторінки модуля: «Налаштування» → «Вигляд».
+  const systemPages = pages.filter((item) => item.group === 'system' && !item.window);
+  const system = systemPages
+    .filter((page) => !page.parent)
+    .map((page) => ({ page, children: systemPages.filter((child) => child.parent === page.id).map((child) => ({ page: child, children: [] })) }));
   return [
     { key: 'modules', nodes },
     { key: 'system', nodes: system },

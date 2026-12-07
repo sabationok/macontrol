@@ -32,7 +32,11 @@ func sidebarSections(_ shell: UiShell?) -> [SidebarSection] {
         return [SidebarNode(page: page, children: own.dropFirst().map { SidebarNode(page: $0, children: []) } + nested)]
     }
     let nodes = modules.filter { $0.parent == nil }.flatMap { moduleNode($0.id) }
-    let system = pages.filter { $0.group == .system }.map { SidebarNode(page: $0, children: []) }
+    // A system page with `parent` is its parent's child, like a module's pages: «Налаштування» → «Вигляд».
+    let systemPages = pages.filter { $0.group == .system }
+    let system = systemPages.filter { $0.parent == nil }.map { page in
+        SidebarNode(page: page, children: systemPages.filter { $0.parent == page.id }.map { SidebarNode(page: $0, children: []) })
+    }
     return [SidebarSection(key: "modules", nodes: nodes), SidebarSection(key: "system", nodes: system)]
         .filter { !$0.nodes.isEmpty }
 }

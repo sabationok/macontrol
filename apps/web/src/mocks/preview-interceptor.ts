@@ -7,9 +7,10 @@ import type { ErrorNotifier } from '@/sdui/runtime';
 import type { MockModule, MockReply } from './mock-module';
 import { normalizeMockPage, pageInfo } from './normalize-mock-page';
 import { patchedPageIds, patchLayout } from './patch-page';
+import { previewSettingsMock } from './preview-settings-page';
 
 /** Модулі з мок-сторінками. Новий екран без сервера — ще одна фабрика тут. */
-const MOCK_MODULES: MockModule[] = [];
+const MOCK_MODULES: MockModule[] = [previewSettingsMock];
 // Модуль, якого сервер не віддає, додається лише разом із власними сторінками: самі доповнення його не створюють.
 
 const MOCK_TAG = 'mock';
