@@ -287,6 +287,10 @@ export class MacBridgeService implements OnModuleInit {
       this._logger.warn(`bad line from Mac: ${line.slice(0, 200)}`);
       return;
     }
+    if (!isWellFormed(message)) {
+      this._logger.warn(`malformed message from Mac: ${line.slice(0, 200)}`);
+      return;
+    }
     if (allowed && !allowed.has(message.type)) return;
     switch (message.type) {
       case 'wifi':
@@ -340,6 +344,23 @@ export class MacBridgeService implements OnModuleInit {
         return;
     }
   }
+}
+
+/** Типи без `data`: решта несе обʼєкт у `data`. */
+const DATALESS_TYPES: ReadonlySet<string> = new Set(['state.get', 'relayEnv', 'envify']);
+
+/**
+ * Рядок із сокета чи stdin — чужий ввід: один кривий рядок не має валити сервер. Перевіряємо форму конверта
+ * (`type` рядком, `data` обʼєктом там, де він є) і обовʼязковий `pageId` для `layout.get`.
+ */
+function isWellFormed(message: unknown): message is MacToAgentMessage {
+  if (!message || typeof message !== 'object') return false;
+  const { type, data } = message as { type?: unknown; data?: unknown };
+  if (typeof type !== 'string') return false;
+  if (DATALESS_TYPES.has(type)) return true;
+  if (!data || typeof data !== 'object') return false;
+  if (type === 'layout.get') return typeof (data as { pageId?: unknown }).pageId === 'string';
+  return true;
 }
 
 /**

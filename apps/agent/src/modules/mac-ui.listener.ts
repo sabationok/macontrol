@@ -50,7 +50,9 @@ export class MacUiListener implements OnModuleInit, OnModuleDestroy {
   onModuleInit() {
     this._subscriptions.push(
       this._bridge.events$.subscribe((event) => void this._apply(event)),
-      this._bridge.layoutRequests$.subscribe((request) => void this._open(request)),
+      this._bridge.layoutRequests$.subscribe((request) =>
+        this._open(request).catch((error: Error) => this._logger.warn(`layout.get failed: ${error.message}`)),
+      ),
       this._modules.structureChanged$.subscribe(() => void this._check()),
     );
     void this._check();
