@@ -48,7 +48,7 @@ export class MacAppChannelService implements OnApplicationShutdown {
   send(message: AgentToMacMessage) {
     const line = `${JSON.stringify(message)}\n`;
     if (REPLAYED.has(message.type)) this._last.set(message.type, line);
-    for (const client of this._clients) client.write(line);
+    for (const client of this._clients) if (client.writable) client.write(line);
   }
 
   onApplicationShutdown() {
@@ -75,7 +75,11 @@ export class MacAppChannelService implements OnApplicationShutdown {
     this._clients.add(client);
     for (const line of this._last.values()) client.write(line);
     this.connected$.next((message) => client.write(`${JSON.stringify(message)}\n`));
-    createInterface({ input: client }).on('line', (line) => this.lines$.next(line));
+    // A client that went away mid-write fails with EPIPE: readline re-emits the socket's error on itself, and an
+    // unhandled 'error' there kills the whole server. Both get a listener; the socket is just dropped.
+    createInterface({ input: client })
+      .on('line', (line) => this.lines$.next(line))
+      .on('error', () => client.destroy());
     client.on('error', () => client.destroy());
     client.on('close', () => {
       this._clients.delete(client);
