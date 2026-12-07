@@ -8,4 +8,6 @@ export const AWAKE_SETTINGS_PAGE = 'session-settings';
  * Налаштування Awake, що залежать від джерела живлення: блок «Від мережі | Від акумулятора» у вкладці «Налаштування»
  * і той самий блок в акордеоні сесії.
  */
-export const AWAKE_POWER_KEYS = ['duration', 'displayOff', 'lockOnLidClose', 'batteryStop', 'thermalStop'] as const;
+export const AWAKE_POWER_KEYS = ['duration', 'displayOff', 'batteryDim', 'lockOnLidClose', 'batteryStop', 'thermalStop'] as const;
+/** Пояснення під рядком «Зараз: …» вкладки «Налаштування». */
+export const POWER_NOW_TEXT = 'Сесія сама бере налаштування свого джерела, коли підключиш чи відключиш живлення.';

@@ -38,6 +38,7 @@ export const BATTERY_WARN_DEFAULT = 25;
  * Кінець сесії, ранній стоп за батареєю чи нагрівом і пауза перед сном (1,5 с) — у воркері (Guard/SessionGuard.swift).
  */
 export const GUARD_SETTING_KEYS: readonly string[] = [
+  'awake.batteryDim',
   'awake.batteryStop',
   'awake.displayOff',
   'awake.displayOffBattery',
@@ -69,3 +70,10 @@ export const STOP_REASON = {
 
 /** Причина відмови перевизначення, поки сесія йде: змінити можна лише на паузі. */
 export const SESSION_RUNNING_REFUSAL = 'Сесія йде: постав її на паузу, щоб змінити';
+
+/** «Стишувати звук наприкінці» Sleeper: за скільки до сну починати, як часто кроком, і коли повернути після сну. */
+export const FADE_WINDOW_MS = 5 * 60_000;
+export const FADE_TICK_MS = 10_000;
+export const FADE_RESTORE_AFTER_SLEEP_MS = 15_000;
+/** Гучність відійшла від нашої більше ніж на стільки — її змінили вручну. */
+export const FADE_USER_TOLERANCE = 3;

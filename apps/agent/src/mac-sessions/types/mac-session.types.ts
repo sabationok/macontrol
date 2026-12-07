@@ -47,6 +47,8 @@ export interface WorkerGuardSettings {
   /** 'off' | 'serious' | 'critical' для поточного джерела живлення. */
   awakeThermalStop: string;
   awakeDisplayOff: WorkerGuardDisplayOff;
+  /** «Притемнювати на батареї»: лише значення від акумулятора. */
+  awakeBatteryDim: boolean;
   /** Для поточного джерела живлення: зміна джерела — новий знімок. */
   awakeLockOnLidClose: boolean;
   sleeperBattery: string;
