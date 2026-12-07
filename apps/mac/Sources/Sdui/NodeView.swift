@@ -28,14 +28,17 @@ struct Ticking<Content: View>: View {
     @State private var visible = true
 
     var body: some View {
-        Group {
-            if active && visible {
-                TimelineView(.periodic(from: .now, by: 1)) { ctx in content(ctx.date) }
-            } else {
-                content(.now)
-            }
+        // One TimelineView whose schedule pauses, not an `if` between a TimelineView and a plain view: a branch swap
+        // gives the content a new identity, so every return to the window (occlusion → visible) rebuilt it and the
+        // page blinked once.
+        // Rows without a countdown get no timeline and no probe: a page is mostly such rows, and each probe's state
+        // flipped on every return to the window.
+        if active {
+            TimelineView(.animation(minimumInterval: 1, paused: !visible)) { ctx in content(ctx.date) }
+                .onWindowVisibility { visible = $0 }
+        } else {
+            content(.now)
         }
-        .onWindowVisibility { visible = $0 }    // outside the branch: the probe stays while paused
     }
 }
 
