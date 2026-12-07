@@ -4,8 +4,9 @@ import { ChevronRight, CircleAlert, CircleCheck, DatabaseZap, Info, Menu, Power,
 import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { levelOf, pathTo, sidebarPages, sidebarSections, type SidebarNode } from '@/lib/sidebar-sections';
 import { PageNodes } from '@/sdui/node-view';
-import { layoutNodes, type PageStore } from '@/sdui/page-layout';
-import { useAppState, useAppStateStore } from '@/sdui/app-state-store';
+import type { PageStore } from '@/sdui/page-layout';
+import { useAppStateStore, useStateSelector } from '@/sdui/app-state-store';
+import { usePageNodes } from '@/sdui/use-page-nodes';
 import { useRuntime, type LogType } from '@/sdui/runtime';
 import { AppearanceSection } from './appearance';
 import { TimerSection } from './timer-section';
@@ -78,10 +79,12 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
   const pathKey = path.map((n) => n.page.id).join('/');
   const pageId = page?.id;
   const layout = pageId ? pages.get(pageId) : undefined;
-  const state = useAppState();
-  // Прев'ю без Mac дає стейт лише зі своїми гілками (налаштування моків), без `system`.
-  const online = state?.system?.online === true;
-  const nodes = useMemo(() => (layout ? layoutNodes(layout, state) : []), [layout, state]);
+  // Каркас читає зі стейту лише хост і «онлайн» (примітиви): патч інших значень його не перемальовує. Прев'ю без Mac дає стейт лише зі своїми
+  // гілками (налаштування моків), без `system`.
+  const hasSystem = useStateSelector((state) => state?.system !== undefined);
+  const online = useStateSelector((state) => state?.system?.online === true);
+  const host = useStateSelector((state) => state?.system?.host);
+  const nodes = usePageNodes(layout);
   useServerToasts();
 
   // Сторінка на екрані: клієнт тягне лише її і тримає свіжою; інших сторінок не просить.
@@ -123,8 +126,8 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
           <div>
             <b>{shell.app.title}</b>
             <small>
-              {state?.system?.host ?? 'Mac'}
-              {state?.system ? ` · ${online ? 'онлайн' : 'офлайн'}` : null}
+              {host ?? 'Mac'}
+              {hasSystem ? ` · ${online ? 'онлайн' : 'офлайн'}` : null}
             </small>
           </div>
           <IconButton className="u-icon-btn s-close" icon={X} label="Закрити меню" onClick={() => setDrawer(false)} />

@@ -89,10 +89,16 @@ export const AppStateProvider = StoreContext.Provider;
 
 const NO_STORE = { subscribe: () => () => undefined, getSnapshot: () => undefined };
 
-/** Поточний AppState; без провайдера або до першого `state.full` — `undefined` (вузли малюються як є). */
-export function useAppState(): AppState | undefined {
+/**
+ * Точкова підписка: компонент перемальовується лише коли змінилось те, що повертає `select` (порівняння `Object.is`).
+ * `select` має віддавати примітив або гілку стейту як є: патч лишає посилання незмінених гілок, тож нова гілка —
+ * це справжня зміна. Новий обʼєкт із селектора давав би перемальовування на кожен патч. Без провайдера або до
+ * першого `state.full` стейт — `undefined`.
+ */
+export function useStateSelector<T>(select: (state: AppState | undefined) => T): T {
   const store = useContext(StoreContext) ?? NO_STORE;
-  return useSyncExternalStore(store.subscribe, store.getSnapshot, () => undefined);
+  const read = () => select(store.getSnapshot());
+  return useSyncExternalStore(store.subscribe, read, () => select(undefined));
 }
 
 export function useAppStateStore(): AppStateStore | null {

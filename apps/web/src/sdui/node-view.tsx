@@ -23,13 +23,13 @@ import type {
   UiTimer,
 } from '@macontrol/contracts';
 import { Check, Copy, Inbox, Info, TriangleAlert, X, CircleX } from 'lucide-react';
-import { useEffect, useState, useMemo } from 'react';
+import { memo, useEffect, useState, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { findSymbolIcon } from '@/lib/icons';
 import { Accordion, Badge, Button, Chip, Dialog, Dot, DotMenu, EmptyState, FlipText, IconButton, LinkButton, RollingText, Segmented, Select, Slider, Lockable, SectionHint, Spinner, Switch, SymbolIcon, toneStyle, toneVar } from '@sabationok/umbra-ui';
 import { EventScope, useBusySend, useEventScope } from './event-scope';
 import { useRuntime } from './runtime';
-import { useAppState } from './app-state-store';
+import { useStateSelector } from './app-state-store';
 import { useTimerPrefs } from '@/shell/timer-prefs';
 import { armTimerAudio, playTimerSound, unlockTimerAudio } from '@/shell/timer-sound';
 import { fieldError } from './field-error';
@@ -62,7 +62,11 @@ function clockSpan(s: number): string {
 /* ---------- dispatcher ---------- */
 
 /** Вузли, які малюються як блок панелі (з роздільником), а не як окремий рядок поза нею. */
-export function NodeView({ node }: { node: UiNode }) {
+/**
+ * Вузол за типом. `memo`: дерево сторінки після патча стейту лишає обʼєкти незмінених рядків тими самими
+ * (`usePageNodes`), тож перемальовуються лише рядки, чиє значення змінилось.
+ */
+export const NodeView = memo(function NodeView({ node }: { node: UiNode }) {
   switch (node.type) {
     case 'section': return <SectionNode node={node} />;
     case 'row': return <RowNode node={node} />;
@@ -82,7 +86,10 @@ export function NodeView({ node }: { node: UiNode }) {
     case 'input': return <InputNode node={node} />;
     case 'progress': return <ProgressNode node={node} />;
   }
-}
+});
+
+/** Вкладки верхнього рівня теж пропускаються, коли їхній вузол не змінився. */
+const PageTabsNode = memo(TabsNode);
 
 /** Вузли верхнього рівня сторінки: секції — як є, решта — у власній панелі. */
 export function PageNodes({ nodes }: { nodes: UiNode[] }) {
@@ -93,7 +100,7 @@ export function PageNodes({ nodes }: { nodes: UiNode[] }) {
           <NodeView key={node.id} node={node} />
         ) : node.type === 'tabs' ? (
           // Вкладки верхнього рівня (період статистики): кожна секція вкладки — окремий блок із проміжком, не одна панель.
-          <TabsNode key={node.id} node={node} page />
+          <PageTabsNode key={node.id} node={node} page />
         ) : (
           <div key={node.id} className="u-panel">
             <NodeView node={node} />
@@ -157,9 +164,8 @@ function SectionNode({ node }: { node: UiSection }) {
  * блокує, хоч `show` за такого стейту вузол показав би.
  */
 function useSectionLocked(node: UiSection): boolean {
-  const state = useAppState();
-  if (!node.locked) return false;
-  return readStatePath(state, node.locked.when.path) !== undefined && isShown(state, node.locked.when);
+  const when = node.locked?.when;
+  return useStateSelector((state) => (when ? readStatePath(state, when.path) !== undefined && isShown(state, when) : false));
 }
 
 function SectionChildren({ nodes }: { nodes: UiNode[] }) {
