@@ -1,5 +1,6 @@
 import {
   Activity,
+  MemoryStick,
   RotateCw,
   AppWindow,
   BatteryLow,
@@ -153,6 +154,7 @@ const SYMBOL_ICON: Record<string, LucideIcon | undefined> = {
   'cloud.fill': Cloud,
   command: Command,
   'cpu.fill': Cpu,
+  memorychip: MemoryStick,
   desktopcomputer: Monitor,
   'externaldrive.connected.to.line.below.fill': HardDrive,
   eye: Eye,
