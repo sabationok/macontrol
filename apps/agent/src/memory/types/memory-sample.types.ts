@@ -1,0 +1,30 @@
+/** Тиск на памʼять, як його показує macOS: норма, жовтий (попередження), червоний (критичний). */
+export type MemoryPressure = 'normal' | 'yellow' | 'red';
+
+/** Програма разом зі своїми процесами (все з одного `.app`) або окремий процес поза програмами. */
+export interface MemoryApp {
+  /** Стабільний ключ: з назви програми, для id вузла і дії «Закрити». */
+  key: string;
+  title: string;
+  bytes: number;
+  processes: number;
+  /** Шлях до `.app` для закриття; null — процес поза програмою, закривати нічого. */
+  bundlePath: string | null;
+  /** Сам MaControl (сервер і воркер): закрити не можна. */
+  self: boolean;
+}
+
+/** Один замір памʼяті Mac. Байти. */
+export interface MemorySample {
+  /** ISO. */
+  at: string;
+  pressure: MemoryPressure;
+  totalBytes: number;
+  usedBytes: number;
+  compressedBytes: number;
+  swapUsedBytes: number;
+  /** 0 — своп ще не виділено. */
+  swapTotalBytes: number;
+  /** За спаданням `bytes`, уже обрізано до `MEMORY_TOP_COUNT`. */
+  top: MemoryApp[];
+}

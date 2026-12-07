@@ -6,6 +6,7 @@ import { createInterface } from 'node:readline';
 import { BehaviorSubject, Subject } from 'rxjs';
 import type {
   GuardEvent,
+  MemoryReport,
   WorkerNotice,
   ProximityReport,
   ServerToWorkerMessage,
@@ -48,6 +49,8 @@ export class MacWorkerService implements OnApplicationShutdown {
   readonly notices$ = new Subject<WorkerNotice>();
   /** Bluetooth-пристрої поруч, поки сервер увімкнув `bluetoothScan`. */
   readonly proximity$ = new Subject<ProximityReport>();
+  /** Звіт про памʼять (модуль «Памʼять»): раз на `MEMORY_REPORT_INTERVAL_MS`. */
+  readonly memory$ = new Subject<MemoryReport>();
   private _process: ChildProcessWithoutNullStreams | null = null;
   private readonly _pending = new Map<string, Pending>();
   private _stopping = false;
@@ -151,6 +154,9 @@ export class MacWorkerService implements OnApplicationShutdown {
         return;
       case 'proximity':
         this.proximity$.next(message.data);
+        return;
+      case 'memory':
+        this.memory$.next(message.data);
         return;
       case 'state':
         this.state$.next(message.data);

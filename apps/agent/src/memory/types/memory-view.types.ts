@@ -1,0 +1,15 @@
+import type { MemoryEventEntity } from '../entities/memory-event.entity';
+import type { AppTrend } from '../helpers/app-trend';
+import type { MemorySample } from './memory-sample.types';
+
+/** Що видно на сторінках «Памʼяті» зараз: останній замір, тренди програм, останнє попередження, події. */
+export interface MemoryView {
+  sample: MemorySample | null;
+  /** Ключ програми → чи росте вона за останні пів години. */
+  trends: Record<string, AppTrend>;
+  /** ISO останнього надісланого попередження про тиск; null — не було за цей підйом. */
+  warnedAt: string | null;
+  /** Чи своп росте (за останні пів години). */
+  swapTrend: AppTrend;
+  events: MemoryEventEntity[];
+}
