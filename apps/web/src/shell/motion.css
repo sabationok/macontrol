@@ -58,3 +58,16 @@
   animation: s-shimmer 1.4s ease-in-out infinite;
 }
 @keyframes s-shimmer { to { transform: translateX(100%); } }
+
+/* ---------- графіки ---------- */
+/* Стовпчики виростають знизу по черзі зліва направо; нові дані плавно міняють висоту; наведення гасить решту плавно. */
+.u-chart-col { transition: opacity .18s var(--ease); }
+.u-chart-col[data-dim] { opacity: .45; }
+.u-chart-bar {
+  transform-box: fill-box; transform-origin: bottom;
+  animation: u-bar-grow .5s var(--ease) both; animation-delay: calc(min(var(--i, 0), 40) * 10ms);
+  transition: y .45s var(--ease), height .45s var(--ease);
+}
+@keyframes u-bar-grow { from { transform: scaleY(0); } }
+/* Значення в шапці графіка — RollingText (span.u-roll), колір і розмір як у старого span. */
+.u-chart-head .u-roll { color: var(--fg-3); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }

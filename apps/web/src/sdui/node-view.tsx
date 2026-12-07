@@ -716,9 +716,7 @@ function ChartNode({ node }: { node: UiChart }) {
     <div className="u-chart">
       <div className="u-chart-head">
         <b>{node.title}</b>
-        <span>
-          {starts[shown] ? `${formatBucket(starts[shown], node.unit)} · ${formatValue(totals[shown] ?? 0, node.format)}` : formatValue(total, node.format)}
-        </span>
+        <RollingText value={starts[shown] ? `${formatBucket(starts[shown], node.unit)} · ${formatValue(totals[shown] ?? 0, node.format)}` : formatValue(total, node.format)} />
       </div>
       <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={node.title} onPointerLeave={() => setHover(null)}>
         {[0.25, 0.5, 0.75].map((f) => (
@@ -727,13 +725,14 @@ function ChartNode({ node }: { node: UiChart }) {
         {starts.map((start, i) => {
           let y = H;
           return (
-            <g key={start} onPointerEnter={() => setHover(i)} opacity={hover === null || hover === i ? 1 : 0.45}>
+            <g key={start} className="u-chart-col" onPointerEnter={() => setHover(i)} data-dim={hover !== null && hover !== i ? 'true' : undefined} style={{ ['--i' as string]: i }}>
               <rect x={i * slot} y="0" width={slot} height={H} fill="transparent" />
               {series.map((s, si) => {
                 const value = node.points.find((p) => p.start === start && (p.series ?? '') === s)?.value ?? 0;
                 const h = (value / max) * (H - 4);
                 y -= h;
-                return h > 0 ? <rect key={s} x={i * slot + (slot - bar) / 2} y={y} width={bar} height={h} rx="0.6" fill={colorOf(s, si)} /> : null;
+                // Висота й y ще й стилем: так їх зміну підхоплює CSS-перехід (motion.css), атрибути лишаються запасом.
+                return h > 0 ? <rect key={s} className="u-chart-bar" x={i * slot + (slot - bar) / 2} y={y} width={bar} height={h} rx="0.6" fill={colorOf(s, si)} style={{ y, height: h }} /> : null;
               })}
             </g>
           );
