@@ -153,19 +153,19 @@ final class SessionGuard {
     /// скорочення кінця, події — серверу з причиною `emergencyStop`. Кеш знімка стирається цілком, а ключі частин
     /// лишаються в `handled`: ні сирота, ні новий воркер, ні повтор того самого знімка сесію не відновлять.
     /// Сон повертається й без сесії, якщо його хтось вимкнув: аварійна зупинка ніколи не лишає Mac без сну.
-    func emergencyStop() -> StopOutcome {
+    func emergencyStop(by caller: String?) -> StopOutcome {
         var outcome = StopOutcome()
         let rev = snapshot?.rev ?? 0
         if let awake = snapshot?.awake {
             outcome.sleepError = PowerService.setSleepDisabled(false)
             awakeEnded(awake)
             remember(Self.key(awake))
-            emit(rev: rev, session: "awake", reason: "emergencyStop", error: outcome.sleepError)
+            emit(rev: rev, session: "awake", reason: "emergencyStop", error: outcome.sleepError, by: caller)
             outcome.ended.append("awake")
         }
         if let sleeper = snapshot?.sleeper {
             remember(Self.key(sleeper))
-            emit(rev: rev, session: "sleeper", reason: "emergencyStop", error: nil)
+            emit(rev: rev, session: "sleeper", reason: "emergencyStop", error: nil, by: caller)
             outcome.ended.append("sleeper")
         }
         snapshot = nil
@@ -268,11 +268,11 @@ final class SessionGuard {
         if handled.count > Self.handledLimit { handled.removeFirst(handled.count - Self.handledLimit) }
     }
 
-    private func emit(rev: Int, session: String, reason: String, error: String?) {
+    private func emit(rev: Int, session: String, reason: String, error: String?, by: String? = nil) {
         let event = GuardEvent(
             rev: rev, id: UUID().uuidString.lowercased(), at: IsoDate.string(Date()), session: session, event: "ended",
             reason: reason, battery: PowerService.battery().percent, thermal: PowerService.thermal(), ok: error == nil,
-            error: error
+            error: error, by: by
         )
         pending.append(event)
         store.saveEvents(pending)

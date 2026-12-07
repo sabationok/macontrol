@@ -174,6 +174,8 @@ export interface GuardEvent {
   /** Сон повернуто (для Sleeper — якщо його треба було повертати). false — `error` каже чому. */
   ok: boolean;
   error?: string;
+  /** Хто зупинив (reason `emergencyStop`): процес команди з терміналу, напр. «pid 123, parent zsh (100), user …». */
+  by?: string;
 }
 
 /** Що воркер зробив чи помітив під час Awake, без кінця сесії. Сервер лише пише журнал і Telegram; без сервера — губиться. */

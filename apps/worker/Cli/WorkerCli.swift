@@ -60,14 +60,14 @@ enum WorkerCli {
             say("Воркер не працює.")
         }
         store.removeStop()
-        return stopHere(store)
+        return stopHere(store, by: request.text)
     }
 
     /// Без живого воркера: та сама охорона з кешу закриває сесії, події лягають у кеш і дійдуть до сервера з `hello`
     /// наступного воркера.
-    private static func stopHere(_ store: GuardStore) -> Code {
+    private static func stopHere(_ store: GuardStore, by caller: String) -> Code {
         let sessionGuard = SessionGuard(store: store)
-        let outcome = sessionGuard.emergencyStop()
+        let outcome = sessionGuard.emergencyStop(by: caller)
         // Скорочення (фокус, кінець Awake) йдуть у своїй черзі й повертаються на main: чекаємо їх у run loop.
         var done = false
         sessionGuard.whenShortcutsDone(limit: 10) { done = true }

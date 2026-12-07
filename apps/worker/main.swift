@@ -77,8 +77,9 @@ var stopping = false
 func emergencyStop() {
     guard !stopping else { return }
     stopping = true
-    log("emergency stop requested by \(store.loadStop()?.text ?? "unknown (signal without a request)")")
-    let outcome = sessionGuard.emergencyStop()
+    let caller = store.loadStop()?.text
+    log("emergency stop requested by \(caller ?? "unknown (signal without a request)")")
+    let outcome = sessionGuard.emergencyStop(by: caller)
     log("emergency stop: ended \(outcome.ended.isEmpty ? "nothing" : outcome.ended.joined(separator: ", ")), sleep \(outcome.sleepError ?? "on")")
     sessionGuard.whenShortcutsDone(limit: 10) {
         store.removeStop()

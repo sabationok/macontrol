@@ -356,6 +356,7 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy, Module
 
   private async _recordGuardEvent(event: GuardEvent) {
     const reason = guardReasonText(event);
+    if (event.by) this._log(`Аварійна зупинка воркера з термінала о ${formatHhmm(event.at) ?? event.at}: ${event.by}`);
     if (event.session === 'awake') {
       const session = this._awake;
       if (session && event.rev >= (session.guardRev ?? 0)) return this._stopAwake(reason, 'mac', event);
