@@ -12,6 +12,8 @@ RULES="/etc/sudoers.d/mc-sleepControl /etc/sudoers.d/mc-thermalRead"
 
 rm -rf /Applications/MaControl.app /Applications/Awake.app
 [ -L "$HOME/.local/bin/awake" ] || [ -f "$HOME/.local/bin/awake" ] && rm -f "$HOME/.local/bin/awake"
+# Команда `macontrol` (scripts/install-cli.sh) — посилання на воркер видаленої аппки.
+[ -L "$HOME/.local/bin/macontrol" ] && rm -f "$HOME/.local/bin/macontrol"
 
 if [ "${1:-}" = "--purge" ]; then
   rm -rf "$HOME/.config/awake"

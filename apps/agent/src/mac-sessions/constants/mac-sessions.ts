@@ -65,6 +65,7 @@ export const STOP_REASON = {
   lowBattery: 'низький заряд',
   overheat: 'перегрів',
   interrupted: 'перервано',
+  emergencyStop: 'аварійна зупинка з терміналу',
 } as const;
 
 /** Причина відмови перевизначення, поки сесія йде: змінити можна лише на паузі. */

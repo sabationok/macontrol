@@ -8,10 +8,14 @@
 import Foundation
 import LocalAuthentication
 
+// З аргументами це команда з терміналу (`mc-worker stop | status | help`, Cli/WorkerCli.swift), а не воркер: виконує
+// її і виходить, нічого з нижчого не запускаючи (ні трампліна, ні передачі охорони).
+WorkerCli.runIfCommand(CommandLine.arguments)
+
 // Першим ділом: стати відповідальним за себе, щоб дозволи питались від імені воркера (System/Responsibility.swift).
 Responsibility.disclaimIfNeeded()
 
-let workerVersion = "0.4.0"
+let workerVersion = "0.5.0"
 /// Як часто стан іде серверу без запиту. Сервер вважає Mac офлайн після 30 с тиші.
 let statePeriod: TimeInterval = 5
 /// Як часто охорона перевіряє час.
@@ -26,6 +30,8 @@ signal(SIGPIPE, SIG_IGN)
 // Ctrl-C / закритий термінал зупиняють сервер; воркер дізнається про це з кінця stdin і вирішує сам (сирота).
 signal(SIGINT, SIG_IGN)
 signal(SIGHUP, SIG_IGN)
+// SIGUSR1 — аварійна зупинка з терміналу (`mc-worker stop`); обробник нижче, коли охорона вже є.
+signal(WorkerCli.stopSignal, SIG_IGN)
 
 let store = GuardStore()
 // SIGTERM шле новий воркер (WorkerHandover): вийти одразу, сон не чіпати — охорону бере новий.
@@ -37,6 +43,10 @@ terminateSource.resume()
 // Старий воркер-сирота виходить, і лише тоді читаємо кеш, який він міг щойно дописати.
 WorkerHandover.takeOver(store)
 let sessionGuard = SessionGuard(store: store)
+WorkerLog.write("worker \(workerVersion) started\(sessionGuard.isActive ? ", guarding a cached session" : "")")
+let stopSource = DispatchSource.makeSignalSource(signal: WorkerCli.stopSignal, queue: .main)
+stopSource.setEventHandler { emergencyStop() }
+stopSource.resume()
 
 // MARK: вихід
 
@@ -51,27 +61,35 @@ func send(type: String, data: [String: Any]) {
     writeAll(1, line)
 }
 
-func log(_ text: String) {
-    writeAll(2, Data("mc-worker: \(text)\n".utf8))
+func exitWorker() -> Never {
+    store.removePid(ifOwnedBy: getpid())
+    WorkerLog.write("worker exits")
+    exit(0)
 }
 
-func writeAll(_ fd: Int32, _ data: Data) {
-    data.withUnsafeBytes { raw in
-        guard var pointer = raw.baseAddress else { return }
-        var left = raw.count
-        while left > 0 {
-            let written = write(fd, pointer, left)
-            if written < 0 && errno == EINTR { continue }
-            guard written > 0 else { return }
-            pointer += written
-            left -= written
-        }
+// MARK: аварійна зупинка
+
+/// Воркер зупиняється: нові знімки не беремо (сесію закрито; новий воркер отримає знімок сервера після `hello`).
+var stopping = false
+
+/// `mc-worker stop` (SIGUSR1): закрити сесії, повернути сон, стерти кеш знімка, події — серверу, вийти. Сервер, якщо
+/// живий, запише кінець сесії з Telegram і запустить новий воркер; мертвий — подія лишиться в кеші до наступного `hello`.
+func emergencyStop() {
+    guard !stopping else { return }
+    stopping = true
+    log("emergency stop requested by \(store.loadStop()?.text ?? "unknown (signal without a request)")")
+    let outcome = sessionGuard.emergencyStop()
+    log("emergency stop: ended \(outcome.ended.isEmpty ? "nothing" : outcome.ended.joined(separator: ", ")), sleep \(outcome.sleepError ?? "on")")
+    sessionGuard.whenShortcutsDone(limit: 10) {
+        store.removeStop()
+        exitAfterAck(deadline: Date().addingTimeInterval(2))
     }
 }
 
-func exitWorker() -> Never {
-    store.removePid(ifOwnedBy: getpid())
-    exit(0)
+/// Дати серверу підтвердити події, щоб вони не прийшли вдруге з `hello` (він і так відкине повтор за id).
+func exitAfterAck(deadline: Date) {
+    if orphan || sessionGuard.pending.isEmpty || Date() >= deadline { exitWorker() }
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { exitAfterAck(deadline: deadline) }
 }
 
 /// Сервер зник. Без охорони виходимо, як раніше; з охороною — стежимо далі, доки вона не вичерпається (тоді виходимо
@@ -267,6 +285,7 @@ func handle(_ line: String) {
         default: finish(request, error: perform(request))
         }
     case "guard":
+        if stopping { return }
         guard let snapshot = try? decoder.decode(Message<WorkerGuard>.self, from: data).data else {
             return log("bad guard: \(line.prefix(200))")
         }

@@ -37,7 +37,7 @@ with `vendor.json`, not edited in this repo). The build is `scripts/build-mac.sh
 under `mac/Sources`, so a new file needs no project entry.
 
 Worker (pure Swift, binary `mc-worker`): `Worker/main.swift` (the JSON-lines protocol of `contracts/src/worker.ts`),
-`Worker/SudoersRules.swift`, `Worker/System/*` (one service per system area), `Worker/Guard/*` (session guard). `scripts/build-worker.sh` lists every
+`Worker/SudoersRules.swift`, `Worker/System/*` (one service per system area), `Worker/Guard/*` (session guard), `Worker/Cli/*` (terminal commands `stop | status | help`), `Worker/WorkerLog.swift` (own log file). `scripts/build-worker.sh` lists every
 file by hand: a new worker file missing there is a finding.
 
 ## Rules

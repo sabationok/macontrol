@@ -4,6 +4,7 @@
 # Це фоновий бандл (LSUIElement, без іконки в Dock): macOS видає дозволи Bluetooth і геолокації (назва Wi-Fi)
 # лише бандлу з Info.plist, тож дозволи належать воркеру, а не аппці й не терміналу.
 # Бінарник: build/MaControlWorker.app/Contents/MacOS/mc-worker (MACONTROL_WORKER для pnpm server:dev).
+# З терміналу: `mc-worker stop | status | help` (apps/worker/Cli); посилання `macontrol` кладе scripts/install-cli.sh.
 # WORKER_ID перевизначає bundle id; build-mac.sh кладе бандл у MaControl.app/Contents/Library/Helpers/.
 set -euo pipefail
 cd "$(dirname "$0")/../apps/worker"
@@ -17,6 +18,7 @@ swiftc -swift-version 5 -O \
   -framework IOKit -framework CoreAudio -framework AudioToolbox -framework CoreWLAN -framework CoreGraphics \
   -framework LocalAuthentication -framework CoreLocation -framework CoreBluetooth \
   main.swift \
+  WorkerLog.swift \
   SudoersRules.swift \
   System/AppPermission.swift \
   System/Shell.swift \
@@ -39,6 +41,8 @@ swiftc -swift-version 5 -O \
   Guard/GuardStore.swift \
   Guard/WorkerHandover.swift \
   Guard/SessionGuard.swift \
+  Cli/StopRequest.swift \
+  Cli/WorkerCli.swift \
   -o "$APP/Contents/MacOS/mc-worker"
 LOC="macOS показує назву мережі Wi-Fi лише з дозволом геолокації. За нею MaControl знає, чи Mac у довіреній мережі. Координати не зберігаються."
 BT="MaControl стежить за сигналом вашого iPhone чи Apple Watch і блокує Mac, коли ви відходите (модуль «Поруч»)."
@@ -51,8 +55,8 @@ cat > "$APP/Contents/Info.plist" <<PLIST
   <key>CFBundleDisplayName</key><string>MaControl Worker</string>
   <key>CFBundleExecutable</key><string>mc-worker</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>0.4.0</string>
-  <key>CFBundleVersion</key><string>4</string>
+  <key>CFBundleShortVersionString</key><string>0.5.0</string>
+  <key>CFBundleVersion</key><string>5</string>
   <key>LSMinimumSystemVersion</key><string>14.0</string>
   <key>LSUIElement</key><true/>
   <key>NSLocationUsageDescription</key><string>$LOC</string>

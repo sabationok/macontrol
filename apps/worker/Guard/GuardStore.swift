@@ -27,8 +27,13 @@ struct GuardStore {
     var guardURL: URL { base.appendingPathComponent("worker-guard.json") }
     var eventsURL: URL { base.appendingPathComponent("worker-events.json") }
     var pidURL: URL { base.appendingPathComponent("worker.pid") }
+    /// Запит аварійної зупинки від `mc-worker stop` (Cli/StopRequest.swift): хто і коли. Воркер стирає його, коли зупинився.
+    var stopURL: URL { base.appendingPathComponent("worker-stop.json") }
 
     func loadGuard() -> GuardCache { read(GuardCache.self, from: guardURL) ?? .empty }
+    func loadStop() -> StopRequest? { read(StopRequest.self, from: stopURL) }
+    func saveStop(_ request: StopRequest) { write(request, to: stopURL) }
+    func removeStop() { try? FileManager.default.removeItem(at: stopURL) }
     func saveGuard(_ cache: GuardCache) { write(cache, to: guardURL) }
     func loadEvents() -> [GuardEvent] { read([GuardEvent].self, from: eventsURL) ?? [] }
     func saveEvents(_ events: [GuardEvent]) { write(events, to: eventsURL) }

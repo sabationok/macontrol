@@ -141,6 +141,49 @@ final class SessionGuard {
         }
     }
 
+    // MARK: аварійна зупинка
+
+    /// Що зробила аварійна зупинка: які сесії закрито і чи сон знову ввімкнено (nil — так, інакше текст помилки).
+    struct StopOutcome {
+        var ended: [String] = []
+        var sleepError: String?
+    }
+
+    /// `mc-worker stop`: закрити Awake і Sleeper зараз (без сну за Sleeper), повернути сон, вимкнути фокус і запустити
+    /// скорочення кінця, події — серверу з причиною `emergencyStop`. Кеш знімка стирається цілком, а ключі частин
+    /// лишаються в `handled`: ні сирота, ні новий воркер, ні повтор того самого знімка сесію не відновлять.
+    /// Сон повертається й без сесії, якщо його хтось вимкнув: аварійна зупинка ніколи не лишає Mac без сну.
+    func emergencyStop() -> StopOutcome {
+        var outcome = StopOutcome()
+        let rev = snapshot?.rev ?? 0
+        if let awake = snapshot?.awake {
+            outcome.sleepError = PowerService.setSleepDisabled(false)
+            awakeEnded(awake)
+            remember(Self.key(awake))
+            emit(rev: rev, session: "awake", reason: "emergencyStop", error: outcome.sleepError)
+            outcome.ended.append("awake")
+        }
+        if let sleeper = snapshot?.sleeper {
+            remember(Self.key(sleeper))
+            emit(rev: rev, session: "sleeper", reason: "emergencyStop", error: nil)
+            outcome.ended.append("sleeper")
+        }
+        snapshot = nil
+        saveGuard()
+        if outcome.sleepError == nil, PowerService.isSleepBlocked() {
+            outcome.sleepError = PowerService.setSleepDisabled(false)
+        }
+        return outcome
+    }
+
+    /// Після вже поставлених скорочень (фокус, кінець Awake), але не довше за `limit`: скорочення може зависнути.
+    func whenShortcutsDone(limit: TimeInterval, _ block: @escaping () -> Void) {
+        var called = false
+        let once = { if !called { called = true; block() } }
+        afterShortcuts(once)
+        DispatchQueue.main.asyncAfter(deadline: .now() + limit, execute: once)
+    }
+
     // MARK: дії
 
     /// Кінець Awake: повернути сон.
@@ -216,9 +259,13 @@ final class SessionGuard {
         guard var next = snapshot else { return }
         clear(&next)
         snapshot = next
+        remember(key)
+        saveGuard()
+    }
+
+    private func remember(_ key: String) {
         handled.append(key)
         if handled.count > Self.handledLimit { handled.removeFirst(handled.count - Self.handledLimit) }
-        saveGuard()
     }
 
     private func emit(rev: Int, session: String, reason: String, error: String?) {
