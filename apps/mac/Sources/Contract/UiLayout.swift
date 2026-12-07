@@ -179,6 +179,8 @@ indirect enum UiNode: Decodable, Identifiable, Hashable {
     case notice(UiNotice)
     case separator(id: String, word: String?)
     case qr(id: String, value: String, expiresAt: Date?)
+    case input(UiInput)
+    case progress(UiProgress)
     case unknown(id: String)
 
     var id: String {
@@ -194,6 +196,8 @@ indirect enum UiNode: Decodable, Identifiable, Hashable {
         case .status(let status): status.id
         case .timer(let timer): timer.id
         case .chart(let chart): chart.id
+        case .input(let input): input.id
+        case .progress(let progress): progress.id
         }
     }
 
@@ -255,6 +259,10 @@ indirect enum UiNode: Decodable, Identifiable, Hashable {
         case "qr":
             self = .qr(id: id, value: try c.decode(String.self, forKey: .value),
                        expiresAt: try c.decodeIfPresent(Date.self, forKey: .expiresAt))
+        case "input":
+            self = .input(try UiInput(from: decoder))
+        case "progress":
+            self = .progress(try UiProgress(from: decoder))
         default:
             self = .unknown(id: id)
         }
@@ -355,6 +363,64 @@ enum SessionPlan: Decodable, Hashable {
             return end
         }
     }
+}
+
+/// Поле налаштування в рядку: текст або число. Значення бере зі стейту (`module` / `key`), шле `setting` на Enter / blur.
+struct UiInput: Decodable, Hashable {
+    enum Kind: String, Decodable { case text, number }
+    var id: String
+    var label: String
+    var hint: String?
+    var icon: UiIcon?
+    var module: String
+    var key: String
+    var kind: Kind
+    /// Зі стейту: рядок або число; клієнт показує текстом.
+    var value: UiScalar?
+    var placeholder: String?
+    var min: Double?
+    var max: Double?
+    var step: Double?
+    var unit: String?
+    var disabled: Bool?
+
+    var setting: UiSettingRef { UiSettingRef(module: module, key: key, target: nil) }
+
+    private enum Keys: String, CodingKey { case id, label, hint, icon, module, key, kind, value, placeholder, min, max, step, unit, disabled }
+
+    /// Lenient where a newer server or an odd state could differ: an unknown `kind` is drawn as text, a value that is
+    /// not a scalar as empty, so one node never blanks the page.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: Keys.self)
+        id = try c.decode(String.self, forKey: .id)
+        label = try c.decode(String.self, forKey: .label)
+        hint = try c.decodeIfPresent(String.self, forKey: .hint)
+        icon = try c.decodeIfPresent(UiIcon.self, forKey: .icon)
+        module = try c.decode(String.self, forKey: .module)
+        key = try c.decode(String.self, forKey: .key)
+        kind = (try? c.decodeIfPresent(String.self, forKey: .kind)).flatMap(Kind.init(rawValue:)) ?? .text
+        value = (try? c.decodeIfPresent(UiScalar.self, forKey: .value)) ?? nil
+        placeholder = try c.decodeIfPresent(String.self, forKey: .placeholder)
+        min = try c.decodeIfPresent(Double.self, forKey: .min)
+        max = try c.decodeIfPresent(Double.self, forKey: .max)
+        step = try c.decodeIfPresent(Double.self, forKey: .step)
+        unit = try c.decodeIfPresent(String.self, forKey: .unit)
+        disabled = try c.decodeIfPresent(Bool.self, forKey: .disabled)
+    }
+}
+
+/// Смуга заповнення «використано з ліміту»; `warnAt` / `alertAt` — частки, з яких колір жовтий / червоний.
+struct UiProgress: Decodable, Hashable {
+    var id: String
+    var label: String
+    var hint: String?
+    var icon: UiIcon?
+    var value: Double
+    var max: Double
+    var valueLabel: String?
+    var tone: UiTone?
+    var warnAt: Double?
+    var alertAt: Double?
 }
 
 struct UiStatus: Decodable, Hashable {

@@ -71,6 +71,8 @@ struct NodeView: View {
         // `.u-sep`, padding 10 14
         case .separator(_, let word): Separator(word)
         case .qr(_, let value, _): QrNode(value: value)
+        case .input(let i): InputNode(node: i, send: send)
+        case .progress(let p): ProgressNode(node: p)
         case .unknown: EmptyView()
         }
     }
