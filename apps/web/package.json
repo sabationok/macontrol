@@ -13,7 +13,7 @@
   },
   "dependencies": {
     "@macontrol/contracts": "workspace:*",
-    "@sabationok/umbra-ui": "0.2.0-dev.20261207215810",
+    "@sabationok/umbra-ui": "0.2.0-dev.20261207221122",
     "clsx": "2.1.1",
     "lucide-react": "1.70.0",
     "next": "15.5.29",

@@ -9,7 +9,7 @@
 /* ---------- sidebar ---------- */
 .s-side {
   position: sticky; top: var(--dvi-inset-top, 0px); height: var(--s-vh); display: flex; flex-direction: column;
-  background: var(--bg-app); border-right: 1px solid var(--line); overflow-y: auto;
+  background: var(--sidebar-tint); border-right: 1px solid var(--line); overflow-y: auto;
 }
 /* Картка Mac угорі сайдбару, як у Mac-аппці: окрема підкладка під назвою й хостом. */
 .s-host {
@@ -80,7 +80,7 @@
 /* ---------- main ---------- */
 /* Одне скло на вікно: шпалери розмиває лише body::before (umbra-ui), основа й сайдбар тільки затемнюють його. */
 .s-main { position: relative; min-width: 0; display: flex; flex-direction: column; }
-.s-main::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--bg-main, transparent); pointer-events: none; }
+.s-main::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--window-tint); pointer-events: none; }
 .s-top {
   /* Однакова висота на кожному рівні: «назад», крихти й бейдж не роздувають хедер. */
   position: sticky; top: var(--dvi-inset-top, 0px); z-index: 5; display: flex; align-items: center; gap: 10px; box-sizing: border-box; min-height: 58px;
