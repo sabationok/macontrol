@@ -13,6 +13,7 @@ import { TailscaleModule } from './tailscale';
 import { ServerInfoModule } from './server-info';
 import { TrustedNetworksModule } from './trusted-networks';
 import { ProximityModule } from './proximity';
+import { TrafficModule } from './traffic';
 import { LogsModule } from './logs/logs.module';
 import { MacBridgeModule } from './mac-bridge/mac-bridge.module';
 import { MacSessionsModule } from './mac-sessions/mac-sessions.module';
@@ -47,6 +48,7 @@ import { WebStoreModule } from './web-store';
     ServerInfoModule,
     TrustedNetworksModule,
     ProximityModule,
+    TrafficModule,
     DevicesModule,
     AuthModule,
     SessionsModule,

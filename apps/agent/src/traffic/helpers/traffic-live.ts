@@ -1,0 +1,85 @@
+import type { LiveValue, UiList, UiTone } from '@macontrol/contracts';
+import { MB, TRAFFIC_ALERT_AT, TRAFFIC_LIMIT_OFF, TRAFFIC_TOP_APPS, TRAFFIC_WARN_AT } from '../constants/traffic';
+import type { TrafficAppLimitEntity } from '../entities/traffic-app-limit.entity';
+import type { TrafficNetwork } from '../types/traffic-report.types';
+import type { TrafficAppUsage, TrafficDays } from '../types/traffic-usage.types';
+import { formatTrafficBytes, formatTrafficLimit } from './format-traffic-bytes';
+import { trafficCompare } from './traffic-compare';
+
+export interface TrafficLiveInput {
+  network: TrafficNetwork;
+  economy: boolean;
+  /** Ліміт дорогих мереж у МБ або `off`. */
+  costlyLimit: string;
+  /** Лічильник програм присилає звіти. */
+  counting: boolean;
+  days: TrafficDays;
+  apps: TrafficAppUsage[];
+  limits: TrafficAppLimitEntity[];
+}
+
+/** Тон частки ліміту: як у progress (`warnAt` / `alertAt`), щоб статус рядка і смуга казали одне. */
+function shareTone(used: number, limit: number): UiTone {
+  const share = limit > 0 ? used / limit : 0;
+  return share >= TRAFFIC_ALERT_AT ? 'red' : share >= TRAFFIC_WARN_AT ? 'orange' : 'green';
+}
+
+/** Id рядків ліміту програми: і на сторінці, і в `live.traffic.*`. */
+export function trafficLimitKey(limit: Pick<TrafficAppLimitEntity, 'id'>): string {
+  return `limit-${limit.id}`;
+}
+
+/**
+ * `live.traffic.*`: усе, що на сторінках «Трафіку» міняється з кожним звітом лічильника (мережа, підсумки, програми,
+ * використання лімітів). Структура сторінок від цього не міняється.
+ */
+export function trafficLive(input: TrafficLiveInput): Record<string, LiveValue> {
+  const { network, economy, costlyLimit, days, apps, limits } = input;
+  const { today, yesterday } = days;
+  const live: Record<string, LiveValue> = {};
+
+  const name = network.name ?? 'невідома';
+  live.networkTitle = network.costly === true ? `Мережа: ${name} · дорога` : network.costly === false ? `Мережа: ${name} · безкоштовна` : `Мережа: ${name}`;
+  live.networkVariant = network.costly === true ? 'warn' : 'info';
+  live.networkText =
+    network.costly === null
+      ? 'Чи мережа дорога (хотспот, мобільний інтернет), воркер MaControl поки не каже: весь трафік рахується як безкоштовний.'
+      : economy
+        ? 'Економ-режим увімкнено: ліміти діють.'
+        : network.costly
+          ? 'Економ-режим вимкнено: трафік лише рахується.'
+          : 'Ліміти дорогих мереж тут не діють.';
+  live.counter = input.counting ? 'on' : 'off';
+
+  const limitMb = costlyLimit === TRAFFIC_LIMIT_OFF ? 0 : Number(costlyLimit);
+  live.costlyLimit = limitMb > 0 ? 'on' : 'off';
+  live.costlyUsed = Math.round(today.costly / MB);
+  live.costlyMax = limitMb || 1;
+  live.costlyLabel = limitMb > 0 ? `${formatTrafficBytes(today.costly)} з ${formatTrafficLimit(limitMb)}` : formatTrafficBytes(today.costly);
+
+  live.inValue = formatTrafficBytes(today.in);
+  live.inCompare = trafficCompare(today.in, yesterday.in);
+  live.outValue = formatTrafficBytes(today.out);
+  live.outCompare = trafficCompare(today.out, yesterday.out);
+  live.costlyValue = formatTrafficBytes(today.costly);
+  live.costlyCompare = trafficCompare(today.costly, yesterday.costly, 'down');
+
+  const items: UiList['items'] = apps.slice(0, TRAFFIC_TOP_APPS).map((app) => ({
+    id: app.name,
+    label: app.name,
+    value: formatTrafficBytes(app.in + app.out),
+    hint: `↓ ${formatTrafficBytes(app.in)} · ↑ ${formatTrafficBytes(app.out)}${app.costly ? ` · ${formatTrafficBytes(app.costly)} через дорогу мережу` : ''}`,
+  }));
+  live.apps = items;
+
+  const byName = new Map(apps.map((app) => [app.name, app]));
+  for (const limit of limits) {
+    const app = byName.get(limit.app);
+    const used = app ? app.in + app.out : 0;
+    const key = trafficLimitKey(limit);
+    live[`${key}-status`] = { label: `${formatTrafficBytes(used)} з ${formatTrafficLimit(limit.limitMb)}`, tone: shareTone(used / MB, limit.limitMb) };
+    live[`${key}-used`] = Math.round(used / MB);
+    live[`${key}-label`] = `${formatTrafficBytes(used)} з ${formatTrafficLimit(limit.limitMb)}`;
+  }
+  return live;
+}

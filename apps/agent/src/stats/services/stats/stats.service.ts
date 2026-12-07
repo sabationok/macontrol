@@ -144,7 +144,9 @@ export class StatsService {
       throw new AppException(API_ERROR_CODES.invalidCommand, 'Timeline is too long: narrow the range or use a coarser granularity', HttpStatus.BAD_REQUEST);
     }
     const from = buckets[0] ?? filter.from;
-    const rows = this._cells({ ...filter, from });
+    // `limit` — top-N значень після суми, не поле запиту до знімків.
+    const { limit, ...cells } = filter;
+    const rows = this._cells({ ...cells, from });
     const totals: StatMetrics = {};
     const byValue = new Map<string, number>();
     const statuses = new Set<string>();
@@ -154,7 +156,7 @@ export class StatsService {
       statuses.add(row.status);
     }
     const ranked = [...byValue.entries()].sort((a, b) => b[1] - a[1]).map(([value]) => value);
-    const values = ranked.slice(0, filter.limit ?? STAT_DEFAULT_VALUE_LIMIT);
+    const values = ranked.slice(0, limit ?? STAT_DEFAULT_VALUE_LIMIT);
     const kept = new Set(values);
     const byPeriod = new Map<number, StatMetrics>();
     for (const row of rows) {
