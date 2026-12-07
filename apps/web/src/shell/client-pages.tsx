@@ -12,6 +12,11 @@ import { TimerSection } from './timer-section';
  */
 const SETTINGS_APPEARANCE_PAGE_ID = 'settings-appearance';
 
+/** Сторінка з клієнтським вмістом: їй не треба чекати розмітки сервера (без скелетона). */
+export function isClientPage(pageId: string | undefined): boolean {
+  return pageId === SETTINGS_PREVIEW_PAGE_ID || pageId === SETTINGS_APPEARANCE_PAGE_ID;
+}
+
 /** Клієнтський вміст сторінки `pageId`; null — сторінка вся з вузлів сервера. */
 export function ClientPageContent({ pageId }: { pageId: string | undefined }) {
   if (pageId === SETTINGS_PREVIEW_PAGE_ID) return <PreviewSection />;

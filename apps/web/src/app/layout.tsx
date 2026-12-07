@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import '@sabationok/umbra-ui/style.css';
 import '../shell/shell.css';
+import '../shell/motion.css';
 import { DevBuildIndicator } from '../shell/dev-build-indicator';
 import { GlassBlurBoot } from '../shell/glass-blur';
 import { GLASS_BLUR_BOOT_SCRIPT } from '../shell/web-config';

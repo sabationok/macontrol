@@ -2,13 +2,14 @@
 import type { UiPageInfo, UiShell } from '@macontrol/contracts';
 import { ChevronRight, CircleAlert, CircleCheck, DatabaseZap, Info, Menu, Power, TriangleAlert, X, type LucideIcon } from 'lucide-react';
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { levelOf, pathTo, sidebarPages, sidebarSections, type SidebarNode } from '@/lib/sidebar-sections';
 import { PageNodes } from '@/sdui/node-view';
 import type { PageStore } from '@/sdui/page-layout';
 import { useAppStateStore, useStateSelector } from '@/sdui/app-state-store';
 import { usePageNodes } from '@/sdui/use-page-nodes';
 import { useRuntime, type LogType } from '@/sdui/runtime';
-import { ClientPageContent } from './client-pages';
+import { ClientPageContent, isClientPage } from './client-pages';
 import { IconButton, SectionHint, SymbolIcon } from '@sabationok/umbra-ui';
 
 /** Де сторінку видно, якщо не всюди: тихий рядок у самому низу сторінки, не в шапці. */
@@ -36,7 +37,14 @@ function useHash(): [string, (id: string) => void] {
     window.addEventListener('hashchange', read);
     return () => window.removeEventListener('hashchange', read);
   }, []);
-  return [hash, (id) => (window.location.hash = id)];
+  // Стан міняємо одразу (не чекаючи hashchange), щоб перехід сторінки встиг зняти новий кадр.
+  return [
+    hash,
+    (id) => {
+      window.location.hash = id;
+      setHash(id);
+    },
+  ];
 }
 
 export interface ShellProps {
@@ -109,8 +117,11 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
   }, [pathKey]);
 
   const navigate = (id: string) => {
-    go(id);
-    setDrawer(false);
+    if (id === page?.id) return setDrawer(false);
+    withPageTransition(() => {
+      go(id);
+      setDrawer(false);
+    });
   };
   const toggle = (id: string) =>
     setOpen((prev) => {
@@ -164,7 +175,7 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
         <div className="s-head" ref={headRef}>
         <header className="s-top">
           <IconButton className="u-icon-btn s-burger" icon={Menu} label="Меню" onClick={() => setDrawer(true)} />
-          <h1>{top ? labelOf(top.page) : null}</h1>
+          <h1 key={top?.page.id}>{top ? labelOf(top.page) : null}</h1>
           {trailing ? <div className="s-trailing">{trailing}</div> : null}
         </header>
         {crumbs.length ? (
@@ -189,6 +200,7 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
           <div className="s-tabs" role="tablist">
             {tabs.map((t) => (
               <button key={t.key} type="button" role="tab" aria-selected={t.selected} onClick={() => navigate(t.key)}>
+                {t.selected ? <span className="s-tab-bar" /> : null}
                 {t.title}
               </button>
             ))}
@@ -198,7 +210,7 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
         {banner}
         <div className="s-content" key={page?.id}>
           <ClientPageContent pageId={page?.id} />
-          <PageNodes nodes={nodes} />
+          {layout === undefined && !isClientPage(page?.id) ? <PageSkeleton /> : <PageNodes nodes={nodes} />}
           {page?.scope && SCOPE_NOTE[page.scope] ? <SectionHint>{SCOPE_NOTE[page.scope]}</SectionHint> : null}
         </div>
       </main>
@@ -228,6 +240,7 @@ function NavNode({ node, ...props }: NavProps) {
   return (
     <Fragment>
       <div className="s-item" data-active={active ? 'true' : undefined} data-inside={inside ? 'true' : undefined} data-disabled={disabled ? 'true' : undefined} title={disabled}>
+        {active ? <span className="s-pill" /> : null}
         <button type="button" className="s-item-main" disabled={Boolean(disabled)} onClick={() => onNavigate(node.page.id)}>
           <SymbolIcon symbol={node.page.icon.symbol} className="s-item-icon" />
           <span>{labelOf(node.page)}</span>
@@ -240,6 +253,30 @@ function NavNode({ node, ...props }: NavProps) {
       </div>
       {expanded ? node.children.map((child) => <SubNode key={child.page.id} node={child} depth={1} {...props} />) : null}
     </Fragment>
+  );
+}
+
+/**
+ * Перехід між сторінками через View Transitions: стара сторінка розмивається, нова виходить із розмиття, плашка меню
+ * і смужка вкладки переїжджають (motion.css). Без підтримки або зі зменшеним рухом — звичайна зміна.
+ */
+function withPageTransition(update: () => void) {
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (!document.startViewTransition || reduced) return update();
+  document.startViewTransition(() => flushSync(update));
+}
+
+/** Сірі блоки на місці сторінки, поки її розмітка не прийшла від сервера. */
+function PageSkeleton() {
+  return (
+    <div className="s-skel" aria-busy="true" aria-label="Завантаження сторінки">
+      {[3, 2].map((rows, i) => (
+        <div key={i} className="s-skel-block">
+          <span className="s-skel-line" />
+          <div className="s-skel-panel" style={{ ['--rows' as string]: rows }} />
+        </div>
+      ))}
+    </div>
   );
 }
 
