@@ -15,6 +15,7 @@ import { TrustedNetworksModule } from './trusted-networks';
 import { ProximityModule } from './proximity';
 import { TrafficModule } from './traffic';
 import { MemoryModule } from './memory';
+import { KeepersModule } from './modules/keepers/keepers.module';
 import { LogsModule } from './logs/logs.module';
 import { MacBridgeModule } from './mac-bridge/mac-bridge.module';
 import { MacSessionsModule } from './mac-sessions/mac-sessions.module';
@@ -51,6 +52,7 @@ import { WebStoreModule } from './web-store';
     ProximityModule,
     TrafficModule,
     MemoryModule,
+    KeepersModule,
     DevicesModule,
     AuthModule,
     SessionsModule,

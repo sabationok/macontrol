@@ -17,7 +17,7 @@ import { MediaBot } from './media/media.bot';
 import { MediaMacModule } from './media/media.mac-module';
 import { SleepBot } from './sleep/sleep.bot';
 import { KeepersMacModule } from './keepers/keepers.mac-module';
-import { KeepersService } from './keepers/keepers.service';
+import { KeepersBot } from './keepers/keepers.bot';
 import { SleepMacModule } from './sleep/sleep.mac-module';
 import { TelegramMacModule } from '../telegram/telegram.mac-module';
 import { RelayBot } from '../relay/relay.bot';
@@ -61,7 +61,6 @@ import { MAC_MODULES, type MacModule } from './types/mac-module';
     AwakeSessionListener,
     AwakeMacModule,
     SleepMacModule,
-    KeepersService,
     KeepersMacModule,
     PermissionsTreeListener,
     SecurityTreeListener,
@@ -87,6 +86,7 @@ import { MAC_MODULES, type MacModule } from './types/mac-module';
     AgentBot,
     TrafficBot,
     MemoryBot,
+    KeepersBot,
     {
       provide: MAC_MODULES,
       useFactory: (...modules: MacModule[]) => modules,
@@ -94,6 +94,6 @@ import { MAC_MODULES, type MacModule } from './types/mac-module';
       inject: [AwakeMacModule, SleepMacModule, KeepersMacModule, MediaMacModule, MacStateMacModule, TelegramMacModule, GroupsMacModule, BotMacModule, WebUiMacModule, RelayMacModule, TailscaleMacModule, ProximityMacModule, TrafficMacModule, MemoryMacModule, PermissionsMacModule, SecurityMacModule],
     },
   ],
-  exports: [ModulesService, KeepersService, LayoutUpdatesService],
+  exports: [ModulesService, LayoutUpdatesService],
 })
 export class ModulesModule {}

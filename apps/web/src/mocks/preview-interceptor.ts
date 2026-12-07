@@ -5,12 +5,11 @@ import type { Tagged } from '@/live/pairing/agent-api';
 import type { UiSource } from '@/live/sources';
 import type { ErrorNotifier } from '@/sdui/runtime';
 import type { MockModule, MockReply } from './mock-module';
-import { keepersMock } from './modules/keepers.mock';
 import { normalizeMockPage, pageInfo } from './normalize-mock-page';
 import { patchedPageIds, patchLayout } from './patch-page';
 
 /** Модулі з мок-сторінками. Новий екран без сервера — ще одна фабрика тут. */
-const MOCK_MODULES: MockModule[] = [keepersMock];
+const MOCK_MODULES: MockModule[] = [];
 // Модуль, якого сервер не віддає, додається лише разом із власними сторінками: самі доповнення його не створюють.
 
 const MOCK_TAG = 'mock';
