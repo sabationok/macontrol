@@ -10,6 +10,7 @@ import { usePageNodes } from '@/sdui/use-page-nodes';
 import { useRuntime, type LogType } from '@/sdui/runtime';
 import { AppearanceSection } from './appearance';
 import { TimerSection } from './timer-section';
+import { PreviewSectionIfStage } from './preview-section';
 import { IconButton, SectionHint, SymbolIcon } from '@sabationok/umbra-ui';
 
 /** Де сторінку видно, якщо не всюди: тихий рядок у самому низу сторінки, не в шапці. */
@@ -186,6 +187,7 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
             <>
               <AppearanceSection />
               <TimerSection />
+              <PreviewSectionIfStage />
             </>
           ) : null}
           <PageNodes nodes={nodes} />

@@ -84,8 +84,8 @@
 .s-top {
   /* Однакова висота на кожному рівні: «назад», крихти й бейдж не роздувають хедер. */
   position: sticky; top: var(--dvi-inset-top, 0px); z-index: 5; display: flex; align-items: center; gap: 10px; box-sizing: border-box; min-height: 58px;
-  /* Без власного скла: шпалери розмиває лише body::before. Під прокрученим вмістом шапка — тонований шар, як вкладки. */
-  padding: 14px 28px; background: var(--surface-float);
+  /* Своєї смуги фону немає: у спокої шапка зливається з основою, власне розмиття видно лише під прокрученим вмістом (owner, 2026-12-07). */
+  padding: 14px 28px; background: transparent; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
 }
 .s-top h1 { margin: 0; line-height: 30px; font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
 .s-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 2px 28px 6px; }

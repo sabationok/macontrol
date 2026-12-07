@@ -11,6 +11,8 @@ import { isSessionValid, SESSION_COOKIE } from '@/server/web-login.vercel';
 export async function middleware(request: NextRequest) {
   // Stage preview без входу лише на читання: там самі моки, а `/api/ui/*` на цьому stage сховища не читає (`readUi`).
   if (isPreviewStage() && (request.method === 'GET' || request.method === 'HEAD')) return NextResponse.next();
+  // Копія dev на preview (інтервал і «Оновити»): пише лише в мок-ключі preview, не в dev.
+  if (isPreviewStage() && request.nextUrl.pathname === '/api/mock/snapshot') return NextResponse.next();
   if (await isSessionValid(request.cookies.get(SESSION_COOKIE)?.value)) return NextResponse.next();
   const { pathname, search } = request.nextUrl;
   if (pathname.startsWith('/api/')) return NextResponse.json({ code: 'UNAUTHORIZED', message: 'Потрібен вхід' }, { status: 401 });
