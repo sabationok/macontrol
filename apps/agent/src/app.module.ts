@@ -15,6 +15,7 @@ import { ServerInfoModule } from './server-info';
 import { TrustedNetworksModule } from './trusted-networks';
 import { ProximityModule } from './proximity';
 import { TrafficModule } from './traffic';
+import { NetworksModule } from './networks';
 import { MemoryModule } from './memory';
 import { KeepersModule } from './modules/keepers/keepers.module';
 import { LogsModule } from './logs/logs.module';
@@ -52,6 +53,7 @@ import { WebStoreModule } from './web-store';
     ServerInfoModule,
     TrustedNetworksModule,
     ProximityModule,
+    NetworksModule,
     TrafficModule,
     MemoryModule,
     KeepersModule,

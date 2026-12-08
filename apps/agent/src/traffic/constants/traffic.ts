@@ -3,6 +3,9 @@ import type { UiOption } from '@macontrol/contracts';
 export const TRAFFIC_MODULE = 'traffic';
 export const TRAFFIC_PAGE = 'traffic';
 export const TRAFFIC_LIMITS_PAGE = 'traffic-limits';
+export const TRAFFIC_NETWORKS_PAGE = 'traffic-networks';
+/** Сторінка однієї мережі з реєстру (детальна, під «Мережі»). */
+export const trafficNetworkPage = (id: number) => `traffic-network-${id}`;
 
 /**
  * Байти програм: value — назва програми, status — напрям (`in` / `out`), seriesKey — мережа (`costly` / `free`).

@@ -9,6 +9,11 @@ import { trafficEconomyActive } from './helpers/traffic-economy';
 import { trafficLive } from './helpers/traffic-live';
 import { buildTrafficLimitsPage } from './pages/traffic-limits-page';
 import { buildTrafficPage } from './pages/traffic-page';
+import { buildTrafficNetworksPage } from './pages/traffic-networks-page';
+import { buildTrafficNetworkPage } from './pages/traffic-network-page';
+import { trafficNetworksLive } from './helpers/traffic-networks-live';
+import { NETWORK_KIND_LABEL, NetworksService } from '../networks';
+import { TrustedNetworksService } from '../trusted-networks';
 import { TrafficLimitsService } from './services/traffic-limits.service';
 import { TrafficService } from './services/traffic.service';
 import type { TrafficNetwork } from './types/traffic-report.types';
@@ -29,13 +34,25 @@ export class TrafficMacModule implements MacModule {
   constructor(
     private readonly _traffic: TrafficService,
     private readonly _limits: TrafficLimitsService,
+    private readonly _networks: NetworksService,
+    private readonly _trusted: TrustedNetworksService,
   ) {}
 
   pages(ctx: ModuleContext): UiPage[] {
-    return [buildTrafficPage(ctx, this._traffic), buildTrafficLimitsPage(ctx, this._limits.list())];
+    const networks = this._networks.list().map((network) =>
+      buildTrafficNetworkPage(this._networks, network, network.ssids.some((ssid) => this._trusted.isTrusted(ssid))),
+    );
+    return [buildTrafficPage(ctx, this._traffic), buildTrafficLimitsPage(ctx, this._limits.list()), buildTrafficNetworksPage(), ...networks];
   }
 
   live(ctx: ModuleContext): Record<string, LiveValue> {
+    return {
+      ...this._trafficLive(ctx),
+      ...trafficNetworksLive(this._networks),
+    };
+  }
+
+  private _trafficLive(ctx: ModuleContext): Record<string, LiveValue> {
     const network = this._network(ctx);
     return trafficLive({
       network,
@@ -49,7 +66,7 @@ export class TrafficMacModule implements MacModule {
   }
 
   get liveChanged$(): Observable<void> {
-    return merge(this._traffic.changed$, this._limits.changed$);
+    return merge(this._traffic.changed$, this._limits.changed$, this._networks.currentChanged$);
   }
 
   /** /status → `traffic`: сьогоднішні байти й чи мережа дорога. Без звітів лічильника — нічого. */
@@ -61,7 +78,10 @@ export class TrafficMacModule implements MacModule {
   }
 
   private _network(ctx: ModuleContext): TrafficNetwork {
-    return { name: ctx.mac?.ssid ?? null, costly: this._traffic.costly };
+    const current = this._networks.current;
+    const kind = current?.kind ? NETWORK_KIND_LABEL[current.kind].toLowerCase() : null;
+    const name = current ? this._networks.titleOf(current) : (ctx.mac?.ssid ?? null);
+    return { name: kind && name ? `${name} · ${kind}` : name, costly: this._traffic.costly };
   }
 
   private _economy(ctx: ModuleContext, network: TrafficNetwork): boolean {

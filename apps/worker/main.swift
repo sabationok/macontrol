@@ -16,7 +16,7 @@ WorkerCli.runIfCommand(CommandLine.arguments)
 Responsibility.disclaimIfNeeded()
 
 /// Дорівнює version у apps/worker/package.json (build-worker.sh звіряє).
-let workerVersion = "0.9.0"
+let workerVersion = "0.10.0"
 /// Як часто стан іде серверу без запиту. Сервер вважає Mac офлайн після 30 с тиші.
 let statePeriod: TimeInterval = 5
 /// Як часто охорона перевіряє час.
@@ -138,6 +138,8 @@ func sendState() {
         "ssid": orNull(wifi.ssid),
         // Дорога мережа (хотспот, мобільний інтернет, «Режим низького трафіку»); null — ще невідомо.
         "networkCostly": orNull(networkPath.costly),
+        // MAC роутера: ключ мережі на сервері; null — мережі немає чи шлюз ще не в ARP.
+        "routerMac": orNull(networkPath.routerMac),
         "volume": orNull(SoundService.volume()),
         "muted": SoundService.isMuted() ?? false,
         "brightness": orNull(BrightnessService.brightness()),

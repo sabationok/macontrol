@@ -28,6 +28,11 @@ export interface WorkerState {
    * (`isConstrained`). null — ще невідомо або мережі немає. Немає у воркера до 0.6.0.
    */
   networkCostly?: boolean | null;
+  /**
+   * MAC роутера (шлюзу за замовчуванням), `aa:bb:cc:dd:ee:ff`: за ним сервер впізнає мережу, хоч би як звався Wi-Fi.
+   * null — мережі немає або шлюз ще не в ARP. Немає у воркера до 0.10.0.
+   */
+  routerMac?: string | null;
   /** Гучність виходу 0…100; null — пристрій не дає її змінювати. */
   volume: number | null;
   muted: boolean;

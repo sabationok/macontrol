@@ -4,6 +4,10 @@ import { API_ERROR_CODES, AppException } from '../common/app-exception';
 import { MACONTROL_BOT } from '../modules/constants/macontrol-bot';
 import { TRAFFIC_LIMIT_OFF, TRAFFIC_MODULE } from './constants/traffic';
 import { TrafficLimitsService } from './services/traffic-limits.service';
+import { NETWORK_COSTLY_VALUES, NETWORK_KIND_LABEL, NETWORK_KIND_NONE, NetworksService, type NetworkCostly, type NetworkKind } from '../networks';
+
+/** Назва мережі від власника: не довша, щоб влазила в рядок меню. */
+const MAX_NETWORK_NAME = 40;
 
 const MIN_LIMIT_MB = 10;
 const MAX_LIMIT_MB = 100_000;
@@ -19,10 +23,42 @@ function parseLimitMb(raw: BotParamValue | undefined): number {
   return value;
 }
 
-/** Дії сторінки «Трафік → Ліміти»: додати ліміт програми, змінити або зняти. Команди в Telegram немає. */
+/** id мережі з params: ціле число, мережа є в реєстрі. */
+function networkId(networks: NetworksService, raw: BotParamValue | undefined): number {
+  if (typeof raw !== 'number' || !networks.findOne(raw)) throw invalid('Немає такої мережі');
+  return raw;
+}
+
+/**
+ * Дії «Трафіку»: ліміти програм (додати, змінити, зняти) і мережі з реєстру (назва, вид, «дорога»). Команди в
+ * Telegram немає.
+ */
 @Bot(MACONTROL_BOT, { namespace: TRAFFIC_MODULE })
 export class TrafficBot {
-  constructor(private readonly _limits: TrafficLimitsService) {}
+  constructor(
+    private readonly _limits: TrafficLimitsService,
+    private readonly _networks: NetworksService,
+  ) {}
+
+  /** Форма «Перейменувати»: порожня назва — знову як Wi-Fi. */
+  @BotAction('renameNetwork')
+  renameNetwork(@BotParams('id') id: BotParamValue | undefined, @BotParams('name') name: BotParamValue | undefined) {
+    const value = typeof name === 'string' ? name.trim() : '';
+    if (value.length > MAX_NETWORK_NAME) throw invalid(`Назва — до ${MAX_NETWORK_NAME} символів`);
+    this._networks.update(networkId(this._networks, id), { name: value || null });
+  }
+
+  @BotAction('setNetworkKind')
+  setNetworkKind(@BotParams('id') id: BotParamValue | undefined, @BotParams('value') value: BotParamValue | undefined) {
+    if (value !== NETWORK_KIND_NONE && !(typeof value === 'string' && value in NETWORK_KIND_LABEL)) throw invalid('Невідомий вид мережі');
+    this._networks.update(networkId(this._networks, id), { kind: value === NETWORK_KIND_NONE ? null : (value as NetworkKind) });
+  }
+
+  @BotAction('setNetworkCostly')
+  setNetworkCostly(@BotParams('id') id: BotParamValue | undefined, @BotParams('value') value: BotParamValue | undefined) {
+    if (!NETWORK_COSTLY_VALUES.includes(value as NetworkCostly)) throw invalid('Невідоме значення');
+    this._networks.update(networkId(this._networks, id), { costly: value as NetworkCostly });
+  }
 
   @BotAction('addLimit')
   addLimit(@BotParams('app') app: BotParamValue | undefined, @BotParams('limit') limit: BotParamValue | undefined) {

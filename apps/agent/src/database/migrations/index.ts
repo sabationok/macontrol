@@ -14,6 +14,7 @@ import { trafficAppLimitsMigration } from './2026-12-07-012-traffic-app-limits.m
 import { memoryEventsMigration } from './2026-12-07-013-memory-events.migration';
 import { keepersMigration } from './2026-12-07-014-keepers.migration';
 import { splitMetricsTrackingMigration } from './2026-12-07-015-split-metrics-tracking.migration';
+import { networksMigration } from './2026-12-08-016-networks.migration';
 
 /**
  * Усі міграції агента. Нова зміна схеми — новий файл `<yyyy-mm-dd>-<nnn>-<what>.migration.ts` тут і рядок у списку;
@@ -35,4 +36,5 @@ export const DATABASE_MIGRATIONS: MigrationEntry[] = [
   memoryEventsMigration,
   keepersMigration,
   splitMetricsTrackingMigration,
+  networksMigration,
 ];
