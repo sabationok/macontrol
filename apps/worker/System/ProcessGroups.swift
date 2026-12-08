@@ -57,7 +57,7 @@ enum ProcessGroups {
         lock.lock()
         defer { lock.unlock() }
         if let cached = roots[cwd] { return cached }
-        let title = projectRoot(cwd).map { ($0 as NSString).lastPathComponent } ?? noProjectTitle
+        let title = projectRoot(cwd).map(projectTitle) ?? noProjectTitle
         roots[cwd] = title
         return title
     }
@@ -74,6 +74,26 @@ enum ProcessGroups {
             dir = (dir as NSString).deletingLastPathComponent
         }
         return withPackage
+    }
+
+    /// Назва проєкту для людини. Worktree (`<repo>/.claude/worktrees/<name>`) — назва репозиторію. Папка без `.git`
+    /// (розгорнута версія, напр. `runner-api/0.1.0`) — `name` з її package.json без scope, інакше папка вище,
+    /// якщо сама папка названа як версія.
+    private static func projectTitle(_ root: String) -> String {
+        if let range = root.range(of: "/.claude/worktrees/") {
+            return (String(root[..<range.lowerBound]) as NSString).lastPathComponent
+        }
+        let folder = (root as NSString).lastPathComponent
+        if FileManager.default.fileExists(atPath: root + "/.git") { return folder }
+        if let data = FileManager.default.contents(atPath: root + "/package.json"),
+           let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+           let name = json["name"] as? String, !name.isEmpty {
+            return name.split(separator: "/").last.map(String.init) ?? name
+        }
+        if folder.range(of: #"^v?\d+(\.\d+)+"#, options: .regularExpression) != nil {
+            return ((root as NSString).deletingLastPathComponent as NSString).lastPathComponent
+        }
+        return folder
     }
 
     private static func workingDirectory(_ pid: pid_t) -> String? {
