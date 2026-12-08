@@ -42,6 +42,7 @@ swiftc -swift-version 5 -O \
   System/DisplayAssertions.swift \
   System/ShortcutService.swift \
   System/ProcessCatalog.swift \
+  System/ProcessGroups.swift \
   System/MemoryService.swift \
   System/TrafficService.swift \
   System/CpuService.swift \

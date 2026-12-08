@@ -27,7 +27,11 @@ enum ProcessCatalog {
 
     /// Чий процес; nil — процес уже зник або чужий (немає шляху).
     static func owner(of pid: pid_t) -> Owner? {
-        guard let path = executablePath(pid) else { return nil }
+        executablePath(pid).flatMap(owner(ofPath:))
+    }
+
+    /// Чий процес за шляхом його виконуваного файлу.
+    static func owner(ofPath path: String) -> Owner? {
         if let bundlePath = outerBundle(path) {
             return Owner(title: title(ofBundle: bundlePath), bundlePath: bundlePath)
         }

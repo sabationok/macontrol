@@ -22,7 +22,7 @@ enum MemoryService {
             "compressedBytes": compressed * pageSize,
             "swapUsedBytes": swap.used,
             "swapTotalBytes": swap.total,
-            "apps": topApps().map { ["title": $0.owner.title, "bundlePath": orNull($0.owner.bundlePath), "bytes": $0.bytes, "processes": $0.processes] },
+            "apps": topApps().map { ["title": $0.owner.title, "bundlePath": orNull($0.owner.bundlePath), "bytes": $0.bytes, "processes": $0.members.count, "groups": ProcessGroups.groups($0.members)] },
         ]
     }
 
@@ -62,17 +62,17 @@ enum MemoryService {
     private struct AppUsage {
         let owner: ProcessCatalog.Owner
         var bytes: UInt64
-        var processes: Int
+        var members: [ProcessGroups.Member]
     }
 
     /// Програми за сумою памʼяті своїх процесів. Процеси інших користувачів (root) воркер не читає: їх пропускаємо.
     private static func topApps() -> [AppUsage] {
         var byOwner: [ProcessCatalog.Owner: AppUsage] = [:]
         for pid in ProcessCatalog.pids() {
-            guard let bytes = footprint(pid), bytes > 0, let owner = ProcessCatalog.owner(of: pid) else { continue }
-            var usage = byOwner[owner] ?? AppUsage(owner: owner, bytes: 0, processes: 0)
+            guard let bytes = footprint(pid), bytes > 0, let path = ProcessCatalog.executablePath(pid), let owner = ProcessCatalog.owner(ofPath: path) else { continue }
+            var usage = byOwner[owner] ?? AppUsage(owner: owner, bytes: 0, members: [])
             usage.bytes += bytes
-            usage.processes += 1
+            usage.members.append(ProcessGroups.Member(pid: pid, bytes: bytes, executable: path))
             byOwner[owner] = usage
         }
         return Array(byOwner.values.sorted { $0.bytes > $1.bytes }.prefix(topCount))

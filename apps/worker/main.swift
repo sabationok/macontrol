@@ -16,7 +16,7 @@ WorkerCli.runIfCommand(CommandLine.arguments)
 Responsibility.disclaimIfNeeded()
 
 /// Дорівнює version у apps/worker/package.json (build-worker.sh звіряє).
-let workerVersion = "0.7.0"
+let workerVersion = "0.8.0"
 /// Як часто стан іде серверу без запиту. Сервер вважає Mac офлайн після 30 с тиші.
 let statePeriod: TimeInterval = 5
 /// Як часто охорона перевіряє час.
