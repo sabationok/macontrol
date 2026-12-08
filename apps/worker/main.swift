@@ -16,11 +16,15 @@ WorkerCli.runIfCommand(CommandLine.arguments)
 Responsibility.disclaimIfNeeded()
 
 /// Дорівнює version у apps/worker/package.json (build-worker.sh звіряє).
-let workerVersion = "0.5.0"
+let workerVersion = "0.6.0"
 /// Як часто стан іде серверу без запиту. Сервер вважає Mac офлайн після 30 с тиші.
 let statePeriod: TimeInterval = 5
 /// Як часто охорона перевіряє час.
 let guardPeriod: TimeInterval = 1
+/// Як часто йде звіт памʼяті (`MEMORY_REPORT_INTERVAL_MS` у контракті).
+let memoryPeriod: TimeInterval = 15
+/// Як часто йде звіт трафіку (`TRAFFIC_REPORT_INTERVAL_MS`); сам `nettop` міряє близько 5 с.
+let trafficPeriod: TimeInterval = 30
 /// Сирота (сервер зник) охороняє не довше за це; далі повертає сон, якщо Awake ще діє, і виходить.
 let orphanLimit: TimeInterval = 24 * 60 * 60
 
@@ -112,6 +116,7 @@ var grantedPermissions = SudoersRules.granted()
 var stateTicks = 0
 let wifi = WifiService()
 let bluetooth = BluetoothScanner()
+let networkPath = NetworkPath()
 
 func sendState() {
     stateTicks += 1
@@ -129,6 +134,8 @@ func sendState() {
         "sleepBlocked": sleepBlocked,
         // Без дозволу геолокації macOS віддає nil.
         "ssid": orNull(wifi.ssid),
+        // Дорога мережа (хотспот, мобільний інтернет, «Режим низького трафіку»); null — ще невідомо.
+        "networkCostly": orNull(networkPath.costly),
         "volume": orNull(SoundService.volume()),
         "muted": SoundService.isMuted() ?? false,
         "brightness": orNull(BrightnessService.brightness()),
@@ -317,7 +324,28 @@ sessionGuard.onSettled = { if orphan && !sessionGuard.isActive { exitWorker() } 
 wifi.onChange = { sendState() }
 bluetooth.onAccessChange = { sendState() }
 bluetooth.onReport = { report in send(type: "proximity", data: report.json) }
+networkPath.onChange = { sendState() }
 sendState()
+
+// MARK: звіти памʼяті й трафіку
+
+/// Заміри читають усі процеси (а `nettop` ще й чекає ~5 с), тож ідуть поза main; рядок шле main, як і решта.
+let reportsQueue = DispatchQueue(label: "macontrol.reports", qos: .utility)
+
+/// Повторює замір кожні `period` секунд, поки є кому слати. Наступний — лише після попереднього: не накладаються.
+func scheduleReport(_ type: String, every period: TimeInterval, after delay: TimeInterval = 0, _ measure: @escaping () -> [String: Any]) {
+    reportsQueue.asyncAfter(deadline: .now() + delay) {
+        let data = measure()
+        DispatchQueue.main.async {
+            if orphan { return }
+            send(type: type, data: data)
+            scheduleReport(type, every: period, after: period, measure)
+        }
+    }
+}
+
+scheduleReport("memory", every: memoryPeriod) { MemoryService.report() }
+scheduleReport("traffic", every: trafficPeriod) { TrafficService.report() }
 
 let timer = DispatchSource.makeTimerSource(queue: .main)
 timer.schedule(deadline: .now() + statePeriod, repeating: statePeriod)
