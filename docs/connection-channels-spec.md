@@ -1,6 +1,6 @@
 # Spec: канали зв'язку, довірені пристрої, імена в системі Mac, Web UI
 
-Доповнює [auth-proxy-spec.md](auth-proxy-spec.md). Тут чотири речі: як ми називаємо підключення пристрою, хто в кого
+Доповнює [auth-proxy-spec.md](../apps/agent/docs/auth-proxy-spec.md). Тут чотири речі: як ми називаємо підключення пристрою, хто в кого
 просить дозволи, як прибрати «awake» із системи Mac і як розкласти сторінки «Сервер» і «Web UI» в аппці.
 
 ## 1. Хто що знає
@@ -43,7 +43,7 @@ Vercel». Агент — «Бізнес-логіка: дії й команди �
 
 Сторонній хост Web UI (Next.js serverless proxy) не тримає підписку, тож свій конфіг читає зі сховища (зараз Upstash,
 може бути будь-який Redis чи KV). Це аналог Redis pub/sub: останнє значення публікує логіка Web UI в агенті (`WebUiListener`), а Web UI поки що
-читає його на кожен вхід користувача. Детально — «Потім: proxy через Vercel» у [auth-proxy-spec.md](auth-proxy-spec.md).
+читає його на кожен вхід користувача. Детально — «Потім: proxy через Vercel» у [auth-proxy-spec.md](../apps/agent/docs/auth-proxy-spec.md).
 
 **Gateway, а не агент.** Канали налаштовують модулі gateway, кожен свого виду і лише свої:
 - gateway (proxy) — свої проксі: піднімає, видає ключі і, коли канал готовий, шле подію готовності `{ channel, state,
@@ -90,7 +90,7 @@ Nest provider з `handle(req)`, `validateReq`, `process(job)`, що прив'я�
 тим самим протоколом назад.
 
 Зараз Web UI отримує від webhooxy не proxy-URL, а `/webhooks`. Потрібен окремий роут `/proxy` у webhooxy (запит у
-webhooxy: [webhooxy-proxy-request.md](webhooxy-proxy-request.md)).
+webhooxy: [webhooxy-proxy-request.md](../apps/agent/docs/webhooxy-proxy-request.md)).
 
 Що лежить у конфігу (пише `WebUiListener` з події готовності каналу, на кожен хост Web UI свій запис):
 - `baseUrl` — куди proxy шле запити. Тут і живе канал: `/api/proxy` webhooxy, адреса ngrok, Tailscale Funnel чи будь-що

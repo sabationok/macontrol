@@ -2,9 +2,9 @@
 
 Статус: шлях Tailscale реалізовано 2026-11-23 (не закомічено, live-перевірки з телефона ще не було); рішення 2026-11-22/23. Зараз робимо лише шлях **Tailscale**. Vercel і proxy (webhooxy) відкладено, їхні рішення — у розділі «Потім: proxy через Vercel».
 
-Кроки флоу за каналами (сполучення → підключення → сесія → відкликання), активність сесії, source з principal і порядок переходу на `/api/proxy`: [auth-flow-spec.md](auth-flow-spec.md). Там, де документи розходяться, діє він. Імена: «relay» у наших іменах не вживаємо (proxy, webhooks, провайдер `webhooxy`); wire-імена webhooxy (`relay:request`, `/relay`, `X-Relay-Auth`) лишаються лише на межі протоколу.
+Кроки флоу за каналами (сполучення → підключення → сесія → відкликання), активність сесії, source з principal і порядок переходу на `/api/proxy`: [auth-flow-spec.md](../../../docs/auth-flow-spec.md). Там, де документи розходяться, діє він. Імена: «relay» у наших іменах не вживаємо (proxy, webhooks, провайдер `webhooxy`); wire-імена webhooxy (`relay:request`, `/relay`, `X-Relay-Auth`) лишаються лише на межі протоколу.
 
-Канали зв'язку, адреса підключення `<networkType>:<channel>:<webUiHost>`, імена MaControl у системі Mac, дозволи і Web UI: [connection-channels-spec.md](connection-channels-spec.md).
+Канали зв'язку, адреса підключення `<networkType>:<channel>:<webUiHost>`, імена MaControl у системі Mac, дозволи і Web UI: [connection-channels-spec.md](../../../docs/connection-channels-spec.md).
 
 Діаграми: `.archify/sequence-tailnet-login-20261123-001500/pairing.html`, `login.html`.
 

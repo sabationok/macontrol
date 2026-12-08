@@ -1,8 +1,8 @@
 # Огляд: Tailscale, мережа і loopback в агенті
 
 Стан на 2026-11-24, зібрано з коду `agent/src`. Це список слабких місць і напрямок переробки, а не план робіт:
-власник відклав тему і повернеться до неї окремо. Доповнює [connection-channels-spec.md](connection-channels-spec.md)
-і [auth-flow-spec.md](auth-flow-spec.md).
+власник відклав тему і повернеться до неї окремо. Доповнює [connection-channels-spec.md](../../../docs/connection-channels-spec.md)
+і [auth-flow-spec.md](../../../docs/auth-flow-spec.md).
 
 Статус: **відкладено**. Нічого з цього не виправлено.
 

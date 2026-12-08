@@ -8,8 +8,8 @@ Telegram або деінде, якщо конектор це підтримує�
 або в typings бібліотеки, **[висновок]** — моє припущення чи рішення, не перевірене наживо. Жодного виклику Telegram API
 під час підготовки не робилось.
 
-Звідси посилаються: [connection-channels-spec.md](connection-channels-spec.md) §4 (Telegram як канал, дозвіл нового
-чату кодом), [auth-flow-spec.md](auth-flow-spec.md) (source з principal), [sqlite-orm-spec.md](sqlite-orm-spec.md),
+Звідси посилаються: [connection-channels-spec.md](../../../docs/connection-channels-spec.md) §4 (Telegram як канал, дозвіл нового
+чату кодом), [auth-flow-spec.md](../../../docs/auth-flow-spec.md) (source з principal), [sqlite-orm-spec.md](./sqlite-orm-spec.md),
 `.claude/agents/module-manifest-developer.md` (цільовий маніфест).
 
 ## 1. Коротко
