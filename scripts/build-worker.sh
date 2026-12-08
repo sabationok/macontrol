@@ -22,7 +22,7 @@ mkdir -p "$APP/Contents/MacOS"
 swiftc -swift-version 5 -O \
   -target arm64-apple-macos14 \
   -framework IOKit -framework CoreAudio -framework AudioToolbox -framework CoreWLAN -framework CoreGraphics \
-  -framework LocalAuthentication -framework CoreLocation -framework CoreBluetooth -framework Network \
+  -framework LocalAuthentication -framework CoreLocation -framework CoreBluetooth -framework Network -framework SystemConfiguration \
   main.swift \
   WorkerLog.swift \
   SudoersRules.swift \

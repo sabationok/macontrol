@@ -1,5 +1,6 @@
 import Foundation
 import Network
+import SystemConfiguration
 
 /// Поточна мережа для сервера: чи вона дорога — macOS позначає так хотспот iPhone і мобільний інтернет
 /// (`isExpensive`) і мережі в «Режимі низького трафіку» (`isConstrained`) — і MAC роутера (шлюзу за замовчуванням),
@@ -34,22 +35,39 @@ final class NetworkPath {
         }
     }
 
-    /// MAC шлюзу за замовчуванням: `route -n get default` → IP шлюзу, далі `arp -n` → MAC. Без дозволів.
+    /// MAC шлюзу за замовчуванням. Спершу підпис мережі, який macOS сама веде в SystemConfiguration
+    /// (`State:/Network/Service/<основна>/IPv4` → `NetworkSignature`, «IPv4.RouterHardwareAddress=…»): його видно без
+    /// дозволів. `arp` — запасний шлях: таблицю ARP macOS ховає від процесу без дозволу «Локальна мережа».
     static func gatewayMac() -> String? {
-        guard let route = run("/sbin/route", ["-n", "get", "default"]),
-              let gateway = route.split(separator: "\n").first(where: { $0.contains("gateway:") })?
+        if let mac = signatureMac() { return mac }
+        let route = Shell.run("/sbin/route", ["-n", "get", "default"])
+        guard route.succeeded,
+              let gateway = route.lines.first(where: { $0.contains("gateway:") })?
                 .split(separator: ":", maxSplits: 1).last?.trimmingCharacters(in: .whitespaces),
-              gateway.range(of: #"^\d+\.\d+\.\d+\.\d+$"#, options: .regularExpression) != nil,
-              let arp = run("/usr/sbin/arp", ["-n", gateway]),
-              let match = arp.range(of: #"([0-9a-f]{1,2}:){5}[0-9a-f]{1,2}"#, options: [.regularExpression, .caseInsensitive])
+              gateway.range(of: #"^\d+\.\d+\.\d+\.\d+$"#, options: .regularExpression) != nil
         else { return nil }
-        // arp пише без провідних нулів («a4:2b:b0:1:2:1c»): вирівнюємо, щоб ключ був один.
-        return arp[match].split(separator: ":").map { $0.count == 1 ? "0\($0)" : String($0) }.joined(separator: ":").lowercased()
+        let arp = Shell.run("/usr/sbin/arp", ["-n", gateway])
+        guard arp.succeeded else {
+            WorkerLog.write("network: no router MAC (no signature, arp \(arp.status))")
+            return nil
+        }
+        return normalized(arp.output)
     }
 
-    /// Через `Shell` (posix_spawn + waitpid): `Process` у воркері губить сповіщення про завершення (див. Shell.swift).
-    private static func run(_ path: String, _ args: [String]) -> String? {
-        let result = Shell.run(path, args)
-        return result.succeeded ? result.output : nil
+    private static func signatureMac() -> String? {
+        guard let store = SCDynamicStoreCreate(nil, "mc-worker" as CFString, nil, nil),
+              let global = SCDynamicStoreCopyValue(store, "State:/Network/Global/IPv4" as CFString) as? [String: Any],
+              let service = global["PrimaryService"] as? String,
+              let ipv4 = SCDynamicStoreCopyValue(store, "State:/Network/Service/\(service)/IPv4" as CFString) as? [String: Any],
+              let signature = ipv4["NetworkSignature"] as? String,
+              let part = signature.split(separator: ";").first(where: { $0.hasPrefix("IPv4.RouterHardwareAddress=") })
+        else { return nil }
+        return normalized(String(part))
+    }
+
+    /// Перший MAC у тексті; без провідних нулів («a4:2b:b0:1:2:1c») вирівнюємо, щоб ключ був один.
+    private static func normalized(_ text: String) -> String? {
+        guard let match = text.range(of: #"([0-9a-f]{1,2}:){5}[0-9a-f]{1,2}"#, options: [.regularExpression, .caseInsensitive]) else { return nil }
+        return text[match].split(separator: ":").map { $0.count == 1 ? "0\($0)" : String($0) }.joined(separator: ":").lowercased()
     }
 }
