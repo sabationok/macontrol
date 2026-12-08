@@ -1,14 +1,15 @@
 import { Inject, Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { loadavg } from 'node:os';
-import { Subject } from 'rxjs';
-import { StatGranularity, type ServerInfo, type ServerState, type ServerStats, type ServerUsage } from '@macontrol/contracts';
+import { Subject, Subscription } from 'rxjs';
+import { StatGranularity, type CpuReport, type ServerInfo, type ServerState, type ServerStats, type ServerUsage } from '@macontrol/contracts';
 import { AGENT_CONFIG, type AgentConfig } from '../../../config/agent-config';
 import { MacBridgeService } from '../../../mac-bridge/services/mac-bridge.service';
+import { MacWorkerService } from '../../../mac-worker/mac-worker.service';
 import { flattenStatTotals, StatsService } from '../../../stats';
 import { METRIC_KEYS, METRICS_TRACKING, type MetricKind } from '../../../modules/mac/constants/mac-settings';
 import { SettingsService } from '../../../settings/settings.service';
 import {
-  SERVER_CPU_STAT_NS,
+  MAC_CPU_STAT_NS,
   SERVER_LOAD_STAT_NS,
   SERVER_MEMORY_STAT_NS,
   SERVER_REQUESTS_STAT_NS,
@@ -33,14 +34,14 @@ export class ServerInfoService implements OnModuleInit, OnModuleDestroy {
   private _state: ServerState | null = null;
   private readonly _startedAt = new Date().toISOString();
   private _timer?: NodeJS.Timeout;
-  /** Точка відліку CPU: споживання рахуємо між знімками. */
+  /** Точка відліку CPU: споживання рахуємо між знімками. Живе число «Сервера»; у статистику процесор пише воркер. */
   private _cpu = { usage: process.cpuUsage(), at: process.hrtime.bigint() };
-  /** Перший замір CPU рахує сам запуск (сотні %): у статистику він не йде. */
-  private _cpuWarm = false;
+  private _cpuSubscription?: Subscription;
 
   constructor(
     @Inject(AGENT_CONFIG) private readonly _config: AgentConfig,
     private readonly _bridge: MacBridgeService,
+    private readonly _worker: MacWorkerService,
     private readonly _stats: StatsService,
     private readonly _charts: ServerChartsService,
     private readonly _settings: SettingsService,
@@ -54,10 +55,12 @@ export class ServerInfoService implements OnModuleInit, OnModuleDestroy {
     });
     this._push();
     this._timer = setInterval(() => this._push(), SERVER_INFO_INTERVAL_MS);
+    this._cpuSubscription = this._worker.cpu$.subscribe((report) => this._recordCpu(report));
   }
 
   onModuleDestroy() {
     clearInterval(this._timer);
+    this._cpuSubscription?.unsubscribe();
   }
 
   /** Останній замір для AppState; до першого — свіжий. */
@@ -111,20 +114,21 @@ export class ServerInfoService implements OnModuleInit, OnModuleDestroy {
     const { pid, node, stage, startedAt, usage, ports } = snapshot;
     this._state = { pid, node, stage, startedAt, usage, ports };
     this.changed$.next();
-    const { cpu, rss, heapUsed, load } = snapshot.usage;
-    if (this._recording('cpu')) {
-      if (this._cpuWarm) this._stats.recordGauge({ namespace: SERVER_CPU_STAT_NS, granularities: GAUGE_GRANULARITIES, values: { cpu } });
-      this._cpuWarm = true;
-    } else {
-      // Після паузи перший замір CPU рахував би всю паузу: як і після старту, його пропускаємо.
-      this._cpuWarm = false;
-    }
+    const { rss, heapUsed, load } = snapshot.usage;
     if (this._recording('memory')) this._stats.recordGauge({ namespace: SERVER_MEMORY_STAT_NS, granularities: GAUGE_GRANULARITIES, values: { rss, heap: heapUsed } });
     if (this._recording('load')) this._stats.recordGauge({ namespace: SERVER_LOAD_STAT_NS, granularities: GAUGE_GRANULARITIES, values: { load } });
     const thermal = this._bridge.state?.thermal;
     if (thermal && this._recording('thermal')) this._stats.recordGauge({ namespace: SERVER_THERMAL_STAT_NS, granularities: GAUGE_GRANULARITIES, values: { level: THERMAL_LEVEL[thermal] } });
-    // Графіки освіжаються, лише коли хоч один замір записано.
-    if ((Object.keys(METRIC_KEYS) as MetricKind[]).some((kind) => this._recording(kind))) this._charts.tick();
+    // Графіки освіжаються, лише коли хоч один замір записано (процесор — у `_recordCpu`).
+    if ((['memory', 'load', 'thermal'] as MetricKind[]).some((kind) => this._recording(kind))) this._charts.tick();
+  }
+
+  /** Звіт процесора від воркера: весь Mac і частини MaControl у статистику, коли це дозволяє налаштування. */
+  private _recordCpu({ total, macontrol }: CpuReport) {
+    if (!this._recording('cpu')) return;
+    const { server, worker, app } = macontrol;
+    this._stats.recordGauge({ namespace: MAC_CPU_STAT_NS, granularities: GAUGE_GRANULARITIES, values: { total, server, worker, app } });
+    this._charts.tick();
   }
 
   /** Чи писати цей замір зараз: його налаштування «Завжди», або «Лише під час сесії» і йде сесія (Awake, Sleeper). */

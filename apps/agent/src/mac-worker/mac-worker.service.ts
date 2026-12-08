@@ -5,6 +5,7 @@ import { existsSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { BehaviorSubject, Subject } from 'rxjs';
 import type {
+  CpuReport,
   GuardEvent,
   MemoryReport,
   WorkerNotice,
@@ -54,6 +55,8 @@ export class MacWorkerService implements OnApplicationShutdown {
   readonly memory$ = new Subject<MemoryReport>();
   /** Звіт трафіку процесів (модуль «Трафік»): раз на `TRAFFIC_REPORT_INTERVAL_MS`. Воркер до 0.6.0 не шле. */
   readonly traffic$ = new Subject<TrafficReport>();
+  /** Процесор Mac (воркер 0.7.0+), раз на `CPU_REPORT_INTERVAL_MS`. */
+  readonly cpu$ = new Subject<CpuReport>();
   private _process: ChildProcessWithoutNullStreams | null = null;
   private readonly _pending = new Map<string, Pending>();
   private _stopping = false;
@@ -165,6 +168,9 @@ export class MacWorkerService implements OnApplicationShutdown {
         return;
       case 'traffic':
         this.traffic$.next(message.data);
+        return;
+      case 'cpu':
+        this.cpu$.next(message.data);
         return;
       case 'state':
         this.state$.next(message.data);

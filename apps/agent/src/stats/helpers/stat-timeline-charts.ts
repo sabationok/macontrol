@@ -6,6 +6,13 @@ export function gaugeChartPoints(timeline: StatTimeline, value: string, scale = 
   return timeline.points.map((point) => ({ start: point.periodStart, value: (statGaugeAverage(point.metrics, value) ?? 0) * scale }));
 }
 
+/** Кілька замірів одного namespace як серії: `labels` — заміри (value) і назви їхніх серій. */
+export function gaugeSeriesChartPoints(timeline: StatTimeline, labels: Record<string, string>): UiChartPoint[] {
+  return timeline.points.flatMap((point) =>
+    Object.entries(labels).map(([value, series]) => ({ start: point.periodStart, value: statGaugeAverage(point.metrics, value) ?? 0, series })),
+  );
+}
+
 /**
  * Лічильник, складений по одному виміру: `by: 'value'` — серія на кожне значення (шлях запиту), статуси складено;
  * `by: 'status'` — серія на кожен статус (клас відповіді), значення складено. `labels` — назви серій; чого там немає,

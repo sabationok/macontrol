@@ -39,7 +39,7 @@ export const MAC_SETTINGS: SettingDefinition[] = [
       { value: '30', label: '30%' },
     ],
   },
-  metricSetting('cpu', 'Заміри процесора', 'CPU сервера раз на 10 с, для графіків «Сервера».', 'cpu.fill'),
+  metricSetting('cpu', 'Заміри процесора', 'Процесор усього Mac і частин MaControl (сервер, воркер, аппка) раз на 10 с, від воркера.', 'cpu.fill'),
   metricSetting('memory', "Заміри пам'яті", "Пам'ять сервера раз на 10 с.", 'memorychip'),
   metricSetting('load', 'Заміри навантаження', 'Середнє навантаження Mac раз на 10 с.', 'gauge.with.dots.needle.67percent'),
   metricSetting('thermal', 'Заміри нагріву', 'Тепловий стан Mac раз на 10 с.', 'thermometer.medium'),

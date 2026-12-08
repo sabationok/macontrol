@@ -255,7 +255,9 @@ export type WorkerToServerMessage =
   /** Памʼять Mac (модуль «Памʼять»), одразу після `hello` і далі раз на `MEMORY_REPORT_INTERVAL_MS`. Лише факти. */
   | { type: 'memory'; data: MemoryReport }
   /** Трафік процесів (модуль «Трафік»), одразу після `hello` і далі раз на `TRAFFIC_REPORT_INTERVAL_MS`. */
-  | { type: 'traffic'; data: TrafficReport };
+  | { type: 'traffic'; data: TrafficReport }
+  /** Процесор: весь Mac, частини MaControl і програми, раз на `CPU_REPORT_INTERVAL_MS` (перший — через стільки ж). */
+  | { type: 'cpu'; data: CpuReport };
 
 /** Як часто воркер шле `memory`. Сервер вважає звіт застарілим, якщо нового немає втричі довше. */
 export const MEMORY_REPORT_INTERVAL_MS = 15_000;
@@ -309,4 +311,34 @@ export interface TrafficProcessSample {
   bytesOut: number;
   /** Коли процес стартував (ISO); null — воркер не може прочитати (процес root). */
   startedAt?: string | null;
+}
+
+/** Як часто воркер шле `cpu`. Відсоток рахується між двома замірами, тож перший звіт — через цей проміжок. */
+export const CPU_REPORT_INTERVAL_MS = 10_000;
+
+/** Програма (усе з одного `.app`) або процес поза програмами за часом процесора. */
+export interface CpuReportApp {
+  title: string;
+  /** Шлях до зовнішнього `.app`; null — процес поза програмою. */
+  bundlePath: string | null;
+  /** % одного ядра за проміжок, як у Моніторі активності (може бути більше 100). */
+  cpu: number;
+  processes: number;
+}
+
+/** Частини MaControl, % одного ядра. Аппка — процеси Mac-аппки, крім сервера й воркера в її бандлі. */
+export interface CpuReportMacontrol {
+  server: number;
+  worker: number;
+  app: number;
+}
+
+/** Замір процесора за проміжок між двома звітами. Процеси root воркер не бачить: вони лише в `total`. */
+export interface CpuReport {
+  /** Зайнято всього Mac, % усіх ядер разом (0–100). */
+  total: number;
+  cores: number;
+  macontrol: CpuReportMacontrol;
+  /** Найбільші за `cpu`, за спаданням, не більше 10. */
+  apps: CpuReportApp[];
 }
