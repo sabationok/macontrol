@@ -67,6 +67,18 @@ export interface AgentConfig {
   appSocketPath: string;
   /** Паспорт запущеного сервера (pid, файл збірки) поруч із сокетом. */
   serverInfoPath: string;
+  /** Гарячий буфер статистики: `memory` (за замовчуванням) або `redis` (журнал дельт, переживає перезапуск). */
+  statsHotBuffer: 'memory' | 'redis';
+  /** Redis для журналу статистики (`MACONTROL_STATS_REDIS_URL`); лише коли statsHotBuffer = redis. */
+  statsRedisUrl: string;
+  /** Префікс ключів статистики в Redis (`MACONTROL_STATS_REDIS_PREFIX`), щоб не зачепити чужі ключі. */
+  statsRedisPrefix: string;
+}
+
+function readStatsHotBuffer(value: string | undefined): 'memory' | 'redis' {
+  const mode = value ?? 'memory';
+  if (mode !== 'memory' && mode !== 'redis') throw new Error(`MACONTROL_STATS_HOT_BUFFER must be memory or redis, got ${mode}`);
+  return mode;
 }
 
 export const AGENT_CONFIG = Symbol('AGENT_CONFIG');
@@ -130,5 +142,8 @@ export function readAgentConfig(rawEnv: NodeJS.ProcessEnv = process.env): AgentC
     workerPath: env.MACONTROL_WORKER || null,
     appSocketPath: env.MACONTROL_APP_SOCKET || join(homedir(), 'Library/Application Support/MaControl/server.sock'),
     serverInfoPath: env.MACONTROL_SERVER_INFO || join(homedir(), 'Library/Application Support/MaControl/server.json'),
+    statsHotBuffer: readStatsHotBuffer(env.MACONTROL_STATS_HOT_BUFFER),
+    statsRedisUrl: env.MACONTROL_STATS_REDIS_URL || 'redis://127.0.0.1:6379',
+    statsRedisPrefix: env.MACONTROL_STATS_REDIS_PREFIX || 'macontrol-agent',
   };
 }

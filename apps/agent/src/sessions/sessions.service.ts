@@ -29,7 +29,7 @@ export class SessionsService implements OnModuleInit {
       this._countStart(session.startedAt, session.source);
       if (session.endedAt) this._trackTime(session, session.endedAt);
     }
-    this._stats.flush();
+    void this._stats.flush();
     if (sessions.length) this._logger.log(`sessions history moved into stats: ${sessions.length}`);
   }
 

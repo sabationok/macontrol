@@ -11,12 +11,13 @@ export class StatsScheduler implements OnModuleInit, OnModuleDestroy, BeforeAppl
 
   onModuleInit() {
     this._stats.prune();
-    this._timers.push(setInterval(() => this._stats.flush(), STAT_FLUSH_MS));
+    this._timers.push(setInterval(() => void this._stats.flush(), STAT_FLUSH_MS));
     this._timers.push(setInterval(() => this._stats.prune(), STAT_PRUNE_MS));
   }
 
-  beforeApplicationShutdown() {
-    this._stats.flush();
+  /** Остання спроба до закриття журналу буфера (StatsService.onApplicationShutdown). */
+  async beforeApplicationShutdown() {
+    await this._stats.flush();
   }
 
   onModuleDestroy() {
