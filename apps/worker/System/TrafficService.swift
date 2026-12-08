@@ -12,9 +12,21 @@ enum TrafficService {
             guard let sample = parse(line) else { continue }
             // Назва для людини: програма, якій належить процес; інакше обрізане імʼя з nettop.
             let name = ProcessCatalog.owner(of: sample.pid)?.title ?? sample.name
-            processes.append(["pid": Int(sample.pid), "name": name, "bytesIn": sample.bytesIn, "bytesOut": sample.bytesOut])
+            processes.append([
+                "pid": Int(sample.pid), "name": name, "bytesIn": sample.bytesIn, "bytesOut": sample.bytesOut,
+                // Коли процес стартував: сервер рахує новий pid з нуля, лише якщо той стартував після попереднього звіту.
+                "startedAt": orNull(startedAt(sample.pid).map(IsoDate.string)),
+            ])
         }
         return ["at": IsoDate.string(Date()), "processes": processes]
+    }
+
+    /// Час старту процесу; nil — процес чужий (root) або вже зник.
+    private static func startedAt(_ pid: pid_t) -> Date? {
+        var info = proc_bsdinfo()
+        let size = Int32(MemoryLayout<proc_bsdinfo>.size)
+        guard proc_pidinfo(pid, PROC_PIDTBSDINFO, 0, &info, size) == size else { return nil }
+        return Date(timeIntervalSince1970: TimeInterval(info.pbi_start_tvsec) + TimeInterval(info.pbi_start_tvusec) / 1_000_000)
     }
 
     private struct Sample {

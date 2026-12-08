@@ -1,6 +1,6 @@
 {
   "name": "@macontrol/worker",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "private": true,
   "description": "MaControl Worker: pure Swift subprocess of the server, the only part that calls macOS; ships inside the server bundle. Also the emergency-stop CLI (`macontrol stop | status | help`).",
   "scripts": {

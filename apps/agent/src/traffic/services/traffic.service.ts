@@ -46,11 +46,12 @@ export class TrafficService {
 
   /**
    * Звіт лічильника → дельти по програмах у статистику. Перший звіт після старту — лише база: накопичене до нас
-   * не рахуємо, інакше перша година отримала б увесь трафік від запуску програм. Процес, що з'явився між звітами,
-   * рахується з нуля; pid, що скинув лічильник (перевикористаний), — теж.
+   * не рахуємо, інакше перша година отримала б увесь трафік від запуску програм. Процес, що стартував між звітами,
+   * рахується з нуля; pid, якого не було в попередньому звіті без такого доказу, — лише база.
    */
   ingest(report: TrafficReport) {
     const first = this._reports === 0;
+    const previousAt = this._reportedAt;
     this._reports++;
     const next = new Map<number, TrafficProcessCounters>();
     const byApp = new Map<string, TrafficBytes>();
@@ -60,6 +61,10 @@ export class TrafficService {
       if (first) continue;
       const previous = this._last.get(sample.pid);
       const same = previous && previous.name === current.name && current.in >= previous.in && current.out >= previous.out;
+      // Невідомий pid рахуємо з нуля лише тоді, коли процес точно стартував після попереднього звіту. Інакше він міг
+      // просто не потрапити в попередній звіт, і весь його лічильник від старту записався б як трафік однієї хвилини.
+      const fresh = !previous && this._startedSince(sample.startedAt, previousAt);
+      if (!same && !fresh) continue;
       const delta = same ? { in: current.in - previous.in, out: current.out - previous.out } : { in: current.in, out: current.out };
       if (!delta.in && !delta.out) continue;
       const app = byApp.get(current.name) ?? { in: 0, out: 0 };
@@ -75,6 +80,12 @@ export class TrafficService {
       this._stats.increment({ namespace: TRAFFIC_STAT_NS, seriesKey, at, metrics: { [name]: { [TRAFFIC_IN]: bytes.in, [TRAFFIC_OUT]: bytes.out } } });
     }
     this.changed$.next();
+  }
+
+  /** Процес стартував після `since`; без часу старту (процес root, старий воркер) — невідомо, тож ні. */
+  private _startedSince(startedAt: string | null | undefined, since: string | null): boolean {
+    if (!startedAt || !since) return false;
+    return Date.parse(startedAt) >= Date.parse(since);
   }
 
   /** Сьогодні і вчора за локальним днем Mac. */

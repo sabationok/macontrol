@@ -307,4 +307,6 @@ export interface TrafficProcessSample {
   name: string;
   bytesIn: number;
   bytesOut: number;
+  /** Коли процес стартував (ISO); null — воркер не може прочитати (процес root). */
+  startedAt?: string | null;
 }
