@@ -1,12 +1,13 @@
 import { Agent } from 'node:https';
 import { setTimeout as delay } from 'node:timers/promises';
 import { Injectable, Logger } from '@nestjs/common';
+import { BindNode } from '@my-nestjs-kit/nodes';
 import { Context, Telegraf, TelegramError } from 'telegraf';
 import type { Chat, Message, User } from 'telegraf/types';
 import type { BotMenu, BotNamespace, BotViaInfo } from '../../../bot';
 import { AppException } from '../../../common/app-exception';
 import { ModulesService } from '../../../modules/modules.service';
-import { TransportsService } from '../../../transports';
+import { TRANSPORT_HOST } from '../../../transports/transports.service';
 import { TELEGRAM_EVENTS_STAT_NS, TELEGRAM_METRICS } from '../../constants/telegram-metrics';
 import { StatsService } from '../../../stats';
 import type { TelegramAddresseeDto } from '../../groups/dto/telegram-addressee.dto';
@@ -38,11 +39,17 @@ import { RefusalThrottle } from './helpers/refusal-throttle';
  * Усі дії йдуть через ModulesService, він і пише їх у журнал бота; тут лише лічильники Telegram (відмови, сповіщення).
  */
 @Injectable()
+@BindNode({ bindings: [{ host: TRANSPORT_HOST, key: 'telegram' }] })
 export class TelegramBotService {
   private readonly _logger = new Logger(TelegramBotService.name);
   private _bot: Telegraf | null = null;
   private _env: TelegramEnv | null = null;
   private readonly _refusals = new RefusalThrottle();
+
+  /** Транспорт `telegram` для сторінки Агента (вузол хоста `transport`). */
+  readonly id = 'telegram' as const;
+  readonly title = 'Telegram';
+  readonly icon = { symbol: 'paperplane.fill', tone: 'accent' as const };
 
   constructor(
     private readonly _modules: ModulesService,
@@ -50,14 +57,10 @@ export class TelegramBotService {
     private readonly _stats: StatsService,
     private readonly _client: TelegramClientService,
     private readonly _groups: TelegramGroupsListener,
-    transports: TransportsService,
-  ) {
-    transports.register({
-      id: 'telegram',
-      title: 'Telegram',
-      icon: { symbol: 'paperplane.fill', tone: 'accent' },
-      status: () => ({ online: _state.state.running, hint: _state.state.running ? 'Polling працює' : 'Бот вимкнено або немає telegram.env' }),
-    });
+  ) {}
+
+  status() {
+    return { online: this._state.state.running, hint: this._state.state.running ? 'Polling працює' : 'Бот вимкнено або немає telegram.env' };
   }
 
   start(): void {

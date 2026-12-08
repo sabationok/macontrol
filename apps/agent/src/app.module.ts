@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
+import { NodesModule } from '@my-nestjs-kit/nodes';
 import { AuthModule } from './auth/auth.module';
 import { GlobalExceptionFilter } from './common/global-exception.filter';
 import { ConfigModule } from './config/config.module';
@@ -38,6 +39,7 @@ import { WebStoreModule } from './web-store';
 
 @Module({
   imports: [
+    NodesModule.forRoot(),
     ConfigModule,
     DatabaseModule,
     MacBridgeModule,

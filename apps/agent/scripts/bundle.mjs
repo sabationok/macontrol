@@ -25,6 +25,24 @@ const nestKitShim = {
   },
 };
 
+/**
+ * `@my-nestjs-kit/<pkg>` (TEMP shims in src/my-nestjs-kit) → скомпільований `dist/tsc/my-nestjs-kit/<pkg>`.
+ * Лише перелічені пакети: wildcard зіпсував би alias, коли поряд стоятиме встановлений пакет кіта.
+ */
+const kitShimPackages = ['nodes'];
+const kitShim = {
+  name: 'my-nestjs-kit-shim',
+  setup(builder) {
+    builder.onResolve({ filter: /^@my-nestjs-kit\/(nodes)$/ }, (args) => {
+      const pkg = args.path.slice('@my-nestjs-kit/'.length);
+      if (!kitShimPackages.includes(pkg)) return undefined;
+      const file = resolve('dist/tsc/my-nestjs-kit', pkg, 'index.js');
+      if (!existsSync(file)) return { errors: [{ text: `kit shim not compiled: ${args.path}` }] };
+      return { path: file };
+    });
+  },
+};
+
 await build({
   entryPoints: ['dist/tsc/main.js'],
   bundle: true,
@@ -33,7 +51,7 @@ await build({
   format: 'cjs',
   outfile: 'dist/agent.cjs',
   external: optional,
-  plugins: [nestKitShim],
+  plugins: [nestKitShim, kitShim],
   legalComments: 'none',
   // node-fetch у Telegraf перевіряє signal за іменем класу; без keepNames esbuild перейменовує AbortSignal.
   keepNames: true,

@@ -1,8 +1,9 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import type { UiLayoutRequest } from '@macontrol/contracts';
+import { BindNode } from '@my-nestjs-kit/nodes';
 import { Subscription } from 'rxjs';
 import { MacBridgeService } from '../mac-bridge/services/mac-bridge.service';
-import { TransportsService } from '../transports';
+import { TRANSPORT_HOST } from '../transports/transports.service';
 import { DOCK_PAGE_ID } from './constants/dock-page';
 import { powerSourceOf } from './helpers/setting-power';
 import { LiveChartsService } from './live-charts.service';
@@ -20,6 +21,7 @@ const WATCHED_PAGES = 4;
  * Індекс роутів (shell) шлеться, коли змінився його `rev`. Натискання з аппки виконуються як дії з джерелом mac.
  */
 @Injectable()
+@BindNode({ bindings: [{ host: TRANSPORT_HOST, key: 'mac' }] })
 export class MacUiListener implements OnModuleInit, OnModuleDestroy {
   private readonly _logger = new Logger(MacUiListener.name);
   private readonly _subscriptions: Subscription[] = [];
@@ -33,18 +35,19 @@ export class MacUiListener implements OnModuleInit, OnModuleDestroy {
   /** Сторінки окремих вікон (`window`) з останнього індексу: як і меню Dock, не витісняються, поки аппка жива. */
   private _windowPages = new Set<string>();
 
+  /** Транспорт `mac` для сторінки Агента (вузол хоста `transport`). */
+  readonly id = 'mac' as const;
+  readonly title = 'Mac';
+  readonly icon = { symbol: 'macbook', tone: 'accent' as const };
+
   constructor(
     private readonly _bridge: MacBridgeService,
     private readonly _modules: ModulesService,
     private readonly _liveCharts: LiveChartsService,
-    transports: TransportsService,
-  ) {
-    transports.register({
-      id: 'mac',
-      title: 'Mac',
-      icon: { symbol: 'macbook', tone: 'accent' },
-      status: () => ({ online: _bridge.state !== null, hint: _bridge.state?.host ?? 'Аппка мовчить' }),
-    });
+  ) {}
+
+  status() {
+    return { online: this._bridge.state !== null, hint: this._bridge.state?.host ?? 'Аппка мовчить' };
   }
 
   onModuleInit() {
