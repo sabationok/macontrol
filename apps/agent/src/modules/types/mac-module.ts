@@ -1,4 +1,4 @@
-import type { CommandRequest, LiveValue, MacPermission, MacState, SettingDefinition, SettingValue, UiChart, UiNode, UiPage } from '@macontrol/contracts';
+import type { AppDicts, CommandRequest, LiveValue, MacPermission, MacState, SettingDefinition, SettingValue, UiChart, UiNode, UiPage } from '@macontrol/contracts';
 import type { Observable } from 'rxjs';
 import type { TelegramNotificationSource } from '../../telegram/notifications';
 import type { PowerSourceKey } from '../helpers/setting-power';
@@ -91,6 +91,11 @@ export interface MacModule {
    * перезбирається (стан Mac, налаштування) і коли `liveChanged$` модуля каже, що змінилось його власне джерело.
    */
   live?(ctx: ModuleContext): Record<string, LiveValue>;
+  /**
+   * Довідники модуля для AppState (`dicts.options` / `dicts.actions`) під ID `<модуль>.<назва>`: варіанти селектів і
+   * дії меню, на які сторінки посилаються через `dict`, а доступні зараз ID лежать у `live`. Розмітка від них не залежить.
+   */
+  dicts?(ctx: ModuleContext): Partial<AppDicts>;
   /** Власне джерело живих значень змінилось (напр. список утримувачів): стейт перезбирається. */
   liveChanged$?: Observable<void>;
   /**

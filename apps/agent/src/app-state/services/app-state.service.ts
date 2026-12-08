@@ -103,6 +103,7 @@ export class AppStateService implements OnModuleInit, OnModuleDestroy {
       modules: this._modulesState(),
       ...this._modules.sessionSettingsState(),
       live: this._modules.liveState(),
+      dicts: this._modules.dictsState(),
     };
   }
 

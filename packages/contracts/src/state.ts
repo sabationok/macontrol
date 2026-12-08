@@ -3,7 +3,7 @@
 // компонента з його `bind`, тож layout сторінок більше не несе значень і не перезбирається на кожну зміну.
 import type { PowerSource, ServerInfo, ThermalLevel } from './index';
 import type { SettingValue } from './modules';
-import type { MacPermission } from './ui';
+import type { MacPermission, UiMenuItem, UiOption } from './ui';
 
 /** Стан процесу сервера в AppState: без вебу й лічильників (вони для сторінок і графіків). */
 export type ServerState = Pick<ServerInfo, 'pid' | 'node' | 'stage' | 'startedAt' | 'usage' | 'ports'>;
@@ -61,6 +61,29 @@ export interface AppState {
    * не залежить і не перезбирається (owner, 2026-12-05: сервер не шле сторінки, лише стан).
    */
   live: Record<string, Record<string, LiveValue>>;
+  /** Довідники варіантів і дій за ID (`UiDictRef`): статичні (сервер, модулі) чи з даних. Без них — запасні з розмітки. */
+  dicts?: AppDicts;
+}
+
+/** Довідники AppState: `options.<id>` — варіанти селектів і вкладок, `actions.<id>` — дії меню. */
+export interface AppDicts {
+  options: Record<string, UiOption[]>;
+  actions: Record<string, UiMenuItem[]>;
+}
+
+/**
+ * Посилання вузла на довідники: `options` — ID довідника варіантів (у контрол рядка чи сам select), `actions` — ID
+ * довідника дій, `available` — шлях у AppState до масиву ID дій, доступних зараз (немає — усі дії довідника).
+ */
+export interface UiDictRef {
+  options?: string;
+  actions?: string;
+  available?: string;
+  /**
+   * Параметри дій саме цього вузла (`{ id: 7 }`): довідник один на всі мережі, тож дія бере їх звідси. Вони ж
+   * підставляються в `{ключ}` шляху `bind` поля форми (`live.traffic.network{id}Own`).
+   */
+  params?: Record<string, string | number>;
 }
 
 /** Значення налаштування для сесії і підпис значення модуля під ним. */
@@ -292,6 +315,7 @@ export function isShown(state: unknown, show: UiShow | undefined): boolean {
 export function resolveNodeProps<T extends object>(props: T, state: unknown): T {
   if (state === undefined || state === null) return props;
   props = resolveSettingProps(props, state);
+  props = resolveDictProps(props, state);
   const bind = (props as { bind?: UiNodeBind }).bind;
   if (!bind) return props;
   if ('props' in bind || 'value' in bind) {
@@ -323,6 +347,63 @@ export function resolveNodeProps<T extends object>(props: T, state: unknown): T 
 }
 
 const FORBIDDEN_KEYS = new Set(['__proto__', 'prototype', 'constructor']);
+
+function dictEntry<V>(dicts: unknown, kind: 'options' | 'actions', id: string | undefined): V[] | undefined {
+  if (!id || FORBIDDEN_KEYS.has(id) || typeof dicts !== 'object' || dicts === null) return undefined;
+  const table = (dicts as Record<string, unknown>)[kind];
+  if (typeof table !== 'object' || table === null || !Object.hasOwn(table, id)) return undefined;
+  const entry = (table as Record<string, unknown>)[id];
+  return Array.isArray(entry) ? (entry as V[]) : undefined;
+}
+
+/** `{ключ}` у шляху → значення з `params` вузла. */
+function fillPath(path: string, params: UiDictRef['params']): string {
+  return params ? path.replace(/\{(\w+)\}/g, (all, key: string) => (Object.hasOwn(params, key) ? String(params[key]) : all)) : path;
+}
+
+/** Дії довідника з параметрами вузла: параметри вузла поверх параметрів дії. */
+function withParams(items: UiMenuItem[], params: UiDictRef['params']): UiMenuItem[] {
+  if (!params) return items;
+  return items.map((item) => ({ ...item, action: { ...item.action, params: { ...item.action.params, ...params } } }));
+}
+
+/** Поля форм дій зі `bind`: значення зі стейту (поточна назва), розмітка його не несе. */
+function resolveFormValues(items: UiMenuItem[], state: unknown, params?: UiDictRef['params']): UiMenuItem[] {
+  return items.map((item) => {
+    if (!item.form?.fields.some((field) => field.bind)) return item;
+    const fields = item.form.fields.map((field) => {
+      if (!field.bind) return field;
+      const value = readStatePath(state, fillPath(field.bind, params));
+      return typeof value === 'string' ? { ...field, value } : field;
+    });
+    return { ...item, form: { ...item.form, fields } };
+  });
+}
+
+/**
+ * Варіанти й дії з довідників (`dict`): варіанти — у контрол рядка чи пункту або в сам select, дії — у `actions`,
+ * лише ті, чиї ID у списку `available`. Довідника чи списку в стейті немає — запасні значення з розмітки.
+ */
+function resolveDictProps<T extends object>(props: T, state: unknown): T {
+  const node = props as { type?: unknown; dict?: UiDictRef; actions?: UiMenuItem[]; control?: object };
+  const ref = node.dict;
+  let next = props;
+  if (ref) {
+    const dicts = (state as { dicts?: unknown }).dicts;
+    const options = dictEntry<UiOption>(dicts, 'options', ref.options);
+    if (options) {
+      next = hasControl(next) ? { ...next, control: { ...next.control, options } } : node.type === 'select' ? { ...next, options } : next;
+    }
+    const all = dictEntry<UiMenuItem>(dicts, 'actions', ref.actions);
+    if (all) {
+      const available = ref.available ? readStatePath(state, ref.available) : undefined;
+      const ids = Array.isArray(available) ? new Set(available) : null;
+      next = { ...next, actions: withParams(ids ? all.filter((item) => ids.has(item.id)) : all, ref.params) };
+    }
+  }
+  const actions = (next as { actions?: unknown }).actions;
+  return Array.isArray(actions) ? { ...next, actions: resolveFormValues(actions as UiMenuItem[], state, ref?.params) } : next;
+}
 
 function hasControl<T extends object>(props: T): props is T & { control: object } {
   const node = props as { type?: unknown; control?: unknown };

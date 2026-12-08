@@ -75,3 +75,28 @@ test('resolveNodeProps: пропи зі стейту, стан перемика�
   assert.deepEqual(resolvedBoth.control, { type: 'select', value: 'high' });
   assert.equal(resolvedBoth.hint, 'за видом — висока');
 });
+
+test('dict: варіанти й доступні дії з довідників, поле форми зі стейту', () => {
+  const state = {
+    dicts: {
+      options: { networkKind: [{ value: 'home', label: 'Домашня' }] },
+      actions: {
+        network: [
+          { id: 'rename', label: 'Перейменувати', variant: 'default', action: { module: 't', name: 'r' }, form: { title: 'Назва', submit: 'OK', fields: [{ name: 'name', label: 'Назва', kind: 'text', bind: 'live.traffic.network{id}Own' }] } },
+          { id: 'trust', label: 'Довірити', variant: 'accent', action: { module: 'w', name: 'add' } },
+          { id: 'untrust', label: 'Не довіряти', variant: 'danger', action: { module: 'w', name: 'remove' } },
+        ],
+      },
+    },
+    live: { traffic: { network1Actions: ['rename', 'untrust'], network1Own: 'Дім' } },
+  };
+  const row = { type: 'row', control: { type: 'select', value: 'home', options: [] }, dict: { options: 'networkKind' } };
+  assert.deepEqual((resolveNodeProps(row, state) as typeof row).control.options, [{ value: 'home', label: 'Домашня' }]);
+  const section = { type: 'section', actions: [], dict: { actions: 'network', available: 'live.traffic.network1Actions', params: { id: 1 } } };
+  const actions = (resolveNodeProps(section, state) as { actions: { id: string; action: { params?: object }; form?: { fields: { value?: string }[] } }[] }).actions;
+  assert.deepEqual(actions[1].action.params, { id: 1 });
+  assert.deepEqual(actions.map((a) => a.id), ['rename', 'untrust']);
+  assert.equal(actions[0].form?.fields[0].value, 'Дім');
+  const missing = { type: 'section', actions: [{ id: 'x' }], dict: { actions: 'nope' } };
+  assert.deepEqual((resolveNodeProps(missing, state) as typeof missing).actions, [{ id: 'x' }], 'немає довідника — запасні з розмітки');
+});

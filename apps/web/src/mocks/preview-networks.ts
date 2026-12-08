@@ -13,7 +13,7 @@ function choose(params: Record<string, unknown>, field: 'Kind' | 'Cost', title: 
 
 /**
  * Мережі з «Трафік → Мережі» в прев'ю: сторінки мереж живі з сервера, тут — відповіді на їхні дії. Назва лягає в
- * стейт там, звідки її бере рядок «Назва» (`live.traffic.network<id>Name`); вид і вартість — туди, звідки їх читає select.
+ * стейт там, звідки її беруть рядок «Назва» (`live.traffic.network<id>Name`) і форма (`…Own`); вид і вартість — туди, звідки їх читає select.
  * Довіра — лише з аппки на Mac, у вебі кнопка сіра, маршруту нема.
  */
 export const previewNetworksMock: MockModule = {
@@ -25,7 +25,8 @@ export const previewNetworksMock: MockModule = {
       const name = typeof params.name === 'string' ? params.name.trim().slice(0, MAX_NETWORK_NAME) : '';
       if (!name) return accepted('Назва як у Wi-Fi', "У прев'ю лишається попередня назва.");
       if (readStatePath(state, path) === name) return { status: 200 };
-      return { status: 200, ops: [{ path, value: name }], notify: { kind: 'success', title: 'Назву змінено' } };
+      const own = { path: `live.traffic.network${params.id}Own`, value: name };
+      return { status: 200, ops: [{ path, value: name }, own], notify: { kind: 'success', title: 'Назву змінено' } };
     },
     setNetworkKind: (params) => choose(params, 'Kind', 'Вид змінено'),
     setNetworkCost: (params) => choose(params, 'Cost', 'Вартість змінено'),

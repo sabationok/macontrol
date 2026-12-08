@@ -1,6 +1,7 @@
 import type { LiveValue, UiList } from '@macontrol/contracts';
 import { isPaidCost, NETWORK_COST_LABEL, NETWORK_KIND_LABEL, NETWORK_KIND_NONE, type NetworkEntity, type NetworksService } from '../../networks';
 import { trafficNetworkPage } from '../constants/traffic';
+import { NETWORK_ACTION } from './traffic-network-dicts';
 
 type ListItem = UiList['items'][number];
 
@@ -41,7 +42,7 @@ function networkItem(networks: NetworksService, network: NetworkEntity, now: Dat
  * Що сторінка мережі бере зі стейту — всі її значення, розмітка від них не залежить. Ключі пласкі (`network7Name`), як
  * і решта `live.<модуль>`.
  */
-type NetworkInfoField = 'Name' | 'NameHint' | 'Trusted' | 'Kind' | 'Cost' | 'CostHint' | 'Ssids' | 'Seen';
+type NetworkInfoField = 'Name' | 'NameHint' | 'Own' | 'Trust' | 'Trusted' | 'Kind' | 'Cost' | 'CostHint' | 'Ssids' | 'Seen';
 
 function day(iso: string): string {
   return new Date(iso).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long' });
@@ -65,6 +66,8 @@ function networkInfo(networks: NetworksService, network: NetworkEntity): Record<
   return {
     [key('Name')]: networks.titleOf(network),
     [key('NameHint')]: network.name ? '' : 'як Wi-Fi',
+    [key('Own')]: network.name ?? '',
+    [key('Trust')]: [network.trustedAt ? NETWORK_ACTION.untrust : NETWORK_ACTION.trust],
     [key('Trusted')]: network.trustedAt ? 'так' : 'ні',
     [key('Kind')]: network.kind ?? NETWORK_KIND_NONE,
     [key('Cost')]: network.cost,

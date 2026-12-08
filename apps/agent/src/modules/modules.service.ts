@@ -3,6 +3,7 @@ import { SecurityPolicyService } from '../security/services/security-policy.serv
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { type Observable, Subject, debounceTime, distinctUntilChanged, map, merge, skip } from 'rxjs';
 import type {
+  AppDicts,
   AppState,
   LiveValue,
   SettingDefinition,
@@ -120,6 +121,20 @@ export class ModulesService {
       live[module.id] = module.live(ctx);
     }
     return live;
+  }
+
+  /** `dicts` AppState: довідники кожного увімкненого модуля під ID `<модуль>.<назва>`. */
+  dictsState(): AppDicts {
+    const dicts: AppDicts = { options: {}, actions: {} };
+    for (const module of this._byId.values()) {
+      if (!module.dicts) continue;
+      const ctx = this.context(module.id);
+      if (module.disabled?.(ctx)) continue;
+      const own = module.dicts(ctx);
+      for (const [name, options] of Object.entries(own.options ?? {})) dicts.options[`${module.id}.${name}`] = options;
+      for (const [name, actions] of Object.entries(own.actions ?? {})) dicts.actions[`${module.id}.${name}`] = actions;
+    }
+    return dicts;
   }
 
   /** Модулі в порядку меню (ModuleOrderService): від нього — порядок сторінок і модулів в індексі роутів. */

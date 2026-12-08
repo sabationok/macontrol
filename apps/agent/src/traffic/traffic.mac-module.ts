@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { LiveValue, UiPage } from '@macontrol/contracts';
+import type { AppDicts, LiveValue, UiPage } from '@macontrol/contracts';
 import { merge, type Observable } from 'rxjs';
 import type { MacModule, ModuleContext, StatusFields } from '../modules/types/mac-module';
 import { TRAFFIC_MODULE } from './constants/traffic';
@@ -12,6 +12,7 @@ import { buildTrafficPage } from './pages/traffic-page';
 import { buildTrafficNetworksPage } from './pages/traffic-networks-page';
 import { buildTrafficNetworkPage } from './pages/traffic-network-page';
 import { trafficNetworksLive } from './helpers/traffic-networks-live';
+import { trafficNetworkDicts } from './helpers/traffic-network-dicts';
 import { NETWORK_KIND_LABEL, NetworksService } from '../networks';
 import { TrafficLimitsService } from './services/traffic-limits.service';
 import { TrafficService } from './services/traffic.service';
@@ -46,6 +47,10 @@ export class TrafficMacModule implements MacModule {
       ...this._trafficLive(ctx),
       ...trafficNetworksLive(this._networks),
     };
+  }
+
+  dicts(): Partial<AppDicts> {
+    return trafficNetworkDicts();
   }
 
   private _trafficLive(ctx: ModuleContext): Record<string, LiveValue> {
