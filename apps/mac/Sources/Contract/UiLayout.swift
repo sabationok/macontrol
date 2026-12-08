@@ -159,6 +159,12 @@ struct UiListItem: Codable, Hashable, Identifiable {
     var label: String
     var hint: String?
     var value: String?
+    /// Колір крапки й заливки (`UiTone`); невідомий — без крапки.
+    var tone: String?
+    /// 0…1 — заливка рядка зліва направо.
+    var share: Double?
+    /// Коротка мітка біля назви.
+    var chip: String?
 }
 
 /// Вузол сторінки (id — id рядка з сервера). Невідомий тип стає `.unknown`, щоб нова версія агента не ламала старий рендерер.

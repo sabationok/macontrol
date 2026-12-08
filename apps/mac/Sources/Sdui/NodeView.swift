@@ -378,7 +378,10 @@ struct ListNode: View {
             EmptyState(empty ?? "Поки порожньо", symbol: "tray")
         } else {
             Divided {
-                ForEach(items) { ListRow($0.label, subtitle: $0.hint, trailing: $0.value ?? "") }
+                ForEach(items) { item in
+                    ListRow(item.chip.map { "\(item.label) · \($0)" } ?? item.label, subtitle: item.hint,
+                            dot: item.tone.flatMap(Tone.init(rawValue:)), share: item.share, trailing: item.value ?? "")
+                }
             }
         }
     }

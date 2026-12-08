@@ -6,6 +6,9 @@ import type { TrafficAppUsage, TrafficDays } from '../types/traffic-usage.types'
 import { formatTrafficBytes, formatTrafficLimit } from './format-traffic-bytes';
 import { trafficCompare } from './traffic-compare';
 
+/** Кольори програм по черзі, як шматки кола в «Памʼяті». */
+const APP_TONES: UiTone[] = ['accent', 'indigo', 'green', 'yellow', 'orange'];
+
 export interface TrafficLiveInput {
   network: TrafficNetwork;
   economy: boolean;
@@ -64,9 +67,13 @@ export function trafficLive(input: TrafficLiveInput): Record<string, LiveValue> 
   live.costlyValue = formatTrafficBytes(today.costly);
   live.costlyCompare = trafficCompare(today.costly, yesterday.costly, 'down');
 
-  const items: UiList['items'] = apps.slice(0, TRAFFIC_TOP_APPS).map((app) => ({
+  // Частка — від усього трафіку дня, як у «Памʼяті»: смужка рядка показує, скільки з'їла саме ця програма.
+  const dayTotal = today.in + today.out || apps.reduce((sum, app) => sum + app.in + app.out, 0) || 1;
+  const items: UiList['items'] = apps.slice(0, TRAFFIC_TOP_APPS).map((app, index) => ({
     id: app.name,
     label: app.name,
+    tone: APP_TONES[index % APP_TONES.length],
+    share: (app.in + app.out) / dayTotal,
     value: formatTrafficBytes(app.in + app.out),
     hint: `↓ ${formatTrafficBytes(app.in)} · ↑ ${formatTrafficBytes(app.out)}${app.costly ? ` · ${formatTrafficBytes(app.costly)} через дорогу мережу` : ''}`,
   }));

@@ -121,15 +121,20 @@ public struct ListRow<Trailing: View>: View {
     private let title: String
     private let subtitle: String?
     private let dot: Tone?
+    /// 0…1: заливка рядка зліва направо кольором `dot` (частка від цілого), росте при появі.
+    private let share: Double?
     private let trailing: Trailing
     @State private var hovering = false
+    @State private var grown = false
     @Environment(\.umbra) private var theme
 
-    public init(_ title: String, subtitle: String? = nil, dot: Tone? = nil,
+    // TODO(cleanup): share-заливка — локальний шим, віддати в swift-umbra-lib разом з наступним батчем.
+    public init(_ title: String, subtitle: String? = nil, dot: Tone? = nil, share: Double? = nil,
                 @ViewBuilder trailing: () -> Trailing) {
         self.title = title
         self.subtitle = subtitle
         self.dot = dot
+        self.share = share
         self.trailing = trailing()
     }
 
@@ -146,14 +151,24 @@ public struct ListRow<Trailing: View>: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
+        .background(alignment: .leading) {
+            if let share {
+                GeometryReader { geo in
+                    (dot ?? .gray).color(p).opacity(0.14)
+                        .frame(width: geo.size.width * min(1, max(0.01, grown ? share : 0)))
+                }
+            }
+        }
         .background(hovering ? p.surface2.opacity(0.6) : .clear)
         .onHover { hovering = $0 }
+        .onAppear { withAnimation(.easeOut(duration: 0.6)) { grown = true } }
+        .animation(.easeOut(duration: 0.45), value: share)
     }
 }
 
 public extension ListRow where Trailing == Text {
-    init(_ title: String, subtitle: String? = nil, dot: Tone? = nil, trailing: String) {
-        self.init(title, subtitle: subtitle, dot: dot) {
+    init(_ title: String, subtitle: String? = nil, dot: Tone? = nil, share: Double? = nil, trailing: String) {
+        self.init(title, subtitle: subtitle, dot: dot, share: share) {
             Text(trailing).font(.system(size: 11).monospacedDigit()).foregroundStyle(.secondary)
         }
     }
