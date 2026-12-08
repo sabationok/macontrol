@@ -1,0 +1,181 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><title>Лояути з рефів — каталог лібів — макет</title>
+<style>
+:root{--card:#161616;--line:#262626;--mut:#8a8a8a;--acc:#ff9f2e;--new:#3d8bff;--mov:#b46bff;--del:#ff5a4e}
+*{box-sizing:border-box}body{margin:0;background:#000;color:#f2f2f2;font:14px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;width:1760px}
+.wrap{display:grid;grid-template-columns:repeat(4,410px);gap:28px;padding:28px}
+h1{font-size:19px;margin:0 0 10px}h2{font-size:11px;letter-spacing:.12em;color:var(--mut);margin:18px 0 8px;text-transform:uppercase}
+.tabs{display:flex;gap:18px;border-bottom:1px solid var(--line);margin-bottom:4px}.tabs span{padding:7px 0;color:var(--mut)}.tabs .on{color:#fff;border-bottom:2px solid var(--acc)}
+.card{background:var(--card);border-radius:12px;overflow:hidden}.row{display:flex;align-items:center;gap:10px;padding:11px 14px;border-top:1px solid var(--line)}.row:first-child{border-top:0}
+.t{flex:1}.s{color:var(--mut);font-size:12px;margin-top:2px}.sel{background:#2a2a2a;border-radius:7px;padding:4px 10px;font-size:13px}
+.tg{width:34px;height:20px;border-radius:10px;background:var(--acc)}.tg.off{background:#3a3a3a}
+.btns{display:flex;gap:8px;padding:10px 14px}.btns span{flex:1;text-align:center;border-radius:8px;padding:8px;background:#2a2a2a}.btns .go{background:#8a5a2a}
+.b{font-size:10px;border-radius:4px;padding:1px 5px;margin-left:6px;color:#fff;vertical-align:middle;font-weight:500}.new{background:var(--new)}.mov{background:var(--mov)}.del{background:var(--del)}
+.hl-new{outline:2px solid var(--new);outline-offset:-2px;border-radius:12px}.hl-mov{outline:2px dashed var(--mov);outline-offset:-2px;border-radius:12px}
+.lib{font:11px ui-monospace,monospace;color:#9ad;margin:6px 2px 0}
+.note{color:var(--mut);font-size:12px;margin:8px 2px;line-height:1.5}
+.panel{background:#0d0d0d;border-radius:12px;padding:14px 16px;line-height:1.55}.panel ul{margin:4px 0 10px;padding-left:18px}.panel b{color:#fff}
+.col h1 small{color:var(--mut);font-size:12px;font-weight:400;margin-left:8px}
+.ref{font-size:11px;color:var(--mut);background:#111;border:1px solid var(--line);border-radius:6px;padding:2px 7px;display:inline-block;margin-bottom:8px}
+/* ring */
+.ringbox{display:flex;justify-content:center;padding:18px 0 6px;position:relative}
+.delta{position:absolute;right:72px;top:22px;background:#2b3d1f;color:#9fe07a;font-size:12px;border-radius:10px;padding:2px 8px}
+/* tiles */
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px}
+.tile{background:#1f1f1f;border-radius:12px;padding:12px;min-height:84px;display:flex;flex-direction:column;justify-content:space-between}
+.tile.on{background:#3a2a17;box-shadow:inset 0 0 0 1px #8a5a2a}.tile .ic{font-size:18px}.tile .st{font-size:12px;color:var(--mut)}.tile.on .st{color:var(--acc)}
+.tile.press{transform:scale(.97);background:#262626}
+/* metrics */
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.metric{background:var(--card);border-radius:12px;padding:12px 14px}.metric .v{font-weight:600;font-size:24px;margin:4px 0 2px}.metric .k{color:var(--mut);font-size:12px}
+.spark{height:22px;display:flex;align-items:flex-end;gap:2px;margin-top:6px}.spark i{flex:1;background:#3a3a3a;border-radius:2px}.spark i:last-child{background:var(--acc)}
+.hero{background:var(--card);border-radius:12px;padding:14px;display:flex;gap:14px;align-items:center}
+.hero .big{font:600 30px ui-monospace,monospace;color:#ff8a6a}.hero .go{margin-left:auto;background:#8a5a2a;border-radius:8px;padding:8px 14px}
+/* sliders */
+.ctl{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:12px}
+.fill{height:120px;background:#1f1f1f;border-radius:16px;position:relative;overflow:hidden;display:flex;align-items:flex-end;justify-content:center}
+.fill .lvl{position:absolute;left:0;right:0;bottom:0;background:#e9e9e9}.fill .lab{position:relative;color:#111;font-size:12px;padding:8px;font-weight:600}
+.minis{display:flex;gap:8px;padding:0 12px 12px}.minis span{flex:1;height:44px;border-radius:12px;background:#1f1f1f;display:flex;align-items:center;justify-content:center;color:#bbb;font-size:12px}.minis .on{background:#e9e9e9;color:#111}
+/* skeleton */
+.sk{background:linear-gradient(90deg,#1d1d1d,#262626,#1d1d1d);border-radius:6px}
+.chart-sk{display:flex;align-items:flex-end;gap:6px;height:110px;padding:0 14px 12px}.chart-sk i{flex:1;border-radius:4px 4px 0 0}
+.side{display:flex;gap:10px}
+.nav{width:120px;background:#0d0d0d;border-radius:12px;padding:8px;position:relative}
+.nav div{padding:7px 10px;border-radius:8px;color:#bbb;font-size:13px;position:relative;z-index:1}
+.pill{position:absolute;left:8px;right:8px;top:40px;height:64px;border-radius:8px;background:#2a2a2a;z-index:0;outline:2px solid var(--new);outline-offset:-2px}
+.nav .on{color:#fff}
+.mut{color:var(--mut)}
+/* pinea */
+.bd{grid-column:span 3;border-radius:16px;position:relative;overflow:hidden;padding:18px;min-height:470px;
+ background:radial-gradient(ellipse at 30% 40%,#3b5b78 0,#1c2b3a 35%,#0c141d 70%),#0c141d}
+.bd:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(35deg,rgba(200,225,255,.07) 0 3px,transparent 3px 14px),repeating-linear-gradient(-50deg,rgba(200,225,255,.05) 0 2px,transparent 2px 11px)}
+.bd>*{position:relative}
+.glass{background:rgba(30,42,56,.62);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.08);border-radius:14px;padding:12px}
+.gl-t{font-size:13px;color:#dfe8f2}.gl-s{font-size:11px;color:#8fa2b5}
+.badge{font-size:11px;color:#bfe0ff;background:rgba(120,180,240,.18);border-radius:10px;padding:2px 8px}
+.pin{display:inline-flex;align-items:center;gap:6px;background:rgba(20,30,40,.7);border-radius:12px;padding:3px 10px;font-size:11px;color:#dfe8f2}
+.pin.on{background:#cfe6ff;color:#0e2233}
+.chips{display:flex;flex-direction:column;gap:6px}.chips span{background:rgba(20,30,40,.75);border-radius:12px;padding:4px 12px;font-size:11px;color:#cfd9e3;text-align:center}.chips .on{background:#9fd0ff;color:#0e2233}
+.seg4{display:flex;gap:6px}.seg4 i{flex:1;height:14px;border-radius:5px;background:#5aa8f0}.seg4 i.off{background:rgba(255,255,255,.1)}
+.av{width:26px;height:26px;border-radius:50%;background:#dfe8f2;color:#0e2233;font-size:10px;display:flex;align-items:center;justify-content:center;font-weight:600}
+
+</style></head><body>
+<div class="wrap">
+
+<!-- COL 1: AWAKE -->
+<div class="col">
+ <span class="ref">реф 3 · Focus — кільце таймера, вибір режиму</span>
+ <h1>Таймер <small>демо-сторінка ліби</small></h1>
+ <div class="tabs"><span class="on">Таймер</span><span>Режими</span></div>
+ <div class="card hl-new" style="margin-top:12px">
+  <div class="ringbox">
+   <svg width="190" height="190" viewBox="0 0 190 190">
+    <circle cx="95" cy="95" r="80" fill="none" stroke="#2a2a2a" stroke-width="10"/>
+    <circle cx="95" cy="95" r="80" fill="none" stroke="#ff9f2e" stroke-width="10" stroke-linecap="round" stroke-dasharray="502" stroke-dashoffset="170" transform="rotate(-90 95 95)"/>
+    <text x="95" y="96" text-anchor="middle" font-family="ui-monospace,monospace" font-size="30" font-weight="600" fill="#ff8a6a">0:49:02</text>
+    <text x="95" y="120" text-anchor="middle" font-size="12" fill="#8a8a8a">лишилось з 1:15:00</text>
+   </svg>
+   <span class="delta">+5 хв</span>
+  </div>
+  <div class="btns"><span>−5 хв</span><span>+5 хв</span><span class="go">Стоп</span></div>
+ </div>
+ <p class="lib">ProgressRing · DeltaChip <span class="b new">нове</span></p>
+ <p class="note">Кільце прогресу з часом у центрі; дельта біля кільця на зміну значення, кільце плавно доростає. Нейтральні демо-дані.</p>
+
+ <div class="card hl-new" style="margin-top:14px">
+  <div class="tiles">
+   <div class="tile on"><span class="ic">☀︎</span><div>Режим A<div class="st">Активний · 0:49</div></div></div>
+   <div class="tile press"><span class="ic">☾</span><div>Режим B<div class="st">Вимкнено</div></div></div>
+   <div class="tile"><span class="ic">▭</span><div>Опція C<div class="st">Як у системі</div></div></div>
+   <div class="tile"><span class="ic">⌁</span><div>Опція D<div class="st">Лише зараз</div></div></div>
+  </div>
+ </div>
+ <p class="lib">ChoiceTile · TileGrid <span class="b new">нове</span></p>
+ <p class="note">Плитки вибору з власним статусом під назвою; натиск трохи стискає і підсвічує плитку.</p>
+</div>
+
+<!-- COL 2: DASHBOARD -->
+<div class="col">
+ <span class="ref">реф 1 і 4 · дашборд — метрики, головна дія</span>
+ <h1>Дашборд <small>демо-сторінка ліби</small></h1>
+ <div class="tabs"><span class="on">Зараз</span><span>Сьогодні</span></div>
+ <div class="hero hl-new" style="margin-top:12px">
+  <div><div class="mut" style="font-size:12px">Активне</div><div class="big">0:49</div></div>
+  <div class="mut" style="font-size:12px;line-height:1.5">рядок стану<br>другий рядок</div>
+  <span class="go">Стоп</span>
+ </div>
+ <p class="lib">StatPanel <span class="b new">нове</span></p>
+ <div class="grid2 hl-new" style="margin-top:10px;padding:2px;border-radius:12px">
+  <div class="metric"><div class="k">Метрика 1</div><div class="v">82%</div><div class="spark"><i style="height:60%"></i><i style="height:70%"></i><i style="height:65%"></i><i style="height:80%"></i><i style="height:82%"></i></div></div>
+  <div class="metric"><div class="k">Метрика 2</div><div class="v">Норма</div><div class="spark"><i style="height:30%"></i><i style="height:40%"></i><i style="height:35%"></i><i style="height:45%"></i><i style="height:38%"></i></div></div>
+  <div class="metric"><div class="k">Метрика 3</div><div class="v" style="font-size:18px">Текст</div><div class="k">підпис</div></div>
+  <div class="metric"><div class="k">Метрика 4</div><div class="v">3</div><div class="k">підпис</div></div>
+ </div>
+ <p class="lib">MetricCard · MetricGrid <span class="b new">нове</span></p>
+ <p class="note">Лояут зведення: панель з головною дією, під нею сітка коротких метрик з міні-графіком; карти з'являються по черзі.</p>
+</div>
+
+<!-- COL 3: CONTROLS + STATS SKELETON -->
+<div class="col">
+ <span class="ref">реф 2 · iOS-плитки — повзунки з заливкою</span>
+ <h1>Пульт <small>демо-сторінка ліби</small></h1>
+ <div class="tabs"><span class="on">Пульт</span><span>Завантаження</span></div>
+ <div class="card hl-new" style="margin-top:12px">
+  <div class="ctl">
+   <div class="fill"><div class="lvl" style="height:62%"></div><span class="lab">Значення 62%</span></div>
+   <div class="fill"><div class="lvl" style="height:40%"></div><span class="lab">Значення 40%</span></div>
+  </div>
+  <div class="minis"><span>Дія 1</span><span class="on">Дія 2</span><span>Дія 3</span></div>
+ </div>
+ <p class="lib">FillSlider · ControlTile <span class="b new">нове</span></p>
+ <p class="note">Високі плитки-повзунки із заливкою, як у пункті керування; заливка йде за пальцем.</p>
+
+ <span class="ref" style="margin-top:12px">реф 4 · перехід вкладок і завантаження</span>
+ <h1>Графік <small>стан завантаження</small></h1>
+ <div class="tabs"><span>Вкладка 1</span><span class="on">Вкладка 2</span></div>
+ <div class="card hl-new" style="margin-top:12px">
+  <div style="padding:12px 14px 8px;display:flex;gap:10px"><div class="sk" style="width:120px;height:14px"></div><div class="sk" style="width:60px;height:14px;margin-left:auto"></div></div>
+  <div class="chart-sk"><i class="sk" style="height:40%"></i><i class="sk" style="height:65%"></i><i class="sk" style="height:30%"></i><i class="sk" style="height:80%"></i><i class="sk" style="height:55%"></i><i class="sk" style="height:70%"></i><i class="sk" style="height:45%"></i><i class="sk" style="height:60%"></i></div>
+ </div>
+ <p class="lib">Skeleton shape="chart" <span class="b new">нове</span></p>
+ <p class="note">Поки сторінка вантажиться, видно сірий каркас саме цього графіка, а не загальні смужки. Заголовок і вкладки стоять на місці, міняється лише тіло.</p>
+</div>
+
+<!-- COL 4: SIDEBAR + PANEL -->
+<div class="col">
+ <span class="ref">реф 3 і 4 · бокове меню з пілюлею, що тягнеться</span>
+ <h1>Оболонка <small>демо ліби</small></h1>
+ <div class="side">
+  <div class="nav">
+   <div>Пункт 1</div>
+   <div class="on">Пункт 2</div>
+   <div class="on" style="color:#ddd">Пункт 3</div>
+   <div>Пункт 4</div>
+   <div>Пункт 5</div>
+   <span class="pill"></span>
+  </div>
+  <p class="note" style="flex:1;margin:0">Під час переходу пілюля спершу витягується до нового пункту, потім стягується. Зараз вона просто ковзає. <span class="b new">нове</span></p>
+ </div>
+ <p class="lib">NavPill stretch</p>
+
+ <div class="panel" style="margin-top:18px">
+  <b>Легенда</b>
+  <ul>
+   <li><span class="b new" style="margin:0">нове</span> синя рамка — новий компонент або лояут</li>
+   <li>Під кожним блоком — як він зватиметься в лібі</li>
+   <li>Сірий ярлик зверху — з якого рефа взято</li>
+  </ul>
+  <b>Правило</b>
+  <div class="note" style="margin:2px 0 10px">Ліби не знають про MaControl: нейтральні назви, демо-дані, свої демо-сторінки. Компоненти додаються в umbra-ui (веб) і Umbra (Mac) з однаковими назвами. MaControl потім підхоплює нові компоненти з umbra-ui окремим кроком, коли схоче.</div>
+  <b>Що вже є</b>
+  <div class="note" style="margin:2px 0 10px">Перехід між сторінками, поява по черзі, пілюля, що ковзає, натиск, рух графіків — уже в umbra-ui.</div>
+  <b>Не впевнений</b>
+  <ul class="note" style="margin-top:2px">
+   <li>Кільце: режим «лишилось» чи «минуло» — обидва як проп?</li>
+   <li>Скло з розмиттям, як у рефах, — пробувати чи лишити темні картки?</li>
+  </ul>
+ </div>
+</div>
+
+</div>
+</body></html>

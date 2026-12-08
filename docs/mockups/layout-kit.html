@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><title>Набір лояутів — каркаси, блоки, теми — макет</title>
+<style>
+:root{--card:#161616;--line:#262626;--mut:#8a8a8a;--acc:#ff9f2e;--new:#3d8bff;--mov:#b46bff}
+*{box-sizing:border-box}body{margin:0;background:#000;color:#f2f2f2;font:14px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;width:1760px}
+.wrap{display:grid;grid-template-columns:330px 330px 660px 330px;gap:28px;padding:28px}
+h1{font-size:19px;margin:0 0 4px}h1 small{color:var(--mut);font-size:12px;font-weight:400;margin-left:8px}
+h2{font-size:11px;letter-spacing:.12em;color:var(--mut);margin:16px 0 8px;text-transform:uppercase}
+.note{color:var(--mut);font-size:12px;margin:6px 2px 0;line-height:1.5}
+.lib{font:11px ui-monospace,monospace;color:#9ad}
+.b{font-size:10px;border-radius:4px;padding:1px 5px;margin-left:6px;color:#fff;font-weight:500}.new{background:var(--new)}
+/* wireframes */
+.wf{background:var(--card);border-radius:12px;padding:10px;margin-bottom:12px}
+.wf .cap{display:flex;justify-content:space-between;font-size:13px;margin-bottom:8px}
+.fr{height:150px;border:1px solid var(--line);border-radius:8px;display:grid;gap:5px;padding:5px;background:#0d0d0d}
+.s{border:1px dashed #3d8bff88;border-radius:5px;font:10px ui-monospace,monospace;color:#9ad;display:flex;align-items:center;justify-content:center;text-align:center;padding:2px}
+.s.bg{border-color:#b46bff88;color:#c9a4ff;background:repeating-linear-gradient(35deg,#b46bff12 0 3px,transparent 3px 10px)}
+/* blocks */
+.blk{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.bk{background:var(--card);border-radius:10px;padding:9px;font-size:12px;min-height:64px}
+.bk .n{font:10px ui-monospace,monospace;color:#9ad;margin-top:6px}
+.bar{display:flex;align-items:flex-end;gap:3px;height:26px}.bar i{flex:1;background:#3a3a3a;border-radius:2px}.bar i.a{background:var(--acc)}
+/* themes */
+.th{display:flex;gap:8px;align-items:center;margin:6px 0}.th span.sw{width:70px;height:30px;border-radius:7px}
+/* combos */
+.combo{background:var(--card);border-radius:12px;padding:12px;margin-bottom:14px}
+.combo .fr{height:200px}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.tags span{font:10px ui-monospace,monospace;border-radius:5px;padding:2px 6px;background:#1f2a38;color:#9ad}.tags span.t{background:#2a1f38;color:#c9a4ff}.tags span.sh{background:#2a2a2a;color:#ddd}
+.panel{background:#0d0d0d;border-radius:12px;padding:14px 16px;line-height:1.55}.panel ul{margin:4px 0 10px;padding-left:18px}.panel b{color:#fff}
+</style></head><body>
+<div class="wrap">
+
+<!-- 1. SHELLS -->
+<div>
+ <h1>Каркаси <small>шар 1</small></h1>
+ <p class="note" style="margin-bottom:10px">Каркас — це лише слоти: де що стоїть. Він не знає, що в слоті.</p>
+
+ <div class="wf"><div class="cap"><span>Меню + зміст</span><span class="lib">SidebarShell</span></div>
+  <div class="fr" style="grid-template-columns:70px 1fr;grid-template-rows:22px 1fr">
+   <div class="s" style="grid-row:span 2">nav</div><div class="s">header</div><div class="s">content</div></div></div>
+
+ <div class="wf"><div class="cap"><span>Фон + плаваючі панелі</span><span class="lib">BackdropShell</span></div>
+  <div class="fr" style="grid-template-columns:22px 1fr 110px;grid-template-rows:20px 1fr 44px;position:relative">
+   <div class="s bg" style="position:absolute;inset:5px">backdrop</div>
+   <div class="s" style="grid-column:span 3;position:relative">topbar</div>
+   <div class="s" style="position:relative">rail</div><div class="s" style="position:relative;border-style:dotted">overlay</div><div class="s" style="position:relative;grid-row:span 2">aside</div>
+   <div class="s" style="grid-column:2;position:relative">dock</div></div></div>
+
+ <div class="wf"><div class="cap"><span>Рейка + сітка</span><span class="lib">RailGridShell</span></div>
+  <div class="fr" style="grid-template-columns:22px 1fr 1fr 1fr;grid-template-rows:20px 1fr 1fr">
+   <div class="s" style="grid-row:span 3">rail</div><div class="s" style="grid-column:span 3">header</div>
+   <div class="s" style="grid-column:span 2">slot</div><div class="s">slot</div><div class="s">slot</div><div class="s" style="grid-column:span 2">slot</div></div></div>
+
+ <div class="wf"><div class="cap"><span>Одна колонка (телефон)</span><span class="lib">StackShell</span></div>
+  <div class="fr" style="grid-template-columns:1fr;grid-template-rows:20px 1fr 1fr 24px;width:120px;margin:0 auto">
+   <div class="s">header</div><div class="s">slot</div><div class="s">slot</div><div class="s">tabbar</div></div></div>
+ <p class="note">Каркаси перебудовуються самі: на вузькому екрані будь-який стає одною колонкою.</p>
+</div>
+
+<!-- 2. BLOCKS + THEMES -->
+<div>
+ <h1>Блоки <small>шар 2</small></h1>
+ <p class="note" style="margin-bottom:10px">Блок стає в будь-який слот і підлаштовується під ширину.</p>
+ <h2>Числа</h2>
+ <div class="blk">
+  <div class="bk">12.8k <span style="color:var(--acc);font-size:10px">в нормі</span><div class="n">MetricCard</div></div>
+  <div class="bk"><svg width="70" height="34" viewBox="0 0 70 34"><path d="M8 30 A27 27 0 0 1 62 30" stroke="#333" stroke-width="5" fill="none"/><path d="M8 30 A27 27 0 0 1 52 12" stroke="#ff9f2e" stroke-width="5" fill="none"/></svg><div class="n">Gauge · ProgressRing</div></div>
+ </div>
+ <h2>Графіки</h2>
+ <div class="blk">
+  <div class="bk"><div class="bar"><i style="height:40%"></i><i style="height:70%"></i><i class="a" style="height:90%"></i><i style="height:20%"></i><i style="height:30%"></i></div><div class="n">Chart</div></div>
+  <div class="bk"><svg width="80" height="26"><path d="M0 24 C20 20 40 10 80 4" stroke="#ff9f2e" fill="none"/></svg><div class="n">Trend · Lollipop · RadialBars</div></div>
+ </div>
+ <h2>Керування</h2>
+ <div class="blk">
+  <div class="bk">▣ ▣<div class="n">ChoiceTile · FillSlider</div></div>
+  <div class="bk">● Шар 1 · Шар 2<div class="n">ChipStack · Segmented</div></div>
+ </div>
+ <h2>Списки і картки</h2>
+ <div class="blk">
+  <div class="bk">▰▰▰▱ 3 з 4<div class="n">TaskCard · SegmentedProgress</div></div>
+  <div class="bk">(AB) Хтось · текст<div class="n">MessageRow · Rows</div></div>
+ </div>
+ <h2>Над фоном</h2>
+ <div class="blk">
+  <div class="bk">⬤ Точка · стан<div class="n">MapPin · PinCard</div></div>
+  <div class="bk">░ каркас графіка<div class="n">Skeleton shape</div></div>
+ </div>
+
+ <h1 style="margin-top:22px">Теми <small>шар 3</small></h1>
+ <div class="th"><span class="sw" style="background:linear-gradient(90deg,#111 65%,#ff9f2e 65%)"></span><span class="note" style="margin:0">темна картка + помаранчевий</span></div>
+ <div class="th"><span class="sw" style="background:linear-gradient(90deg,#1c2b3a 65%,#5aa8f0 65%)"></span><span class="note" style="margin:0">скло над фото + синій</span></div>
+ <div class="th"><span class="sw" style="background:linear-gradient(90deg,#1f2e1a 65%,#c6ec4a 65%)"></span><span class="note" style="margin:0">скло над полем + салатовий</span></div>
+ <p class="note">Тема = матеріал карток (темні / скло), фон і один акцент. Блоки й каркаси від неї не залежать.</p>
+</div>
+
+<!-- 3. COMBOS -->
+<div>
+ <h1>Комбінації <small>каркас + блоки + тема</small></h1>
+ <p class="note" style="margin-bottom:10px">Проєкт бере каркас, кладе блоки в слоти, обирає тему. Далі доробляє під себе. Назви проєктів — приклади.</p>
+
+ <div class="combo"><div style="display:flex;justify-content:space-between"><b>Пульт пристрою</b><span class="note" style="margin:0">напр. десктоп-аппка керування</span></div>
+  <div class="fr" style="grid-template-columns:90px 1fr 1fr;grid-template-rows:22px 1fr 1fr;margin-top:8px">
+   <div class="s" style="grid-row:span 3">nav</div><div class="s" style="grid-column:span 2">header · вкладки</div>
+   <div class="s">ProgressRing</div><div class="s">ChoiceTile × 4</div><div class="s">FillSlider × 2</div><div class="s">Chart</div></div>
+  <div class="tags"><span class="sh">SidebarShell</span><span>ProgressRing</span><span>ChoiceTile</span><span>FillSlider</span><span>Chart</span><span class="t">темна + помаранчевий</span></div></div>
+
+ <div class="combo"><div style="display:flex;justify-content:space-between"><b>Карта об'єктів</b><span class="note" style="margin:0">ліс, поле, склад, флот</span></div>
+  <div class="fr" style="grid-template-columns:22px 1fr 170px;grid-template-rows:22px 1fr 60px;margin-top:8px;position:relative">
+   <div class="s bg" style="position:absolute;inset:5px">backdrop: фото / відео / карта</div>
+   <div class="s" style="grid-column:span 3;position:relative">topbar · пошук</div>
+   <div class="s" style="position:relative">rail</div><div class="s" style="position:relative;border-style:dotted">MapPin · PinCard · ChipStack</div><div class="s" style="position:relative;grid-row:span 2">MetricCard × 4 · TaskCard · MessageRow</div>
+   <div class="s" style="position:relative;grid-column:2">RadialBars · Chart</div></div>
+  <div class="tags"><span class="sh">BackdropShell</span><span>MapPin</span><span>PinCard</span><span>MetricCard</span><span>RadialBars</span><span>TaskCard</span><span class="t">скло + синій / салатовий</span></div></div>
+
+ <div class="combo"><div style="display:flex;justify-content:space-between"><b>Звіти і статистика</b><span class="note" style="margin:0">адмінка, CRM, фінанси</span></div>
+  <div class="fr" style="grid-template-columns:22px 1fr 1fr 1fr;grid-template-rows:22px 60px 1fr;margin-top:8px">
+   <div class="s" style="grid-row:span 3">rail</div><div class="s" style="grid-column:span 3">header · період</div>
+   <div class="s">MetricCard</div><div class="s">MetricCard</div><div class="s">Gauge</div>
+   <div class="s" style="grid-column:span 2">Chart · Trend</div><div class="s">Rows</div></div>
+  <div class="tags"><span class="sh">RailGridShell</span><span>MetricCard</span><span>Gauge</span><span>Chart</span><span>Rows</span><span class="t">темна + будь-який акцент</span></div></div>
+</div>
+
+<!-- 4. PANEL -->
+<div>
+ <div class="panel">
+  <b>Ідея</b>
+  <div class="note" style="margin:2px 0 10px">Рефи не копіюємо. З них беремо прийоми і розкладаємо на три шари: каркаси зі слотами, блоки, теми. Будь-який проєкт складає свій екран із цих шарів, а потім доробляє.</div>
+  <b>Легенда</b>
+  <ul class="note" style="margin-top:2px">
+   <li><span style="color:#9ad">синій пунктир</span> — слот каркаса або блок у ньому</li>
+   <li><span style="color:#c9a4ff">фіолетова штриховка</span> — фон (backdrop)</li>
+   <li>сірий тег — каркас, синій — блоки, фіолетовий — тема</li>
+  </ul>
+  <b>Де живе</b>
+  <div class="note" style="margin:2px 0 10px">Окрема ліба лояутів, своя репа, не umbra-ui. Без жодного проєкту всередині. Каркас дає слоти, а блоки в них можуть бути з будь-якої ліби компонентів. У лібі є демо-сторінка з кожною комбінацією. Як складати лояути — окремий глобальний скіл.</div>
+  <b>Як проєкт це бере</b>
+  <div class="note" style="margin:2px 0 10px">Бере базову комбінацію, міняє блоки в слотах, тему і тексти. Чого бракує — спершу шим у проєкті, потім пачкою в лібу.</div>
+  <b>Порядок</b>
+  <ul class="note" style="margin-top:2px">
+   <li>спершу каркаси і слоти</li>
+   <li>потім блоки, яких ще нема</li>
+   <li>теми — останніми, коли є що фарбувати</li>
+  </ul>
+  <b>Не впевнений</b>
+  <ul class="note" style="margin-top:2px">
+   <li>Комбінації — готові шаблони в лібі чи лише демо-сторінки?</li>
+   <li>Скло з розмиттям як тема — пробувати вже зараз?</li>
+   <li>Карта (мітки, шари) — частина ліби чи окремий пакет?</li>
+   <li>Блоки (метрики, графіки) — в лібі лояутів чи в лібі компонентів?</li>
+   <li>Назва ліби: <span style="color:#9ad">react-layouts-lib</span>?</li>
+  </ul>
+ </div>
+</div>
+
+</div>
+</body></html>

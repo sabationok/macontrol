@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><title>Дашборд-сцена · авто на СТО — макет</title>
+<style>
+:root{--card:#161616;--line:#262626;--mut:#8a8a8a;--acc:#4fd1c5;--red:#ff5a5a;--amb:#ffb020;--grn:#3ccf7a;--new:#3d8bff}
+*{box-sizing:border-box}body{margin:0;background:#000;color:#f2f2f2;font:14px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;width:1760px}
+.wrap{display:grid;grid-template-columns:1040px 300px 340px;gap:28px;padding:28px}
+h1{font-size:19px;margin:0 0 4px}h1 small{color:var(--mut);font-size:12px;font-weight:400;margin-left:8px}
+.note{color:var(--mut);font-size:12px;margin:8px 2px 0;line-height:1.5}
+.lib{font:10px ui-monospace,monospace;color:#9ad;position:absolute;top:-15px;left:2px;white-space:nowrap}
+/* scene */
+.scene{position:relative;height:660px;border-radius:18px;overflow:hidden;margin-top:12px;
+ background:radial-gradient(ellipse at 45% 48%,#1f2a2c 0,#0c1112 55%,#070909 100%)}
+.scene .floor{position:absolute;inset:0;background:
+ repeating-linear-gradient(90deg,#ffffff07 0 1px,transparent 1px 60px),repeating-linear-gradient(0deg,#ffffff07 0 1px,transparent 1px 60px)}
+.scene .bay{position:absolute;left:250px;top:120px;width:330px;height:430px;border:2px dashed #ffd76a33;border-radius:10px}
+.g{position:absolute;background:rgba(22,26,27,.72);backdrop-filter:blur(14px);border:1px solid #ffffff14;border-radius:14px}
+.top{left:14px;right:14px;top:12px;height:44px;display:flex;align-items:center;gap:14px;padding:0 14px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:600}.logo i{width:18px;height:18px;border-radius:50%;background:var(--acc);display:inline-block}
+.search{flex:1;max-width:300px;height:28px;border-radius:14px;background:#ffffff0d;color:var(--mut);font-size:12px;display:flex;align-items:center;padding:0 12px}
+.user{margin-left:auto;display:flex;gap:8px;align-items:center;font-size:12px}.av{width:26px;height:26px;border-radius:50%;background:#2b3b3d;display:flex;align-items:center;justify-content:center;font-size:10px;color:var(--acc)}
+.rail{left:14px;top:120px;width:44px;padding:8px 0;display:flex;flex-direction:column;align-items:center;gap:12px}
+.rail i{width:26px;height:26px;border-radius:50%;background:#ffffff0d;display:block}.rail i.on{background:var(--acc)}
+.pin{position:absolute;display:flex;align-items:center;gap:6px;font-size:11px;padding:4px 9px 4px 5px;border-radius:14px;background:rgba(18,22,23,.85);border:1px solid #ffffff1a;white-space:nowrap}
+.pin b{width:10px;height:10px;border-radius:50%;display:inline-block;box-shadow:0 0 0 4px #ffffff10}
+.dot{position:absolute;width:12px;height:12px;border-radius:50%;border:2px solid #fff}
+.pc{left:548px;top:250px;width:172px;padding:10px}
+.ph{height:70px;border-radius:9px;background:linear-gradient(135deg,#3a2a2a,#1a1414);display:flex;align-items:flex-end;padding:6px;font-size:10px;color:#ffb3b3}
+.btn{display:inline-block;border-radius:14px;padding:5px 12px;font-size:12px;font-weight:600}
+.btn.p{background:#fff;color:#111}.btn.ok{background:var(--acc);color:#062}
+.aside{right:14px;top:70px;width:300px;bottom:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.cap{font-size:13px;font-weight:600;display:flex;justify-content:space-between}.cap span{font-weight:400;color:var(--mut);font-size:11px}
+.m4{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.mc{background:#ffffff08;border-radius:10px;padding:8px;font-size:10px;color:var(--mut);position:relative;height:84px}
+.mc .v{font-size:18px;color:#fff;margin-top:3px}.mc .v small{font-size:10px;color:var(--mut)}
+.chip{font-size:9px;border-radius:8px;padding:1px 6px;margin-left:4px}
+.seg{display:flex;gap:4px;margin-top:6px}.seg i{flex:1;height:7px;border-radius:4px;background:#ffffff14}.seg i.d{background:var(--acc)}.seg i.w{background:var(--amb)}
+.msg{display:flex;gap:8px;font-size:11px;align-items:flex-start;margin-top:7px}.msg .av{width:22px;height:22px;flex:none}.msg div small{display:block;color:var(--mut)}
+.dock{left:72px;right:328px;bottom:14px;height:150px;display:grid;grid-template-columns:140px 1fr 215px;gap:10px;padding:10px;background:none;border:0;backdrop-filter:none}
+.dock>div{background:rgba(22,26,27,.78);backdrop-filter:blur(14px);border:1px solid #ffffff14;border-radius:14px;padding:10px;position:relative}
+.rows div{display:flex;justify-content:space-between;gap:8px;white-space:nowrap;font-size:10.5px;margin-top:5px;color:#cfd}.rows div span{color:var(--mut)}
+.toast{position:absolute;left:300px;top:66px;font-size:12px;padding:6px 12px;border-radius:16px;background:rgba(18,22,23,.85);border:1px solid #ffffff22;display:flex;gap:6px;align-items:center}
+.toast b{width:16px;height:16px;border-radius:50%;background:var(--acc);color:#062;font-size:10px;display:flex;align-items:center;justify-content:center}
+.lbl{outline:1px dashed #3d8bff66;outline-offset:3px}
+/* phone */
+.phone{width:290px;height:600px;border-radius:38px;border:8px solid #222;position:relative;overflow:hidden;margin-top:12px;
+ background:radial-gradient(ellipse at 50% 30%,#1f2a2c 0,#0a0e0f 70%)}
+.phone .big{position:absolute;left:18px;top:30px;font-size:40px;font-weight:200}.phone .big small{font-size:12px;color:var(--mut);margin-left:6px}
+.sheet{position:absolute;left:8px;right:8px;bottom:8px;height:300px;padding:10px}
+.tabs{display:flex;gap:4px;background:#ffffff0a;border-radius:12px;padding:3px;font-size:11px}.tabs span{flex:1;text-align:center;padding:5px 0;border-radius:9px;color:var(--mut)}.tabs span.on{background:#ffffff1a;color:#fff}
+.panel{background:#0d0d0d;border-radius:12px;padding:14px 16px;line-height:1.55;font-size:13px}.panel ul{margin:4px 0 10px;padding-left:18px}.panel b{color:#fff}
+.lg{display:flex;align-items:center;gap:8px;margin:4px 0}.lg i{width:10px;height:10px;border-radius:50%;display:inline-block}
+</style></head><body>
+<div class="wrap">
+
+<!-- DESKTOP -->
+<div>
+ <h1>Сервіс · бокс 3 <small>дашборд-сцена · десктоп · BackdropShell</small></h1>
+ <div class="scene">
+  <div class="floor"></div><div class="bay"></div>
+
+  <!-- car top view -->
+  <svg style="position:absolute;left:300px;top:150px" width="230" height="380" viewBox="0 0 230 380">
+   <rect x="22" y="50" width="28" height="62" rx="8" fill="#111"/><rect x="180" y="50" width="28" height="62" rx="8" fill="#111"/>
+   <rect x="22" y="262" width="28" height="62" rx="8" fill="#111"/><rect x="180" y="262" width="28" height="62" rx="8" fill="#111"/>
+   <rect x="36" y="10" width="158" height="360" rx="62" fill="#c9d3d6"/>
+   <rect x="46" y="22" width="138" height="336" rx="54" fill="#dfe6e8"/>
+   <path d="M58 120 Q115 92 172 120 L162 160 Q115 146 68 160 Z" fill="#1d2a2e"/>
+   <rect x="66" y="168" width="98" height="92" rx="12" fill="#cdd6d8"/>
+   <path d="M68 268 Q115 280 162 268 L168 300 Q115 316 62 300 Z" fill="#1d2a2e"/>
+   <rect x="56" y="26" width="30" height="8" rx="4" fill="#fff8"/><rect x="144" y="26" width="30" height="8" rx="4" fill="#fff8"/>
+   <rect x="56" y="350" width="30" height="7" rx="3" fill="#ff5a5a99"/><rect x="144" y="350" width="30" height="7" rx="3" fill="#ff5a5a99"/>
+  </svg>
+
+  <!-- pins -->
+  <div class="dot" style="left:318px;top:222px;background:var(--red)"></div>
+  <div class="pin" style="left:150px;top:206px"><b style="background:var(--red)"></b>Гальма перед · 82%</div>
+  <div class="dot" style="left:480px;top:180px;background:var(--grn)"></div>
+  <div class="pin" style="left:500px;top:160px"><b style="background:var(--grn)"></b>Мастило · ок</div>
+  <div class="dot" style="left:400px;top:190px;background:var(--amb)"></div>
+  <div class="pin" style="left:330px;top:120px"><b style="background:var(--amb)"></b>Акумулятор · в роботі</div>
+  <div class="dot" style="left:318px;top:430px;background:var(--amb)"></div>
+  <div class="pin" style="left:120px;top:440px"><b style="background:var(--amb)"></b>Шини зад · 3 мм</div>
+
+  <div class="g top"><div class="logo"><i></i>Сервіс</div><div class="search">Пошук: авто, номер, наряд…</div>
+   <div class="user">🔔<div class="av">МК</div>Майстер</div></div>
+  <div class="g rail"><i></i><i class="on"></i><i></i><i></i><i></i></div>
+
+  <!-- pin card -->
+  <div class="g pc"><span class="lib" style="top:-14px">PinCard</span>
+   <div class="ph">фото вузла</div>
+   <div style="font-size:12px;margin:7px 0 2px">Передні колодки</div>
+   <div style="font-size:11px;color:var(--mut)">знос 82% · заміна 3 200 ₴</div>
+   <div style="margin-top:8px"><span class="btn p">Погодити</span></div></div>
+
+  <div class="toast"><b>✓</b>Мастило замінено · 10:40</div>
+
+  <!-- aside -->
+  <div class="g aside">
+   <div><div class="cap">Огляд авто <span>AA 1234 BC</span></div>
+    <div class="m4" style="margin-top:8px">
+     <div class="mc">Пробіг<div class="v">84 210 <small>км</small></div>
+      <svg width="120" height="22"><polyline points="0,18 20,16 40,15 60,11 80,9 100,6 120,4" fill="none" stroke="var(--acc)" stroke-width="2"/></svg></div>
+     <div class="mc">Помилки OBD<span class="chip" style="background:#ff5a5a33;color:var(--red)">2</span><div class="v">P0420</div><small style="font-size:10px">каталізатор</small></div>
+     <div class="mc">Акумулятор<div class="v">12.1 <small>В</small></div>
+      <svg width="70" height="34" style="position:absolute;right:8px;bottom:6px"><path d="M6 32 A29 29 0 0 1 64 32" fill="none" stroke="#ffffff1a" stroke-width="6"/><path d="M6 32 A29 29 0 0 1 44 6" fill="none" stroke="var(--amb)" stroke-width="6" stroke-linecap="round"/></svg></div>
+     <div class="mc">Колодки<svg width="54" height="54" style="position:absolute;right:10px;top:16px"><circle cx="27" cy="27" r="21" fill="none" stroke="#ffffff1a" stroke-width="6"/><circle cx="27" cy="27" r="21" fill="none" stroke="var(--red)" stroke-width="6" stroke-dasharray="108 132" transform="rotate(-90 27 27)" stroke-linecap="round"/><text x="27" y="31" text-anchor="middle" fill="#fff" font-size="11">82%</text></svg></div>
+    </div></div>
+   <div class="mc" style="height:auto;background:#ffffff08"><span class="lib" style="position:static;display:block;margin-bottom:4px">TaskCard + SegmentedProgress</span>
+    <div style="color:#fff;font-size:12px">Наряд №2214 · ТО-90</div>
+    <div style="display:flex;justify-content:space-between;margin-top:4px"><span>кроки 2 / 5</span><span>майстер Олег</span></div>
+    <div class="seg"><i class="d"></i><i class="d"></i><i class="w"></i><i></i><i></i></div></div>
+   <div><div class="cap">Повідомлення <span>усі</span></div>
+    <div class="msg"><div class="av">О</div><div>Олег<small>Колодки на межі, раджу міняти</small></div></div>
+    <div class="msg"><div class="av" style="color:var(--amb)">В</div><div>Власник<small>Скільки по часу?</small></div></div>
+    <div class="msg"><div class="av">С</div><div>Склад<small>Колодки є, видав</small></div></div></div>
+  </div>
+
+  <!-- dock -->
+  <div class="g dock">
+   <div><span class="lib">ProgressRing</span><div class="cap">Візит</div>
+    <svg width="76" height="76" style="margin-top:4px"><circle cx="38" cy="38" r="30" fill="none" stroke="#ffffff1a" stroke-width="7"/><circle cx="38" cy="38" r="30" fill="none" stroke="var(--acc)" stroke-width="7" stroke-dasharray="75 189" transform="rotate(-90 38 38)" stroke-linecap="round"/><text x="38" y="43" text-anchor="middle" fill="#fff" font-size="15">40%</text></svg>
+    <span style="position:absolute;right:10px;bottom:12px;font-size:11px;color:var(--mut)">готово ~14:30</span></div>
+   <div><span class="lib">Rows</span><div class="cap">Кошторис <span>6 900 ₴</span></div>
+    <div class="rows"><div>ТО-90 і фільтри <span>2 400 ₴</span></div><div>Діагностика OBD <span>600 ₴</span></div><div>Колодки (чекає згоди) <span style="color:var(--amb)">3 200 ₴</span></div><div>Акумулятор, перевірка <span>700 ₴</span></div></div></div>
+   <div style="outline:1px solid #3d8bff;outline-offset:2px"><span class="lib">ActionCard · квест</span><div class="cap">Погодити ремонт</div>
+    <div style="font-size:11px;color:var(--mut);margin:6px 0 10px">Колодки перед · 3 200 ₴ · +40 хв</div>
+    <span class="btn p">Погодити</span><span style="color:var(--mut);margin:0 8px">→</span><span class="btn ok">Погоджено ✓</span>
+    <div style="font-size:10px;color:var(--mut);margin-top:8px">пін: червоний → в роботі → готово</div></div>
+  </div>
+ </div>
+ <p class="note">Той самий каркас і ті самі блоки, що в лісовій фермі й на сонячній станції. Нові тільки сцена (авто згори на боксі),
+ акцент і дані. Пін — вузол авто зі статусом; клік відкриває картку вузла; квест «Погодити» стає підтвердженням, і пін міняє колір.</p>
+</div>
+
+<!-- PHONE -->
+<div>
+ <h1>Власник <small>телефон · шторка</small></h1>
+ <div class="phone">
+  <svg style="position:absolute;left:92px;top:90px" width="110" height="182" viewBox="0 0 230 380">
+   <rect x="36" y="10" width="158" height="360" rx="62" fill="#c9d3d6"/><rect x="46" y="22" width="138" height="336" rx="54" fill="#dfe6e8"/>
+   <path d="M58 120 Q115 92 172 120 L162 160 Q115 146 68 160 Z" fill="#1d2a2e"/><path d="M68 268 Q115 280 162 268 L168 300 Q115 316 62 300 Z" fill="#1d2a2e"/></svg>
+  <div class="big">40%<small>візиту готово</small></div>
+  <div class="pin" style="left:20px;top:120px"><b style="background:var(--red)"></b>Гальма</div>
+  <div class="pin" style="left:186px;top:200px"><b style="background:var(--grn)"></b>Мастило</div>
+  <div class="g sheet">
+   <div class="tabs"><span>Огляд</span><span>Наряд</span><span class="on">Погодити</span></div>
+   <div class="ph" style="margin-top:10px;height:80px">фото колодок</div>
+   <div style="font-size:13px;margin:8px 0 2px">Передні колодки · знос 82%</div>
+   <div style="font-size:11px;color:var(--mut)">3 200 ₴ · +40 хв до видачі</div>
+   <div class="rows" style="margin-top:6px"><div>Гальмівний шлях <span style="color:var(--red)">+18%</span></div><div>Залишок колодок <span>2.1 мм</span></div></div>
+   <div style="margin-top:12px;display:flex;gap:8px"><span class="btn p" style="flex:1;text-align:center">Погодити</span><span class="btn" style="background:#ffffff14">Пізніше</span></div>
+  </div>
+ </div>
+ <p class="note">Бічні панелі зібрані в одну шторку з вкладками. Велике число вгорі — прогрес візиту. Власник бачить ту саму сцену, але має свої дії.</p>
+</div>
+
+<!-- PANEL -->
+<div class="panel">
+ <b>Легенда</b>
+ <div class="lg"><i style="background:var(--red)"></i>треба увага</div>
+ <div class="lg"><i style="background:var(--amb)"></i>в роботі або чекає згоди</div>
+ <div class="lg"><i style="background:var(--grn)"></i>готово</div>
+ <div class="lg"><i style="outline:1px solid #3d8bff"></i>квест (дія, яка стає підтвердженням)</div>
+ <div class="lg"><span style="font:10px ui-monospace,monospace;color:#9ad">PinCard</span> назва блоку з кита</div>
+ <br><b>Правило</b><br>Дашборд-сцена: сцена з речами користувача, пін зі статусом, цифри довкола, квести на них. Міняється тема й дані, не каркас.
+ <br><br><b>Блоки тут</b>
+ <ul><li>BackdropShell, на телефоні — шторка</li><li>Pin, PinCard, ToastPill</li><li>MetricCard, Gauge, ProgressRing</li><li>TaskCard + SegmentedProgress</li><li>MessageRow, Rows</li><li>ActionCard (квест)</li></ul>
+ <b>Ролі</b><br>Майстер: бачить усе, веде наряд. Власник: бачить статус, погоджує роботи.
+ <br><br><b>Не впевнений</b>
+ <ul><li>Авто згори чи збоку (збоку видно більше вузлів, але гірше з шинами)?</li><li>Одна сцена на бокс чи на весь сервіс (кілька авто — як дерева на фермі)?</li><li>Що бачить власник: ту ж сцену чи спрощену?</li></ul>
+ <span style="color:var(--mut);font-size:12px">Усі цифри, номер авто й імена — заглушки.</span>
+</div>
+
+</div></body></html>
