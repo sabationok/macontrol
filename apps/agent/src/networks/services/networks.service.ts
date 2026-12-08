@@ -4,6 +4,7 @@ import type { CreateNetworkDto } from '../dto/create-network.dto';
 import type { ObserveNetworkDto } from '../dto/observe-network.dto';
 import type { UpdateNetworkDto } from '../dto/update-network.dto';
 import type { NetworkEntity } from '../entities/network.entity';
+import { maskRouterMac } from '../constants/networks';
 import { NetworksRepository } from '../repositories/networks.repository';
 
 /** «Востаннє тут» пишемо не частіше: стан воркера приходить кожні кілька секунд. */
@@ -61,7 +62,7 @@ export class NetworksService {
 
   /** Назва для людей: від власника, інакше остання назва Wi-Fi, інакше MAC роутера. */
   titleOf(network: NetworkEntity): string {
-    return network.name ?? network.ssids.at(-1) ?? network.routerMac;
+    return network.name ?? network.ssids.at(-1) ?? `Мережа ${maskRouterMac(network.routerMac)}`;
   }
 
   observe(dto: ObserveNetworkDto) {

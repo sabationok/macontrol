@@ -22,3 +22,9 @@ export const NETWORK_KIND_OPTIONS: UiOption[] = [
 ];
 
 export const NETWORK_COSTLY_VALUES: NetworkCostly[] = ['auto', 'yes', 'no'];
+
+/** MAC роутера на екрані: середина схована (`a4:2b:b0:••:••:1c`) — сторінки видно і з вебу. */
+export function maskRouterMac(mac: string): string {
+  const parts = mac.split(':');
+  return parts.length === 6 ? [...parts.slice(0, 3), '••', '••', parts[5]].join(':') : mac;
+}

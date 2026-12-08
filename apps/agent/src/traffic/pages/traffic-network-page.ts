@@ -1,13 +1,7 @@
 import type { UiOption, UiPage } from '@macontrol/contracts';
 import { menuItem } from '../../modules/helpers/menu-item';
-import { NETWORK_KIND_NONE, NETWORK_KIND_OPTIONS, type NetworkEntity, type NetworksService } from '../../networks';
+import { maskRouterMac, NETWORK_KIND_NONE, NETWORK_KIND_OPTIONS, type NetworkEntity, type NetworksService } from '../../networks';
 import { TRAFFIC_MODULE, TRAFFIC_NETWORKS_PAGE, trafficNetworkPage } from '../constants/traffic';
-
-/** MAC роутера на сторінці: середина схована, як у макеті (`a4:2b:b0:••:••:1c`) — сторінку видно і з вебу. */
-function maskMac(mac: string): string {
-  const parts = mac.split(':');
-  return parts.length === 6 ? [...parts.slice(0, 3), '••', '••', parts[5]].join(':') : mac;
-}
 
 function day(iso: string): string {
   return new Date(iso).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long' });
@@ -89,7 +83,7 @@ export function buildTrafficNetworkPage(networks: NetworksService, network: Netw
         type: 'section',
         title: 'Як я її впізнаю',
         children: [
-          { id: `${id}-mac`, type: 'row', label: 'MAC роутера', value: maskMac(network.routerMac), hint: 'ключ мережі, не залежить від назви' },
+          { id: `${id}-mac`, type: 'row', label: 'MAC роутера', value: maskRouterMac(network.routerMac), hint: 'ключ мережі, не залежить від назви' },
           { id: `${id}-ssids`, type: 'row', label: 'Назви Wi-Fi', value: network.ssids.join(', ') || '—', hint: 'які бачив у цій мережі' },
           { id: `${id}-seen`, type: 'row', label: 'Вперше · востаннє', value: `${day(network.firstSeenAt)} · ${current ? 'зараз' : day(network.lastSeenAt)}` },
         ],
