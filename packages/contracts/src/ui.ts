@@ -241,7 +241,8 @@ export interface UiButtons extends UiNodeBase {
 /** Список записів (історія, журнал). */
 export interface UiList extends UiNodeBase {
   type: 'list';
-  items: { id: string; label: string; hint?: string; value?: string }[];
+  /** `tone` — кольорова крапка перед назвою; `share` (0…1) — заливка рядка зліва направо цим кольором. */
+  items: { id: string; label: string; hint?: string; value?: string; tone?: UiTone; share?: number }[];
   empty?: string;
 }
 

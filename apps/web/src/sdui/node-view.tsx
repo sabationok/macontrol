@@ -540,9 +540,18 @@ function ButtonsNode({ node }: { node: UiButtons }) {
 function ListNode({ node }: { node: UiList }) {
   if (node.items.length === 0) return <EmptyState icon={Inbox} text={node.empty ?? 'Поки порожньо'} />;
   return (
-    <div>
+    <div className="u-list">
       {node.items.map((item, index) => (
-        <div key={item.id} className="u-list-row" style={index ? { borderTop: '1px solid var(--line)' } : undefined}>
+        <div
+          key={item.id}
+          className="u-list-row"
+          data-share={item.share !== undefined ? '' : undefined}
+          style={{
+            ...(index ? { borderTop: '1px solid var(--line)' } : {}),
+            ...(item.share !== undefined ? { '--share': `${Math.min(100, Math.max(1, item.share * 100))}%`, ...toneStyle(item.tone ?? 'gray') } : {}),
+          }}
+        >
+          {item.tone ? <Dot tone={item.tone} /> : null}
           <div className="u-row-text">
             <span className="u-row-label" style={{ fontWeight: 400 }}>{item.label}</span>
             {item.hint ? <span className="u-row-hint">{item.hint}</span> : null}
@@ -584,11 +593,11 @@ function TabsNode({ node, page }: { node: UiTabs; page?: boolean }) {
     );
   }
   return (
-    <div>
-      <div style={{ padding: 12, display: 'flex', justifyContent: 'center', position: node.sticky ? 'sticky' : undefined, top: 0, zIndex: 2, background: 'var(--surface-float)' }}>
+    <div className="u-tabs-node">
+      <div className="u-tabs-node-head" style={{ position: node.sticky ? 'sticky' : undefined }}>
         <Segmented value={active?.id ?? ''} options={node.tabs.map((tab) => ({ value: tab.id, label: tab.label }))} onChange={onChange} />
       </div>
-      <div key={active?.id} data-stagger="">
+      <div key={active?.id} data-stagger="" className="u-tabs-node-body">
         {active?.children.map((child) => (
           <div key={child.id} style={{ borderTop: '1px solid var(--line)' }}>
             <NodeView node={child} />

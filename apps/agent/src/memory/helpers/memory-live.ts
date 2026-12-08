@@ -27,10 +27,11 @@ const KIND_LABEL: Record<Exclude<MemoryEventKind, 'pressure'>, string> = { bigAp
 export function memoryLive(view: MemoryView): Record<string, LiveValue> {
   const { sample } = view;
   const apps: Record<string, LiveValue> = {};
+  const totalBytes = sample?.totalBytes ?? 0;
   for (const app of sample?.top ?? []) {
     const trend = TREND_LABEL[view.trends[app.key] ?? 'flat'];
     const comment = app.self ? 'сервер і воркер' : app.processes > 1 ? `${app.processes} ${pluralUk(app.processes, PROCESS_FORMS)} разом · ${trend}` : trend;
-    apps[app.key] = { status: { label: formatGb(app.bytes), tone: !app.self && toGb(app.bytes) >= BIG_APP_GB ? 'red' : 'gray' }, comment, ...appDetail(app) };
+    apps[app.key] = { status: { label: formatGb(app.bytes), tone: !app.self && toGb(app.bytes) >= BIG_APP_GB ? 'red' : 'gray' }, comment, ...appDetail(app, totalBytes) };
   }
   const pressure = sample?.pressure ?? 'normal';
   const swapGrowing = view.swapTrend === 'up';
@@ -79,7 +80,8 @@ function topDonut(view: MemoryView): LiveValue {
 }
 
 /** Сторінка програми: разом, найбільший процес, групи списком і колом. */
-function appDetail(app: MemoryApp): Record<string, LiveValue> {
+function appDetail(app: MemoryApp, totalBytes: number): Record<string, LiveValue> {
+  const tone = (title: string, index: number): UiTone => (title === OTHERS_TITLE ? 'gray' : SLICE_TONES[index % SLICE_TONES.length]);
   const largest = app.groups.flatMap((group) => (group.largest ? [{ ...group.largest, group: group.title }] : [])).sort((a, b) => b.bytes - a.bytes)[0];
   const groupHint = (title: string) => (title === app.title || title === largest?.title ? '' : ` · ${title}`);
   return {
@@ -87,10 +89,12 @@ function appDetail(app: MemoryApp): Record<string, LiveValue> {
     totalHint: `${app.processes} ${pluralUk(app.processes, PROCESS_FORMS)}`,
     largest: largest ? formatGb(largest.bytes) : '—',
     largestHint: largest ? `${largest.title}${largest.group === largest.title ? '' : groupHint(largest.group)}` : '',
-    groups: app.groups.map((group) => ({
+    groups: app.groups.map((group, index) => ({
       id: group.title,
       label: group.title,
       value: formatGb(group.bytes),
+      tone: tone(group.title, index),
+      share: totalBytes > 0 ? group.bytes / totalBytes : 0,
       hint: [`${group.processes} ${pluralUk(group.processes, PROCESS_FORMS)}`, group.largest && group.processes > 1 && group.largest.title !== group.title ? `найбільший ${group.largest.title} ${formatGb(group.largest.bytes)}` : null]
         .filter(Boolean)
         .join(' · '),
@@ -100,7 +104,7 @@ function appDetail(app: MemoryApp): Record<string, LiveValue> {
       label: group.title,
       value: group.bytes,
       valueLabel: formatGb(group.bytes),
-      tone: group.title === OTHERS_TITLE ? 'gray' : SLICE_TONES[index % SLICE_TONES.length],
+      tone: tone(group.title, index),
       hint: group.processes > 1 ? String(group.processes) : undefined,
     })) as unknown as LiveValue,
   };

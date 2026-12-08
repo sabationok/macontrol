@@ -24,3 +24,13 @@ button.u-donut-row:hover{background:var(--surface-2)}
 .u-item[data-open]{cursor:pointer;transition:background .15s}
 .u-item[data-open]:hover{background:color-mix(in srgb,var(--surface-2) 60%,transparent)}
 .u-item-chevron{width:14px;height:14px;color:var(--fg-3);flex:none}
+/* Вкладки в секції (UiTabs): перемикач на всю ширину, кути за панеллю. TODO(cleanup): move to umbra-ui. */
+.u-tabs-node-head{padding:12px;top:0;z-index:2;background:var(--surface-float);border-radius:var(--r-md) var(--r-md) 0 0}
+.u-tabs-node-head .u-seg{display:flex;width:100%}
+.u-tabs-node-head .u-seg button{flex:1}
+.u-tabs-node-body{border-radius:0 0 var(--r-md) var(--r-md);overflow:hidden}
+/* Рядок списку з часткою (UiList item.share): кольорова заливка повзе зліва направо. */
+.u-list-row[data-share]{position:relative;isolation:isolate}
+.u-list-row[data-share]::before{content:"";position:absolute;inset:0 auto 0 0;z-index:-1;width:var(--share);background:color-mix(in srgb,var(--tone) 14%,transparent);transform-origin:left;animation:u-share-grow .6s var(--ease) both;transition:width .45s var(--ease)}
+@keyframes u-share-grow{from{transform:scaleX(0)}}
+@media (prefers-reduced-motion:reduce){.u-list-row[data-share]::before{animation:none}}
