@@ -1,5 +1,5 @@
 import type { LiveValue, UiList } from '@macontrol/contracts';
-import { NETWORK_KIND_LABEL, type NetworkEntity, type NetworksService } from '../../networks';
+import { NETWORK_KIND_LABEL, NETWORK_KIND_NONE, type NetworkEntity, type NetworksService } from '../../networks';
 import { trafficNetworkPage } from '../constants/traffic';
 
 type ListItem = UiList['items'][number];
@@ -37,8 +37,11 @@ function networkItem(networks: NetworksService, network: NetworkEntity, now: Dat
   };
 }
 
-/** Що сторінка мережі бере зі стейту: назва і довіра. Ключі пласкі (`network7Name`), як і решта `live.<модуль>`. */
-type NetworkInfoField = 'Name' | 'Trusted';
+/**
+ * Що сторінка мережі бере зі стейту: назва, довіра, вибрані вид і «дорога». Ключі пласкі (`network7Name`), як і решта
+ * `live.<модуль>`.
+ */
+type NetworkInfoField = 'Name' | 'Trusted' | 'Kind' | 'Costly';
 
 function networkInfoKey(id: number, field: NetworkInfoField): string {
   return `network${id}${field}`;
@@ -48,6 +51,8 @@ function networkInfo(networks: NetworksService, network: NetworkEntity): Record<
   return {
     [networkInfoKey(network.id, 'Name')]: networks.titleOf(network),
     [networkInfoKey(network.id, 'Trusted')]: network.trustedAt ? 'так' : 'ні',
+    [networkInfoKey(network.id, 'Kind')]: network.kind ?? NETWORK_KIND_NONE,
+    [networkInfoKey(network.id, 'Costly')]: network.costly,
   };
 }
 

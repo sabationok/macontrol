@@ -1,13 +1,19 @@
 // TODO(cleanup): прибрати разом з усією папкою `mocks/`, коли в прев'ю буде свій сервер.
 import { readStatePath } from '@macontrol/contracts';
-import { accepted, type MockModule } from './mock-module';
+import { accepted, type MockModule, type MockReply } from './mock-module';
 
 /** Як у сервера (`traffic.bot.ts`): назва мережі до 40 символів. */
 const MAX_NETWORK_NAME = 40;
 
+/** Вибір у select мережі: лягає в стейт там, звідки select його читає (`live.traffic.network<id><поле>`). */
+function choose(params: Record<string, unknown>, field: 'Kind' | 'Costly', title: string): MockReply {
+  if (typeof params.value !== 'string') return { status: 200 };
+  return { status: 200, ops: [{ path: `live.traffic.network${params.id}${field}`, value: params.value }], notify: { kind: 'success', title } };
+}
+
 /**
  * Мережі з «Трафік → Мережі» в прев'ю: сторінки мереж живі з сервера, тут — відповіді на їхні дії. Назва лягає в
- * стейт там, звідки її бере рядок «Назва» (`live.traffic.network<id>Name`); вид і «дорога» select показує сам.
+ * стейт там, звідки її бере рядок «Назва» (`live.traffic.network<id>Name`); вид і «дорога» — туди, звідки їх читає select.
  * Довіра — лише з аппки на Mac, у вебі кнопка сіра, маршруту нема.
  */
 export const previewNetworksMock: MockModule = {
@@ -21,7 +27,7 @@ export const previewNetworksMock: MockModule = {
       if (readStatePath(state, path) === name) return { status: 200 };
       return { status: 200, ops: [{ path, value: name }], notify: { kind: 'success', title: 'Назву змінено' } };
     },
-    setNetworkKind: () => ({ status: 200, notify: { kind: 'success', title: 'Вид змінено' } }),
-    setNetworkCostly: () => ({ status: 200, notify: { kind: 'success', title: '«Дорога» змінено' } }),
+    setNetworkKind: (params) => choose(params, 'Kind', 'Вид змінено'),
+    setNetworkCostly: (params) => choose(params, 'Costly', '«Дорога» змінено'),
   },
 };

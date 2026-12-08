@@ -132,7 +132,10 @@ export interface UiBind<C extends UiComponentKind = UiComponentKind> {
   fallback: UiComponentStates[C];
 }
 
-/** Число чи рядок за шляхом без мапи (гучність, назва мережі): компонент бере значення як є. */
+/**
+ * Число чи рядок за шляхом без мапи (гучність, назва мережі): компонент бере значення як є. У рядка чи пункту з
+ * `control` значення йде в контрол (вибраний пункт select з дією).
+ */
 export interface UiValueBind {
   value: string;
 }
@@ -291,6 +294,12 @@ export function resolveNodeProps<T extends object>(props: T, state: unknown): T 
   props = resolveSettingProps(props, state);
   const bind = (props as { bind?: UiNodeBind }).bind;
   if (!bind) return props;
+  if ('value' in bind && hasControl(props)) {
+    // Рядок чи пункт з контролом: значення — у контрол (select з дією), як стан перемикача нижче.
+    const value = readStatePath(state, bind.value);
+    if (value === undefined) return props;
+    return { ...props, control: { ...props.control, value } };
+  }
   if ('props' in bind || 'value' in bind) {
     const entries = 'props' in bind ? Object.entries(bind.props) : [['value', bind.value] as const];
     let next: T = props;
@@ -318,6 +327,11 @@ export function resolveNodeProps<T extends object>(props: T, state: unknown): T 
 }
 
 const FORBIDDEN_KEYS = new Set(['__proto__', 'prototype', 'constructor']);
+
+function hasControl<T extends object>(props: T): props is T & { control: object } {
+  const node = props as { type?: unknown; control?: unknown };
+  return (node.type === 'row' || node.type === 'item') && typeof node.control === 'object' && node.control !== null;
+}
 
 /** Що пише контрол налаштування: модуль, ключ, сесія, поточне джерело живлення. */
 export interface SettingRef {

@@ -67,5 +67,7 @@ test('resolveNodeProps: пропи зі стейту, стан перемика�
   const sw = { type: 'switch', value: true, bind: defineBind('switch', 'modules.awake.lowBatteryStop', { true: 'on', false: 'off' }, 'off') };
   assert.equal(resolveNodeProps(sw, applyStatePatch(full.state, [{ path: 'modules.awake.lowBatteryStop', value: false }])).value, false);
   const row = { type: 'row', control: { type: 'switch', value: false }, bind: defineBind('switch', 'system.muted', { true: 'on', false: 'off' }, 'off') };
-  assert.deepEqual(resolveNodeProps(row, applyStatePatch(full.state, [{ path: 'system.muted', value: true }])).control, { type: 'switch', value: true });
+  assert.deepEqual(resolveNodeProps(row, applyStatePatch(full.state, [{ path: 'system.muted', value: true }])).control, { type: 'switch', value: true });  const select = { type: 'row', control: { type: 'select', value: 'none' }, bind: { value: 'live.traffic.network1Kind' } };
+  assert.deepEqual(resolveNodeProps(select, applyStatePatch(full.state, [{ path: 'live.traffic.network1Kind', value: 'hotspot' }])).control, { type: 'select', value: 'hotspot' });
+  assert.equal(resolveNodeProps(select, full.state), select, 'немає значення — як у layout');
 });

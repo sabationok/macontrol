@@ -1,4 +1,4 @@
-import { defineProps, type UiOption, type UiPage, type UiRow } from '@macontrol/contracts';
+import { defineProps, defineValueBind, type UiOption, type UiPage, type UiRow } from '@macontrol/contracts';
 import { menuItem } from '../../modules/helpers/menu-item';
 import { maskRouterMac, NETWORK_KIND_NONE, NETWORK_KIND_OPTIONS, type NetworkEntity, type NetworksService } from '../../networks';
 import { MAC_ONLY_HINT } from '../../web-ui/constants/web-ui';
@@ -72,6 +72,7 @@ export function buildTrafficNetworkPage(networks: NetworksService, network: Netw
             type: 'row',
             label: 'Вид',
             control: { type: 'select', value: network.kind ?? NETWORK_KIND_NONE, options: NETWORK_KIND_OPTIONS, action: { module: TRAFFIC_MODULE, name: 'setNetworkKind', params } },
+            bind: defineValueBind(networkInfoPath(network.id, 'Kind')),
           },
           {
             id: `${id}-costly`,
@@ -79,6 +80,7 @@ export function buildTrafficNetworkPage(networks: NetworksService, network: Netw
             label: 'Дорога',
             hint: 'Ліміт дорогих мереж і економ-режим',
             control: { type: 'select', value: network.costly, options: costlyOptions(networks, network), action: { module: TRAFFIC_MODULE, name: 'setNetworkCostly', params } },
+            bind: defineValueBind(networkInfoPath(network.id, 'Costly')),
           },
         ],
       },
