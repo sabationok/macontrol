@@ -46,11 +46,25 @@ export interface WebUiSnapshot {
   passwordSource: SecretSource;
   /** Ключ JWT аппки (квитки входу у Web UI через relay): задано і звідки. */
   jwtKey: { configured: boolean; source: SecretSource };
-  trustedNetworks: string[];
-  currentSsid: string | null;
+  networks: WebUiNetworks;
   remoteStore: WebUiRemoteStore;
   /** Сховище Web UI на Vercel: префікс сервера і стан підключення. */
   webStore: WebStoreState;
   devices: WebUiDeviceRow[];
   pendingRequests: number;
+}
+
+/** Мережа з реєстру (за MAC роутера) для сторінки «Мережі». */
+export interface WebUiNetworkRow {
+  id: number;
+  title: string;
+  trusted: boolean;
+}
+
+export interface WebUiNetworks {
+  /** Де Mac зараз; null — роутера воркер ще не сказав (довірити нічого). */
+  current: WebUiNetworkRow | null;
+  /** Назва Wi-Fi зараз, коли мережі ще немає: показати, що вона є, але довірити не можна. */
+  currentSsid: string | null;
+  trusted: WebUiNetworkRow[];
 }

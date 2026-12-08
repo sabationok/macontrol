@@ -37,9 +37,28 @@ function networkItem(networks: NetworksService, network: NetworkEntity, now: Dat
   };
 }
 
+/** Що сторінка мережі бере зі стейту: назва і довіра. Ключі пласкі (`network7Name`), як і решта `live.<модуль>`. */
+type NetworkInfoField = 'Name' | 'Trusted';
+
+function networkInfoKey(id: number, field: NetworkInfoField): string {
+  return `network${id}${field}`;
+}
+
+function networkInfo(networks: NetworksService, network: NetworkEntity): Record<string, LiveValue> {
+  return {
+    [networkInfoKey(network.id, 'Name')]: networks.titleOf(network),
+    [networkInfoKey(network.id, 'Trusted')]: network.trustedAt ? 'так' : 'ні',
+  };
+}
+
+/** Шлях значення мережі в AppState для `bind` сторінки мережі. */
+export function networkInfoPath(id: number, field: NetworkInfoField): `live.traffic.${string}` {
+  return `live.traffic.${networkInfoKey(id, field)}`;
+}
+
 /**
  * Живі значення сторінки «Мережі»: мережа зараз і відомі мережі — рядки компонента `list`, сторінка лише каже, куди
- * їх покласти. Без MAC роутера (воркер до 0.10.0 чи мережі немає) «Зараз» показує назву Wi-Fi без переходу.
+ * їх покласти. `network<id>Name` / `Trusted` — для сторінок мереж. Без MAC роутера (воркер до 0.10.0 чи мережі немає) «Зараз» показує назву Wi-Fi без переходу.
  */
 export function trafficNetworksLive(networks: NetworksService, now = new Date()): Record<string, LiveValue> {
   const current = networks.current;
@@ -50,5 +69,6 @@ export function trafficNetworksLive(networks: NetworksService, now = new Date())
   return {
     networksCurrent: current ? [networkItem(networks, current, now)] : fallback,
     networksKnown: all.filter((network) => network.id !== current?.id).map((network) => networkItem(networks, network, now)),
+    ...Object.assign({}, ...all.map((network) => networkInfo(networks, network))),
   };
 }

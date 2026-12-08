@@ -3,7 +3,7 @@ import type { Request } from 'express';
 import { API_ERROR_CODES, AppException } from '../../common/app-exception';
 import { AGENT_CONFIG, AgentConfig } from '../../config/agent-config';
 import { PairingService } from '../../devices/services/pairing.service';
-import { TrustedNetworksService } from '../../trusted-networks';
+import { NetworksService } from '../../networks';
 import { requestPath } from '../helpers/request-path';
 import type { Principal } from '../types/principal.types';
 import { AgentToken } from './agent-token';
@@ -23,7 +23,7 @@ export class LocalStrategy implements AuthStrategy {
   constructor(
     @Inject(AGENT_CONFIG) config: AgentConfig,
     private readonly _agentToken: AgentToken,
-    private readonly _networks: TrustedNetworksService,
+    private readonly _networks: NetworksService,
     private readonly _pairing: PairingService,
   ) {
     this._tailnetPort = config.tailnetPort;

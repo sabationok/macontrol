@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
+import { merge } from 'rxjs';
 import type { LiveValue, SettingValue, UiPage } from '@macontrol/contracts';
 import { TelegramNotificationsService } from '../../telegram/notifications';
-import { TrustedNetworksService } from '../../trusted-networks';
+import { NetworksService } from '../../networks';
 import type { MacModule, ModuleContext } from '../types/mac-module';
 import { MAC_NOTIFICATIONS } from './constants/mac-notifications';
 import { macLive } from './helpers/mac-live';
@@ -23,14 +24,14 @@ export class MacStateMacModule implements MacModule {
 
   constructor(
     notifications: TelegramNotificationsService,
-    private readonly _networks: TrustedNetworksService,
+    private readonly _networks: NetworksService,
   ) {
     notifications.register(MAC_NOTIFICATIONS);
   }
 
-  /** Список довірених мереж змінився: «· довірена» в рядку мережі. */
+  /** Довіру змінили або Mac перейшов в іншу мережу: «· довірена» в рядку мережі. */
   get liveChanged$() {
-    return this._networks.changed$.asObservable();
+    return merge(this._networks.changed$, this._networks.currentChanged$);
   }
 
   status(ctx: ModuleContext) {
@@ -42,7 +43,7 @@ export class MacStateMacModule implements MacModule {
   }
 
   live(ctx: ModuleContext): Record<string, LiveValue> {
-    return macLive(ctx.mac, this._networks.isTrusted(ctx.mac?.ssid));
+    return macLive(ctx.mac, this._networks.isCurrentTrusted);
   }
 
   onSettingChanged(key: string, value: SettingValue, ctx: ModuleContext) {

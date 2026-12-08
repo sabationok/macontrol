@@ -9,7 +9,7 @@ import type { MacModule, ModuleContext } from '../modules/types/mac-module';
 import { findLanAddress } from '../presence/helpers/find-lan-address';
 import { readWebInfo } from '../server-info/helpers/read-web-info';
 import { TailscaleService } from '../tailscale/services/tailscale';
-import { TrustedNetworksService } from '../trusted-networks';
+import { NetworksService, type NetworkEntity } from '../networks';
 import { DashboardPasswordService } from '../web-auth/services/dashboard-password.service';
 import { WebSessionsService } from '../web-auth/services/web-sessions.service';
 import { WebStoreService } from '../web-store';
@@ -20,7 +20,7 @@ import { buildDevicesPage } from './pages/devices-page';
 import { buildLoginPage } from './pages/login-page';
 import { buildNetworksPage } from './pages/networks-page';
 import { buildOverviewPage } from './pages/overview-page';
-import type { WebUiAddress, WebUiSnapshot } from './types/web-ui-snapshot.types';
+import type { WebUiAddress, WebUiNetworkRow, WebUiNetworks, WebUiSnapshot } from './types/web-ui-snapshot.types';
 
 /**
  * Модуль «Web UI»: усе про вебінтерфейс в одному місці — адреси, збірка, вхід, довірені мережі, пристрої.
@@ -37,7 +37,7 @@ export class WebUiMacModule implements MacModule {
 
   constructor(
     @Inject(AGENT_CONFIG) private readonly _config: AgentConfig,
-    private readonly _networks: TrustedNetworksService,
+    private readonly _networks: NetworksService,
     private readonly _tailscale: TailscaleService,
     private readonly _password: DashboardPasswordService,
     private readonly _sessions: WebSessionsService,
@@ -75,8 +75,7 @@ export class WebUiMacModule implements MacModule {
         lastActiveAt: session.lastActiveAt,
         expiresAt: session.expiresAt,
       })),
-      trustedNetworks: this._networks.list(),
-      currentSsid: ctx.mac?.ssid ?? null,
+      networks: this._networksSnapshot(ctx),
       remoteStore: {
         configured: !!(this._secrets.get('upstashUrl') && this._secrets.get('upstashToken')),
         source: this._secrets.keys.find((key) => key.name === 'UPSTASH_REDIS_REST_URL')?.source ?? null,
@@ -93,6 +92,16 @@ export class WebUiMacModule implements MacModule {
     };
   }
 
+  private _networksSnapshot(ctx: ModuleContext): WebUiNetworks {
+    const current = this._networks.current;
+    const row = (network: NetworkEntity): WebUiNetworkRow => ({ id: network.id, title: this._networks.titleOf(network), trusted: !!network.trustedAt });
+    return {
+      current: current ? row(current) : null,
+      currentSsid: ctx.mac?.ssid ?? null,
+      trusted: this._networks.trusted().map(row),
+    };
+  }
+
   private _addresses(): WebUiAddress[] {
     const { httpPort, dashboardOrigins } = this._config;
     const lan = findLanAddress();
@@ -106,7 +115,7 @@ export class WebUiMacModule implements MacModule {
         label: 'У локальній мережі',
         symbol: 'wifi',
         url: trusted && lan ? `http://${lan}:${httpPort}` : null,
-        note: trusted ? (lan ? 'Mac у довіреній Wi-Fi.' : 'Немає мережі.') : 'Mac не в довіреній Wi-Fi.',
+        note: trusted ? (lan ? 'Mac у довіреній мережі.' : 'Немає мережі.') : 'Mac не в довіреній мережі.',
       },
       {
         id: 'tailnet',

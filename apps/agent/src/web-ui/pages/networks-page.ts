@@ -5,37 +5,50 @@ import { webUiAction } from '../helpers/web-ui-action';
 import type { WebStoreState } from '../../web-store';
 import type { WebUiRemoteStore, WebUiSnapshot } from '../types/web-ui-snapshot.types';
 
-/** «Мережі»: довірені Wi-Fi (у них сервер відповідає не лише цьому Mac) і Upstash, через який стан бачить Vercel. */
+/**
+ * «Мережі»: довірені мережі (у них сервер відповідає не лише цьому Mac) і Upstash, через який стан бачить Vercel.
+ * Довіра — за MAC роутера з реєстру мереж, не за назвою Wi-Fi; деталі мережі — на її сторінці в «Трафік → Мережі».
+ */
 export function buildNetworksPage(snapshot: WebUiSnapshot): UiPage {
-  const { trustedNetworks, currentSsid } = snapshot;
+  const { current, currentSsid, trusted } = snapshot.networks;
   const networks: UiNode[] = [];
-  if (currentSsid && !trustedNetworks.includes(currentSsid)) {
+  if (current && !current.trusted) {
     networks.push({
       id: 'webui-network-current',
       type: 'item',
-      title: currentSsid,
+      title: current.title,
       icon: { symbol: 'wifi', tone: 'accent' },
       status: { label: 'Не довірена', tone: 'gray' },
       comment: 'Зараз тут',
       actions: [
-        menuItem('webui-network-add', 'Додати', webUiAction('addNetwork', { ssid: currentSsid }), {
+        menuItem('webui-network-add', 'Додати', webUiAction('addNetwork', { id: current.id }), {
           variant: 'accent',
           scope: 'mac',
           hint: MAC_ONLY_HINT,
         }),
       ],
     });
-  }
-  trustedNetworks.forEach((ssid) => {
+  } else if (!current && currentSsid) {
     networks.push({
-      id: `webui-network-${ssid}`,
+      id: 'webui-network-current',
       type: 'item',
-      title: ssid,
+      title: currentSsid,
+      icon: { symbol: 'wifi', tone: 'gray' },
+      status: { label: 'Не довірена', tone: 'gray' },
+      comment: 'Зараз тут · роутера ще не видно, довірити поки не можна',
+      actions: [menuItem('webui-network-add', 'Додати', webUiAction('addNetwork', {}), { variant: 'accent', scope: 'mac', hint: MAC_ONLY_HINT, disabled: true })],
+    });
+  }
+  trusted.forEach((network) => {
+    networks.push({
+      id: `webui-network-${network.id}`,
+      type: 'item',
+      title: network.title,
       icon: { symbol: 'checkmark.shield.fill', tone: 'green' },
       status: { label: 'Довірена', tone: 'green' },
-      ...(ssid === currentSsid ? { comment: 'Зараз тут' } : {}),
+      ...(network.id === current?.id ? { comment: 'Зараз тут' } : {}),
       actions: [
-        menuItem(`webui-network-remove-${ssid}`, 'Прибрати', webUiAction('removeNetwork', { ssid }), {
+        menuItem(`webui-network-remove-${network.id}`, 'Прибрати', webUiAction('removeNetwork', { id: network.id }), {
           variant: 'danger',
           scope: 'mac',
           hint: MAC_ONLY_HINT,
@@ -60,8 +73,8 @@ export function buildNetworksPage(snapshot: WebUiSnapshot): UiPage {
       {
         id: 'webui-trusted',
         type: 'section',
-        title: 'Довірені мережі Wi-Fi',
-        footer: `Поза довіреними мережами сервер відповідає тільки цьому Mac. ${MAC_ONLY_HINT}`,
+        title: 'Довірені мережі',
+        footer: `Поза довіреними мережами сервер відповідає тільки цьому Mac. Мережу впізнаю за роутером, не за назвою Wi-Fi. ${MAC_ONLY_HINT}`,
         children: networks,
       },
       webStoreSection(snapshot.webStore),

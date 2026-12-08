@@ -8,4 +8,5 @@ export class CreateNetworkDto implements Omit<NetworkEntity, 'id'> {
   ssids!: string[];
   firstSeenAt!: string;
   lastSeenAt!: string;
+  trustedAt!: string | null;
 }

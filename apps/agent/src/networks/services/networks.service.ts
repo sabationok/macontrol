@@ -60,6 +60,19 @@ export class NetworksService {
     return network && network.id !== this._current?.id ? null : this._osCostly;
   }
 
+  /** Mac зараз у довіреній мережі: довіра за MAC роутера, назва Wi-Fi її не дає. Роутера не знаємо — не довірена. */
+  get isCurrentTrusted(): boolean {
+    return !!this._current?.trustedAt;
+  }
+
+  trusted(): NetworkEntity[] {
+    return this.list().filter((network) => network.trustedAt);
+  }
+
+  setTrusted(id: number, trusted: boolean) {
+    this.update(id, { trustedAt: trusted ? new Date().toISOString() : null });
+  }
+
   /** Назва для людей: від власника, інакше остання назва Wi-Fi, інакше MAC роутера. */
   titleOf(network: NetworkEntity): string {
     return network.name ?? network.ssids.at(-1) ?? `Мережа ${maskRouterMac(network.routerMac)}`;
@@ -80,6 +93,7 @@ export class NetworksService {
           ssids: dto.ssid ? [dto.ssid] : [],
           firstSeenAt: now,
           lastSeenAt: now,
+          trustedAt: null,
         };
         network = this._networks.create(create);
         structure = true;

@@ -13,7 +13,6 @@ import { buildTrafficNetworksPage } from './pages/traffic-networks-page';
 import { buildTrafficNetworkPage } from './pages/traffic-network-page';
 import { trafficNetworksLive } from './helpers/traffic-networks-live';
 import { NETWORK_KIND_LABEL, NetworksService } from '../networks';
-import { TrustedNetworksService } from '../trusted-networks';
 import { TrafficLimitsService } from './services/traffic-limits.service';
 import { TrafficService } from './services/traffic.service';
 import type { TrafficNetwork } from './types/traffic-report.types';
@@ -35,13 +34,10 @@ export class TrafficMacModule implements MacModule {
     private readonly _traffic: TrafficService,
     private readonly _limits: TrafficLimitsService,
     private readonly _networks: NetworksService,
-    private readonly _trusted: TrustedNetworksService,
   ) {}
 
   pages(ctx: ModuleContext): UiPage[] {
-    const networks = this._networks.list().map((network) =>
-      buildTrafficNetworkPage(this._networks, network, network.ssids.some((ssid) => this._trusted.isTrusted(ssid))),
-    );
+    const networks = this._networks.list().map((network) => buildTrafficNetworkPage(this._networks, network));
     return [buildTrafficPage(ctx, this._traffic), buildTrafficLimitsPage(ctx, this._limits.list()), buildTrafficNetworksPage(), ...networks];
   }
 

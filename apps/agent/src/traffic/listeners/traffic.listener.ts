@@ -1,5 +1,5 @@
 import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { Subscription } from 'rxjs';
+import { distinctUntilChanged, map, Subscription } from 'rxjs';
 import { MacWorkerService } from '../../mac-worker/mac-worker.service';
 import { ModulesService } from '../../modules/modules.service';
 import { NetworksService } from '../../networks';
@@ -29,6 +29,15 @@ export class TrafficListener implements OnModuleInit, OnModuleDestroy {
     this._subscription.add(this._networks.currentChanged$.subscribe(() => this._traffic.setCostly(this._networks.costly)));
     // Нова мережа чи її позначки: сторінки «Мережі» міняють структуру.
     this._subscription.add(this._networks.changed$.subscribe(() => this._modules.treeChanged$.next()));
+    // Mac перейшов в іншу мережу: «зараз» на сторінці мережі і поточна мережа в «Web UI → Мережі».
+    this._subscription.add(
+      this._networks.currentChanged$
+        .pipe(
+          map(() => this._networks.current?.id ?? null),
+          distinctUntilChanged(),
+        )
+        .subscribe(() => this._modules.treeChanged$.next()),
+    );
   }
 
   onModuleDestroy() {

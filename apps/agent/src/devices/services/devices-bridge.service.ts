@@ -5,7 +5,7 @@ import { AGENT_CONFIG, AgentConfig } from '../../config/agent-config';
 import { MacBridgeService } from '../../mac-bridge/services/mac-bridge.service';
 import { RelayStateService } from '../../relay/state/relay-state.service';
 import { TailscaleService } from '../../tailscale/services/tailscale';
-import { TrustedNetworksService } from '../../trusted-networks';
+import { NetworksService } from '../../networks';
 import { findLanAddress } from '../../presence/helpers/find-lan-address';
 import { describeUserAgent } from '../helpers/describe-user-agent';
 import { DEVICE_PUBLIC_FIELDS } from '../constants/device-public-fields';
@@ -26,13 +26,13 @@ export class DevicesBridgeService implements OnModuleInit, OnModuleDestroy {
     private readonly _bridge: MacBridgeService,
     private readonly _devices: DevicesRepository,
     private readonly _pairing: PairingService,
-    private readonly _networks: TrustedNetworksService,
+    private readonly _networks: NetworksService,
     private readonly _relay: RelayStateService,
     private readonly _tailscale: TailscaleService,
   ) {}
 
   onModuleInit() {
-    const trustedChanged = merge(this._bridge.state$, this._networks.changed$).pipe(
+    const trustedChanged = merge(this._networks.currentChanged$, this._networks.changed$).pipe(
       map(() => this._networks.isCurrentTrusted),
       distinctUntilChanged(),
     );

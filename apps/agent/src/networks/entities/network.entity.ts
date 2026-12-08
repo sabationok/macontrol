@@ -1,4 +1,4 @@
-import { Column, Entity, PrimaryGeneratedColumn } from '@nest-kit/sqlite';
+import { Column, Entity, PrimaryGeneratedColumn, StateDateColumn } from '@nest-kit/sqlite';
 import type { NetworkCostly, NetworkKind } from '../constants/networks';
 
 /** Мережа, де був Mac. Ключ — MAC роутера (унікальний індекс з міграції `2026-12-08-016-networks`). */
@@ -15,4 +15,6 @@ export class NetworkEntity {
   @Column({ type: 'json' }) ssids!: string[];
   @Column({ type: 'text' }) firstSeenAt!: string;
   @Column({ type: 'text' }) lastSeenAt!: string;
+  /** Коли власник довірив мережу (Web UI відкривається з інших пристроїв у ній); null — не довірена. */
+  @StateDateColumn() trustedAt!: string | null;
 }

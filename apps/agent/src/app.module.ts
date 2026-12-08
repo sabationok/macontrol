@@ -12,7 +12,6 @@ import { SecretsModule } from './secrets';
 import { WebhooksModule } from './webhooks';
 import { TailscaleModule } from './tailscale';
 import { ServerInfoModule } from './server-info';
-import { TrustedNetworksModule } from './trusted-networks';
 import { ProximityModule } from './proximity';
 import { TrafficModule } from './traffic';
 import { NetworksModule } from './networks';
@@ -51,7 +50,6 @@ import { WebStoreModule } from './web-store';
     WebhooksModule,
     TailscaleModule,
     ServerInfoModule,
-    TrustedNetworksModule,
     ProximityModule,
     NetworksModule,
     TrafficModule,
