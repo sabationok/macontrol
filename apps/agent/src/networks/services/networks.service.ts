@@ -4,7 +4,7 @@ import type { CreateNetworkDto } from '../dto/create-network.dto';
 import type { ObserveNetworkDto } from '../dto/observe-network.dto';
 import type { UpdateNetworkDto } from '../dto/update-network.dto';
 import type { NetworkEntity } from '../entities/network.entity';
-import { maskRouterMac } from '../constants/networks';
+import { isPaidCost, maskRouterMac, NETWORK_KIND_COST, type NetworkCostLevel } from '../constants/networks';
 import { NetworksRepository } from '../repositories/networks.repository';
 
 /** «Востаннє тут» пишемо не частіше: стан воркера приходить кожні кілька секунд. */
@@ -12,13 +12,16 @@ const SEEN_WRITE_MS = 60_000;
 
 /**
  * Реєстр мереж. Воркер каже лише, де Mac зараз (MAC роутера, назва Wi-Fi, що macOS думає про дорожнечу); сервіс
- * знаходить або створює мережу, і рішення — дорога вона чи ні — бере з її позначок, а не з назви Wi-Fi.
+ * знаходить або створює мережу, і вартість бере з її позначок (рівень власника, інакше за видом), не з macOS.
  */
 @Injectable()
 export class NetworksService {
-  /** Мережа зʼявилась або власник її змінив: сторінки міняють структуру. */
+  /**
+   * Структура сторінок: мережа зʼявилась, нова назва Wi-Fi чи власна назва (заголовок у крихтах) або довіра (кнопка
+   * «Довірити» / «Не довіряти»). Вид і вартість — лише живі значення (`currentChanged$`).
+   */
   readonly changed$ = new Subject<void>();
-  /** Mac перейшов в іншу мережу, змінилась назва Wi-Fi чи думка macOS: лише живі значення. */
+  /** Живі значення: Mac перейшов в іншу мережу, змінилась назва Wi-Fi, думка macOS чи позначки мережі. */
   readonly currentChanged$ = new Subject<void>();
 
   private _current: NetworkEntity | null = null;
@@ -48,16 +51,19 @@ export class NetworksService {
     return this._osCostly;
   }
 
-  /** Дорога мережа зараз: позначка власника, потім вид (хотспот — дорога), потім macOS. null — невідомо. */
+  /** Платна мережа зараз (середня чи висока вартість). Мережі не знаємо (роутера не видно) — null. */
   get costly(): boolean | null {
-    return this.costlyOf(this._current);
+    return this._current ? isPaidCost(this.costOf(this._current)) : null;
   }
 
-  costlyOf(network: NetworkEntity | null): boolean | null {
-    if (network?.costly === 'yes') return true;
-    if (network?.costly === 'no') return false;
-    if (network?.kind === 'hotspot') return true;
-    return network && network.id !== this._current?.id ? null : this._osCostly;
+  /** Вартість мережі: рівень від власника, інакше за видом. null — не вказана (рахується як безкоштовна). */
+  costOf(network: NetworkEntity): NetworkCostLevel | null {
+    return network.cost !== 'auto' ? network.cost : this.kindCostOf(network);
+  }
+
+  /** Вартість, яку дав би вид мережі. */
+  kindCostOf(network: NetworkEntity): NetworkCostLevel | null {
+    return network.kind ? NETWORK_KIND_COST[network.kind] : null;
   }
 
   /** Mac зараз у довіреній мережі: довіра за MAC роутера, назва Wi-Fi її не дає. Роутера не знаємо — не довірена. */
@@ -89,7 +95,7 @@ export class NetworksService {
           routerMac: dto.routerMac,
           name: null,
           kind: null,
-          costly: 'auto',
+          cost: 'auto',
           ssids: dto.ssid ? [dto.ssid] : [],
           firstSeenAt: now,
           lastSeenAt: now,
@@ -119,7 +125,7 @@ export class NetworksService {
   update(id: number, dto: UpdateNetworkDto) {
     if (!this._networks.update({ id }, dto)) return;
     if (this._current?.id === id) this._current = this.findOne(id);
-    this.changed$.next();
+    if (dto.name !== undefined || dto.trustedAt !== undefined) this.changed$.next();
     this.currentChanged$.next();
   }
 }

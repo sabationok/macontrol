@@ -69,5 +69,9 @@ test('resolveNodeProps: пропи зі стейту, стан перемика�
   const row = { type: 'row', control: { type: 'switch', value: false }, bind: defineBind('switch', 'system.muted', { true: 'on', false: 'off' }, 'off') };
   assert.deepEqual(resolveNodeProps(row, applyStatePatch(full.state, [{ path: 'system.muted', value: true }])).control, { type: 'switch', value: true });  const select = { type: 'row', control: { type: 'select', value: 'none' }, bind: { value: 'live.traffic.network1Kind' } };
   assert.deepEqual(resolveNodeProps(select, applyStatePatch(full.state, [{ path: 'live.traffic.network1Kind', value: 'hotspot' }])).control, { type: 'select', value: 'hotspot' });
-  assert.equal(resolveNodeProps(select, full.state), select, 'немає значення — як у layout');
+  assert.equal(resolveNodeProps(select, full.state).control, select.control, 'немає значення — як у layout');
+  const both = { type: 'row', control: { type: 'select', value: 'auto' }, bind: defineProps<{ value: unknown; hint: unknown }>({ value: 'live.traffic.network1Cost', hint: 'live.traffic.network1CostHint' }) };
+  const resolvedBoth = resolveNodeProps(both, applyStatePatch(full.state, [{ path: 'live.traffic.network1Cost', value: 'high' }, { path: 'live.traffic.network1CostHint', value: 'за видом — висока' }])) as typeof both & { hint?: string };
+  assert.deepEqual(resolvedBoth.control, { type: 'select', value: 'high' });
+  assert.equal(resolvedBoth.hint, 'за видом — висока');
 });

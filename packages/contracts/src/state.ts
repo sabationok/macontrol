@@ -134,7 +134,7 @@ export interface UiBind<C extends UiComponentKind = UiComponentKind> {
 
 /**
  * Число чи рядок за шляхом без мапи (гучність, назва мережі): компонент бере значення як є. У рядка чи пункту з
- * `control` значення йде в контрол (вибраний пункт select з дією).
+ * `control` значення йде в контрол (вибраний пункт select з дією); так само ключ `value` у `defineProps`.
  */
 export interface UiValueBind {
   value: string;
@@ -294,19 +294,15 @@ export function resolveNodeProps<T extends object>(props: T, state: unknown): T 
   props = resolveSettingProps(props, state);
   const bind = (props as { bind?: UiNodeBind }).bind;
   if (!bind) return props;
-  if ('value' in bind && hasControl(props)) {
-    // Рядок чи пункт з контролом: значення — у контрол (select з дією), як стан перемикача нижче.
-    const value = readStatePath(state, bind.value);
-    if (value === undefined) return props;
-    return { ...props, control: { ...props.control, value } };
-  }
   if ('props' in bind || 'value' in bind) {
     const entries = 'props' in bind ? Object.entries(bind.props) : [['value', bind.value] as const];
     let next: T = props;
     for (const [prop, path] of entries) {
       if (FORBIDDEN_KEYS.has(prop)) continue;
       const value = readStatePath(state, path);
-      if (value !== undefined) next = { ...next, [prop]: value };
+      if (value === undefined) continue;
+      // Рядок чи пункт з контролом: `value` — у контрол (select з дією), як стан перемикача нижче.
+      next = prop === 'value' && hasControl(next) ? { ...next, control: { ...next.control, value } } : { ...next, [prop]: value };
     }
     return next;
   }

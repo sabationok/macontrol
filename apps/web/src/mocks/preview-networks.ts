@@ -6,14 +6,14 @@ import { accepted, type MockModule, type MockReply } from './mock-module';
 const MAX_NETWORK_NAME = 40;
 
 /** Вибір у select мережі: лягає в стейт там, звідки select його читає (`live.traffic.network<id><поле>`). */
-function choose(params: Record<string, unknown>, field: 'Kind' | 'Costly', title: string): MockReply {
+function choose(params: Record<string, unknown>, field: 'Kind' | 'Cost', title: string): MockReply {
   if (typeof params.value !== 'string') return { status: 200 };
   return { status: 200, ops: [{ path: `live.traffic.network${params.id}${field}`, value: params.value }], notify: { kind: 'success', title } };
 }
 
 /**
  * Мережі з «Трафік → Мережі» в прев'ю: сторінки мереж живі з сервера, тут — відповіді на їхні дії. Назва лягає в
- * стейт там, звідки її бере рядок «Назва» (`live.traffic.network<id>Name`); вид і «дорога» — туди, звідки їх читає select.
+ * стейт там, звідки її бере рядок «Назва» (`live.traffic.network<id>Name`); вид і вартість — туди, звідки їх читає select.
  * Довіра — лише з аппки на Mac, у вебі кнопка сіра, маршруту нема.
  */
 export const previewNetworksMock: MockModule = {
@@ -28,6 +28,6 @@ export const previewNetworksMock: MockModule = {
       return { status: 200, ops: [{ path, value: name }], notify: { kind: 'success', title: 'Назву змінено' } };
     },
     setNetworkKind: (params) => choose(params, 'Kind', 'Вид змінено'),
-    setNetworkCostly: (params) => choose(params, 'Costly', '«Дорога» змінено'),
+    setNetworkCost: (params) => choose(params, 'Cost', 'Вартість змінено'),
   },
 };

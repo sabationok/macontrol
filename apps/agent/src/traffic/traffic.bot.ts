@@ -4,7 +4,7 @@ import { API_ERROR_CODES, AppException } from '../common/app-exception';
 import { MACONTROL_BOT } from '../modules/constants/macontrol-bot';
 import { TRAFFIC_LIMIT_OFF, TRAFFIC_MODULE } from './constants/traffic';
 import { TrafficLimitsService } from './services/traffic-limits.service';
-import { NETWORK_COSTLY_VALUES, NETWORK_KIND_LABEL, NETWORK_KIND_NONE, NetworksService, type NetworkCostly, type NetworkKind } from '../networks';
+import { NETWORK_COST_VALUES, NETWORK_KIND_LABEL, NETWORK_KIND_NONE, NetworksService, type NetworkCost, type NetworkKind } from '../networks';
 
 /** Назва мережі від власника: не довша, щоб влазила в рядок меню. */
 const MAX_NETWORK_NAME = 40;
@@ -54,10 +54,10 @@ export class TrafficBot {
     this._networks.update(networkId(this._networks, id), { kind: value === NETWORK_KIND_NONE ? null : (value as NetworkKind) });
   }
 
-  @BotAction('setNetworkCostly')
-  setNetworkCostly(@BotParams('id') id: BotParamValue | undefined, @BotParams('value') value: BotParamValue | undefined) {
-    if (!NETWORK_COSTLY_VALUES.includes(value as NetworkCostly)) throw invalid('Невідоме значення');
-    this._networks.update(networkId(this._networks, id), { costly: value as NetworkCostly });
+  @BotAction('setNetworkCost')
+  setNetworkCost(@BotParams('id') id: BotParamValue | undefined, @BotParams('value') value: BotParamValue | undefined) {
+    if (!NETWORK_COST_VALUES.includes(value as NetworkCost)) throw invalid('Невідома вартість');
+    this._networks.update(networkId(this._networks, id), { cost: value as NetworkCost });
   }
 
   @BotAction('addLimit')

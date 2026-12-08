@@ -1,5 +1,5 @@
 import { Column, Entity, PrimaryGeneratedColumn, StateDateColumn } from '@nest-kit/sqlite';
-import type { NetworkCostly, NetworkKind } from '../constants/networks';
+import type { NetworkCost, NetworkKind } from '../constants/networks';
 
 /** Мережа, де був Mac. Ключ — MAC роутера (унікальний індекс з міграції `2026-12-08-016-networks`). */
 @Entity('networks')
@@ -10,7 +10,8 @@ export class NetworkEntity {
   /** Назва від власника; null — показуємо назву Wi-Fi. */
   @Column({ type: 'text', nullable: true }) name!: string | null;
   @Column({ type: 'text', nullable: true }) kind!: NetworkKind | null;
-  @Column({ type: 'text' }) costly!: NetworkCostly;
+  /** Рівень від власника або `auto` — за видом. */
+  @Column({ type: 'text' }) cost!: NetworkCost;
   /** Назви Wi-Fi, які воркер бачив у цій мережі, у порядку появи. */
   @Column({ type: 'json' }) ssids!: string[];
   @Column({ type: 'text' }) firstSeenAt!: string;

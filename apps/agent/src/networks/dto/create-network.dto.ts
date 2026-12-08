@@ -4,7 +4,7 @@ export class CreateNetworkDto implements Omit<NetworkEntity, 'id'> {
   routerMac!: string;
   name!: string | null;
   kind!: NetworkEntity['kind'];
-  costly!: NetworkEntity['costly'];
+  cost!: NetworkEntity['cost'];
   ssids!: string[];
   firstSeenAt!: string;
   lastSeenAt!: string;

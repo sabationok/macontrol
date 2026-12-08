@@ -77,7 +77,8 @@ export class TrafficMacModule implements MacModule {
     const current = this._networks.current;
     const kind = current?.kind ? NETWORK_KIND_LABEL[current.kind].toLowerCase() : null;
     const name = current ? this._networks.titleOf(current) : (ctx.mac?.ssid ?? null);
-    return { name: kind && name ? `${name} · ${kind}` : name, costly: this._traffic.costly };
+    const cost = current ? this._networks.costOf(current) : null;
+    return { name: kind && name ? `${name} · ${kind}` : name, cost, costly: this._traffic.costly };
   }
 
   private _economy(ctx: ModuleContext, network: TrafficNetwork): boolean {

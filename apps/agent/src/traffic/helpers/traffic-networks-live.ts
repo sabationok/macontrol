@@ -1,5 +1,5 @@
 import type { LiveValue, UiList } from '@macontrol/contracts';
-import { NETWORK_KIND_LABEL, NETWORK_KIND_NONE, type NetworkEntity, type NetworksService } from '../../networks';
+import { isPaidCost, NETWORK_COST_LABEL, NETWORK_KIND_LABEL, NETWORK_KIND_NONE, type NetworkEntity, type NetworksService } from '../../networks';
 import { trafficNetworkPage } from '../constants/traffic';
 
 type ListItem = UiList['items'][number];
@@ -22,37 +22,55 @@ function startOfDay(date: Date): number {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate()).getTime();
 }
 
-/** Рядок мережі для списку: назва, Wi-Fi і коли востаннє; вид — міткою; «дорога» — значенням праворуч. */
+/** Рядок мережі для списку: назва, Wi-Fi і коли востаннє; вид — міткою; платна вартість — значенням праворуч. */
 function networkItem(networks: NetworksService, network: NetworkEntity, now: Date): ListItem {
   const current = networks.current?.id === network.id;
   const wifi = network.name ? network.ssids.join(', ') : '';
-  const costly = networks.costlyOf(network);
+  const cost = networks.costOf(network);
   return {
     id: `net-${network.id}`,
     label: networks.titleOf(network),
     hint: [wifi, networkSeenLabel(network, current, now)].filter(Boolean).join(' · '),
     chip: network.kind ? NETWORK_KIND_LABEL[network.kind].toLowerCase() : 'не позначена',
-    ...(costly === true ? { value: 'дорога', tone: 'orange' as const } : current ? { tone: 'green' as const } : {}),
+    ...(cost && isPaidCost(cost) ? { value: NETWORK_COST_LABEL[cost].toLowerCase(), tone: 'orange' as const } : current ? { tone: 'green' as const } : {}),
     open: trafficNetworkPage(network.id),
   };
 }
 
 /**
- * Що сторінка мережі бере зі стейту: назва, довіра, вибрані вид і «дорога». Ключі пласкі (`network7Name`), як і решта
- * `live.<модуль>`.
+ * Що сторінка мережі бере зі стейту — всі її значення, розмітка від них не залежить. Ключі пласкі (`network7Name`), як
+ * і решта `live.<модуль>`.
  */
-type NetworkInfoField = 'Name' | 'Trusted' | 'Kind' | 'Costly';
+type NetworkInfoField = 'Name' | 'NameHint' | 'Trusted' | 'Kind' | 'Cost' | 'CostHint' | 'Ssids' | 'Seen';
+
+function day(iso: string): string {
+  return new Date(iso).toLocaleDateString('uk-UA', { day: 'numeric', month: 'long' });
+}
+
+/** Під вартістю: що дав би вид і що думає macOS (лише про мережу, де Mac зараз) — підказка, не значення. */
+function costHint(networks: NetworksService, network: NetworkEntity, current: boolean): string {
+  const byKind = networks.kindCostOf(network);
+  const parts = [`за видом — ${byKind ? NETWORK_COST_LABEL[byKind].toLowerCase() : 'не вказана'}`];
+  if (current && networks.osCostly !== null) parts.push(`macOS: ${networks.osCostly ? 'дорога' : 'не дорога'}`);
+  return parts.join(' · ');
+}
 
 function networkInfoKey(id: number, field: NetworkInfoField): string {
   return `network${id}${field}`;
 }
 
 function networkInfo(networks: NetworksService, network: NetworkEntity): Record<string, LiveValue> {
+  const current = networks.current?.id === network.id;
+  const key = (field: NetworkInfoField) => networkInfoKey(network.id, field);
   return {
-    [networkInfoKey(network.id, 'Name')]: networks.titleOf(network),
-    [networkInfoKey(network.id, 'Trusted')]: network.trustedAt ? 'так' : 'ні',
-    [networkInfoKey(network.id, 'Kind')]: network.kind ?? NETWORK_KIND_NONE,
-    [networkInfoKey(network.id, 'Costly')]: network.costly,
+    [key('Name')]: networks.titleOf(network),
+    [key('NameHint')]: network.name ? '' : 'як Wi-Fi',
+    [key('Trusted')]: network.trustedAt ? 'так' : 'ні',
+    [key('Kind')]: network.kind ?? NETWORK_KIND_NONE,
+    [key('Cost')]: network.cost,
+    [key('CostHint')]: costHint(networks, network, current),
+    [key('Ssids')]: network.ssids.join(', ') || '—',
+    [key('Seen')]: `${day(network.firstSeenAt)} · ${current ? 'зараз' : day(network.lastSeenAt)}`,
   };
 }
 
@@ -63,7 +81,7 @@ export function networkInfoPath(id: number, field: NetworkInfoField): `live.traf
 
 /**
  * Живі значення сторінки «Мережі»: мережа зараз і відомі мережі — рядки компонента `list`, сторінка лише каже, куди
- * їх покласти. `network<id>Name` / `Trusted` — для сторінок мереж. Без MAC роутера (воркер до 0.10.0 чи мережі немає) «Зараз» показує назву Wi-Fi без переходу.
+ * їх покласти. `network<id><поле>` — для сторінок мереж. Без MAC роутера (воркер до 0.10.0 чи мережі немає) «Зараз» показує назву Wi-Fi без переходу.
  */
 export function trafficNetworksLive(networks: NetworksService, now = new Date()): Record<string, LiveValue> {
   const current = networks.current;

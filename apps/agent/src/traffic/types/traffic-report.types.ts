@@ -1,11 +1,13 @@
+import type { NetworkCostLevel } from '../../networks';
 export type { TrafficProcessSample, TrafficReport } from '@macontrol/contracts';
 
 /**
- * Поточна мережа: назва з воркера (`ssid`) і чи вона дорога (macOS `NWPath.isExpensive` — хотспот iPhone, мобільний
- * інтернет — або `isConstrained` — «Режим низького трафіку»). `costly: null` — воркер ще не каже.
+ * Поточна мережа: назва і вартість з реєстру мереж (`NetworksService.costOf`). `costly` — платна (середня чи висока):
+ * під ліміт і економ-режим. `costly: null` — мережі не знаємо (роутера не видно).
  */
 export interface TrafficNetwork {
   name: string | null;
+  cost: NetworkCostLevel | null;
   costly: boolean | null;
 }
 

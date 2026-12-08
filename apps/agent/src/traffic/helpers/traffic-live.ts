@@ -1,3 +1,4 @@
+import { NETWORK_COST_LABEL } from '../../networks';
 import type { LiveValue, UiList, UiTone } from '@macontrol/contracts';
 import { MB, TRAFFIC_ALERT_AT, TRAFFIC_LIMIT_OFF, TRAFFIC_TOP_APPS, TRAFFIC_WARN_AT } from '../constants/traffic';
 import type { TrafficAppLimitEntity } from '../entities/traffic-app-limit.entity';
@@ -42,16 +43,16 @@ export function trafficLive(input: TrafficLiveInput): Record<string, LiveValue> 
   const live: Record<string, LiveValue> = {};
 
   const name = network.name ?? 'невідома';
-  live.networkTitle = network.costly === true ? `Мережа: ${name} · дорога` : network.costly === false ? `Мережа: ${name} · безкоштовна` : `Мережа: ${name}`;
+  live.networkTitle = network.cost ? `Мережа: ${name} · вартість ${NETWORK_COST_LABEL[network.cost].toLowerCase()}` : `Мережа: ${name}`;
   live.networkVariant = network.costly === true ? 'warn' : 'info';
   live.networkText =
     network.costly === null
-      ? 'Чи мережа дорога (хотспот, мобільний інтернет), воркер MaControl поки не каже: весь трафік рахується як безкоштовний.'
+      ? 'Мережу ще не впізнано (воркер не сказав адресу роутера): весь трафік рахується як безкоштовний.'
       : economy
         ? 'Економ-режим увімкнено: ліміти діють.'
         : network.costly
           ? 'Економ-режим вимкнено: трафік лише рахується.'
-          : 'Ліміти дорогих мереж тут не діють.';
+          : 'Вартість низька чи не вказана: ліміти тут не діють.';
   live.counter = input.counting ? 'on' : 'off';
 
   const limitMb = costlyLimit === TRAFFIC_LIMIT_OFF ? 0 : Number(costlyLimit);
