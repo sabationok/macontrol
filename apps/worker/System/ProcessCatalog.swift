@@ -12,6 +12,7 @@ enum ProcessCatalog {
     }
 
     private static var titles: [String: String] = [:]
+    private static var identifiers: [String: String] = [:]
     private static let lock = NSLock()
 
     /// Усі pid, які бачить воркер (без 0).
@@ -44,6 +45,16 @@ enum ProcessCatalog {
     private static func outerBundle(_ path: String) -> String? {
         guard let range = path.range(of: ".app/") else { return nil }
         return String(path[..<range.lowerBound]) + ".app"
+    }
+
+    /// `CFBundleIdentifier` бандла (кеш за шляхом); nil — без id.
+    static func bundleIdentifier(_ bundlePath: String) -> String? {
+        lock.lock()
+        defer { lock.unlock() }
+        if let cached = identifiers[bundlePath] { return cached.isEmpty ? nil : cached }
+        let identifier = Bundle(path: bundlePath)?.bundleIdentifier ?? ""
+        identifiers[bundlePath] = identifier
+        return identifier.isEmpty ? nil : identifier
     }
 
     private static func title(ofBundle bundlePath: String) -> String {

@@ -44,6 +44,7 @@ swiftc -swift-version 5 -O \
   System/ProcessCatalog.swift \
   System/MemoryService.swift \
   System/TrafficService.swift \
+  System/CpuService.swift \
   System/NetworkPath.swift \
   Guard/GuardModels.swift \
   Guard/GuardReading.swift \

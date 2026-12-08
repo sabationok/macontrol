@@ -16,7 +16,7 @@ WorkerCli.runIfCommand(CommandLine.arguments)
 Responsibility.disclaimIfNeeded()
 
 /// Дорівнює version у apps/worker/package.json (build-worker.sh звіряє).
-let workerVersion = "0.6.1"
+let workerVersion = "0.7.0"
 /// Як часто стан іде серверу без запиту. Сервер вважає Mac офлайн після 30 с тиші.
 let statePeriod: TimeInterval = 5
 /// Як часто охорона перевіряє час.
@@ -25,6 +25,8 @@ let guardPeriod: TimeInterval = 1
 let memoryPeriod: TimeInterval = 15
 /// Як часто йде звіт трафіку (`TRAFFIC_REPORT_INTERVAL_MS`); сам `nettop` міряє близько 5 с.
 let trafficPeriod: TimeInterval = 30
+/// Як часто йде звіт процесора (`CPU_REPORT_INTERVAL_MS`); перший — через стільки ж після старту, бо потрібна база.
+let cpuPeriod: TimeInterval = 10
 /// Сирота (сервер зник) охороняє не довше за це; далі повертає сон, якщо Awake ще діє, і виходить.
 let orphanLimit: TimeInterval = 24 * 60 * 60
 
@@ -327,18 +329,19 @@ bluetooth.onReport = { report in send(type: "proximity", data: report.json) }
 networkPath.onChange = { sendState() }
 sendState()
 
-// MARK: звіти памʼяті й трафіку
+// MARK: звіти памʼяті, трафіку й процесора
 
 /// Заміри читають усі процеси (а `nettop` ще й чекає ~5 с), тож ідуть поза main; рядок шле main, як і решта.
 let reportsQueue = DispatchQueue(label: "macontrol.reports", qos: .utility)
 
 /// Повторює замір кожні `period` секунд, поки є кому слати. Наступний — лише після попереднього: не накладаються.
-func scheduleReport(_ type: String, every period: TimeInterval, after delay: TimeInterval = 0, _ measure: @escaping () -> [String: Any]) {
+/// `measure` повертає nil, коли слати ще нічого (перший замір процесора — лише база).
+func scheduleReport(_ type: String, every period: TimeInterval, after delay: TimeInterval = 0, _ measure: @escaping () -> [String: Any]?) {
     reportsQueue.asyncAfter(deadline: .now() + delay) {
         let data = measure()
         DispatchQueue.main.async {
             if orphan { return }
-            send(type: type, data: data)
+            if let data { send(type: type, data: data) }
             scheduleReport(type, every: period, after: period, measure)
         }
     }
@@ -346,6 +349,7 @@ func scheduleReport(_ type: String, every period: TimeInterval, after delay: Tim
 
 scheduleReport("memory", every: memoryPeriod) { MemoryService.report() }
 scheduleReport("traffic", every: trafficPeriod) { TrafficService.report() }
+scheduleReport("cpu", every: cpuPeriod) { CpuService.report() }
 
 let timer = DispatchSource.makeTimerSource(queue: .main)
 timer.schedule(deadline: .now() + statePeriod, repeating: statePeriod)
