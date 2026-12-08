@@ -576,7 +576,10 @@ function TabsNode({ node, page }: { node: UiTabs; page?: boolean }) {
         <div className="u-page-tabs" data-sticky={node.sticky ? 'true' : undefined}>
           <Segmented value={active?.id ?? ''} options={node.tabs.map((tab) => ({ value: tab.id, label: tab.label }))} onChange={onChange} />
         </div>
-        <PageNodes nodes={active?.children ?? []} />
+        {/* Ключ на табі: при перемиканні вміст заходить анімацією ліби (`data-stagger`); `contents` лишає сітку сторінки. */}
+        <div key={active?.id} data-stagger="" style={{ display: 'contents' }}>
+          <PageNodes nodes={active?.children ?? []} />
+        </div>
       </>
     );
   }
@@ -585,11 +588,13 @@ function TabsNode({ node, page }: { node: UiTabs; page?: boolean }) {
       <div style={{ padding: 12, display: 'flex', justifyContent: 'center', position: node.sticky ? 'sticky' : undefined, top: 0, zIndex: 2, background: 'var(--surface-float)' }}>
         <Segmented value={active?.id ?? ''} options={node.tabs.map((tab) => ({ value: tab.id, label: tab.label }))} onChange={onChange} />
       </div>
-      {active?.children.map((child) => (
-        <div key={child.id} style={{ borderTop: '1px solid var(--line)' }}>
-          <NodeView node={child} />
-        </div>
-      ))}
+      <div key={active?.id} data-stagger="">
+        {active?.children.map((child) => (
+          <div key={child.id} style={{ borderTop: '1px solid var(--line)' }}>
+            <NodeView node={child} />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
