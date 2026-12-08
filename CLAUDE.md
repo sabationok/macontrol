@@ -27,6 +27,8 @@ split or merged) starts with a mockup shown to the owner in the chat, before any
 - Next to it list what stays outside and the points you are not sure about.
 - Code starts only after the owner approves the mockup. A change to one row or one label on an existing page
   needs none.
+- How it looks: the global rule «Mockups and presentations» in `~/.claude/CLAUDE.md`; this project's reference is
+  `docs/mockups/module-defaults.png` (dark style).
 
 ## Screens only from the lib
 
@@ -79,6 +81,15 @@ One direction: clients → server → helper → macOS. Answers and events come 
 - Agreed exception (owner, 2026-11-27): the theme (Системна | Світла | Темна) belongs to each client, not the server.
   Each client stores it itself (web: localStorage `macontrol:theme`; Mac: UserDefaults `theme`) and draws the
   section «Вигляд» first on the server page «Налаштування»; the server knows nothing about it.
+- Decided (owner, 2026-12-03), merged into `dev` (2026-12-07): the helper becomes the session guard. The server keeps owning the
+  data (sessions, settings, history) and sends the helper a snapshot on every change: session end, battery and
+  thermal thresholds, the rest of the session settings. The helper itself watches the timer, battery and heat,
+  switches sleep (and the other session toggles) on its own, and reports each result to the server as an event; the
+  server only records it and notifies. The helper caches the last snapshot and keeps guarding when the server is
+  gone, so a dead server never leaves the Mac without sleep; a restart of the server must not drop the session. With this change the helper is renamed the
+  **worker** (as in mia): a full task executor, not a helper. The rename covers code, folders, protocol, the bundle
+  and process names, and docs. The bundle id stays `dev.vitalii.macontrol(.dev)`, so the Bluetooth and Location grants
+  carry over.
 - The Wi-Fi name and Bluetooth «Поруч» come from the helper and work without the app. TODO(cutover): the server
   still accepts the old app's (`archive/mac-old`) `wifi` / `proximity` lines as a fallback; remove them once the old
   app is gone. The server reads `pmset -g assertions` itself for Keepers.
@@ -133,3 +144,9 @@ running server writes.
   (`sleepDisabled`, `sleepNow`, lock, display off). The bash script `Resources/awake` belonged to the old app.
 - Wi-Fi name and «Поруч» work without the app once the grants are given: the dialogs show «MaControl Helper» and
   appear only after «Надати…» on the page «Дозволи» in the Mac app.
+
+## Context notes
+
+Decisions and background recorded in earlier sessions. Read the note before working on its area.
+
+- [Awake app](docs/context/awake-app.md) — keep-awake SwiftUI app + NestJS agent of modules (awake/system/telegram), ~/projects/awake; wheel pickers deferred
