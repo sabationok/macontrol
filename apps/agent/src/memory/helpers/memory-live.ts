@@ -1,5 +1,6 @@
 import type { LiveValue, UiDonutSlice, UiList, UiStatusBadge, UiTone } from '@macontrol/contracts';
-import { memoryAppPage } from '../constants/memory';
+import { memoryAppPage, memoryGroupPage } from '../constants/memory';
+import { memoryGroupLive, memoryGroupOpenable } from './memory-group-live';
 import { formatHhmm } from '../../common/format-hhmm';
 import type { MemoryEventEntity } from '../entities/memory-event.entity';
 import type { MemoryEventKind } from '../types/memory-event.types';
@@ -31,7 +32,7 @@ export function memoryLive(view: MemoryView): Record<string, LiveValue> {
   for (const app of sample?.top ?? []) {
     const trend = TREND_LABEL[view.trends[app.key] ?? 'flat'];
     const comment = app.self ? 'сервер і воркер' : app.processes > 1 ? `${app.processes} ${pluralUk(app.processes, PROCESS_FORMS)} разом · ${trend}` : trend;
-    apps[app.key] = { status: { label: formatGb(app.bytes), tone: !app.self && toGb(app.bytes) >= BIG_APP_GB ? 'red' : 'gray' }, comment, ...appDetail(app, totalBytes) };
+    apps[app.key] = { status: { label: formatGb(app.bytes), tone: !app.self && toGb(app.bytes) >= BIG_APP_GB ? 'red' : 'gray' }, comment, ...appDetail(app, totalBytes, Date.now()) };
   }
   const pressure = sample?.pressure ?? 'normal';
   const swapGrowing = view.swapTrend === 'up';
@@ -80,7 +81,8 @@ function topDonut(view: MemoryView): LiveValue {
 }
 
 /** Сторінка програми: разом, найбільший процес, групи списком і колом. */
-function appDetail(app: MemoryApp, totalBytes: number): Record<string, LiveValue> {
+function appDetail(app: MemoryApp, totalBytes: number, now: number): Record<string, LiveValue> {
+  const opens = (group: MemoryApp['groups'][number]) => (memoryGroupOpenable(group) ? { open: memoryGroupPage(app.key, group.key) } : {});
   const tone = (title: string, index: number): UiTone => (title === OTHERS_TITLE ? 'gray' : SLICE_TONES[index % SLICE_TONES.length]);
   const largest = app.groups.flatMap((group) => (group.largest ? [{ ...group.largest, group: group.title }] : [])).sort((a, b) => b.bytes - a.bytes)[0];
   const groupHint = (title: string) => (title === app.title || title === largest?.title ? '' : ` · ${title}`);
@@ -95,6 +97,7 @@ function appDetail(app: MemoryApp, totalBytes: number): Record<string, LiveValue
       value: formatGb(group.bytes),
       tone: tone(group.title, index),
       share: totalBytes > 0 ? group.bytes / totalBytes : 0,
+      ...opens(group),
       hint: [`${group.processes} ${pluralUk(group.processes, PROCESS_FORMS)}`, group.largest && group.processes > 1 && group.largest.title !== group.title ? `найбільший ${group.largest.title} ${formatGb(group.largest.bytes)}` : null]
         .filter(Boolean)
         .join(' · '),
@@ -106,7 +109,9 @@ function appDetail(app: MemoryApp, totalBytes: number): Record<string, LiveValue
       valueLabel: formatGb(group.bytes),
       tone: tone(group.title, index),
       hint: group.processes > 1 ? String(group.processes) : undefined,
+      ...opens(group),
     })) as unknown as LiveValue,
+    group: Object.fromEntries(app.groups.map((group) => [group.key, memoryGroupLive(group, now)])),
   };
 }
 

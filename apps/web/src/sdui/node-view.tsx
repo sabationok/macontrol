@@ -546,6 +546,8 @@ function ListNode({ node }: { node: UiList }) {
           key={item.id}
           className="u-list-row"
           data-share={item.share !== undefined ? '' : undefined}
+          data-open={item.open ? 'true' : undefined}
+          onClick={item.open ? () => openPage(item.open as string) : undefined}
           style={{
             ...(index ? { borderTop: '1px solid var(--line)' } : {}),
             ...(item.share !== undefined ? { '--share': `${Math.min(100, Math.max(1, item.share * 100))}%`, ...toneStyle(item.tone ?? 'gray') } : {}),
@@ -553,10 +555,14 @@ function ListNode({ node }: { node: UiList }) {
         >
           {item.tone ? <Dot tone={item.tone} /> : null}
           <div className="u-row-text">
-            <span className="u-row-label" style={{ fontWeight: 400 }}>{item.label}</span>
+            <span className="u-row-label" style={{ fontWeight: 400 }}>
+              {item.label}
+              {item.chip ? <span className="u-list-chip">{item.chip}</span> : null}
+            </span>
             {item.hint ? <span className="u-row-hint">{item.hint}</span> : null}
           </div>
           {item.value ? <span className="u-row-value">{item.value}</span> : null}
+          {item.open ? <ChevronRight className="u-item-chevron" aria-hidden /> : null}
         </div>
       ))}
     </div>

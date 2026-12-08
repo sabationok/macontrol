@@ -13,6 +13,7 @@ import { MEMORY_OFF, MEMORY_SETTING, MEMORY_SETTINGS } from '../../constants/mem
 import { CreateMemoryEventDto } from '../../dto/create-memory-event.dto';
 import { appTrend, type AppPoint } from '../../helpers/app-trend';
 import { formatGb } from '../../helpers/format-gb';
+import { memoryGroupOpenable } from '../../helpers/memory-group-live';
 import { memorySampleFromReport } from '../../helpers/memory-sample-from-report';
 import { PRESSURE_GENITIVE, PRESSURE_LABEL, pressureRank } from '../../helpers/pressure';
 import { MemoryEventsRepository } from '../../repositories/memory-events.repository';
@@ -116,7 +117,9 @@ export class MemoryService implements OnModuleInit, OnModuleDestroy {
 
   private _setSample(sample: MemorySample | null) {
     this._sample = sample;
-    const signature = (sample?.top ?? []).map((app) => `${app.key}:${app.self}:${app.bundlePath !== null}`).join('|');
+    const signature = (sample?.top ?? [])
+      .map((app) => `${app.key}:${app.self}:${app.bundlePath !== null}:${app.groups.filter(memoryGroupOpenable).map((group) => group.key).join(',')}`)
+      .join('|');
     if (signature !== this._topSignature) {
       this._topSignature = signature;
       this.structureChanged$.next();

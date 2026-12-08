@@ -7,6 +7,8 @@ import { MEMORY_SETTINGS } from './constants/memory-settings';
 import { formatGb } from './helpers/format-gb';
 import { memoryLive } from './helpers/memory-live';
 import { buildMemoryAppPage } from './pages/memory-app-page';
+import { buildMemoryGroupPage } from './pages/memory-group-page';
+import { memoryGroupOpenable } from './helpers/memory-group-live';
 import { buildMemoryHistoryPage } from './pages/memory-history-page';
 import { buildMemoryPage } from './pages/memory-page';
 import { buildMemorySettingsPage } from './pages/memory-settings-page';
@@ -37,7 +39,8 @@ export class MemoryMacModule implements MacModule {
 
   pages(ctx: ModuleContext): UiPage[] {
     const top = this._memory.top();
-    return [buildMemoryPage(top), ...top.map(buildMemoryAppPage), buildMemoryHistoryPage(), buildMemorySettingsPage(ctx)];
+    const groupPages = top.flatMap((app) => app.groups.filter(memoryGroupOpenable).map((group) => buildMemoryGroupPage(app, group)));
+    return [buildMemoryPage(top), ...top.map(buildMemoryAppPage), ...groupPages, buildMemoryHistoryPage(), buildMemorySettingsPage(ctx)];
   }
 
   live(): Record<string, LiveValue> {

@@ -8,6 +8,8 @@ export const MEMORY_HISTORY_PAGE = 'memory-history';
 export const MEMORY_SETTINGS_PAGE = 'memory-settings';
 /** Сторінка програми зі списку «Найбільше їдять»: `memory-app-<key>`. */
 export const memoryAppPage = (key: string) => `memory-app-${key}`;
+/** Сторінка групи процесів програми (проєкт node, назва процесу). */
+export const memoryGroupPage = (appKey: string, groupKey: string) => `memory-app-${appKey}--${groupKey}`;
 
 /** Немає нового звіту воркера стільки часу — заміру немає, сторінка каже «немає даних». */
 export const MEMORY_STALE_MS = 3 * MEMORY_REPORT_INTERVAL_MS;

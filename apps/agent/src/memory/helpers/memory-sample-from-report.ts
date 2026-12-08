@@ -1,6 +1,6 @@
 import type { MemoryReport, MemoryReportApp, MemoryReportPressure } from '@macontrol/contracts';
 import { MEMORY_SELF_TITLE, MEMORY_TOP_COUNT } from '../constants/memory';
-import type { MemoryApp, MemoryPressure, MemorySample } from '../types/memory-sample.types';
+import type { MemoryApp, MemoryGroup, MemoryPressure, MemorySample } from '../types/memory-sample.types';
 
 const PRESSURE: Record<MemoryReportPressure, MemoryPressure> = { normal: 'normal', warning: 'yellow', critical: 'red' };
 
@@ -9,6 +9,31 @@ function appKey(app: MemoryReportApp): string {
   const source = app.bundlePath?.split('/').pop()?.replace(/\.app$/, '') ?? app.title;
   const key = source.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   return key || `p-${Buffer.from(source).toString('hex').slice(0, 16)}`;
+}
+
+const GROUP_KEYS: Record<string, string> = { 'Без проєкту': 'no-project', 'Інші': 'others', 'MCP-сервери': 'mcp' };
+
+/** Ключ з назви: лише латиниця, цифри і `-`; інакше hex. */
+function slug(source: string): string {
+  const key = source.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  return key || `p-${Buffer.from(source).toString('hex').slice(0, 16)}`;
+}
+
+function groupsOf(app: MemoryReportApp): MemoryGroup[] {
+  const seen = new Set<string>();
+  return (app.groups ?? []).map((group) => {
+    let key = GROUP_KEYS[group.title] ?? slug(group.title);
+    while (seen.has(key)) key = `${key}-2`;
+    seen.add(key);
+    return {
+      key,
+      title: group.title,
+      bytes: group.bytes,
+      processes: group.processes,
+      largest: group.largest ?? null,
+      members: (group.members ?? []).map((member) => ({ name: member.name, args: member.args, folder: member.folder ?? null, bytes: member.bytes, startedAt: member.startedAt ?? null })),
+    };
+  });
 }
 
 /** Сам MaControl: аппка, сервер і воркер (будь-яка збірка, напр. `MaControl__Dev.app`). */
@@ -25,7 +50,7 @@ export function memorySampleFromReport(report: MemoryReport, at: Date): MemorySa
     let key = appKey(app);
     while (seen.has(key)) key = `${key}-2`;
     seen.add(key);
-    top.push({ key, title: app.title, bytes: app.bytes, processes: app.processes, bundlePath: app.bundlePath, self: isSelf(app), groups: (app.groups ?? []).map((group) => ({ ...group, largest: group.largest ?? null })) });
+    top.push({ key, title: app.title, bytes: app.bytes, processes: app.processes, bundlePath: app.bundlePath, self: isSelf(app), groups: groupsOf(app) });
     if (top.length === MEMORY_TOP_COUNT) break;
   }
   return {

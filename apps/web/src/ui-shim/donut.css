@@ -35,3 +35,6 @@ button.u-donut-row:hover{background:var(--surface-2)}
 .u-list-row[data-share]::before{content:"";position:absolute;inset:0 auto 0 0;z-index:-1;width:var(--share);background:color-mix(in srgb,var(--tone) 14%,transparent);transform-origin:left;animation:u-share-grow .6s var(--ease) both;transition:width .45s var(--ease)}
 @keyframes u-share-grow{from{transform:scaleX(0)}}
 @media (prefers-reduced-motion:reduce){.u-list-row[data-share]::before{animation:none}}
+.u-list-row[data-open]{cursor:pointer}
+.u-list-row[data-open]:hover{background:var(--hover,color-mix(in srgb,var(--fg) 4%,transparent))}
+.u-list-chip{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:999px;font-size:11px;line-height:16px;vertical-align:1px;color:var(--fg-3);background:color-mix(in srgb,var(--fg) 7%,transparent)}

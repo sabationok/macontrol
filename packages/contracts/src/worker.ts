@@ -288,6 +288,24 @@ export interface MemoryReportGroup {
   processes: number;
   /** Найбільший процес групи: для node — скрипт («next», «nest»), для решти — назва файлу. */
   largest?: { title: string; bytes: number };
+  /** Найбільші процеси групи (до 40), за спаданням `bytes`. Воркер до 0.9 не шле. */
+  members?: MemoryReportProcess[];
+}
+
+/**
+ * Процес групи. Процеси, які Claude Code запускає напряму (stdio MCP-сервери сесій), воркер збирає в групу
+ * «MCP-сервери», а не в проєкт, з якого їх запущено.
+ */
+export interface MemoryReportProcess {
+  /** Для node — скрипт («pnpm», «vite», «nest»), для решти — назва файлу. */
+  name: string;
+  /** Аргументи після скрипта: шляхи лише назвою файлу, без `ключ=значення` і схожого на токени, до пʼяти. */
+  args: string;
+  /** Папка відносно кореня проєкту (`apps/api`, `.`); лише для node / bun / deno у проєкті. */
+  folder?: string;
+  bytes: number;
+  /** Unix-час старту, секунди. */
+  startedAt?: number;
 }
 
 /** Замір памʼяті. Байти. Що з цього тривога і коли попереджати, вирішує сервер. */

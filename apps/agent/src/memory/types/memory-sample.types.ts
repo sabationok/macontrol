@@ -18,10 +18,24 @@ export interface MemoryApp {
 
 /** Група процесів програми: проєкт node або процеси з однією назвою. */
 export interface MemoryGroup {
+  /** Стабільний ключ у межах програми: для id сторінки групи. */
+  key: string;
   title: string;
   bytes: number;
   processes: number;
   largest: { title: string; bytes: number } | null;
+  /** Найбільші процеси групи; порожньо від воркера до 0.9. */
+  members: MemoryProcess[];
+}
+
+/** Процес групи (контракт `MemoryReportProcess`). */
+export interface MemoryProcess {
+  name: string;
+  args: string;
+  folder: string | null;
+  bytes: number;
+  /** Unix-час старту, секунди. */
+  startedAt: number | null;
 }
 
 /** Один замір памʼяті Mac. Байти. */
