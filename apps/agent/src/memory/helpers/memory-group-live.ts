@@ -27,6 +27,15 @@ export function memoryProcessKind(process: MemoryProcess, groupTitle: string): M
   return 'app';
 }
 
+const UI_SCRIPTS = /^(vite|next|webpack|astro|nuxt|storybook|remix)$/;
+const API_SCRIPTS = /^(main|server|api|app|index)$/;
+
+/** Мітка рядка: тип для обгорток, вочерів і MCP; для самого застосунку — UI чи API, якщо видно з назви. */
+function chipOf(row: Pick<Row, 'kind' | 'name'>): string | undefined {
+  if (row.kind !== 'app') return KIND_CHIP[row.kind];
+  return UI_SCRIPTS.test(row.name) ? 'UI' : API_SCRIPTS.test(row.name) ? 'API' : undefined;
+}
+
 /** «15 хв», «2 год», «3 дні» від старту. */
 function ageLabel(startedAt: number | null, now: number): string | null {
   if (startedAt === null) return null;
@@ -105,7 +114,7 @@ export function memoryGroupLive(group: MemoryGroup, now: number): Record<string,
         value: formatGb(row.bytes),
         tone: KIND_TONE[row.kind],
         share: row.bytes / listed,
-        ...(KIND_CHIP[row.kind] ? { chip: KIND_CHIP[row.kind] } : {}),
+        ...(chipOf(row) ? { chip: chipOf(row) } : {}),
       };
     }) as unknown as LiveValue,
     slices: rows.map(
