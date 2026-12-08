@@ -1,7 +1,7 @@
 // TODO(cleanup): move to umbra-ui (Donut) with the next lib batch, then import it from '@sabationok/umbra-ui' and delete this folder.
 'use client';
 import { ChevronRight } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { toneVar } from '@sabationok/umbra-ui';
 import type { UiTone } from '@macontrol/contracts';
 
@@ -34,6 +34,12 @@ const GAP = 0.006;
 /** Кругова діаграма: кільце з шматками, великий підпис у центрі, легенда рядками під ним. */
 export function Donut({ slices, total, center, caption, restLabel, restValueLabel }: DonutProps) {
   const [hover, setHover] = useState<string | null>(null);
+  // Поява: перший кадр малює шматки нульовими з початку кола, далі CSS-перехід розкручує їх на місця.
+  const [grown, setGrown] = useState(false);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => requestAnimationFrame(() => setGrown(true)));
+    return () => cancelAnimationFrame(frame);
+  }, []);
   const sum = slices.reduce((acc, slice) => acc + Math.max(0, slice.value), 0);
   const whole = Math.max(total ?? sum, sum, 1);
   let offset = 0;
@@ -60,8 +66,8 @@ export function Donut({ slices, total, center, caption, restLabel, restValueLabe
                 data-dim={hover !== null && hover !== slice.id ? 'true' : undefined}
                 data-open={slice.onOpen ? 'true' : undefined}
                 stroke={toneVar(slice.tone ?? 'gray')}
-                strokeDasharray={`${(part - GAP) * C} ${C}`}
-                strokeDashoffset={-start * C}
+                strokeDasharray={`${grown ? (part - GAP) * C : 0} ${C}`}
+                strokeDashoffset={grown ? -start * C : 0}
                 onPointerEnter={() => setHover(slice.id)}
                 onPointerLeave={() => setHover(null)}
                 onClick={slice.onOpen}
