@@ -64,7 +64,7 @@
   border-radius: 50%; background: var(--accent);
 }
 
-.s-side-note { margin: 0 10px 12px; }
+.s-side-note { margin: 0 10px calc(12px + env(safe-area-inset-bottom, 0px)); }
 /* Стан сервера, як плашка «Сервер активний» у Mac-аппці: колір за станом, без дій. */
 .s-server {
   --tone: var(--fg-3);
@@ -139,8 +139,13 @@
   .s-app { grid-template-columns: minmax(0, 1fr); }
   .s-side {
     position: fixed; inset: var(--dvi-inset-top, 0px) auto var(--dvi-inset-bottom, 0px) 0; z-index: 30; width: min(300px, 86vw);
+    /* Висота — від обох прибитих країв, не з dvh: у мобільному браузері dvh і видима область розходяться, коли він
+       ховає свої панелі, і тоді картка Mac угорі й банер статусу внизу ховались за ними. */
+    height: auto; overscroll-behavior: contain;
     transform: translateX(-100%); transition: transform .2s ease; background: var(--bg-solid);
   }
+  /* Відкрите меню: сторінка під ним не скролиться (і браузер не смикає свої панелі). */
+  html:has(.s-app[data-drawer]), html:has(.s-app[data-drawer]) body { overflow: hidden; overscroll-behavior: none; }
   .s-app[data-drawer] .s-side { transform: none; }
   .s-app[data-drawer] .s-scrim { display: block; position: fixed; inset: 0; z-index: 20; background: var(--scrim); }
   .s-close, .s-burger { display: grid; }
