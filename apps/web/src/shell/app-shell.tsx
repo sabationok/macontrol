@@ -91,7 +91,7 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
   // Детальна сторінка (картка «Памʼяті» → програма) не в меню: шукаємо її в індексі окремо.
   const page = all.find((p) => p.id === hash) ?? shell.pages.find((p) => p.id === hash && p.detail) ?? all[0];
   const detail = page?.detail ? page : null;
-  const path = useMemo(() => pathToPage(sections, page), [sections, page]);
+  const path = useMemo(() => pathToPage(sections, page, shell.pages), [sections, page, shell.pages]);
   const [open, setOpen] = useState<Set<string>>(() => new Set(path.slice(0, -1).map((n) => n.page.id)));
   const disabledOf = (p: UiPageInfo) => shell.modules.find((m) => m.id === p.module)?.disabled;
   const labelOf = useMemo(() => moduleLabels(shell, sections), [shell, sections]);
@@ -143,7 +143,7 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
   // дає дві крихти — модуль і саму сторінку («Огляд»), обидві ведуть на неї.
   const detailCrumbs = detail
     ? path.flatMap((n, i) => {
-        const label = labelOf(n.page);
+        const label = n.page.detail ? n.page.title : labelOf(n.page);
         const own = n.page.tab ?? n.page.title;
         return i === 0 && i < path.length - 1 && label !== own ? [{ id: n.page.id, label }, { id: n.page.id, label: own }] : [{ id: n.page.id, label: i === path.length - 1 ? n.page.title : label }];
       })

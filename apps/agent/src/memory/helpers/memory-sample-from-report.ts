@@ -1,4 +1,5 @@
 import type { MemoryReport, MemoryReportApp, MemoryReportPressure } from '@macontrol/contracts';
+import { memoryProcessName } from './memory-group-live';
 import { MEMORY_SELF_TITLE, MEMORY_TOP_COUNT } from '../constants/memory';
 import type { MemoryApp, MemoryGroup, MemoryPressure, MemorySample } from '../types/memory-sample.types';
 
@@ -30,8 +31,8 @@ function groupsOf(app: MemoryReportApp): MemoryGroup[] {
       title: group.title,
       bytes: group.bytes,
       processes: group.processes,
-      largest: group.largest ?? null,
-      members: (group.members ?? []).map((member) => ({ name: member.name, args: member.args, folder: member.folder ?? null, bytes: member.bytes, startedAt: member.startedAt ?? null })),
+      largest: group.largest ? { ...group.largest, title: memoryProcessName(group.largest.title) } : null,
+      members: (group.members ?? []).map((member) => ({ name: memoryProcessName(member.name), args: memoryProcessName(member.name) === member.name ? member.args : '', folder: member.folder ?? null, bytes: member.bytes, startedAt: member.startedAt ?? null })),
     };
   });
 }

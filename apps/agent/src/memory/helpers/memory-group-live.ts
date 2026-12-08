@@ -10,8 +10,15 @@ export type MemoryProcessKind = 'app' | 'wrapper' | 'watcher' | 'mcp';
 
 const WRAPPERS = new Set(['pnpm', 'npm', 'npx', 'yarn', 'corepack', 'dev-dashboard', 'sh', 'zsh', 'bash', 'concurrently', 'turbo']);
 const KIND_CHIP: Record<MemoryProcessKind, string | undefined> = { app: undefined, wrapper: 'обгортка', watcher: 'вочер', mcp: 'MCP' };
-const KIND_TONE: Record<MemoryProcessKind, UiTone> = { app: 'accent', wrapper: 'indigo', watcher: 'orange', mcp: 'gray' };
+const KIND_TONE: Record<MemoryProcessKind, UiTone> = { app: 'accent', wrapper: 'indigo', watcher: 'yellow', mcp: 'gray' };
 export const MEMORY_MCP_GROUP = 'MCP-сервери';
+
+/**
+ * Назва для людини. `node -e "…"` воркер віддає шматком коду замість файлу: такий процес — «node -e» без аргументів.
+ */
+export function memoryProcessName(name: string): string {
+  return /^[\w.@/+-]+$/.test(name) ? name : 'node -e';
+}
 
 export function memoryProcessKind(process: MemoryProcess, groupTitle: string): MemoryProcessKind {
   if (groupTitle === MEMORY_MCP_GROUP || /mcp/i.test(process.name) || /mcp/i.test(process.args)) return 'mcp';

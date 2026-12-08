@@ -51,9 +51,11 @@ export function sidebarPages(sections: SidebarSection[]): UiPageInfo[] {
 /**
  * Шлях до сторінки з індексу. Детальна сторінка (`detail`) іде після шляху свого `parent` і не має вкладок.
  */
-export function pathToPage(sections: SidebarSection[], page: UiPageInfo | undefined): SidebarNode[] {
+export function pathToPage(sections: SidebarSection[], page: UiPageInfo | undefined, pages: UiPageInfo[] = []): SidebarNode[] {
   if (page?.detail && page.parent) {
-    const parent = pathTo(sections, page.parent);
+    // Батько теж може бути детальним (група → програма → «Огляд»): тоді йдемо вгору через індекс.
+    const parentPage = pages.find((item) => item.id === page.parent && item.detail);
+    const parent = parentPage && parentPage.id !== page.id ? pathToPage(sections, parentPage, pages) : pathTo(sections, page.parent);
     return parent.length ? [...parent, { page, children: [] }] : [];
   }
   return pathTo(sections, page?.id);
