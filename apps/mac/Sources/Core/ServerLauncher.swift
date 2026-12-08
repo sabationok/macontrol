@@ -67,7 +67,7 @@ enum ServerLauncher {
         lastAttempt = Date()
         guard let dir = activeDirectory else { return "Немає agent.cjs ні в agent-dev, ні в збірці" }
         guard let worker = workerURL else { return "Немає MaControl Worker у збірці" }
-        guard let node = NodeFinder.find() else { return "Не знайдено Node 22+" }
+        guard let node = NodeFinder.find() else { return "Не знайдено Node 26+" }
         let process = Process()
         process.executableURL = node
         process.arguments = [dir.appendingPathComponent("agent.cjs").path]
@@ -121,7 +121,7 @@ struct ServerInfoFile: Decodable {
     }
 }
 
-/// Node 22+ from nvm, Homebrew or /usr/local, newest first.
+/// Node 26+ (the agent's baseline, `engines` in apps/agent) from nvm, Homebrew or /usr/local, newest first.
 enum NodeFinder {
     static func find() -> URL? {
         let fm = FileManager.default
@@ -131,7 +131,7 @@ enum NodeFinder {
             let sorted = versions.compactMap { v -> (Int, String)? in
                 guard let major = Int(v.dropFirst().split(separator: ".").first ?? "") else { return nil }
                 return (major, v)
-            }.filter { $0.0 >= 22 }.sorted { $0.0 > $1.0 }
+            }.filter { $0.0 >= 26 }.sorted { $0.0 > $1.0 }
             candidates += sorted.map { nvm.appendingPathComponent("\($0.1)/bin/node").path }
         }
         candidates += ["/opt/homebrew/bin/node", "/usr/local/bin/node"]

@@ -47,7 +47,7 @@ await build({
   entryPoints: ['dist/tsc/main.js'],
   bundle: true,
   platform: 'node',
-  target: 'node22',
+  target: 'node26',
   format: 'cjs',
   outfile: 'dist/agent.cjs',
   external: optional,
