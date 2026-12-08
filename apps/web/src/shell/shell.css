@@ -98,6 +98,10 @@
 .s-crumb button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .s-crumb button:hover { color: var(--fg); }
 .s-crumb[aria-current] { color: var(--fg-2, var(--fg)); }
+/* Детальна сторінка: крихти замість назви в шапці, остання — сама назва. */
+.s-top .s-crumbs-title { padding: 0; flex: 1; min-width: 0; flex-wrap: nowrap; overflow: hidden; }
+.s-crumbs-title .s-crumb { font-size: 15px; white-space: nowrap; }
+.s-crumbs-title h1.s-crumb { margin: 0; color: var(--fg); font-size: 18px; font-weight: 600; letter-spacing: -.01em; line-height: 30px; overflow: hidden; text-overflow: ellipsis; }
 .s-demo-badge { margin-left: auto; }
 .s-trailing { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 .s-burger { display: none; }

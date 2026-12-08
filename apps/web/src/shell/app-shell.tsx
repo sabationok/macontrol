@@ -2,7 +2,7 @@
 import type { UiPageInfo, UiShell } from '@macontrol/contracts';
 import { ChevronRight, CircleAlert, CircleCheck, DatabaseZap, Info, Menu, Power, TriangleAlert, X, type LucideIcon } from 'lucide-react';
 import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { levelOf, pathTo, sidebarPages, sidebarSections, type SidebarNode } from '@/lib/sidebar-sections';
+import { levelOf, pathToPage, sidebarPages, sidebarSections, type SidebarNode } from '@/lib/sidebar-sections';
 import { PageNodes } from '@/sdui/node-view';
 import type { PageStore } from '@/sdui/page-layout';
 import { useAppStateStore, useStateSelector } from '@/sdui/app-state-store';
@@ -88,8 +88,10 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
     observer.observe(head);
     return () => observer.disconnect();
   }, []);
-  const page = all.find((p) => p.id === hash) ?? all[0];
-  const path = useMemo(() => pathTo(sections, page?.id), [sections, page?.id]);
+  // Детальна сторінка (картка «Памʼяті» → програма) не в меню: шукаємо її в індексі окремо.
+  const page = all.find((p) => p.id === hash) ?? shell.pages.find((p) => p.id === hash && p.detail) ?? all[0];
+  const detail = page?.detail ? page : null;
+  const path = useMemo(() => pathToPage(sections, page), [sections, page]);
   const [open, setOpen] = useState<Set<string>>(() => new Set(path.slice(0, -1).map((n) => n.page.id)));
   const disabledOf = (p: UiPageInfo) => shell.modules.find((m) => m.id === p.module)?.disabled;
   const labelOf = useMemo(() => moduleLabels(shell, sections), [shell, sections]);
@@ -129,7 +131,7 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
       else next.add(id);
       return next;
     });
-  const { level, tabs: pageTabs } = levelOf(path);
+  const { level, tabs: pageTabs } = detail ? { level: null, tabs: [] } : levelOf(path);
   // Назва вкладки — `tab`, якщо сервер дав окрему від назви в меню («Налаштування» → «Загальні»).
   const tabs = pageTabs.map((t) => ({ key: t.id, title: t.tab ?? t.title, selected: t.id === page?.id }));
   // Шапка завжди називає верхній пункт меню (модуль або системну сторінку); вкладки під нею — навігація всередині.
@@ -137,6 +139,15 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
   const top = path[0];
   const levelAt = level ? path.findIndex((n) => n.page.id === level.page.id) : -1;
   const crumbs = levelAt > 0 ? path.slice(0, levelAt + 1) : [];
+  // Детальна сторінка: один рядок крихт замість назви («Памʼять › Огляд › node»). Перша сторінка модуля в шляху
+  // дає дві крихти — модуль і саму сторінку («Огляд»), обидві ведуть на неї.
+  const detailCrumbs = detail
+    ? path.flatMap((n, i) => {
+        const label = labelOf(n.page);
+        const own = n.page.tab ?? n.page.title;
+        return i === 0 && i < path.length - 1 && label !== own ? [{ id: n.page.id, label }, { id: n.page.id, label: own }] : [{ id: n.page.id, label: i === path.length - 1 ? n.page.title : label }];
+      })
+    : [];
 
   return (
     <div className="s-app" data-drawer={drawer ? 'open' : undefined}>
@@ -174,7 +185,26 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
         <div className="s-head" ref={headRef}>
         <header className="s-top">
           <IconButton className="u-icon-btn s-burger" icon={Menu} label="Меню" onClick={() => setDrawer(true)} />
-          <h1 className="u-reveal" key={top?.page.id}>{top ? labelOf(top.page) : null}</h1>
+          {detail ? (
+            <nav className="s-crumbs s-crumbs-title" aria-label="Шлях">
+              {detailCrumbs.map((c, i) =>
+                i < detailCrumbs.length - 1 ? (
+                  <span key={`${c.id}-${i}`} className="s-crumb">
+                    <button type="button" onClick={() => navigate(c.id)}>
+                      {c.label}
+                    </button>
+                    <ChevronRight />
+                  </span>
+                ) : (
+                  <h1 key={`${c.id}-${i}`} className="s-crumb u-reveal" aria-current="page">
+                    {c.label}
+                  </h1>
+                ),
+              )}
+            </nav>
+          ) : (
+            <h1 className="u-reveal" key={top?.page.id}>{top ? labelOf(top.page) : null}</h1>
+          )}
           {trailing ? <div className="s-trailing">{trailing}</div> : null}
         </header>
         {crumbs.length ? (

@@ -7,6 +7,7 @@ import type {
   UiButtons,
   UiChart,
   UiControl,
+  UiDonut,
   UiInput,
   UiItem,
   UiList,
@@ -22,8 +23,9 @@ import type {
   UiTabs,
   UiTimer,
 } from '@macontrol/contracts';
-import { Check, Copy, Inbox, Info, TriangleAlert, X, CircleX } from 'lucide-react';
-import { memo, useEffect, useState, useMemo } from 'react';
+import { Check, ChevronRight, Copy, Inbox, Info, TriangleAlert, X, CircleX } from 'lucide-react';
+import { Donut } from '@/ui-shim/Donut';
+import { memo, useEffect, useState, useMemo, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { findSymbolIcon } from '@/lib/icons';
 import { Accordion, Badge, Button, Chip, Dialog, Dot, DotMenu, EmptyState, FlipText, IconButton, LinkButton, RollingText, Segmented, Select, Slider, Lockable, SectionHint, Spinner, Switch, SymbolIcon, toneStyle, toneVar } from '@sabationok/umbra-ui';
@@ -85,6 +87,7 @@ export const NodeView = memo(function NodeView({ node }: { node: UiNode }) {
     case 'qr': return <QrNode node={node} />;
     case 'input': return <InputNode node={node} />;
     case 'progress': return <ProgressNode node={node} />;
+    case 'donut': return <DonutNode node={node} />;
   }
 });
 
@@ -782,12 +785,25 @@ function CopyValue({ value, label }: { value: string; label?: string }) {
   );
 }
 
+/** Перехід на сторінку індексу (`open` картки чи шматка кола): та сама адреса `#id`, що й у меню. */
+function openPage(id: string) {
+  window.location.hash = id;
+}
+
+function DonutNode({ node }: { node: UiDonut }) {
+  const slices = node.slices.map((slice) => ({ ...slice, onOpen: slice.open ? () => openPage(slice.open as string) : undefined }));
+  return <Donut slices={slices} total={node.total} center={node.center} caption={node.caption} restLabel={node.restLabel} restValueLabel={node.restValueLabel} />;
+}
+
 function ItemNode({ node }: { node: UiItem }) {
   const [run, dialog, busy] = useRunAction();
   const actions = node.actions ?? [];
   const [single] = actions;
+  const open = node.open;
+  // Уся картка веде на сторінку; кнопки й меню всередині лишаються своїми.
+  const onClick = open ? (event: MouseEvent) => !(event.target as HTMLElement).closest('button, a, [role=menu]') && openPage(open) : undefined;
   return (
-    <div className="u-item">
+    <div className="u-item" data-open={open ? 'true' : undefined} onClick={onClick}>
       <div className="u-item-head">
         {node.icon ? <SymbolIcon symbol={node.icon.symbol} tone={node.icon.tone} /> : null}
         <span className="u-item-title">{node.title}</span>
@@ -800,6 +816,7 @@ function ItemNode({ node }: { node: UiItem }) {
         ) : actions.length > 1 ? (
           <MenuOf items={actions} busy={busy} run={(item) => run(fromMenuItem(item))} />
         ) : null}
+        {open ? <ChevronRight className="u-item-chevron" aria-hidden /> : null}
       </div>
       {node.tags?.length ? (
         <div className="u-item-tags">
