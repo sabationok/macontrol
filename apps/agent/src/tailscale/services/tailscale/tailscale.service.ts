@@ -59,7 +59,10 @@ export class TailscaleService {
       const serving = status.running ? isServingPort(await runTailscale(cli, ['serve', 'status', '--json']), this._config.tailnetPort) : false;
       this._set({ installed: true, ...status, serving, error: null });
     } catch (error) {
-      this._set({ ...INITIAL, installed: true, error: (error as Error).message });
+      const { message, cause } = error as Error;
+      // Повний рядок CLI — лише в журнал і лише при зміні, щоб опитування не засмічувало його.
+      if (message !== this.state.error) this._logger.warn(`tailscale status: ${cause ?? message}`);
+      this._set({ ...INITIAL, installed: true, error: message });
     }
   }
 
