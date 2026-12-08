@@ -47,16 +47,9 @@ final class NetworkPath {
         return arp[match].split(separator: ":").map { $0.count == 1 ? "0\($0)" : String($0) }.joined(separator: ":").lowercased()
     }
 
+    /// Через `Shell` (posix_spawn + waitpid): `Process` у воркері губить сповіщення про завершення (див. Shell.swift).
     private static func run(_ path: String, _ args: [String]) -> String? {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: path)
-        process.arguments = args
-        let pipe = Pipe()
-        process.standardOutput = pipe
-        process.standardError = FileHandle.nullDevice
-        do { try process.run() } catch { return nil }
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
-        return process.terminationStatus == 0 ? String(data: data, encoding: .utf8) : nil
+        let result = Shell.run(path, args)
+        return result.succeeded ? result.output : nil
     }
 }
