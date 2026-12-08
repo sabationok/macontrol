@@ -274,6 +274,20 @@ export interface MemoryReportApp {
   /** Сума RSS усіх процесів, байти. */
   bytes: number;
   processes: number;
+  /**
+   * Процеси програми групами, за спаданням `bytes`, не більше 8 і «Інші». node / bun / deno — за проєктом (робоча папка
+   * → корінь репозиторію, «Без проєкту»), решта — за назвою виконуваного файлу. Старий воркер полів не шле.
+   */
+  groups?: MemoryReportGroup[];
+}
+
+/** Група процесів програми для її сторінки. */
+export interface MemoryReportGroup {
+  title: string;
+  bytes: number;
+  processes: number;
+  /** Найбільший процес групи: для node — скрипт («next», «nest»), для решти — назва файлу. */
+  largest?: { title: string; bytes: number };
 }
 
 /** Замір памʼяті. Байти. Що з цього тривога і коли попереджати, вирішує сервер. */

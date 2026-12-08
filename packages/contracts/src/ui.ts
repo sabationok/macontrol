@@ -13,9 +13,9 @@ export interface UiIcon {
 
 /**
  * Де показувати вузол або сторінку: all — і на Mac, і на Vercel/WebApp; local — лише на Mac і в локальному Web UI;
- * mac — лише в SwiftUI Mac-аппки.
+ * mac — лише в SwiftUI Mac-аппки; web — лише у Web UI (локальному й Vercel), поки Mac-аппка не вміє (сервер їй такого не шле).
  */
-export type UiScope = 'all' | 'local' | 'mac';
+export type UiScope = 'all' | 'local' | 'mac' | 'web';
 
 /** Дія модуля, яку викликає кнопка. Рендерер шле її як є і нічого не знає про її зміст. */
 export interface UiAction {
@@ -417,6 +417,37 @@ export interface UiItem extends UiNodeBase {
   /** Керування праворуч у заголовку (напр. перемикач «публікувати» топіка). */
   control?: UiControl;
   actions?: UiMenuItem[];
+  /** Натиск на картку відкриває цю сторінку (детальну, `UiPage.detail`); праворуч шеврон. */
+  open?: string;
+}
+
+/** Шматок кола: частка цілого зараз. */
+export interface UiDonutSlice {
+  id: string;
+  label: string;
+  value: number;
+  /** Значення словом у легенді («5,3 ГБ»). */
+  valueLabel: string;
+  /** Без кольору — сірий (решта, «Інші»). */
+  tone?: UiTone;
+  /** Рядок легенди відкриває цю сторінку. */
+  open?: string;
+  /** Підпис після назви дрібно («· 9»). */
+  hint?: string;
+}
+
+/** Кругова діаграма з легендою під нею. Сума `slices` — частина `total`; решта кола порожня («Вільно»). */
+export interface UiDonut extends UiNodeBase {
+  type: 'donut';
+  slices: UiDonutSlice[];
+  /** Ціле; без нього — сума шматків. */
+  total?: number;
+  /** Великий підпис у центрі й маленький під ним. */
+  center?: string;
+  caption?: string;
+  /** Підпис порожньої частини в легенді («Вільно»), коли є `total`. */
+  restLabel?: string;
+  restValueLabel?: string;
 }
 
 /**
@@ -511,7 +542,8 @@ export type UiNode =
   | UiSeparator
   | UiQr
   | UiInput
-  | UiProgress;
+  | UiProgress
+  | UiDonut;
 
 /**
  * Сторінка так, як її пише модуль на сервері: вкладені вузли. Лише джерело для нормалізації, по дроту не йде
@@ -535,6 +567,11 @@ export interface UiPage {
    * батька, як сторінки модуля). Без неї — корінь.
    */
   parent?: string;
+  /**
+   * Детальна сторінка (програма в «Памʼяті»): ні в меню, ні у вкладках; відкривається з `UiItem.open`, у крихтах —
+   * після `parent`. Потребує `parent`.
+   */
+  detail?: boolean;
   /** Назва сторінки як вкладки свого рівня, коли інша, ніж `title` («Налаштування» → вкладка «Загальні»). */
   tab?: string;
   /** Стан праворуч від назви в навігації вікна («1 своє»). */

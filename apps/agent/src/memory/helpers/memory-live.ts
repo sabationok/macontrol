@@ -1,7 +1,9 @@
-import type { LiveValue, UiList, UiStatusBadge } from '@macontrol/contracts';
+import type { LiveValue, UiDonutSlice, UiList, UiStatusBadge, UiTone } from '@macontrol/contracts';
+import { memoryAppPage } from '../constants/memory';
 import { formatHhmm } from '../../common/format-hhmm';
 import type { MemoryEventEntity } from '../entities/memory-event.entity';
 import type { MemoryEventKind } from '../types/memory-event.types';
+import type { MemoryApp } from '../types/memory-sample.types';
 import type { MemoryView } from '../types/memory-view.types';
 import type { AppTrend } from './app-trend';
 import { dayTimeLabel } from './day-time-label';
@@ -13,6 +15,9 @@ const TREND_LABEL: Record<AppTrend, string> = { up: 'росте', down: 'мен�
 const PROCESS_FORMS = ['процес', 'процеси', 'процесів'] as const;
 /** Програма від стількох ГБ — червоний бейдж. */
 const BIG_APP_GB = 8;
+/** Кольори шматків кола по черзі; решта й «Інші» — сірі. */
+const SLICE_TONES: UiTone[] = ['accent', 'indigo', 'green', 'yellow', 'orange'];
+const OTHERS_TITLE = 'Інші';
 const KIND_LABEL: Record<Exclude<MemoryEventKind, 'pressure'>, string> = { bigApp: 'велика програма', swapFull: 'своп', closed: 'закрито' };
 
 /**
@@ -21,11 +26,11 @@ const KIND_LABEL: Record<Exclude<MemoryEventKind, 'pressure'>, string> = { bigAp
  */
 export function memoryLive(view: MemoryView): Record<string, LiveValue> {
   const { sample } = view;
-  const apps: Record<string, { status: UiStatusBadge; comment: string }> = {};
+  const apps: Record<string, LiveValue> = {};
   for (const app of sample?.top ?? []) {
     const trend = TREND_LABEL[view.trends[app.key] ?? 'flat'];
     const comment = app.self ? 'сервер і воркер' : app.processes > 1 ? `${app.processes} ${pluralUk(app.processes, PROCESS_FORMS)} разом · ${trend}` : trend;
-    apps[app.key] = { status: { label: formatGb(app.bytes), tone: !app.self && toGb(app.bytes) >= BIG_APP_GB ? 'red' : 'gray' }, comment };
+    apps[app.key] = { status: { label: formatGb(app.bytes), tone: !app.self && toGb(app.bytes) >= BIG_APP_GB ? 'red' : 'gray' }, comment, ...appDetail(app) };
   }
   const pressure = sample?.pressure ?? 'normal';
   const swapGrowing = view.swapTrend === 'up';
@@ -44,7 +49,60 @@ export function memoryLive(view: MemoryView): Record<string, LiveValue> {
     swapLabel: !sample ? '—' : sample.swapTotalBytes > 0 ? `${formatGbOf(sample.swapUsedBytes, sample.swapTotalBytes)}${swapGrowing ? ' · росте' : ''}` : 'не використовується',
     compressed: sample ? formatGb(sample.compressedBytes) : '—',
     apps,
+    donut: topDonut(view),
     events: view.events.map(eventItem),
+  };
+}
+
+/** Коло «Найбільше їдять»: програми зі списку, «Інші й система» до зайнятого, решта до всієї памʼяті — «Вільно». */
+function topDonut(view: MemoryView): LiveValue {
+  const { sample } = view;
+  if (!sample) return { slices: [], total: 1, center: '—', caption: '', free: '—' };
+  const slices: UiDonutSlice[] = sample.top.map((app, index) => ({
+    id: app.key,
+    label: app.title,
+    value: app.bytes,
+    valueLabel: formatGb(app.bytes),
+    tone: SLICE_TONES[index % SLICE_TONES.length],
+    open: memoryAppPage(app.key),
+    hint: app.processes > 1 ? String(app.processes) : undefined,
+  }));
+  const rest = sample.usedBytes - sample.top.reduce((sum, app) => sum + app.bytes, 0);
+  if (rest > 0) slices.push({ id: 'rest', label: 'Інші й система', value: rest, valueLabel: formatGb(rest), tone: 'gray' });
+  return {
+    slices: slices as unknown as LiveValue,
+    total: sample.totalBytes,
+    center: formatGb(sample.usedBytes),
+    caption: `з ${formatGb(sample.totalBytes)}`,
+    free: formatGb(Math.max(0, sample.totalBytes - sample.usedBytes)),
+  };
+}
+
+/** Сторінка програми: разом, найбільший процес, групи списком і колом. */
+function appDetail(app: MemoryApp): Record<string, LiveValue> {
+  const largest = app.groups.flatMap((group) => (group.largest ? [{ ...group.largest, group: group.title }] : [])).sort((a, b) => b.bytes - a.bytes)[0];
+  const groupHint = (title: string) => (title === app.title || title === largest?.title ? '' : ` · ${title}`);
+  return {
+    total: formatGb(app.bytes),
+    totalHint: `${app.processes} ${pluralUk(app.processes, PROCESS_FORMS)}`,
+    largest: largest ? formatGb(largest.bytes) : '—',
+    largestHint: largest ? `${largest.title}${largest.group === largest.title ? '' : groupHint(largest.group)}` : '',
+    groups: app.groups.map((group) => ({
+      id: group.title,
+      label: group.title,
+      value: formatGb(group.bytes),
+      hint: [`${group.processes} ${pluralUk(group.processes, PROCESS_FORMS)}`, group.largest && group.processes > 1 && group.largest.title !== group.title ? `найбільший ${group.largest.title} ${formatGb(group.largest.bytes)}` : null]
+        .filter(Boolean)
+        .join(' · '),
+    })),
+    slices: app.groups.map((group, index) => ({
+      id: group.title,
+      label: group.title,
+      value: group.bytes,
+      valueLabel: formatGb(group.bytes),
+      tone: group.title === OTHERS_TITLE ? 'gray' : SLICE_TONES[index % SLICE_TONES.length],
+      hint: group.processes > 1 ? String(group.processes) : undefined,
+    })) as unknown as LiveValue,
   };
 }
 

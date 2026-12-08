@@ -1,6 +1,6 @@
 import { defineProps, showUnless, showWhen } from '@macontrol/contracts';
-import type { UiItem, UiNode, UiNotice, UiPage, UiProgress, UiRow } from '@macontrol/contracts';
-import { MEMORY_MODULE, MEMORY_PAGE } from '../constants/memory';
+import type { UiDonut, UiItem, UiNode, UiNotice, UiPage, UiProgress, UiRow } from '@macontrol/contracts';
+import { MEMORY_MODULE, MEMORY_PAGE, memoryAppPage } from '../constants/memory';
 import type { MemoryApp } from '../types/memory-sample.types';
 
 /**
@@ -76,19 +76,51 @@ export function buildMemoryPage(top: MemoryApp[]): UiPage {
         type: 'section',
         title: 'Найбільше їдять',
         footer: 'Програма рахується разом зі своїми процесами. Самого MaControl закрити не можна.',
-        children: top.length > 0 ? top.map(appNode) : [{ id: 'memory-top-empty', type: 'text', text: 'Немає даних' }],
+        children: top.length > 0 ? topNodes(top) : [{ id: 'memory-top-empty', type: 'text', text: 'Немає даних' }],
       },
     ],
   };
 }
 
+/**
+ * Web: «Список | Коло», картка й шматок кола відкривають сторінку програми. Mac поки малює простий список без
+ * переходів (scope mac), доки аппка не вміє коло й детальні сторінки.
+ */
+function topNodes(top: MemoryApp[]): UiNode[] {
+  return [
+    {
+      id: 'memory-top-view',
+      type: 'tabs',
+      scope: 'web',
+      tabs: [
+        { id: 'list', label: 'Список', children: top.map((app) => appNode(app, 'web')) },
+        {
+          id: 'donut',
+          label: 'Коло',
+          children: [
+            {
+              id: 'memory-top-donut',
+              type: 'donut',
+              slices: [],
+              bind: defineProps<UiDonut>({ slices: 'live.memory.donut.slices', total: 'live.memory.donut.total', center: 'live.memory.donut.center', caption: 'live.memory.donut.caption', restValueLabel: 'live.memory.donut.free' }),
+              restLabel: 'Вільно',
+            },
+          ],
+        },
+      ],
+    },
+    ...top.map((app) => appNode(app, 'mac')),
+  ];
+}
+
 /** Програма зі списку: розмір і тренд з `live.memory.apps.<key>`; «Закрити…» з підтвердженням, крім MaControl. */
-function appNode(app: MemoryApp): UiNode {
+function appNode(app: MemoryApp, scope: 'web' | 'mac'): UiNode {
   const closable = !app.self && app.bundlePath !== null;
   const item: UiItem = {
-    id: `memory-app-${app.key}`,
+    id: scope === 'web' ? `memory-top-${app.key}` : `memory-app-${app.key}`,
     type: 'item',
     title: app.title,
+    ...(scope === 'web' ? { open: memoryAppPage(app.key) } : { scope }),
     bind: defineProps<UiItem>({ status: `live.memory.apps.${app.key}.status`, comment: `live.memory.apps.${app.key}.comment` }),
   };
   if (!closable) return item;

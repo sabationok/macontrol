@@ -6,6 +6,7 @@ import { MEMORY_NOTIFICATIONS } from './constants/memory-notifications';
 import { MEMORY_SETTINGS } from './constants/memory-settings';
 import { formatGb } from './helpers/format-gb';
 import { memoryLive } from './helpers/memory-live';
+import { buildMemoryAppPage } from './pages/memory-app-page';
 import { buildMemoryHistoryPage } from './pages/memory-history-page';
 import { buildMemoryPage } from './pages/memory-page';
 import { buildMemorySettingsPage } from './pages/memory-settings-page';
@@ -35,7 +36,8 @@ export class MemoryMacModule implements MacModule {
   }
 
   pages(ctx: ModuleContext): UiPage[] {
-    return [buildMemoryPage(this._memory.top()), buildMemoryHistoryPage(), buildMemorySettingsPage(ctx)];
+    const top = this._memory.top();
+    return [buildMemoryPage(top), ...top.map(buildMemoryAppPage), buildMemoryHistoryPage(), buildMemorySettingsPage(ctx)];
   }
 
   live(): Record<string, LiveValue> {

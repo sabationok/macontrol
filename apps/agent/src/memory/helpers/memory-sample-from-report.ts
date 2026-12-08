@@ -25,7 +25,7 @@ export function memorySampleFromReport(report: MemoryReport, at: Date): MemorySa
     let key = appKey(app);
     while (seen.has(key)) key = `${key}-2`;
     seen.add(key);
-    top.push({ key, title: app.title, bytes: app.bytes, processes: app.processes, bundlePath: app.bundlePath, self: isSelf(app) });
+    top.push({ key, title: app.title, bytes: app.bytes, processes: app.processes, bundlePath: app.bundlePath, self: isSelf(app), groups: (app.groups ?? []).map((group) => ({ ...group, largest: group.largest ?? null })) });
     if (top.length === MEMORY_TOP_COUNT) break;
   }
   return {

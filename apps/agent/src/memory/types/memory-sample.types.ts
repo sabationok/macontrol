@@ -12,6 +12,16 @@ export interface MemoryApp {
   bundlePath: string | null;
   /** Сам MaControl (сервер і воркер): закрити не можна. */
   self: boolean;
+  /** Процеси групами для сторінки програми (node — за проєктом); порожньо від старого воркера. */
+  groups: MemoryGroup[];
+}
+
+/** Група процесів програми: проєкт node або процеси з однією назвою. */
+export interface MemoryGroup {
+  title: string;
+  bytes: number;
+  processes: number;
+  largest: { title: string; bytes: number } | null;
 }
 
 /** Один замір памʼяті Mac. Байти. */
