@@ -457,6 +457,7 @@ struct TabsNode: View {
 struct TimerNode: View {
     let node: UiTimer
     @Environment(\.umbra) private var theme
+    @Environment(\.controlActiveState) private var activeState
     @AppStorage(TimerPrefs.styleKey) private var style = TimerPrefs.initialStyle
     @AppStorage(TimerPrefs.soundKey) private var sound = TimerSoundKind.off
     @AppStorage(TimerPrefs.secondsKey) private var seconds = 30
@@ -492,6 +493,8 @@ struct TimerNode: View {
                 if let until = listenUntil, Date() < until { TimerSound.shared.play(sound, volume: volume / 100) }
             }
         }
+        // The window lost focus: stop now instead of after `seconds`.
+        .onChange(of: activeState) { if activeState == .inactive { listenUntil = nil } }
     }
 
     private func listening(_ now: Date) -> Bool {
