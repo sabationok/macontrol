@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><title>Дані й історія — макет</title>
+<style>
+:root{--bg:#000;--card:#161616;--line:#262626;--tx:#f2f2f2;--mut:#8a8a8a;--acc:#ff9f2e;--yel:#f5c542;--red:#ff5a4e;--grn:#4cd964;--new:#3d8bff;--mv:#a06bff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;width:1620px}
+.wrap{display:grid;grid-template-columns:480px 600px 1fr;gap:28px;padding:28px}
+h1{font-size:20px;margin:0 0 14px}h2{font-size:11px;letter-spacing:.12em;color:var(--mut);margin:22px 0 8px;text-transform:uppercase}
+.card{background:var(--card);border-radius:12px;overflow:hidden}.row{display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--line)}.row:first-child{border-top:0}
+.row .t{flex:1}.row .s{color:var(--mut);font-size:12px;margin-top:2px}.d{color:var(--new);font-size:11px;margin-top:3px}
+.seg{display:flex;background:#0b0b0b;border-radius:8px;padding:3px}.seg span{padding:5px 9px;border-radius:6px;color:#bbb;font-size:12.5px;white-space:nowrap}.seg .on{background:#000;color:#fff}
+.sel{background:#0b0b0b;border-radius:8px;padding:6px 10px;font-size:13px;color:#ddd;white-space:nowrap}.sel:after{content:" ▾";color:var(--mut)}
+.tabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin-bottom:6px}.tabs>span{padding:8px 0;color:var(--mut)}.tabs>.on{color:#fff;border-bottom:2px solid var(--acc)}
+.isnew{outline:2px solid var(--new);outline-offset:-2px;border-radius:10px}
+.ismv{outline:2px dashed var(--mv);outline-offset:-2px;border-radius:10px}
+.new{font-size:10px;background:var(--new);color:#fff;border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:middle}
+.mvb{font-size:10px;background:var(--mv);color:#fff;border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:middle}
+.note{color:var(--mut);font-size:12px;margin:8px 2px;line-height:1.5}
+.panel{background:#0d0d0d;border-radius:12px;padding:14px 18px;line-height:1.55}.panel ul{margin:4px 0 10px;padding-left:18px}.panel b{color:#fff}
+.lg{display:inline-block;width:22px;height:12px;border-radius:3px;vertical-align:middle;margin-right:6px}
+.size{color:var(--mut);font-size:12px;white-space:nowrap}
+</style></head><body>
+<div class="wrap">
+
+<!-- колонка 1: Загальні, як є -->
+<div>
+ <h1>Налаштування · Загальні</h1>
+ <div class="tabs"><span class="on">Загальні</span><span>Вигляд</span><span>Дані <span class="new">нове</span></span></div>
+ <h2>Mac</h2>
+ <div class="card">
+  <div class="row"><div class="t">Заміри процесора<div class="s">CPU сервера, для графіків «Сервера»</div></div><span class="sel">Завжди</span></div>
+  <div class="row"><div class="t">Заміри памʼяті</div><span class="sel">Завжди</span></div>
+  <div class="row"><div class="t">Заміри навантаження</div><span class="sel">Завжди</span></div>
+  <div class="row"><div class="t">Заміри нагріву</div><span class="sel">Завжди</span></div>
+ </div>
+ <h2>Інтерфейс</h2>
+ <div class="card">
+  <div class="row"><div class="t">Автооновлення UI</div><span class="seg"><span class="on">Увімк.</span></span></div>
+ </div>
+ <p class="note">Тут нічого не змінюється. Перемикачі «що міряти» лишаються на місці; нова вкладка «Дані» каже «як часто» і «скільки тримати».</p>
+</div>
+
+<!-- колонка 2: нова вкладка Дані -->
+<div>
+ <h1>Налаштування · Дані</h1>
+ <div class="tabs"><span>Загальні</span><span>Вигляд</span><span class="on">Дані</span></div>
+
+ <h2>Заміри · трафік <span class="new">нове</span></h2>
+ <div class="card isnew">
+  <div class="row"><div class="t">Як часто міряти<div class="s">Воркер, одна nettop на час трекінгу. Найдорожчий замір</div><div class="d">5 с — за замовчуванням</div></div><div class="seg"><span>1 с</span><span>2 с</span><span class="on">5 с</span><span>10 с</span></div></div>
+  <div class="row"><div class="t">Як часто писати в базу<div class="d">1 хв — за замовчуванням</div></div><div class="seg"><span>Як міряємо</span><span>15 с</span><span class="on">1 хв</span></div></div>
+  <div class="row"><div class="t">Скільки тримати детальні точки<div class="d">1 день — за замовчуванням</div></div><span class="size">~30 МБ</span><span class="sel">1 день</span></div>
+ </div>
+ <h2>Заміри · памʼять Mac <span class="new">нове</span></h2>
+ <div class="card isnew">
+  <div class="row"><div class="t">Як часто міряти<div class="s">Воркер, системні лічильники. Майже нічого не коштує</div><div class="d">2 с — за замовчуванням</div></div><div class="seg"><span>1 с</span><span class="on">2 с</span><span>5 с</span><span>15 с</span></div></div>
+  <div class="row"><div class="t">Як часто писати в базу<div class="d">15 с — за замовчуванням</div></div><div class="seg"><span>Як міряємо</span><span class="on">15 с</span><span>1 хв</span></div></div>
+  <div class="row"><div class="t">Скільки тримати детальні точки<div class="d">1 день — за замовчуванням</div></div><span class="size">~5 МБ</span><span class="sel">1 день</span></div>
+ </div>
+ <h2>Заміри · процесор <span class="new">нове</span></h2>
+ <div class="card isnew">
+  <div class="row"><div class="t">Як часто міряти<div class="s">Воркер: весь Mac, сервер, воркер і аппка окремо, найбільші програми. Дешево</div><div class="d">10 с — за замовчуванням</div></div><div class="seg"><span>1 с</span><span>2 с</span><span>5 с</span><span class="on">10 с</span></div></div>
+  <div class="row"><div class="t">Як часто писати в базу<div class="d">Як міряємо — за замовчуванням</div></div><div class="seg"><span class="on">Як міряємо</span><span>1 хв</span></div></div>
+  <div class="row"><div class="t">Скільки тримати детальні точки<div class="d">1 день — за замовчуванням</div></div><span class="size">~3 МБ</span><span class="sel">1 день</span></div>
+ </div>
+ <p class="note">Кожен трекер міряє по-своєму, тому й кроки свої, і варіанти під його ціну. Вимкнений трекер не міряє нічого.</p>
+
+ <h2>Скільки тримати · статистика <span class="new">нове</span></h2>
+ <div class="card isnew">
+  <div class="row"><div class="t">Похвилинно<div class="d">7 днів — за замовчуванням (зараз 2 дні в коді)</div></div><span class="size">~25 МБ</span><span class="sel">7 днів</span></div>
+  <div class="row"><div class="t">Погодинно<div class="d">6 місяців — за замовчуванням (зараз 90 днів у коді)</div></div><span class="size">~8 МБ</span><span class="sel">6 місяців</span></div>
+  <div class="row"><div class="t">По днях<div class="d">Назавжди — за замовчуванням</div></div><span class="size">~1 МБ</span><span class="sel">Назавжди</span></div>
+ </div>
+ <p class="note">Детальні точки — у блоці кожного трекера; хвилини, години, дні — спільні, бо це вже зведені дані. Біля кожного рівня — скільки місця він займає. Вибір: день, тиждень, місяць, пів року, рік, назавжди.</p>
+
+ <h2>Скільки тримати · журнали й події <span class="mvb">переїжджає з коду</span></h2>
+ <div class="card ismv">
+  <div class="row"><div class="t">Логи сервера<div class="d">30 днів — за замовчуванням</div></div><span class="size">~6 МБ</span><span class="sel">30 днів</span></div>
+  <div class="row"><div class="t">Журнал бота<div class="s">Зараз тримає останні 500 записів, стане за часом</div><div class="d">30 днів — за замовчуванням</div></div><span class="size">~1 МБ</span><span class="sel">30 днів</span></div>
+  <div class="row"><div class="t">Події памʼяті<div class="d">30 днів — за замовчуванням</div></div><span class="size">&lt;1 МБ</span><span class="sel">30 днів</span></div>
+  <div class="row"><div class="t">Блокування «Поруч»<div class="d">90 днів — за замовчуванням</div></div><span class="size">&lt;1 МБ</span><span class="sel">90 днів</span></div>
+  <div class="row isnew"><div class="t">Історія сесій Awake / Sleeper<span class="new">нове</span><div class="s">Зараз не чиститься ніколи</div><div class="d">Назавжди — за замовчуванням</div></div><span class="size">&lt;1 МБ</span><span class="sel">Назавжди</span></div>
+  <div class="row isnew"><div class="t">Запити Keepers<span class="new">нове</span><div class="s">Зараз не чиститься ніколи</div><div class="d">90 днів — за замовчуванням</div></div><span class="size">&lt;1 МБ</span><span class="sel">90 днів</span></div>
+ </div>
+ <p class="note">Терміни, що зараз зашиті в код, стають налаштуваннями з тими самими значеннями. Дві історії, які росли без меж, отримують термін.</p>
+</div>
+
+<!-- колонка 3: панель -->
+<div>
+ <h2>Легенда</h2>
+ <div class="panel">
+  <span class="lg" style="outline:2px solid var(--new)"></span>нове<br>
+  <span class="lg" style="outline:2px dashed var(--mv)"></span>переїжджає з коду в налаштування<br>
+  <span style="color:var(--new);font-size:12px">синій дрібний текст</span> — значення за замовчуванням
+ </div>
+
+ <h2>Правило</h2>
+ <div class="panel">Що міряти — «Загальні»; як часто і скільки тримати — «Дані». Усе це належить серверу, клієнти лише показують і шлють вибір.</div>
+
+ <h2>Як працює</h2>
+ <div class="panel">
+  <b>Воркер</b> міряє трафік, памʼять і процесор, кожен зі своїм кроком; сервер передає кроки воркеру. Процесор теж міряє воркер; памʼять самого сервера, навантаження й нагрів сервер поки читає сам.<br>
+  <b>Сервер</b> тримає часті точки в памʼяті для живих графіків, пише в базу з кроком «як часто писати», зводить у хвилини, години, дні і раз на годину чистить старе за термінами з цієї вкладки.<br>
+  <b>Графік</b> бере найдетальніший рівень, який ще є за обраний період.
+ </div>
+
+ <h2>Не впевнений</h2>
+ <div class="panel">
+  <ul>
+   <li>Хвилини, години й дні — спільні для всіх трекерів чи теж окремо? Зараз — спільні.</li>
+   <li>Кнопка «Почистити зараз…» біля кожного рядка — потрібна?</li>
+   <li>Розміри й значення за замовчуванням — заглушки, точні порахую в коді.</li>
+   <li>Веб-сесії та невдалі входи не тут: це безпека, а не історія.</li>
+  </ul>
+ </div>
+</div>
+
+</div></body></html>
