@@ -10,6 +10,7 @@ import type {
   WorkerNotice,
   ProximityReport,
   ServerToWorkerMessage,
+  TrafficReport,
   WorkerAction,
   WorkerGuard,
   WorkerHello,
@@ -51,10 +52,14 @@ export class MacWorkerService implements OnApplicationShutdown {
   readonly proximity$ = new Subject<ProximityReport>();
   /** Звіт про памʼять (модуль «Памʼять»): раз на `MEMORY_REPORT_INTERVAL_MS`. */
   readonly memory$ = new Subject<MemoryReport>();
+  /** Звіт трафіку процесів (модуль «Трафік»): раз на `TRAFFIC_REPORT_INTERVAL_MS`. Воркер до 0.6.0 не шле. */
+  readonly traffic$ = new Subject<TrafficReport>();
   private _process: ChildProcessWithoutNullStreams | null = null;
   private readonly _pending = new Map<string, Pending>();
   private _stopping = false;
   private _missingLogged = false;
+  /** Типи рядків, яких цей сервер не знає (воркер новіший): кожен лише раз у журнал. */
+  private readonly _unknownTypes = new Set<string>();
 
   constructor(@Inject(AGENT_CONFIG) private readonly _config: AgentConfig) {}
 
@@ -158,6 +163,9 @@ export class MacWorkerService implements OnApplicationShutdown {
       case 'memory':
         this.memory$.next(message.data);
         return;
+      case 'traffic':
+        this.traffic$.next(message.data);
+        return;
       case 'state':
         this.state$.next(message.data);
         return;
@@ -168,6 +176,14 @@ export class MacWorkerService implements OnApplicationShutdown {
         this._pending.delete(message.data.id);
         pending.resolve(message.data);
         return;
+      }
+      default: {
+        // Новіший воркер може слати звіти, яких цей сервер ще не знає: пропускаємо, не падаємо.
+        const type = String((message as { type?: unknown }).type);
+        if (!this._unknownTypes.has(type)) {
+          this._unknownTypes.add(type);
+          this._logger.warn(`worker sent an unknown report "${type}": ignored until the server knows it`);
+        }
       }
     }
   }

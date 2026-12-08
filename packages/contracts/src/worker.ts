@@ -23,6 +23,11 @@ export interface WorkerState {
   sleepBlocked: boolean;
   /** null без дозволу геолокації (його дає власник воркеру, MaControl Worker) або без Wi-Fi. */
   ssid: string | null;
+  /**
+   * Чи поточна мережа дорога: хотспот iPhone, мобільний інтернет (`isExpensive`) або «Режим низького трафіку»
+   * (`isConstrained`). null — ще невідомо або мережі немає. Немає у воркера до 0.6.0.
+   */
+  networkCostly?: boolean | null;
   /** Гучність виходу 0…100; null — пристрій не дає її змінювати. */
   volume: number | null;
   muted: boolean;
@@ -248,7 +253,9 @@ export type WorkerToServerMessage =
   /** Bluetooth-пристрої поруч, раз на 2 с, поки ввімкнено `bluetoothScan`. Рішення блокувати — за сервером. */
   | { type: 'proximity'; data: ProximityReport }
   /** Памʼять Mac (модуль «Памʼять»), одразу після `hello` і далі раз на `MEMORY_REPORT_INTERVAL_MS`. Лише факти. */
-  | { type: 'memory'; data: MemoryReport };
+  | { type: 'memory'; data: MemoryReport }
+  /** Трафік процесів (модуль «Трафік»), одразу після `hello` і далі раз на `TRAFFIC_REPORT_INTERVAL_MS`. */
+  | { type: 'traffic'; data: TrafficReport };
 
 /** Як часто воркер шле `memory`. Сервер вважає звіт застарілим, якщо нового немає втричі довше. */
 export const MEMORY_REPORT_INTERVAL_MS = 15_000;
@@ -280,4 +287,24 @@ export interface MemoryReport {
   swapTotalBytes: number;
   /** Найбільші за `bytes`, за спаданням, не більше 10. */
   apps: MemoryReportApp[];
+}
+
+/** Як часто воркер шле `traffic`. Сам замір (`nettop`) триває близько пʼяти секунд. */
+export const TRAFFIC_REPORT_INTERVAL_MS = 30_000;
+
+/**
+ * Звіт лічильника трафіку: накопичені байти кожного процесу від його старту (як у `nettop -P -x -J bytes_in,bytes_out`).
+ * Дельти між звітами рахує сервер, тож пропущений звіт нічого не губить.
+ */
+export interface TrafficReport {
+  at: string;
+  processes: TrafficProcessSample[];
+}
+
+export interface TrafficProcessSample {
+  pid: number;
+  /** Назва для людини: програма (`Google Chrome`), інакше імʼя процесу. Ключ статистики. */
+  name: string;
+  bytesIn: number;
+  bytesOut: number;
 }
