@@ -69,6 +69,13 @@ and add to MaControl's plugin list. The runner itself knows nothing about MaCont
   `show` into its own slice. No custom markup, no code in the manifest.
 - **One route changes plugin state:** a click comes as `{ plugin, action, value }`, the host validates `value` by the
   action's schema, makes the declared call, then refreshes the slice and validates it by the state schema.
+- **A plugin is a folder** (owner, 2026-12-09): `manifest.json` plus code — an adapter class and helpers. The adapter
+  extends one base class `PluginAdapter` from the plugin host: the base reads and validates the manifest, gives it
+  as a ready typed object (metadata, state schema, actions, pages), registers the plugin with the host and carries
+  shared helpers (HTTP client with the declared auth, polling, schema validation, mapping by path). The plugin's own
+  adapter adds only what the JSON cannot say: response transformers, a non-trivial call, a derived value.
+- **For now plugins are in the repo**, built into the server (`apps/agent/src/plugins/<id>/`); loading folders at
+  runtime from outside comes later, only when the protocol has settled.
 - **Auth to the plugin's API** is declared as a reference (e.g. "bearer from this file"), never a secret inline.
 - Pages of the runner plugin: the «пульт» mockup (`docs/mockups/runner-module.png`): status with restart / stop,
   apps with restart / stop / start, the last three deploys.
