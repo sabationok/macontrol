@@ -2,83 +2,106 @@
 <html lang="uk"><head><meta charset="utf-8"><title>Раннер — макет</title>
 <style>
 :root{--bg:#000;--card:#161616;--line:#262626;--tx:#f2f2f2;--mut:#8a8a8a;--acc:#ff9f2e;--yel:#f5c542;--red:#ff5a4e;--grn:#4cd964;--new:#3d8bff}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;width:1500px}
-.wrap{display:grid;grid-template-columns:180px 460px 300px 1fr;gap:26px;padding:28px}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;width:2000px}
+.wrap{display:grid;grid-template-columns:190px 420px 420px 420px 1fr;gap:24px;padding:28px}
 h1{font-size:18px;margin:0 0 12px}h2{font-size:11px;letter-spacing:.12em;color:var(--mut);margin:20px 0 8px;text-transform:uppercase}
-.side{background:#0d0d0d;border-radius:12px;padding:12px}.side div{padding:8px 10px;border-radius:8px;color:#cfcfcf}.side .on{background:#262626;color:#fff;outline:2px solid var(--new)}
+.side{background:#0d0d0d;border-radius:12px;padding:12px}.side div{padding:7px 10px;border-radius:8px;color:#cfcfcf}.side .on{background:#262626;color:#fff;outline:2px solid var(--new)}.side .h{color:var(--mut);font-size:11px;letter-spacing:.1em;text-transform:uppercase;padding-top:14px}
 .card{background:var(--card);border-radius:12px;overflow:hidden}.row{display:flex;align-items:center;gap:10px;padding:10px 14px;border-top:1px solid var(--line)}.row:first-child{border-top:0}
-.row .t{flex:1}.row .s{color:var(--mut);font-size:12px;margin-top:2px}
+.row .t{flex:1}.row .s{color:var(--mut);font-size:12px;margin-top:2px}.v{color:#ddd;font-size:13px}
 .btn{background:#2a2a2a;border-radius:7px;padding:4px 10px;font-size:13px;white-space:nowrap}.btn.dang{color:var(--red)}.btn.ic{padding:4px 8px}
 .btns{display:flex;gap:8px;padding:10px 14px;border-top:1px solid var(--line)}
+.tabs{display:flex;gap:18px;border-bottom:1px solid var(--line);margin-bottom:6px}.tabs span{padding:8px 0;color:var(--mut);font-size:13px}.tabs .on{color:#fff;border-bottom:2px solid var(--acc)}
 .dot{width:8px;height:8px;border-radius:50%;display:inline-block;flex:none}
 .pill{font-size:11px;padding:2px 8px;border-radius:20px;font-weight:600}.ok{background:#12301a;color:var(--grn)}.warn{background:#3a3110;color:var(--yel)}.bad{background:#3a1512;color:var(--red)}
+.tog{width:36px;height:20px;border-radius:10px;background:var(--grn);position:relative;flex:none}.tog::after{content:"";position:absolute;right:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff}
 .new{font-size:10px;background:var(--new);color:#fff;border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:middle}
 .note{color:var(--mut);font-size:12px;margin:8px 2px;line-height:1.5}
-.panel{background:#0d0d0d;border-radius:12px;padding:14px 18px;line-height:1.55;font-size:13px}.panel ul{margin:4px 0 10px;padding-left:18px}.panel b{color:#fff}
-.dock{background:#262626ee;border-radius:10px;padding:6px;font-size:13px}.dock div{padding:5px 10px;border-radius:6px}.dock .h{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.08em}.dock hr{border:0;border-top:1px solid #3a3a3a;margin:4px 6px}
+.panel{background:#0d0d0d;border-radius:12px;padding:14px 18px;line-height:1.55;font-size:13px}.panel ul{margin:4px 0 10px;padding-left:18px}
+.chart{height:90px;padding:10px 14px;display:flex;align-items:flex-end;gap:4px;border-top:1px solid var(--line)}.chart i{flex:1;background:#3d8bff88;border-radius:2px 2px 0 0}
 </style></head><body>
 <div class="wrap">
 
 <div>
  <h2>Меню</h2>
  <div class="side">
-  <div>Awake</div><div>Sleeper</div><div>Памʼять</div>
-  <div class="on">Раннер <span class="new">нове</span></div>
-  <div>Дозволи</div><div>Налаштування</div>
+  <div>Awake</div><div>Sleeper</div><div>Памʼять</div><div>Дозволи</div><div>Налаштування</div>
+  <div class="h">Плагіни <span class="new">нове</span></div>
+  <div class="on">Раннер</div>
  </div>
- <p class="note">Лише в Mac-аппці.</p>
+ <p class="note">Окрема секція «Плагіни» під модулями. Раннер — перший плагін, описаний маніфестом.</p>
 </div>
 
 <div>
- <h1>Раннер</h1>
+ <h1>Раннер · Стан</h1>
+ <div class="tabs"><span class="on">Стан</span><span>Трафік</span><span>Програми</span></div>
  <div class="card">
-  <div class="row"><span class="dot" style="background:var(--grn)"></span><div class="t">Працює<div class="s">3 год 12 хв · 7 програм · 18% · 2,6 ГБ</div></div></div>
+  <div class="row"><span class="dot" style="background:var(--grn)"></span><div class="t">Працює<div class="s">3 год 12 хв · версія 0.9.2</div></div></div>
+  <div class="row"><div class="t">Запускати з MaControl</div><div class="tog"></div></div>
   <div class="btns"><span class="btn">Перезапустити</span><span class="btn dang">Зупинити</span></div>
  </div>
-
- <h2>Програми</h2>
+ <h2>Інфраструктура</h2>
  <div class="card">
-  <div class="row"><span class="dot" style="background:var(--grn)"></span><div class="t">tasker · server<div class="s">3% · 210 МБ</div></div><span class="btn ic">↻</span><span class="btn ic">■</span></div>
-  <div class="row"><span class="dot" style="background:var(--grn)"></span><div class="t">tasker · app<div class="s">41% · 1,4 ГБ</div></div><span class="btn ic">↻</span><span class="btn ic">■</span></div>
-  <div class="row"><span class="dot" style="background:var(--grn)"></span><div class="t">mia-id · api<div class="s">1% · 180 МБ</div></div><span class="btn ic">↻</span><span class="btn ic">■</span></div>
+  <div class="row"><span class="dot" style="background:var(--grn)"></span><div class="t">API</div><span class="v">0.9.2</span></div>
+  <div class="row"><span class="dot" style="background:var(--grn)"></span><div class="t">PM2<div class="s">7 програм</div></div><span class="v">5.4</span></div>
+  <div class="row"><span class="dot" style="background:var(--grn)"></span><div class="t">Postgres</div><span class="v">17.2</span></div>
+  <div class="row"><span class="dot" style="background:var(--yel)"></span><div class="t">Redis<div class="s">Перезапускався 2 рази за годину</div></div><span class="btn ic">↻</span></div>
+  <div class="row"><span class="dot" style="background:var(--grn)"></span><div class="t">Роутер<div class="s">12 адрес</div></div><span class="v">0.3</span></div>
+ </div>
+ <h2>Навантаження</h2>
+ <div class="card">
+  <div class="row"><div class="t">Процесор</div><span class="v">18%</span></div>
+  <div class="row"><div class="t">Памʼять</div><span class="v">2,6 ГБ</span></div>
+ </div>
+ <p class="note">Сам раннер: живий чи ні, запуск і зупинка, з чого складається. Частину інфраструктури можна перезапустити окремо.</p>
+</div>
+
+<div>
+ <h1>Раннер · Трафік</h1>
+ <div class="tabs"><span>Стан</span><span class="on">Трафік</span><span>Програми</span></div>
+ <div class="card">
+  <div class="row"><div class="t">Запитів за хвилину</div><span class="v">142</span></div>
+  <div class="row"><div class="t">Помилки<div class="s">Відповіді 5xx за годину</div></div><span class="v">3</span></div>
+  <div class="row"><div class="t">Вхід / вихід<div class="s">За сьогодні</div></div><span class="v">38 / 410 МБ</span></div>
+  <div class="chart"><i style="height:30%"></i><i style="height:45%"></i><i style="height:40%"></i><i style="height:70%"></i><i style="height:55%"></i><i style="height:80%"></i><i style="height:60%"></i><i style="height:35%"></i><i style="height:50%"></i><i style="height:90%"></i><i style="height:65%"></i><i style="height:45%"></i></div>
+ </div>
+ <h2>По програмах</h2>
+ <div class="card">
+  <div class="row"><div class="t">tasker · app<div class="s">96 за хв · 0 помилок</div></div><span class="v">310 МБ</span></div>
+  <div class="row"><div class="t">tasker · server<div class="s">38 за хв · 2 помилки</div></div><span class="v">72 МБ</span></div>
+  <div class="row"><div class="t">mia-id · api<div class="s">8 за хв · 1 помилка</div></div><span class="v">28 МБ</span></div>
+ </div>
+ <p class="note">Те, що раннер сам рахує на своєму роутері: запити, помилки, обсяг. Графік — запити за останню годину.</p>
+</div>
+
+<div>
+ <h1>Раннер · Програми</h1>
+ <div class="tabs"><span>Стан</span><span>Трафік</span><span class="on">Програми</span></div>
+ <div class="card">
+  <div class="row"><span class="dot" style="background:var(--grn)"></span><div class="t">tasker · server<div class="s">Здорова · 12 мс · 3% · 210 МБ</div></div><span class="btn ic">↻</span><span class="btn ic">■</span></div>
+  <div class="row"><span class="dot" style="background:var(--grn)"></span><div class="t">tasker · app<div class="s">Здорова · 40 мс · 41% · 1,4 ГБ</div></div><span class="btn ic">↻</span><span class="btn ic">■</span></div>
+  <div class="row"><span class="dot" style="background:var(--yel)"></span><div class="t">mia-id · api<div class="s">Повільно · 1,8 с · 3 перезапуски</div></div><span class="btn ic">↻</span><span class="btn ic">■</span></div>
+  <div class="row"><span class="dot" style="background:var(--red)"></span><div class="t">fintrack · api<div class="s">Не відповідає 2 хв</div></div><span class="btn ic">↻</span><span class="btn ic">■</span></div>
   <div class="row"><span class="dot" style="background:#555"></span><div class="t">webhooxy · web<div class="s">Зупинено</div></div><span class="btn ic">▶</span></div>
  </div>
-
- <h2>Деплої</h2>
+ <h2>Останні деплої</h2>
  <div class="card">
   <div class="row"><div class="t">fintrack · api<div class="s">15:40</div></div><span class="pill ok">Готово</span></div>
   <div class="row"><div class="t">mia-id · api<div class="s">14:02</div></div><span class="pill warn">Збирається</span></div>
   <div class="row"><div class="t">webhooxy · web<div class="s">Вчора 22:15</div></div><span class="pill bad">Помилка</span></div>
  </div>
- <p class="note">Одна сторінка, без вкладок. Зверху раннер і дві кнопки. Під ним програми: перезапустити, зупинити або запустити одним натиском. Внизу три останні деплої.</p>
-</div>
-
-<div>
- <h2>Меню Dock</h2>
- <div class="dock">
-  <div class="h">Раннер</div>
-  <div>● Працює · 7 програм</div>
-  <hr>
-  <div>Перезапустити</div>
-  <div>Зупинити</div>
- </div>
- <p class="note">Те саме найкоротше: стан і дві кнопки, без відкриття вікна.</p>
+ <p class="note">Кожна програма: health check (здорова / повільно / не відповідає, час відповіді), навантаження, перезапуски. Кнопки — перезапустити, зупинити, запустити.</p>
 </div>
 
 <div>
  <h2>Позначки</h2>
- <div class="panel"><span class="new">нове</span> — модуля раніше не було, нове все. Цифри й назви — заглушки.</div>
+ <div class="panel"><span class="new">нове</span> — секції «Плагіни» й раннера раніше не було. Цифри й назви — заглушки.</div>
  <h2>Правило</h2>
- <div class="panel">Пульт, а не дашборд: лише стан і кнопки. Аппка показує й натискає, сервер MaControl передає команду раннеру, раннер виконує.</div>
- <h2>Поза пультом</h2>
- <div class="panel"><ul>
-  <li>Логи, історія деплоїв, налаштування раннера, обмеження — не тут; пізніше, якщо треба.</li>
-  <li>Програми, запущені не раннером (pnpm dev у терміналі).</li>
- </ul></div>
+ <div class="panel">Три вкладки за предметом: сам раннер, його трафік, його програми. Усе з маніфесту плагіна, стан — гілка плагіна; кнопки йдуть через один роут, сервер перевіряє за схемою.</div>
  <h2>Не впевнений</h2>
  <div class="panel"><ul>
-  <li>Чи потрібна кнопка «Обмежити» прямо на рядку програми, чи поки без неї?</li>
-  <li>Пункт у меню Dock — треба чи зайве?</li>
+  <li>Чи раннер уже рахує трафік на роутері, чи це треба додати в нього.</li>
+  <li>Health check: чи раннер сам перевіряє програми, чи MaControl опитує їх за адресою з маніфесту.</li>
+  <li>Деплої — на вкладці «Програми» чи окремою вкладкою?</li>
  </ul></div>
 </div>
 
