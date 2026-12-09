@@ -8,7 +8,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 DIR="$HOME/Library/Application Support/MaControl/preview"
-PORT=47810
+# Порти з env (раннер Deploy Hub дає `PORT` — туди він веде hostname, і це HTTP, з якого читає Web UI). Без раннера —
+# свої порти прев'ю 47810–47812.
+HTTP_PORT="${PORT:-47811}"
+PORT="${MACONTROL_PREVIEW_AGENT_PORT:-47810}"
+TAILNET_PORT="${MACONTROL_PREVIEW_TAILNET_PORT:-47812}"
 mkdir -p "$DIR"
 # Головний токен сервера прев'ю: свій, створюється раз. Його бере лише сервер Web UI прев'ю (проксі), не браузер.
 if [ ! -f "$DIR/agent.env" ]; then
@@ -31,8 +35,8 @@ exec env -i HOME="$HOME" PATH="$PATH" USER="${USER:-}" TMPDIR="${TMPDIR:-/tmp}" 
   MACONTROL_TELEGRAM_ENV="$DIR/telegram.env" \
   MACONTROL_ENVIFY_ENV="$DIR/envify.env" \
   MACONTROL_AGENT_PORT="$PORT" \
-  MACONTROL_AGENT_HTTP_PORT=$((PORT + 1)) \
-  MACONTROL_AGENT_TAILNET_PORT=$((PORT + 2)) \
+  MACONTROL_AGENT_HTTP_PORT="$HTTP_PORT" \
+  MACONTROL_AGENT_TAILNET_PORT="$TAILNET_PORT" \
   MACONTROL_DB="$DIR/preview.db" \
   MACONTROL_TLS_DIR="$DIR/tls" \
   MACONTROL_APP_SOCKET="$DIR/server.sock" \
