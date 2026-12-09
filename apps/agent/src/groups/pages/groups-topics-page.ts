@@ -1,4 +1,5 @@
-import type { UiNode, UiPage } from '@macontrol/contracts';
+import { defineProps } from '@macontrol/contracts';
+import type { LiveValue, UiItemEntry, UiItems, UiPage, UiSection } from '@macontrol/contracts';
 import type { ModuleContext } from '../../modules/types/mac-module';
 import { GROUPS_MODULE, GROUPS_TOPICS_PAGE } from '../constants/groups-module';
 import { capabilityReason } from '../helpers/capability-reason';
@@ -8,16 +9,27 @@ import { menuItem, settingControl } from '../../modules/helpers/menu-item';
 import { withSettingState } from '../../modules/helpers/with-setting-state';
 import type { GroupTopicRow } from '../types/group-topic-row.types';
 import type { GroupsPageView } from '../types/groups-page-view.types';
+import { groupsPath } from './groups-page';
 
-/**
- * Групи → Топіки: один блок з назвою групи і її станом у шапці, під ним картка на кожне джерело сповіщень — стан
- * топіка і перемикач `topic.<source>`. Конектор без топіків: усе видно сірим з причиною.
- */
-export function buildGroupsTopicsPage(ctx: ModuleContext, view: GroupsPageView): UiPage {
+/** `live.groups.topics`: назва групи і її стан у шапці, картка на кожне джерело сповіщень. */
+export function groupsTopicsLive(ctx: ModuleContext, view: GroupsPageView): Record<string, LiveValue> {
   const supported = view.supports('topics');
   const unsupported = supported ? null : capabilityReason(view.provider, 'topics');
   // Чому «Створити заново» зараз сіре для всіх джерел; null — працює.
   const blocked = unsupported ?? view.topicsBlocker;
+  return {
+    title: view.group ? view.group.title : 'Публікацію не дозволено в жодну групу',
+    status: { label: blocked ?? 'Топіки можна створювати', tone: blocked === null ? 'green' : view.group ? 'orange' : 'gray' },
+    items: view.rows.map((row) => topicItem(ctx, row, unsupported, blocked)),
+  };
+}
+
+/**
+ * Групи → Топіки: один блок з назвою групи і її станом у шапці, під ним картка на кожне джерело сповіщень — стан
+ * топіка і перемикач `topic.<source>`. Конектор без топіків: усе видно сірим з причиною. Шапка і картки — з
+ * `live.groups.topics` (`groupsTopicsLive`).
+ */
+export function buildGroupsTopicsPage(): UiPage {
   return {
     id: GROUPS_TOPICS_PAGE,
     module: GROUPS_MODULE,
@@ -29,14 +41,11 @@ export function buildGroupsTopicsPage(ctx: ModuleContext, view: GroupsPageView):
       {
         id: 'groups-topics-state',
         type: 'section',
-        title: view.group ? view.group.title : 'Публікацію не дозволено в жодну групу',
-        status: {
-          label: blocked ?? 'Топіки можна створювати',
-          tone: blocked === null ? 'green' : view.group ? 'orange' : 'gray',
-        },
+        title: 'Публікацію не дозволено в жодну групу',
+        bind: defineProps<UiSection>({ title: groupsPath('topics.title'), status: groupsPath('topics.status') }),
         footer:
           'Джерело з вимкненим перемикачем пише в General групи, а Awake і Стан Mac — у приватний чат. Вимкнення не видаляє топік у групі.',
-        children: view.rows.map((row): UiNode => topicItem(ctx, row, unsupported, blocked)),
+        children: [{ id: 'groups-topics-list', type: 'items', items: [], bind: defineProps<UiItems>({ items: groupsPath('topics.items') }) }],
       },
     ],
   };
@@ -46,7 +55,7 @@ export function buildGroupsTopicsPage(ctx: ModuleContext, view: GroupsPageView):
  * Рядок топіка: назва джерела, стан словами, перемикач «публікувати» праворуч. Дія лише тоді, коли топіка в групі
  * немає («Створити») або його закрили («Створити заново»); активний топік дій не має.
  */
-function topicItem(ctx: ModuleContext, row: GroupTopicRow, unsupported: string | null, blocked: string | null): UiNode {
+function topicItem(ctx: ModuleContext, row: GroupTopicRow, unsupported: string | null, blocked: string | null): UiItemEntry {
   // Стан словом праворуч; під назвою — лише назва топіка в групі.
   const state = groupTopicStateText(row);
   const tone = !row.enabled ? 'gray' : row.state === 'active' ? 'green' : row.state === 'closed' ? 'orange' : 'gray';
@@ -71,7 +80,6 @@ function topicItem(ctx: ModuleContext, row: GroupTopicRow, unsupported: string |
         : [];
   return {
     id: `groups-topic-${row.source}`,
-    type: 'item',
     title: row.label,
     status: { label: state.charAt(0).toUpperCase() + state.slice(1), tone },
     ...(comment ? { comment } : {}),

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import type { GroupProviderManifest, SettingDefinition, SettingValue, UiPage } from '@macontrol/contracts';
+import type { GroupProviderManifest, LiveValue, SettingDefinition, SettingValue, UiPage, UiPropsBind } from '@macontrol/contracts';
+import type { Observable } from 'rxjs';
 import type { MacModule, ModuleContext, StatusFields } from '../modules/types/mac-module';
 import { StatsService } from '../stats';
 import { GROUPS_MODULE } from './constants/groups-module';
@@ -12,10 +13,10 @@ import { GroupsService } from './groups.service';
 import { capabilityReason } from './helpers/capability-reason';
 import { groupTopicRows } from './helpers/group-topic-rows';
 import { groupsTopicSettingSource } from './helpers/groups-topic-setting';
-import { buildGroupsListPage } from './pages/groups-list-page';
-import { buildGroupsPage } from './pages/groups-page';
+import { buildGroupsListPage, groupsListLive } from './pages/groups-list-page';
+import { buildGroupsPage, groupsBindingLive, groupsPath } from './pages/groups-page';
 import { buildGroupsStatsPage } from './pages/groups-stats-page';
-import { buildGroupsTopicsPage } from './pages/groups-topics-page';
+import { buildGroupsTopicsPage, groupsTopicsLive } from './pages/groups-topics-page';
 import type { GroupsPageView } from './types/groups-page-view.types';
 
 /**
@@ -35,6 +36,8 @@ export class GroupsMacModule implements MacModule {
   readonly permissions: MacModule['permissions'] = [];
   readonly notifications = GROUPS_UI_NOTIFICATIONS;
   readonly stats = GROUPS_UI_STATS;
+  /** Без Telegram-бота модуль не має чим ні слухати групу, ні писати в неї: сірий пункт меню зі стейту, не схований. */
+  readonly disabledBind: UiPropsBind = { props: { disabled: groupsPath('disabled') } };
 
   constructor(
     private readonly _groups: GroupsService,
@@ -48,19 +51,31 @@ export class GroupsMacModule implements MacModule {
     return this._settings.definitions();
   }
 
+  /** Група, запити, права, топіки: зміна в базі груп перезбирає `live.groups`. */
+  get liveChanged$(): Observable<void> {
+    return this._groups.changed$;
+  }
+
+  /** Сторінки будуються завжди, навіть з вимкненим ботом: пункт меню сірий зі стейту (`live.groups.disabled`). */
   pages(ctx: ModuleContext): UiPage[] {
-    const view = this._view();
+    const provider = this._provider();
     return [
-      buildGroupsPage(ctx, view),
-      buildGroupsListPage(view),
-      buildGroupsTopicsPage(ctx, view),
+      buildGroupsPage(ctx, provider, (capability) => this._groups.supports(provider.id, capability)),
+      buildGroupsListPage(),
+      buildGroupsTopicsPage(),
       buildGroupsStatsPage(ctx, (namespace, { granularity, from, to }) => this._stats.timeline({ namespace, granularity, from, to })),
     ];
   }
 
-  /** Без Telegram-бота модуль не має чим ні слухати групу, ні писати в неї: сірий пункт меню, не схований. */
-  disabled(ctx: ModuleContext): string | null {
-    return ctx.setting<boolean>('bot', 'telegram') ? null : 'Telegram-бот вимкнено';
+  /** `live.groups.*`: чи модуль сірий (без Telegram-бота), група, запити, права, список груп і топіки. */
+  live(ctx: ModuleContext): Record<string, LiveValue> {
+    const view = this._view();
+    return {
+      disabled: ctx.setting<boolean>('bot', 'telegram') ? null : 'Telegram-бот вимкнено',
+      ...groupsBindingLive(view),
+      list: groupsListLive(view),
+      topics: groupsTopicsLive(ctx, view),
+    };
   }
 
   status(): StatusFields | null {

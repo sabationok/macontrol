@@ -16,4 +16,7 @@ export const STATE_BRANCH_SCOPES: Readonly<Record<string, UiScope>> = {
   // «Поруч»: назви пристроїв особисті.
   'live.proximity': 'local',
   'dicts.options.proximity.device': 'local',
+  // «Групи»: назви груп і хто додав бота — справа адміна; сірий пункт меню бачать усі.
+  'live.groups': 'local',
+  'live.groups.disabled': 'all',
 };
