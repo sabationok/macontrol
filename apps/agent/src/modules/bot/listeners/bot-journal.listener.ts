@@ -14,7 +14,7 @@ export class BotJournalListener implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   onModuleInit() {
-    this._subscription = this._journal.changed$.subscribe(() => this._modules.treeChanged$.next());
+    this._subscription = this._journal.changed$.subscribe(() => this._modules.dataChanged$.next());
   }
 
   onModuleDestroy() {

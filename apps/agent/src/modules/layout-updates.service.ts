@@ -10,9 +10,9 @@ import { ModulesService } from './modules.service';
 const SCOPE: UiScope = 'local';
 
 /**
- * Подія «є новіша сторінка» для Web UI агента (живий канал `/api/ui/live`). Після кожної зміни структури
- * (`structureChanged$`) збирає індекс і сторінки scope local і повідомляє про ті, чий `rev` змінився; самі сторінки
- * клієнт тягне `GET /api/ui/pages/:id`. Shell — під `pageId: ''`.
+ * Подія «є новіша сторінка» для Web UI агента (живий канал `/api/ui/live`). Layout збирається раз, тож подія буває
+ * лише після `layoutChanged$` (новий порядок меню): повідомляє про сторінки, чий `rev` змінився; самі сторінки клієнт
+ * тягне `GET /api/ui/pages/:id`. Shell — під `pageId: ''`.
  */
 @Injectable()
 export class LayoutUpdatesService implements OnModuleInit, OnModuleDestroy {
@@ -26,7 +26,7 @@ export class LayoutUpdatesService implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   onModuleInit() {
-    this._subscription = this._modules.structureChanged$.subscribe(() => void this._check());
+    this._subscription = this._modules.layoutChanged$.subscribe(() => void this._check());
     void this._check();
   }
 

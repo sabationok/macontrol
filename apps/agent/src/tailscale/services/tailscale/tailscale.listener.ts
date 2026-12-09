@@ -35,7 +35,7 @@ export class TailscaleListener implements OnModuleInit, OnModuleDestroy {
         )
         .subscribe(() => void this._tailscale.apply(wanted())),
     );
-    this._subscription.add(this._tailscale.state$.pipe(skip(1)).subscribe(() => this._modules.treeChanged$.next()));
+    this._subscription.add(this._tailscale.state$.pipe(skip(1)).subscribe(() => this._modules.dataChanged$.next()));
   }
 
   onModuleDestroy() {

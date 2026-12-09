@@ -63,6 +63,11 @@ export interface AppState {
   live: Record<string, Record<string, LiveValue>>;
   /** Довідники варіантів і дій за ID (`UiDictRef`): статичні (сервер, модулі) чи з даних. Без них — запасні з розмітки. */
   dicts?: AppDicts;
+  /**
+   * Точки графіків сторінок (`charts.<module>.<вузол>`): вузол `chart` бере їх через `bind`, layout точок не несе.
+   * Рахує сервер раз на тік і на зміну даних модуля.
+   */
+  charts?: Record<string, Record<string, import('./ui').UiChartPoint[]>>;
 }
 
 /** Довідники AppState: `options.<id>` — варіанти селектів і вкладок, `actions.<id>` — дії меню. */

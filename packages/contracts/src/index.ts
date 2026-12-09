@@ -7,6 +7,7 @@ export * from './stats';
 export * from './groups';
 export * from './worker';
 export * from './state';
+export * from './route';
 export * from './store';
 
 export type PowerSource = 'AC' | 'BAT' | 'unknown';

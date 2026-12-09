@@ -47,7 +47,7 @@ export class ProximityListener implements OnModuleInit, OnModuleDestroy {
         }),
       );
     }
-    this._subscription.add(this._proximity.changed$.subscribe(() => this._modules.treeChanged$.next()));
+    this._subscription.add(this._proximity.changed$.subscribe(() => this._modules.dataChanged$.next()));
   }
 
   onModuleDestroy() {
