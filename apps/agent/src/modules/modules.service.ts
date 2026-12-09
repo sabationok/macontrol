@@ -39,6 +39,7 @@ import { MAC_MODULES, type MacModule, type ModuleContext, type ModulesStatus, ty
 import type { ModuleSessionView, ModuleSessionsPort } from './types/module-sessions-port';
 import type { ModuleSource } from './types/module-source';
 import { ModuleOrderService } from './services/module-order.service';
+import { settingDictId } from './helpers/build-setting-node';
 
 /** Системна сторінка «Налаштування»: її будує сам реєстр, не модуль. */
 const SETTINGS_PAGE_ID = 'settings';
@@ -122,6 +123,10 @@ export class ModulesService {
   dictsState(): AppDicts {
     const dicts: AppDicts = { options: {}, actions: {} };
     for (const module of this._byId.values()) {
+      // Статичні варіанти селектів налаштувань: на них посилається кожен вузол (`buildSettingNode`).
+      for (const definition of module.settings) {
+        if (definition.type === 'select' && !definition.dict && definition.options?.length) dicts.options[settingDictId(module.id, definition.key)] = definition.options;
+      }
       if (!module.dicts) continue;
       const ctx = this.context(module.id);
       if (module.disabled?.(ctx)) continue;

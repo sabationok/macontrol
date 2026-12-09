@@ -31,9 +31,10 @@
 .s-group + .s-group { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 .s-group-title { display: block; padding: 0 8px 6px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--fg-3); }
 
-.s-item { display: flex; align-items: center; border-radius: 8px; color: var(--fg-2); }
-.s-item:hover { background: var(--surface-1); color: var(--fg); }
-.s-item[data-active] { background: var(--surface-2); color: var(--fg); }
+.s-item { display: flex; align-items: center; border-radius: 8px; color: color-mix(in oklab, var(--fg) 82%, transparent); transition: background .15s, color .15s; }
+/* Hover and active tint the item with the text colour, so they show on any sidebar background, even near-black (owner, 2026-12-09). */
+.s-item:hover { background: color-mix(in oklab, var(--fg) 7%, transparent); color: var(--fg); }
+.s-item[data-active] { background: color-mix(in oklab, var(--fg) 11%, transparent); color: var(--fg); }
 .s-item[data-active] .s-item-icon, .s-item[data-inside] .s-item-icon { color: var(--accent); }
 .s-item[data-inside] { color: var(--fg); }
 .s-item[data-disabled] { opacity: .45; }
@@ -43,13 +44,13 @@
 }
 .s-item-main span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .s-item-main:disabled { cursor: not-allowed; }
-.s-item-icon { display: grid; place-items: center; color: var(--fg-3); }
+.s-item-icon { display: grid; place-items: center; color: var(--fg-2); }
 .s-item-icon svg { width: 14px; height: 14px; }
 .s-chevron {
   width: 26px; height: 26px; margin-right: 4px; display: grid; place-items: center; border: 0; border-radius: 6px;
   background: none; color: var(--fg-3); cursor: pointer;
 }
-.s-chevron:hover { color: var(--fg); background: var(--surface-3); }
+.s-chevron:hover { color: var(--fg); background: color-mix(in oklab, var(--fg) 10%, transparent); }
 .s-chevron svg { width: 14px; height: 14px; transition: transform .15s; }
 .s-chevron[aria-expanded='true'] svg { transform: rotate(90deg); }
 .s-sub-row { display: flex; align-items: center; }
