@@ -55,16 +55,23 @@ These run in the runner (it owns the processes): a new runner action per service
 `POST /services/:name/limit { cpu: 'normal' | 'background', memoryMb?: number }`. It is a request to HRunner, not
 code in MaControl.
 
-## MaControl module `runner`
+## Runner is a plugin, not a module (owner, 2026-12-09)
 
-- **Pages** (mockup first, owner's yes before code):
-  - «Програми»: one row per app: status, CPU, memory, port, address (local / Tailscale); actions «Перезапустити»,
-    «Зупинити», «Обмежити».
-  - «Навантаження»: the Mac total and the share each app takes, over time (stats from the runner).
-  - «Налаштування»: the module switch, the rules below.
-- **Rules (server-side, settings):** e.g. an app above N % CPU for M minutes → background priority, notify; memory
-  above X → restart; on battery or heat (already known to MaControl) → background for every dev app.
-- **Telegram:** the same rows and actions as the pages.
+The runner is not hard-coded like the built-in modules. It is the first **plugin**: a JSON manifest that we write
+and add to MaControl's plugin list. The runner itself knows nothing about MaControl and speaks only its own API.
+
+- **Sidebar:** a separate section «Плагіни» under the modules.
+- **One plugin host on the server** (one listener for every plugin, one protocol). It reads each manifest from the
+  list, validates it, builds the plugin's pages once, and owns the plugin's state slice `plugins.<id>.*`.
+- **The manifest declares everything:** id, title, version; the state schema of its slice; where the state comes
+  from (the API calls to read and how often, and how a response maps into the slice, declaratively); settings defs;
+  actions (name, input schema, the API call it makes); pages built only from our lib's node types, with `bind` /
+  `show` into its own slice. No custom markup, no code in the manifest.
+- **One route changes plugin state:** a click comes as `{ plugin, action, value }`, the host validates `value` by the
+  action's schema, makes the declared call, then refreshes the slice and validates it by the state schema.
+- **Auth to the plugin's API** is declared as a reference (e.g. "bearer from this file"), never a secret inline.
+- Pages of the runner plugin: the «пульт» mockup (`docs/mockups/runner-module.png`): status with restart / stop,
+  apps with restart / stop / start, the last three deploys.
 
 ## Steps
 
