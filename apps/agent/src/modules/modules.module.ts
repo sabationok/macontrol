@@ -94,6 +94,6 @@ import { MAC_MODULES, type MacModule } from './types/mac-module';
       inject: [AwakeMacModule, SleepMacModule, KeepersMacModule, MediaMacModule, MacStateMacModule, TelegramMacModule, GroupsMacModule, BotMacModule, WebUiMacModule, RelayMacModule, TailscaleMacModule, ProximityMacModule, TrafficMacModule, MemoryMacModule, PermissionsMacModule, SecurityMacModule],
     },
   ],
-  exports: [ModulesService, LayoutUpdatesService],
+  exports: [ModulesService, LayoutUpdatesService, LiveChartsService],
 })
 export class ModulesModule {}
