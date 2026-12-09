@@ -1,4 +1,4 @@
-import type { MigrationEntry } from '@nest-kit/sqlite';
+import type { MigrationEntry } from '@my-nestjs-kit/sqlite';
 import { baselineMigration } from './2026-11-23-001-baseline.migration';
 import { relaySourceMigration } from './2026-11-23-002-relay-source.migration';
 import { devicesViaMigration } from './2026-11-23-003-devices-via.migration';

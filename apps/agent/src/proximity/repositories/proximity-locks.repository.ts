@@ -1,4 +1,4 @@
-import { EntityRepository, LessThan, MoreThan, SqliteRepository, type SqliteWhereBuilder, type SqliteWhereQuery } from '@nest-kit/sqlite';
+import { EntityRepository, LessThan, MoreThan, SqliteRepository, type SqliteWhereBuilder, type SqliteWhereQuery } from '@my-nestjs-kit/sqlite';
 import { ProximityLockEntity } from '../entities/proximity-lock.entity';
 import { FindManyProximityLocksQuery } from '../query/find-many-proximity-locks.query';
 import { FindOneProximityLockQuery } from '../query/find-one-proximity-lock.query';

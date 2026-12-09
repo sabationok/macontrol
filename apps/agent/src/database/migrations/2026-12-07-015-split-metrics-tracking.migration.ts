@@ -1,4 +1,4 @@
-import { defineMigration } from '@nest-kit/sqlite';
+import { defineMigration } from '@my-nestjs-kit/sqlite';
 
 /**
  * Заміри по одному (owner, 2026-12-07): спільне `system.metricsTracking` стає чотирма ключами (процесор, пам'ять,

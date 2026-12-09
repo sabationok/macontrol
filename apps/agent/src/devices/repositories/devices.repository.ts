@@ -1,4 +1,4 @@
-import { EntityRepository, SqliteRepository } from '@nest-kit/sqlite';
+import { EntityRepository, SqliteRepository } from '@my-nestjs-kit/sqlite';
 import { DeviceEntity } from '../entities/device.entity';
 import { FindManyDevicesQuery } from '../query/find-many-devices.query';
 import { FindOneDeviceQuery } from '../query/find-one-device.query';

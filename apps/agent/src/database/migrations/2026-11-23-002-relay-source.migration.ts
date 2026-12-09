@@ -1,4 +1,4 @@
-import { defineMigration } from '@nest-kit/sqlite';
+import { defineMigration } from '@my-nestjs-kit/sqlite';
 
 /**
  * Webhooxy був джерелом `relay`, тепер це проксі вебу: колонка `proxy`, старі записи й лічильники

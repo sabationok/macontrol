@@ -1,4 +1,4 @@
-import { defineMigration } from '@nest-kit/sqlite';
+import { defineMigration } from '@my-nestjs-kit/sqlite';
 
 /**
  * Реєстр мереж: одна мережа — один рядок за MAC роутера (шлюзу), хоч би як звався Wi-Fi. Назву, вид і «дорога»

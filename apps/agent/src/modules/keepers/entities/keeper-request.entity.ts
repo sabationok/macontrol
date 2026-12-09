@@ -1,4 +1,4 @@
-import { Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn, StateDateColumn } from '@nest-kit/sqlite';
+import { Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn, StateDateColumn } from '@my-nestjs-kit/sqlite';
 import type { KeeperHoldEnd, KeeperRequestVia } from '../types/keeper-rule.types';
 
 /**

@@ -1,5 +1,5 @@
 import type { SessionSource, SleepTimerRecord } from '@macontrol/contracts';
-import { Column, Entity, Index, PrimaryGeneratedColumn, StateDateColumn } from '@nest-kit/sqlite';
+import { Column, Entity, Index, PrimaryGeneratedColumn, StateDateColumn } from '@my-nestjs-kit/sqlite';
 
 @Entity('sleep_timers')
 @Index(['startedAt'], { name: 'sleep_timers_started_at' })

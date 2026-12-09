@@ -1,4 +1,4 @@
-import { Column, CreateDateColumn, DeleteDateColumn, Entity, PrimaryGeneratedColumn, UpdateDateColumn } from '@nest-kit/sqlite';
+import { Column, CreateDateColumn, DeleteDateColumn, Entity, PrimaryGeneratedColumn, UpdateDateColumn } from '@my-nestjs-kit/sqlite';
 
 /**
  * Денний ліміт програми. Серед живих рядків програма одна: частковий унікальний індекс з міграції

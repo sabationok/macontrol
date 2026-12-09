@@ -1,4 +1,4 @@
-import { EntityRepository, LessThan, SqliteRepository, type SqliteWhereBuilder, type SqliteWhereQuery } from '@nest-kit/sqlite';
+import { EntityRepository, LessThan, SqliteRepository, type SqliteWhereBuilder, type SqliteWhereQuery } from '@my-nestjs-kit/sqlite';
 import { MemoryEventEntity } from '../entities/memory-event.entity';
 import { FindManyMemoryEventsQuery } from '../query/find-many-memory-events.query';
 import { FindOneMemoryEventQuery } from '../query/find-one-memory-event.query';

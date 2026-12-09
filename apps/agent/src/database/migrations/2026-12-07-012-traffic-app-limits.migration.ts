@@ -1,4 +1,4 @@
-import { defineMigration } from '@nest-kit/sqlite';
+import { defineMigration } from '@my-nestjs-kit/sqlite';
 
 /** «Трафік»: денні ліміти програм. Жива програма одна (частковий унікальний індекс), знятий ліміт — `deleted_at`. */
 export const trafficAppLimitsMigration = defineMigration({

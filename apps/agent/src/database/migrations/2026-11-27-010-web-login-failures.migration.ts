@@ -1,4 +1,4 @@
-import { defineMigration } from '@nest-kit/sqlite';
+import { defineMigration } from '@my-nestjs-kit/sqlite';
 
 /** Хибні спроби пароля Web UI: ліміт спроб на пристрій більше не скидається рестартом агента. */
 export const webLoginFailuresMigration = defineMigration({

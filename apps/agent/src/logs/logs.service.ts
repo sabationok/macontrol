@@ -1,5 +1,5 @@
 import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { LessThan } from '@nest-kit/sqlite';
+import { LessThan } from '@my-nestjs-kit/sqlite';
 import { Subject } from 'rxjs';
 import { CreateLogDto } from './dto/create-log.dto';
 import type { LogEntity } from './entities/log.entity';

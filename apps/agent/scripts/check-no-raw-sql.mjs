@@ -1,10 +1,10 @@
 // Модулі агента не пишуть SQL: лише параметри SqliteRepository, find-оператори або _qb().
-// SQL-текст дозволений тільки в shim пакета (src/nest-kit/) і в міграціях (src/database/migrations/).
+// SQL-текст дозволений тільки в пакеті @my-nestjs-kit/sqlite (node_modules, сюди не потрапляє) і в міграціях (src/database/migrations/).
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 const ROOT = new URL('../src/', import.meta.url).pathname;
-const ALLOWED = ['nest-kit/', 'database/migrations/'];
+const ALLOWED = ['database/migrations/'];
 const FORBIDDEN = [
   { pattern: /\.prepare\(/, why: 'prepared statement' },
   { pattern: /\b(?:db|_db|database)\.exec\(/, why: 'raw exec' },

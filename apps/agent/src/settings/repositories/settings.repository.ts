@@ -1,4 +1,4 @@
-import { EntityRepository, FindManyQueryBase, SqliteRepository } from '@nest-kit/sqlite';
+import { EntityRepository, FindManyQueryBase, SqliteRepository } from '@my-nestjs-kit/sqlite';
 import { SettingEntity } from '../entities/setting.entity';
 import { FindOneSettingQuery } from '../query/find-one-setting.query';
 

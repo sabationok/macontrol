@@ -1,4 +1,4 @@
-import { EntityRepository, LessThan, SqliteRepository, type SqliteWhereBuilder, type SqliteWhereQuery } from '@nest-kit/sqlite';
+import { EntityRepository, LessThan, SqliteRepository, type SqliteWhereBuilder, type SqliteWhereQuery } from '@my-nestjs-kit/sqlite';
 import { KeeperRequestEntity } from '../entities/keeper-request.entity';
 import { FindManyKeeperRequestsQuery } from '../query/find-many-keeper-requests.query';
 import { FindOneKeeperRequestQuery } from '../query/find-one-keeper-request.query';

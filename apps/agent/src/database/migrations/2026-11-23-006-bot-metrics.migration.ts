@@ -1,4 +1,4 @@
-import { defineMigration } from '@nest-kit/sqlite';
+import { defineMigration } from '@my-nestjs-kit/sqlite';
 
 /**
  * Старі денні лічильники бота (bot_metrics, плаский ключ на день) → денні бакети `bot.legacy`. Розрізів між вимірами

@@ -1,6 +1,6 @@
 # SQLite mini-ORM (`@my-nestjs-kit/sqlite`) — spec
 
-> Джерело ORM тепер — репо `~/projects/nest-sqlite-lib` (`docs/spec.md` там актуальний). Цей файл — історія виносу з awake.
+> Джерело ORM тепер — npm-пакет `@my-nestjs-kit/sqlite`, код у `~/projects/my-nestjs-kit/packages/sqlite` (`docs/spec.md` там актуальний). Цей файл — історія виносу з awake.
 
 Статус: draft, 2026-11-23. Код ще не писали. План переходу: [plans/2026-11-23-sqlite-orm-plan.md](plans/2026-11-23-sqlite-orm-plan.md).
 
@@ -149,10 +149,10 @@ this._sessions.update({ open: true }, closeSessionDto);   // closeSessionDto: Cl
 
 У репозиторіях і сервісах модулів немає тексту SQL: ні `prepare('SELECT …')`, ні `_database.db`, ні шаблонних рядків з умовами. Запит описується параметрами методів бази (`findMany(query, opts)`, `update(query, dto)`) або, коли їх не вистачає, query builder-ом. SQL пишуть лише:
 
-- сам пакет (`@nest-kit/sqlite`: `SqliteRepository`, builder, runner);
+- сам пакет (`@my-nestjs-kit/sqlite`: `SqliteRepository`, builder, runner);
 - міграції (`src/database/migrations/`): схема — текст за визначенням, і виконана міграція не повинна залежати від entity.
 
-`SqliteDataSource` модулям не інжектиться (його експорт лишається для пакета й міграцій). Перевірка — скрипт `scripts/check-no-raw-sql.mjs` у `build`: `\.prepare\(|\.exec\(|_database\.db|SqliteDataSource|DatabaseSync` у `src/**` поза `src/nest-kit/` і `src/database/migrations/` — помилка збірки.
+`SqliteDataSource` модулям не інжектиться (його експорт лишається для пакета й міграцій). Перевірка — скрипт `scripts/check-no-raw-sql.mjs` у `build`: `\.prepare\(|\.exec\(|_database\.db|SqliteDataSource|DatabaseSync` у `src/**` поза `src/database/migrations/` (пакет лежить у `node_modules`, скрипт його не бачить) — помилка збірки.
 
 ### Query builder
 
@@ -316,26 +316,12 @@ export const remoteAccessMigration = defineMigration({
 - `ts_like` — лінійний wildcard-matcher по кодових точках, не RegExp (немає ReDoS на `%a%a…%b`); підряд `%` схлопуються, шаблон довший за 500 символів — помилка запиту.
 - SQL міграцій (`exec`, `definition` у `addColumnIfMissing`) — текст автора міграції, не вхід користувача.
 
-## Розкладка shim
+## Пакет
 
-```
-agent/src/nest-kit/
-├── README.md                 що лежить у shim і куди переїде
-└── sqlite/                   // TEMP nest-kit shim — target: @my-nestjs-kit/sqlite
-    ├── index.ts
-    ├── sqlite.module.ts
-    ├── data-source/sqlite-data-source.ts
-    ├── metadata/{metadata-storage.ts, entity-meta.types.ts, naming-strategy.ts}
-    ├── decorators/{entity,column,many-to-one,one-to-one,one-to-many,primary-column,primary-generated-column,state-date-column,create-date-column,update-date-column,delete-date-column,index,entity-repository,inject-repository,migration}.decorator.ts
-    ├── repository/{sqlite-repository.ts, helpers/build-where.ts, helpers/map-row.ts}
-    ├── query-builder/{sqlite-query-builder.ts, helpers/compile-query.ts, types/query-builder.types.ts}
-    ├── operators/{find-operator.ts, equal.ts, not.ts, is-null.ts, in.ts, between.ts, less-than.ts, less-than-or-equal.ts, more-than.ts, more-than-or-equal.ts, like.ts, i-like.ts, and.ts, index.ts}
-    ├── data-source/helpers/register-ts-like.ts
-    ├── migrations/{migrations-runner.ts, migrations.service.ts, define-migration.ts, migration-context.ts, types/migration.types.ts}
-    └── schema/{schema-sql.ts, schema-inspector.ts}
-```
-
-Імпорт тільки через alias `@nest-kit/sqlite`. Кожен файл починається з `// TEMP nest-kit shim — target: @my-nestjs-kit/sqlite`.
+ORM — npm-пакет `@my-nestjs-kit/sqlite` (`^0.1.0`, dist-tag `latest`), джерело `~/projects/my-nestjs-kit/packages/sqlite`,
+spec `docs/spec.md` там. Імпорт тільки `@my-nestjs-kit/sqlite`; esbuild вклеює його скомпільований `dist` в `agent.cjs`
+(не `external`). Правки ORM — лише через `my-nestjs-kit-maintainer`. До 2026-12-09 тут лежала вендорена копія
+`src/nest-kit/sqlite` з alias `@nest-kit/*`; її прибрано.
 
 ## Поза v1
 

@@ -1,5 +1,5 @@
 import type { StatGranularity, StatMetrics } from '@macontrol/contracts';
-import { Column, Entity, Index, PrimaryColumn } from '@nest-kit/sqlite';
+import { Column, Entity, Index, PrimaryColumn } from '@my-nestjs-kit/sqlite';
 
 /** Бакет статистики. Глобальна серія — `subjectId` '' (NULL у первинному ключі SQLite не конфліктує). */
 @Entity('metric_snapshots')

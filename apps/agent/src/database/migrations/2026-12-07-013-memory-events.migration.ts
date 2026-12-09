@@ -1,4 +1,4 @@
-import { defineMigration } from '@nest-kit/sqlite';
+import { defineMigration } from '@my-nestjs-kit/sqlite';
 
 /** Події модуля «Памʼять» для сторінки «Історія». */
 export const memoryEventsMigration = defineMigration({

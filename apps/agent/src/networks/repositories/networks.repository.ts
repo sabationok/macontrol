@@ -1,4 +1,4 @@
-import { EntityRepository, SqliteRepository } from '@nest-kit/sqlite';
+import { EntityRepository, SqliteRepository } from '@my-nestjs-kit/sqlite';
 import { NetworkEntity } from '../entities/network.entity';
 import { FindManyNetworksQuery } from '../query/find-many-networks.query';
 import { FindOneNetworkQuery } from '../query/find-one-network.query';

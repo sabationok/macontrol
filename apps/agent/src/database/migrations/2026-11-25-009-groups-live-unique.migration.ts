@@ -1,4 +1,4 @@
-import { defineMigration } from '@nest-kit/sqlite';
+import { defineMigration } from '@my-nestjs-kit/sqlite';
 
 /**
  * «Групи»: серед живих рядків (не відв'язаних) група провайдера одна і прив'язана група одна. Перед індексами дані

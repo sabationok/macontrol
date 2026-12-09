@@ -10,24 +10,9 @@ const optional = [
 ];
 
 /**
- * `@nest-kit/*` (shim майбутніх пакетів кіта) → скомпільований `dist/tsc/nest-kit/*`. tsc не переписує alias,
- * а без плагіна esbuild за `paths` з tsconfig узяв би `.ts` з `src` — без метаданих декораторів, і DI Nest зламався б.
- */
-const nestKitShim = {
-  name: 'nest-kit-shim',
-  setup(builder) {
-    builder.onResolve({ filter: /^@nest-kit\// }, (args) => {
-      const base = resolve('dist/tsc/nest-kit', args.path.slice('@nest-kit/'.length));
-      const file = existsSync(`${base}.js`) ? `${base}.js` : resolve(base, 'index.js');
-      if (!existsSync(file)) return { errors: [{ text: `nest-kit shim not compiled: ${args.path}` }] };
-      return { path: file };
-    });
-  },
-};
-
-/**
  * `@my-nestjs-kit/<pkg>` (TEMP shims in src/my-nestjs-kit) → скомпільований `dist/tsc/my-nestjs-kit/<pkg>`.
- * Лише перелічені пакети: wildcard зіпсував би alias, коли поряд стоятиме встановлений пакет кіта.
+ * Лише перелічені пакети: wildcard зіпсував би встановлений `@my-nestjs-kit/sqlite`, який esbuild бере з
+ * node_modules (скомпільований dist з метаданими декораторів) і вклеює в agent.cjs.
  */
 const kitShimPackages = ['nodes'];
 const kitShim = {
@@ -51,7 +36,7 @@ await build({
   format: 'cjs',
   outfile: 'dist/agent.cjs',
   external: optional,
-  plugins: [nestKitShim, kitShim],
+  plugins: [kitShim],
   legalComments: 'none',
   // node-fetch у Telegraf перевіряє signal за іменем класу; без keepNames esbuild перейменовує AbortSignal.
   keepNames: true,

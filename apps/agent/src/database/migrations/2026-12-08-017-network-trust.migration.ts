@@ -1,4 +1,4 @@
-import { defineMigration } from '@nest-kit/sqlite';
+import { defineMigration } from '@my-nestjs-kit/sqlite';
 
 /**
  * Довіра переїжджає з назви Wi-Fi на мережу (MAC роутера): `networks.trusted_at`. Мережі, де бачили довірену назву,

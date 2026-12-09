@@ -46,7 +46,7 @@
 
 Що Mia замінює: **крок «пароль»** (`POST /api/auth/login`, `DashboardPasswordService`, ліміт спроб, хеш пароля, поле «Пароль дашборду», `PASSWORD_NOT_SET`). Вхід = `web-device` + успішний Mia-callback → `web` сесія тієї ж таблиці.
 
-Нове в SQLite (ORM `@nest-kit/sqlite`, стани — таймстемпи):
+Нове в SQLite (ORM `@my-nestjs-kit/sqlite`, стани — таймстемпи):
 - `identities`: `id`, `provider='mia'`, `sub`, `role='owner'`, `createdAt`, `revokedAt` (поки один рядок);
 - `web_sessions` + `identityId`, `loginMethod` (`password` | `mia` | `telegram`, як уже заплановано в connection-channels-spec §4), `miaSid`;
 - `mia_grants`: `webSessionId`/`miaSid`, `refreshTokenEnc` (шифр. AES-GCM, ключ у секретах Mac, не в БД), `accessExp`. Токени не в логах, не в URL, не в відповідях.

@@ -374,8 +374,8 @@ validation, and rename with the IDE refactoring, never by search and replace.
   keys must survive a split (a carved-out submodule keeps the old prefix). Telegram (bot / commands, notifications,
   stats) and webhooxy (webhooks intake, request proxy) are the model cases.
 - **Registration by nodes.** The kit's nodes pattern (`@my-nestjs-kit/nodes`, source
-  `~/projects/mia-erp-server/packages/nest-kit/src/nodes`) as a shim `agent/src/nest-kit/nodes/` (`@nest-kit/nodes`,
-  header `// TEMP nest-kit shim — target: @my-nestjs-kit/nodes`, row in `agent/src/nest-kit/README.md`, copied
+  `~/projects/mia-erp-server/packages/nest-kit/src/nodes`) as a shim `agent/src/my-nestjs-kit/nodes/` (`@my-nestjs-kit/nodes`,
+  header `// TEMP my-nestjs-kit shim — target: @my-nestjs-kit/nodes`, row in `agent/src/my-nestjs-kit/README.md`, copied
   as is). Hosts `ui-modules` (key = module id), `ui-groups`, `notifications` (channel id). Replaces the
   `MAC_MODULES` inject; order stays with `ModuleOrderService`; the registry is read lazily, never in a constructor; a
   key taken twice fails the start. The webhooks dispatcher (kit `NodesModule` + `WebhooksModule`, spec §2) would

@@ -1,4 +1,4 @@
-import { Column, Entity, Index, PrimaryGeneratedColumn } from '@nest-kit/sqlite';
+import { Column, Entity, Index, PrimaryGeneratedColumn } from '@my-nestjs-kit/sqlite';
 import type { MemoryEventKind } from '../types/memory-event.types';
 import type { MemoryPressure } from '../types/memory-sample.types';
 

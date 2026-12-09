@@ -1,4 +1,4 @@
-import { defineMigration } from '@nest-kit/sqlite';
+import { defineMigration } from '@my-nestjs-kit/sqlite';
 
 /** Канал, через який сполучено пристрій. */
 export const devicesViaMigration = defineMigration({

@@ -199,7 +199,7 @@ export interface GroupProvider {
 - Адаптер Telegram (`agent/src/telegram/groups/`) реалізує `GroupProvider` поверх уже запущеного `Telegraf` з
   `TelegramBotService` і переводить `my_chat_member` у нейтральні події ядра (`group.added`, `group.removed`,
   `group.rightsChanged`).
-- Реєстрація провайдера: коли з'явиться nodes-shim (`agent/src/nest-kit/nodes`, зараз його ще немає [код]) — вузол на
+- Реєстрація провайдера: коли з'явиться nodes-shim (`agent/src/my-nestjs-kit/nodes`) — вузол на
   host `group-providers`; до того — один provider-токен `GROUP_PROVIDERS` з одним елементом. Не будувати другий
   самописний реєстр із `register()` у конструкторі (той самий борг, що в transports і notifications).
 - Slack / Discord мають «канали» і «треди», а не топіки; `capabilities` каже, що є, і сторінка показує неможливе сірим з
@@ -288,7 +288,7 @@ auth-flow не дав principal-ів з правами [висновок, узг
 
 ### 6.5 Сутності і стан
 
-SQLite через `@nest-kit/sqlite`, одна міграція `2026-11-2x-008-groups.migration.ts` у `agent/src/database/migrations/`.
+SQLite через `@my-nestjs-kit/sqlite`, одна міграція `2026-11-2x-008-groups.migration.ts` у `agent/src/database/migrations/`.
 Стан — nullable timestamp, похідні bool лише у відповіді.
 
 ```ts

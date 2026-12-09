@@ -1,4 +1,4 @@
-import { Column, CreateDateColumn, DeleteDateColumn, Entity, Index, PrimaryGeneratedColumn, StateDateColumn } from '@nest-kit/sqlite';
+import { Column, CreateDateColumn, DeleteDateColumn, Entity, Index, PrimaryGeneratedColumn, StateDateColumn } from '@my-nestjs-kit/sqlite';
 
 @Entity('group_topics')
 @Index(['groupId'], { name: 'group_topics_group' })

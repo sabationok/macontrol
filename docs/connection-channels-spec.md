@@ -80,7 +80,7 @@ Nest provider з `handle(req)`, `validateReq`, `process(job)`, що прив'я�
 запит; валідація й ідемпотентність — справа вузла.
 
 Кіт зараз не тягнемо: він ще не готовий. Коли дійде до коду — лише мінімальний локальний shim за глобальним правилом
-(`agent/src/nest-kit/{nodes,webhooks}/`, імпорт через `@nest-kit/*`, коментар `// TEMP nest-kit shim — target:
+(`agent/src/my-nestjs-kit/{nodes,webhooks}/`, імпорт через `@my-nestjs-kit/<pkg>`, коментар `// TEMP my-nestjs-kit shim — target:
 @my-nestjs-kit/<pkg>`), з тими самими іменами й формами, щоб потім замінити імпорт на пакет. Поточний
 `agent/src/webhooks` переходить на цю схему тоді ж.
 

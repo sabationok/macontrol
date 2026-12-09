@@ -1,4 +1,4 @@
-import { Column, Entity, PrimaryGeneratedColumn, StateDateColumn } from '@nest-kit/sqlite';
+import { Column, Entity, PrimaryGeneratedColumn, StateDateColumn } from '@my-nestjs-kit/sqlite';
 import type { NetworkCost, NetworkKind } from '../constants/networks';
 
 /** Мережа, де був Mac. Ключ — MAC роутера (унікальний індекс з міграції `2026-12-08-016-networks`). */

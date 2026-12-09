@@ -1,5 +1,5 @@
 import type { LogRecord } from '@macontrol/contracts';
-import { Column, Entity, Index, PrimaryGeneratedColumn } from '@nest-kit/sqlite';
+import { Column, Entity, Index, PrimaryGeneratedColumn } from '@my-nestjs-kit/sqlite';
 
 @Entity('logs')
 @Index(['at'], { name: 'logs_at' })

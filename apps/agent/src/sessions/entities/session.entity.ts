@@ -1,5 +1,5 @@
 import type { SessionRecord, SessionSource } from '@macontrol/contracts';
-import { Column, Entity, Index, PrimaryGeneratedColumn, StateDateColumn } from '@nest-kit/sqlite';
+import { Column, Entity, Index, PrimaryGeneratedColumn, StateDateColumn } from '@my-nestjs-kit/sqlite';
 
 @Entity('sessions')
 @Index(['startedAt'], { name: 'sessions_started_at' })

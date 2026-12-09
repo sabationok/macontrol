@@ -1,4 +1,4 @@
-import { defineMigration } from '@nest-kit/sqlite';
+import { defineMigration } from '@my-nestjs-kit/sqlite';
 
 /** Keepers: правила програм (жива програма одна, прибране — `deleted_at`) і запити програм тримати Mac без сну. */
 export const keepersMigration = defineMigration({

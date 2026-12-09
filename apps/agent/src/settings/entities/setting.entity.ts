@@ -1,5 +1,5 @@
 import type { SettingValue } from '@macontrol/contracts';
-import { Column, Entity, PrimaryColumn } from '@nest-kit/sqlite';
+import { Column, Entity, PrimaryColumn } from '@my-nestjs-kit/sqlite';
 
 /** Значення лежить як JSON, щоб bool і число не поверталися рядками. */
 @Entity('settings')

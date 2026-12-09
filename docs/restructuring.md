@@ -40,7 +40,7 @@
 - [?] `TableName` enum і `@Entity(TableName.X)` у всіх сутностях. Зараз `@Entity('metric_snapshots')` із рядком.
 - [?] `BaseEntity` з `id`, `createdAt`, `updatedAt`, `deletedAt`. Для `MetricSnapshotEntity` це зміна схеми: складений первинний ключ переходить на surrogate `id` плюс unique-індекс, потрібна міграція `awake.db`.
 - [ ] Контракт `Base` у `packages/contracts`.
-- [ ] Shim `agent/src/nest-kit/sqlite`: `BaseEntity` і `TableName` поширити через `nest-sqlite-lib-maintainer`, а не локально.
+- [ ] ORM `@my-nestjs-kit/sqlite` (npm): `BaseEntity` і `TableName` поширити через `my-nestjs-kit-maintainer`, а не локально.
 
 ## 5. Контракти: розбиття MacState
 
@@ -56,7 +56,7 @@
 ## 7. Відкладено
 
 - [ ] MCP-сервер над агентом. Це новий процес-клієнт; спершу треба його розкладку (клієнт API, без власного стану).
-- [ ] Валідація DTO й query через `class-validator` (шим `src/nest-kit/validation/`).
+- [ ] Валідація DTO й query через `class-validator` (шим `src/my-nestjs-kit/validation/`).
 - [ ] Валідація API агента.
 
 ## Перевірка після кожного кроку

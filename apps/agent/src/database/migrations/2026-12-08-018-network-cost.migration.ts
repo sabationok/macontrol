@@ -1,4 +1,4 @@
-import { defineMigration } from '@nest-kit/sqlite';
+import { defineMigration } from '@my-nestjs-kit/sqlite';
 
 /**
  * «Дорога» (так / ні / як каже macOS) стає вартістю за рівнями: `networks.cost` — `auto` (за видом), `low`, `medium`,

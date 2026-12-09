@@ -1,4 +1,4 @@
-import { FindManyQueryBase } from '@nest-kit/sqlite';
+import { FindManyQueryBase } from '@my-nestjs-kit/sqlite';
 import type { KeeperRequestVia } from '../types/keeper-rule.types';
 
 export class FindManyKeeperRequestsQuery extends FindManyQueryBase {
