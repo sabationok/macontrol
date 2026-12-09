@@ -36,6 +36,8 @@ split or merged) starts with a mockup shown to the owner in the chat, before any
   or a client shell is composed only from their components; no ad hoc markup, styles or one-off views in a page.
 - A missing component goes into the lib first (web: `src/ui`; Mac: the swift-umbra-lib session), then the screen
   uses it. Components carry no lib prefix (`Segmented`, not `UmbraSegmented`).
+- A label never repeats its context (owner, 2026-12-09): row «Запис» → buttons «Почати» / «Зупинити», row «Довіра» →
+  «Скасувати», a page in module Traffic → «Мережа». Read what is above the label first; usually one verb is left.
 - Labels come from the server route index, never from the client: a module's entry in the menu, crumbs and title is
   `shell.modules[].title`; other pages use `page.title`. A client never renames or hard-codes a label.
 
