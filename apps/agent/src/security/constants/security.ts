@@ -90,3 +90,8 @@ export const DEFAULT_POLICIES: Record<string, Partial<Record<string, ChannelPoli
   'telegram-macontrol-chat': { awake: 'allow' },
   'telegram-macontrol-miniapp-tailscale': { awake: 'allow' },
 };
+
+/** Значення з коробки на stage preview (owner, 2026-12-09): Mac там вигаданий, тож дозволено все з будь-якого каналу. */
+export const PREVIEW_DEFAULT_POLICIES: Record<string, Partial<Record<string, ChannelPolicy>>> = {
+  [SECURITY_ROOT]: Object.fromEntries(COMMAND_GROUPS.map((group) => [group.id, 'allow'])),
+};

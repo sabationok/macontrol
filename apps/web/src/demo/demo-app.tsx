@@ -3,7 +3,7 @@ import type { StateFull, UiPageLayout } from '@macontrol/contracts';
 import { Activity } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import type { Tagged } from '@/live/pairing/agent-api';
-import type { UiSource } from '@/live/sources';
+import { localSource, type UiSource } from '@/live/sources';
 import { useUiLayout } from '@/live/use-ui-layout';
 import { interceptorNotice, withPreview } from '@/mocks/preview-interceptor';
 import { isPreviewStage } from '@/mocks/preview-stage';
@@ -119,19 +119,38 @@ export function DemoApp() {
   return isPreviewStage() ? <PreviewApp /> : <LiveApp />;
 }
 
+/** Проксі сервера Next до сервера прев'ю (`app/api/server`): токен додає Next, браузер його не бачить. */
+const PREVIEW_SERVER_BASE = '/api/server';
+
+/** Чи є сервер прев'ю: проксі відповів індексом. Немає (404) чи недоступний (502) — прев'ю на знімку dev. */
+async function hasPreviewServer(): Promise<boolean> {
+  const res = await fetch(`${PREVIEW_SERVER_BASE}/api/ui/shell`, { cache: 'no-store' }).catch(() => null);
+  return !!res?.ok;
+}
+
+/** Stage preview: зі своїм сервером (мок-воркер, `pnpm server:preview`), якщо він є, інакше на знімку dev. */
 function PreviewApp() {
-  const source = useMemo(() => withPreview(snapshotSource(), fetchMockStat), []);
+  const [server, setServer] = useState<boolean | null>(null);
+  useEffect(() => {
+    void hasPreviewServer().then(setServer);
+  }, []);
+  if (server === null) return <div className="s-loading">MaControl…</div>;
+  return <PreviewView server={server} />;
+}
+
+function PreviewView({ server }: { server: boolean }) {
+  const source = useMemo(() => withPreview(server ? localSource(null, PREVIEW_SERVER_BASE) : snapshotSource(), fetchMockStat), [server]);
   const { shell, pages, loaded, send } = useUiLayout(source, POLL_MS);
   const state = useLiveState(source);
   if (!loaded || !shell) return <div className="s-loading">MaControl…</div>;
   return (
     <AppStateProvider value={state}>
-      {/* Події приймає інтерцептор: прості налаштування — у стейт, дії з мок-маршрутом — відповідь, решта — тост. */}
+      {/* Події приймає інтерцептор: моки — собі, решта — серверу прев'ю; без нього прості налаштування — у стейт. */}
       <ServerRuntimeProvider mode="live" send={send} notifyError={interceptorNotice}>
         <Shell
           shell={shell}
           pages={pages}
-          sideNote={<PreviewNote />}
+          sideNote={<PreviewNote server={server} />}
         />
       </ServerRuntimeProvider>
     </AppStateProvider>
@@ -234,12 +253,12 @@ function formatAge(s: number): string {
 }
 
 /** Плашка внизу сайдбару на stage preview: сервера тут немає за задумом, а не через збій. */
-function PreviewNote() {
+function PreviewNote({ server }: { server: boolean }) {
   return (
-    <div className="s-server" data-tone="off">
+    <div className="s-server" data-tone={server ? 'ok' : 'off'}>
       <Activity />
       <span>
-        Сервера немає
+        {server ? "Сервер прев'ю" : 'Сервера немає'}
         <br />
         <small>Stage preview · тестові дані</small>
       </span>

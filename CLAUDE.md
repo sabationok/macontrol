@@ -110,8 +110,8 @@ from the branch `dev` only. Decided by the owner, 2026-12-05:
 
 - **dev** (`macontrol-dev.vercel.app`): login, then a read-only view of what the dev server published to the store. No
   preview mode, no mocks, no «Прев'ю» button. The Mac's local Web UI has no preview either.
-- **preview** (`macontrol-preview.vercel.app`): a stage with no login. It may get a server of its own later, but it must
-  always work without one; today there is none. The Web UI always runs through the preview interceptor
+- **preview** (`macontrol-preview.vercel.app`): a stage with no login. It may have a server of its own (below), but it must
+  always work without one. The Web UI always runs through the preview interceptor
   (`apps/web/src/mocks/preview-interceptor.ts`), today over a frozen snapshot of dev (owner, 2026-12-06): the Vercel
   server copies dev's `ui:shell` / `ui:page:*` / `ui:state` from the store into `macontrol:mock:preview:snapshot:*`
   with a TTL (`src/server/mock/dev-snapshot.vercel.ts`) and serves it on `/api/ui/*`; no snapshot means an empty
@@ -122,6 +122,15 @@ from the branch `dev` only. Decided by the owner, 2026-12-05:
   stores it with a TTL. A mock module declares `stats: [{ name, path }]`; the interceptor only fetches and puts the
   value into the state at `path`; the node reads it through `bind: { props: … }`.
 - Only the mock modules exist on preview. A real server module shows up there only once it has a mock.
+- **Preview server** (owner, 2026-12-09): `pnpm server:preview` runs the same server with `MACONTROL_STAGE=preview`
+  and a mock worker (`apps/agent/preview/mock-worker.mjs`: invented Mac state, memory / traffic / CPU reports, requests
+  change only that state, the guard ends sessions on time). Fully apart from dev: ports 47810–47812, its own folder
+  `~/Library/Application Support/MaControl/preview` (DB, token, socket, empty secret files), no Telegram bot, store,
+  webhooxy, Envify or Tailscale; channel policy allows everything there. `pnpm dev:web:preview` runs the preview Web UI
+  locally against it: the Next route `/api/server/*` proxies `/api/ui/{shell,pages,events,live}` and adds the server's
+  token (`PREVIEW_SERVER_URL`, `PREVIEW_SERVER_TOKEN`), so the browser never sees it. With the server there, real modules
+  run on it (derived values, sessions, toasts come back as live patches) and the mocks keep their own routes and
+  settings; without it, the snapshot path above. The hosted preview has no server yet.
 
 ## Server separately from the app in dev
 

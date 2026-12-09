@@ -1,4 +1,4 @@
-// Інтерцептор stage preview (owner, 2026-12-05): лише там, де сервера немає; на dev і production не вмикається.
+// Інтерцептор stage preview (owner, 2026-12-05): лише на stage preview, з сервером прев'ю чи без; на dev і production не вмикається.
 import { applyStatePatch, readStatePath, settingStatePath } from '@macontrol/contracts';
 import type { AppState, LiveMessage, SettingRef, StatePatchOp, UiEvent, UiNotify, UiNodeProps, UiNodeRow, UiPage, UiPageInfo, UiPageLayout, UiShell } from '@macontrol/contracts';
 import type { Tagged } from '@/live/pairing/agent-api';
@@ -146,6 +146,15 @@ class PreviewStore {
     return this._seed(layout);
   }
 
+  /**
+   * Подія належить мокам: дія з маршрутом мок-модуля чи налаштування, чиє значення дала мок-сторінка. Решту, коли є
+   * сервер прев'ю, виконує він.
+   */
+  owns(event: UiEvent): boolean {
+    if (event.type === 'setting') return this._seeds.has(settingValuePath(event.change));
+    return !!ROUTES.get(event.action.module)?.[event.action.name];
+  }
+
   /** Відповідь мок-API на подію. Налаштування — вбудований маршрут: значення за його адресою в стейті. */
   handle(event: UiEvent): MockReply | null {
     if (event.type === 'setting') {
@@ -242,6 +251,8 @@ export type StatFetcher = (name: string) => Promise<unknown>;
  * Клієнтський інтерцептор прев'ю: стоїть між Web UI і сервером, компоненти про нього не знають.
  * - Читання: індекс і живі сторінки — з сервера; живі сторінки доповнені вузлами з позначкою «прев'ю»; цілком нові
  *   сторінки — тестові дані з фабрик `mocks/modules/`.
+ * - Сервер прев'ю (`pnpm server:preview`, мок-воркер) є — події справжніх модулів виконує він; моки лишають собі
+ *   свої маршрути і свої налаштування (`PreviewStore.owns`). Решта пунктів — для прев'ю без сервера.
  * - Налаштування: на сервер не йдуть, значення лягає в стейт клієнта патчем, як від сервера (`PreviewStore.live`).
  * - Дії: маршрути мок-модулів (`MockModule.routes`) відповідають, як сервер (статус, патч стейту, `notify`); дії
  *   без маршруту — помилка «не підтримується в прев'ю», як від сервера. Що за контрол її надіслав — неважливо.
@@ -270,6 +281,8 @@ export function withPreview(source: UiSource, fetchStat?: StatFetcher): UiSource
       return { tag: result.tag, data: store.serve(patchLayout(result.data, PATCHES, new Date())) };
     },
     async send(event) {
+      // Сервер прев'ю є — справжні модулі виконує він, його патчі приходять живим каналом.
+      if (source.send && !store.owns(event)) return source.send(event);
       await new Promise((resolve) => setTimeout(resolve, LATENCY_MS));
       const reply = store.handle(event);
       if (!reply) throw new InterceptorError('INTERCEPTOR_UNSUPPORTED', "Ця дія в прев'ю не підтримується");

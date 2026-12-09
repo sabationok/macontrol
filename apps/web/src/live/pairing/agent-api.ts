@@ -22,15 +22,15 @@ export async function callAgent<T>(path: string, token: string | null, init: Req
  * GET з `If-None-Match`: `null` — `304`, у клієнта вже та сама версія; інакше дані і новий ETag. Тег ставимо самі,
  * щоб `304` дійшов до коду, а не підмінився кешем браузера: так незмінна сторінка не перемальовується.
  */
-export async function callAgentTagged<T>(path: string, token: string | null, tag: string | null): Promise<Tagged<T> | null> {
-  const res = await request(path, token, tag ? { headers: { 'If-None-Match': tag } } : {}, '');
+export async function callAgentTagged<T>(path: string, token: string | null, tag: string | null, base = ''): Promise<Tagged<T> | null> {
+  const res = await request(path, token, tag ? { headers: { 'If-None-Match': tag } } : {}, base);
   if (res.status === 304) return null;
   return { tag: res.headers.get('ETag'), data: await parse<T>(res) };
 }
 
 /** Потоковий GET (NDJSON живого каналу): відповідь як є, тіло читає викликач. Не 2xx — виняток зі статусом. */
-export async function streamAgent(path: string, token: string | null, signal: AbortSignal): Promise<Response> {
-  const res = await request(path, token, { signal, cache: 'no-store' }, '');
+export async function streamAgent(path: string, token: string | null, signal: AbortSignal, base = ''): Promise<Response> {
+  const res = await request(path, token, { signal, cache: 'no-store' }, base);
   if (!res.ok || !res.body) throw Object.assign(new Error(res.statusText || 'Сервер недоступний'), { status: res.status }) as AgentError;
   return res;
 }

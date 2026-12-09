@@ -8,7 +8,8 @@ import { readDevSnapshot, SNAPSHOT_PREFIX } from './mock/dev-snapshot.vercel';
  * Stage цього деплою Web UI з env (`STAGE`), не з NODE_ENV: `production` і `preview` лише явно, інакше `dev`.
  * dev і production читають інтерфейс зі сховища, з префікса сервера MaControl свого stage (`STORE_STAGE_PREFIX`).
  * `preview` (owner, 2026-12-05) — stage без сервера: моки (`src/mocks`, `/api/mock`) поверх застиглого знімка dev
- * (owner, 2026-12-06; `mock/dev-snapshot.vercel.ts`). Знімка немає — лише моки.
+ * (owner, 2026-12-06; `mock/dev-snapshot.vercel.ts`). Знімка немає — лише моки. Є сервер прев'ю
+ * (`PREVIEW_SERVER_URL`, `preview-server.vercel.ts`) — Web UI ходить у нього через `/api/server/*` (owner, 2026-12-09).
  */
 export type Stage = StoreStage | 'preview';
 

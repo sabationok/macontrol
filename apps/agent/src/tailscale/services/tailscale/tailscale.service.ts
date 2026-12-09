@@ -52,7 +52,7 @@ export class TailscaleService {
   }
 
   async refresh() {
-    const cli = findTailscaleCli();
+    const cli = this._config.tailscale ? findTailscaleCli() : null;
     if (!cli) return this._set({ ...INITIAL });
     try {
       const status = parseTailscaleStatus(await runTailscale(cli, ['status', '--json']));
@@ -83,7 +83,7 @@ export class TailscaleService {
    */
   async apply(enabled: boolean) {
     await this.refresh();
-    const cli = findTailscaleCli();
+    const cli = this._config.tailscale ? findTailscaleCli() : null;
     const { running, serving } = this.state;
     if (!cli || !running || enabled === serving) return;
     const httpsPort = this._config.tailnetHttpsPort;

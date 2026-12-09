@@ -13,6 +13,8 @@ export async function middleware(request: NextRequest) {
   if (isPreviewStage() && (request.method === 'GET' || request.method === 'HEAD')) return NextResponse.next();
   // Копія dev на preview (інтервал і «Оновити»): пише лише в мок-ключі preview, не в dev.
   if (isPreviewStage() && request.nextUrl.pathname === '/api/mock/snapshot') return NextResponse.next();
+  // Події в сервер прев'ю (проксі `/api/server/*`): його дані вигадані, вхід не потрібен.
+  if (isPreviewStage() && request.nextUrl.pathname === '/api/server/api/ui/events') return NextResponse.next();
   // Конфіг вебу preview (розмиття скла): пише лише в ключ свого stage.
   if (isPreviewStage() && request.nextUrl.pathname === '/api/web-config') return NextResponse.next();
   if (await isSessionValid(request.cookies.get(SESSION_COOKIE)?.value)) return NextResponse.next();

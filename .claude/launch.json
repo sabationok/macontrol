@@ -13,18 +13,8 @@
     },
     {
       "name": "web-preview",
-      "runtimeExecutable": "env",
-      "runtimeArgs": [
-        "STAGE=preview",
-        "pnpm",
-        "--filter",
-        "@macontrol/web",
-        "exec",
-        "next",
-        "dev",
-        "-p",
-        "3219"
-      ],
+      "runtimeExecutable": "scripts/web-preview.sh",
+      "runtimeArgs": [],
       "port": 3219
     }
   ]
