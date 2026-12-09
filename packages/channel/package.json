@@ -1,0 +1,20 @@
+{
+  "name": "@macontrol/channel",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "scripts": {
+    "check": "../../apps/agent/node_modules/.bin/tsc -p .",
+    "test": "node --import ./test/ts-resolve.mjs --test test/*.test.ts"
+  },
+  "dependencies": {
+    "@noble/ciphers": "2.5.0",
+    "@noble/curves": "2.5.0",
+    "@noble/hashes": "2.5.0"
+  },
+  "devDependencies": {
+    "auth-by-sign": "github:sabationok/auth-by-sign#v0.2.0"
+  }
+}
