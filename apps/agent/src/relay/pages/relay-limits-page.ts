@@ -1,19 +1,17 @@
-import type { UiNode, UiPage } from '@macontrol/contracts';
+import { defineProps } from '@macontrol/contracts';
+import type { UiNode, UiPage, UiSection, UiSelect } from '@macontrol/contracts';
 import type { ModuleContext } from '../../modules/types/mac-module';
 import { RELAY_LIMIT_KEYS, RELAY_LIMITS_PAGE } from '../constants/relay-settings';
-import { effectiveLimit } from '../helpers/effective-limit';
-import type { RelayStateSnapshot } from '../types/relay-status.types';
+import { relayLimitStateKey } from '../helpers/relay-live';
 
-/** Select ліміту з тим, що реально діє у webhooxy, у підказці. */
-function limitNode(ctx: ModuleContext, key: string, state: RelayStateSnapshot): UiNode {
+/** Select ліміту; що реально діє у webhooxy — у підказці зі стейту (`live.relay.limits.hints.<поле>`). */
+function limitNode(ctx: ModuleContext, key: string): UiNode {
   const node = ctx.settingNode(key);
-  const effective = effectiveLimit(state.limits.effective, key);
-  return effective === null ? node : ({ ...node, hint: `Діє: ${effective}` } as UiNode);
+  return { ...node, bind: defineProps<UiSelect>({ hint: `live.relay.limits.hints.${relayLimitStateKey(key)}` }) };
 }
 
 /** «Ліміти»: перевизначення лімітів кімнати webhooxy і те, що з них діє. */
-export function buildRelayLimitsPage(ctx: ModuleContext, state: RelayStateSnapshot): UiPage {
-  const { limits } = state;
+export function buildRelayLimitsPage(ctx: ModuleContext): UiPage {
   return {
     id: RELAY_LIMITS_PAGE,
     module: 'relay',
@@ -27,10 +25,9 @@ export function buildRelayLimitsPage(ctx: ModuleContext, state: RelayStateSnapsh
         id: 'limits',
         type: 'section',
         title: 'Ліміти кімнати',
-        footer: limits.error
-          ? `webhooxy не прийняв останні ліміти (${limits.error}); діють попередні.`
-          : 'Діють одразу, без перепідключення. «Як у webhooxy» — поле не передається.',
-        children: RELAY_LIMIT_KEYS.map((key) => limitNode(ctx, key, state)),
+        footer: 'Діють одразу, без перепідключення. «Як у webhooxy» — поле не передається.',
+        bind: defineProps<UiSection>({ footer: 'live.relay.limits.footer' }),
+        children: RELAY_LIMIT_KEYS.map((key) => limitNode(ctx, key)),
       },
     ],
   };

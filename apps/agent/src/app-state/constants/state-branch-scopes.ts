@@ -23,4 +23,6 @@ export const STATE_BRANCH_SCOPES: Readonly<Record<string, UiScope>> = {
   'live.permissions': 'local',
   // Tailscale: адреса Mac у tailnet лише для аппки на Mac, як і сторінка.
   'live.tailscale': 'mac',
+  // Webhooxy налаштовують лише в аппці на Mac: хто підключався і URL — туди ж.
+  'live.relay': 'mac',
 };
