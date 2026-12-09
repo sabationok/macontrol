@@ -63,8 +63,8 @@ export class TailscaleStrategy implements AuthStrategy {
   private _checkOrigin(req: Request) {
     const origin = req.headers.origin;
     if (SAFE_METHODS.has(req.method) || !origin) return;
-    const dnsName = this._tailscale.state.dnsName;
-    if (dnsName && origin === `https://${dnsName}`) return;
+    const { url } = this._tailscale.state;
+    if (url && origin === url) return;
     throw new AppException(API_ERROR_CODES.forbiddenOrigin, 'Cross-site request', HttpStatus.FORBIDDEN);
   }
 }

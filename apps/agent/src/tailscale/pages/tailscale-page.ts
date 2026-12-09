@@ -53,11 +53,11 @@ export function buildTailscalePage(state: TailscaleState, enabledNode: UiNode, a
         id: 'tailscale',
         type: 'section',
         title: 'Tailscale',
-        footer: 'Web UI і сполучення з твоїх пристроїв у tailnet з будь-якої мережі: https на *.ts.net через tailscale serve.',
+        footer: 'Web UI і сполучення з твоїх пристроїв у tailnet з будь-якої мережі: https на *.ts.net з власним портом через tailscale serve.',
         children: [
           moduleRow,
           ...(status ? [status] : []),
-          ...(state.dnsName ? [{ id: 'host', type: 'item', title: 'Адреса', copy: { value: `https://${state.dnsName}` } } satisfies UiNode] : []),
+          ...(state.url ? [{ id: 'host', type: 'item', title: 'Адреса', copy: { value: state.url } } satisfies UiNode] : []),
         ],
       },
     ],

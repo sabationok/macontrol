@@ -40,6 +40,8 @@ export interface AgentConfig {
   httpPort: number;
   /** Порт для `tailscale serve`, лише на 127.0.0.1: запит сюди — завжди з tailnet. */
   tailnetPort: number;
+  /** Https-порт `tailscale serve` для Web UI (Tailscale дозволяє 443, 8443, 10000); 443 лишаємо іншим програмам. */
+  tailnetHttpsPort: number;
   token: string;
   dbPath: string;
   webDir: string | null;
@@ -129,6 +131,7 @@ export function readAgentConfig(rawEnv: NodeJS.ProcessEnv = process.env): AgentC
     port: Number(env.MACONTROL_AGENT_PORT ?? 47800),
     httpPort: Number(env.MACONTROL_AGENT_HTTP_PORT ?? Number(env.MACONTROL_AGENT_PORT ?? 47800) + 1),
     tailnetPort: Number(env.MACONTROL_AGENT_TAILNET_PORT ?? Number(env.MACONTROL_AGENT_PORT ?? 47800) + 2),
+    tailnetHttpsPort: Number(env.MACONTROL_TAILNET_HTTPS_PORT ?? 10000),
     token,
     dbPath: env.MACONTROL_DB ?? join(homedir(), '.config/awake/awake.db'),
     webDir: env.MACONTROL_WEB_DIR || null,
