@@ -120,6 +120,7 @@ function topItems(scope: 'web' | 'mac'): UiItems {
     ...(scope === 'mac' ? { scope } : {}),
     items: [],
     empty: 'Немає даних',
+    ...(scope === 'web' ? { sort: { by: 'data.bytes', order: 'desc' as const }, search: { by: ['title'], placeholder: 'Програма' } } : {}),
     bind: defineProps<UiItems>({ items: `live.memory.top.${scope}` }),
   };
 }
@@ -144,7 +145,11 @@ function appEntry(app: MemoryApp, scope: 'web' | 'mac', badge: AppBadge, open: b
   return {
     id: scope === 'web' ? `memory-top-${app.key}` : `memory-app-${app.key}`,
     title: app.title,
-    ...badge,
+    // Лише розмір і тренд: решта живих даних програми належить її сторінці, не картці.
+    ...(badge.status ? { status: badge.status } : {}),
+    ...(badge.comment ? { comment: badge.comment } : {}),
+    // Сирий розмір для порядку списку на клієнті; закриття — очікування на всій картці.
+    ...(scope === 'web' ? { data: { bytes: app.bytes }, pending: 'row' as const } : {}),
     ...(open ? { open: memoryAppPage(app.key) } : {}),
     ...(closable
       ? {

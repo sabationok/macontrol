@@ -100,3 +100,14 @@ test('dict: варіанти й доступні дії з довідників,
   const missing = { type: 'section', actions: [{ id: 'x' }], dict: { actions: 'nope' } };
   assert.deepEqual((resolveNodeProps(missing, state) as typeof missing).actions, [{ id: 'x' }], 'немає довідника — запасні з розмітки');
 });
+
+test('item ops change one record of an array by id', () => {
+  const state = { live: { nearby: [{ id: 'phone', rssi: -50 }, { id: 'buds', rssi: -70, name: 'AirPods' }] } };
+  const set = applyStatePatch(state, [{ op: 'item.set', path: 'live.nearby', id: 'buds', set: { rssi: -75, name: null } }]);
+  assert.deepEqual(set.live.nearby, [{ id: 'phone', rssi: -50 }, { id: 'buds', rssi: -75 }]);
+  assert.equal(set.live.nearby[0], state.live.nearby[0]);
+  const added = applyStatePatch(set, [{ op: 'item.add', path: 'live.nearby', item: { id: 'watch', rssi: -60 }, index: 1 }]);
+  assert.deepEqual(added.live.nearby.map((item) => item.id), ['phone', 'watch', 'buds']);
+  const removed = applyStatePatch(added, [{ op: 'item.remove', path: 'live.nearby', id: 'phone' }]);
+  assert.deepEqual(removed.live.nearby.map((item) => item.id), ['watch', 'buds']);
+});

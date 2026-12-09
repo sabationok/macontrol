@@ -1,6 +1,6 @@
 'use client';
 import qrcode from 'qrcode-generator';
-import { isLinkHref, isShown, readStatePath, sessionPlanEnd } from '@macontrol/contracts';
+import { isLinkHref, isShown, mergeItem, readStatePath, sessionPlanEnd } from '@macontrol/contracts';
 import type {
   SessionPlan,
   UiButton,
@@ -11,6 +11,7 @@ import type {
   UiInput,
   UiItem,
   UiItems,
+  UiItemEntry,
   UiList,
   UiMenuItem,
   UiNode,
@@ -26,13 +27,14 @@ import type {
 } from '@macontrol/contracts';
 import { Check, ChevronRight, Copy, Inbox, Info, TriangleAlert, X, CircleX } from 'lucide-react';
 import { Donut } from '@/ui-shim/Donut';
+import { Toolbar } from '@/ui-shim/Toolbar';
 import { memo, useEffect, useState, useMemo, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { findSymbolIcon } from '@/lib/icons';
-import { Accordion, Badge, Button, Chip, Dialog, Dot, DotMenu, EmptyState, FlipText, IconButton, LinkButton, RollingText, Segmented, Select, Slider, Lockable, SectionHint, Spinner, Switch, SymbolIcon, toneStyle, toneVar } from '@sabationok/umbra-ui';
-import { EventScope, useBusySend, useEventScope } from './event-scope';
+import { Accordion, Badge, Button, Chip, Dialog, Dot, DotMenu, EmptyState, FlipText, IconButton, LinkButton, RollingText, Segmented, Select, Slider, Lockable, SectionHint, Spinner, Switch, SymbolIcon, TextInput, toneStyle, toneVar } from '@sabationok/umbra-ui';
+import { EventScope, PendingProvider, useBusySend, useEventScope, useRowPending } from './event-scope';
 import { useRuntime } from './runtime';
-import { useStateSelector } from './app-state-store';
+import { useFreshIndex, useStateSelector } from './app-state-store';
 import { useTimerPrefs } from '@/shell/timer-prefs';
 import { armTimerAudio, playTimerSound, unlockTimerAudio } from '@/shell/timer-sound';
 import { fieldError } from './field-error';
@@ -378,14 +380,16 @@ function RowNode({ node }: { node: UiRow }) {
   const now = useNow(Boolean(node.countdownTo));
   const left = remaining(node.countdownTo, now);
   const hint = [node.hint, left].filter(Boolean).join(' · ');
-  return (
-    <div className="u-row" data-prominent={node.prominent ? 'true' : undefined}>
+  const pending = useRowPending(node.pending, node.label);
+  const rowBusy = pending.busy && node.pending === 'row';
+  const row = (
+    <div className="u-row" data-prominent={node.prominent ? 'true' : undefined} aria-busy={rowBusy || undefined}>
       {node.icon ? <SymbolIcon symbol={node.icon.symbol} tone={node.icon.tone} /> : null}
       <div className="u-row-text">
         <span className="u-row-label">{node.label}</span>
-        {hint || node.dot ? (
+        {hint || node.dot || rowBusy ? (
           <span className="u-row-hint">
-            {node.dot ? <Dot tone={node.dot.tone} pulse={node.dot.pulse} /> : null}
+            {rowBusy ? <Spinner label={node.label} /> : node.dot ? <Dot tone={node.dot.tone} pulse={node.dot.pulse} /> : null}
             <span className="tnum">{hint}</span>
           </span>
         ) : null}
@@ -398,6 +402,13 @@ function RowNode({ node }: { node: UiRow }) {
         <span className="u-row-value">{node.value}</span>
       ) : null}
     </div>
+  );
+  if (!pending.scope) return row;
+  // Рядок-лоадер: увесь рядок сірий і вимкнений, поки дія летить; тост-лоадер — лише провайдер.
+  return (
+    <PendingProvider value={pending.scope}>
+      {node.pending === 'row' ? <Lockable locked={pending.busy}>{row}</Lockable> : row}
+    </PendingProvider>
   );
 }
 
@@ -818,13 +829,101 @@ function DonutNode({ node }: { node: UiDonut }) {
 }
 
 /** Картки зі стейту: кожен запис — `item` з ключем за його `id`; порожньо — `empty`. */
+/**
+ * Список карток: записи зі стейту, злиті зі свіжими полями з патчів (`{ ...запис, ...індекс[id] }`). Пошук, групи й
+ * порядок рахуються від злитих записів, тож патч одразу ставить запис на нове місце (owner, 2026-12-09). Що вибрано
+ * в групах і пошуку — стан цього списку на клієнті, нічого не вирішує.
+ */
 function ItemsNode({ node }: { node: UiItems }) {
-  const items = Array.isArray(node.items) ? node.items : [];
-  if (items.length === 0) return node.empty ? <EmptyState icon={Inbox} text={node.empty} /> : null;
-  return <>{items.map((entry) => <ItemNode key={entry.id} node={{ ...entry, type: 'item' } as UiItem} />)}</>;
+  const path = node.bind && 'props' in node.bind ? (node.bind.props as Record<string, string>).items : undefined;
+  const fresh = useFreshIndex(path);
+  const [group, setGroup] = useState<string>('');
+  const [query, setQuery] = useState('');
+  const merged = useMemo(() => {
+    const items = Array.isArray(node.items) ? node.items : [];
+    return fresh.size === 0 ? items : items.map((item) => mergeItem(item, fresh.get(item.id)));
+  }, [node.items, fresh]);
+  const groups = useMemo(() => (node.groupBy ? itemGroups(merged, node.groupBy) : []), [merged, node.groupBy]);
+  const current = node.groupBy && !node.groupBy.all && !groups.some((g) => g.value === group) ? (groups[0]?.value ?? '') : group;
+  const shown = useMemo(() => {
+    let list = merged;
+    if (node.groupBy && current) list = list.filter((item) => String(readItemPath(item, node.groupBy!.by) ?? '') === current);
+    const needle = query.trim().toLocaleLowerCase('uk');
+    if (node.search && needle) list = list.filter((item) => node.search!.by.some((by) => String(readItemPath(item, by) ?? '').toLocaleLowerCase('uk').includes(needle)));
+    if (node.sort) list = sortItems(list, node.sort);
+    return list;
+  }, [merged, node.groupBy, node.search, node.sort, current, query]);
+  const head =
+    groups.length > 1 || node.search ? (
+      <Toolbar>
+        {groups.length > 1 ? (
+          groups.length <= 5 ? (
+            <Segmented value={current} options={groups} onChange={setGroup} />
+          ) : (
+            <Select id={`items-${node.id}-group`} label={node.groupBy?.all ?? 'Група'} value={current} options={groups} onChange={setGroup} />
+          )
+        ) : null}
+        {node.search ? <TextInput type="search" value={query} placeholder={node.search.placeholder ?? 'Пошук'} aria-label={node.search.placeholder ?? 'Пошук'} onChange={(e) => setQuery(e.target.value)} /> : null}
+      </Toolbar>
+    ) : null;
+  if (merged.length === 0) return node.empty ? <EmptyState icon={Inbox} text={node.empty} /> : null;
+  return (
+    <>
+      {head}
+      {shown.length === 0 ? <EmptyState icon={Inbox} text="Нічого не знайдено" /> : shown.map((entry) => <ItemEntryNode key={entry.id} entry={entry} />)}
+    </>
+  );
 }
 
+/** Рядок списку: той самий запис — той самий обʼєкт після патча, тож перемальовується лише змінений. */
+const ItemEntryNode = memo(function ItemEntryNode({ entry }: { entry: UiItemEntry }) {
+  return <ItemNode node={{ ...entry, type: 'item' } as UiItem} />;
+});
+
+function readItemPath(item: object, path: string): unknown {
+  return readStatePath(item, path);
+}
+
+function itemGroups(items: readonly UiItemEntry[], groupBy: NonNullable<UiItems['groupBy']>): { value: string; label: string }[] {
+  const seen = new Map<string, string>();
+  for (const item of items) {
+    const value = String(readItemPath(item, groupBy.by) ?? '');
+    if (!seen.has(value)) seen.set(value, groupBy.labels?.[value] ?? (value || '—'));
+  }
+  const groups = [...seen].map(([value, label]) => ({ value, label }));
+  return groupBy.all ? [{ value: '', label: groupBy.all }, ...groups] : groups;
+}
+
+function sortItems(items: readonly UiItemEntry[], sort: NonNullable<UiItems['sort']>): UiItemEntry[] {
+  const sign = sort.order === 'desc' ? -1 : 1;
+  return [...items].sort((a, b) => {
+    const x = readItemPath(a, sort.by);
+    const y = readItemPath(b, sort.by);
+    if (x === y) return 0;
+    if (x === undefined || x === null) return 1;
+    if (y === undefined || y === null) return -1;
+    return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'uk')) * sign;
+  });
+}
+
+/** Картка з `pending: 'row' | 'toast'`: її дії й контрол повідомляють картці, і вона показує очікування цілою. */
 function ItemNode({ node }: { node: UiItem }) {
+  const pending = useRowPending(node.pending, node.title);
+  if (!pending.scope) return <ItemCard node={node} />;
+  return (
+    <PendingProvider value={pending.scope}>
+      {node.pending === 'row' ? (
+        <Lockable locked={pending.busy}>
+          <ItemCard node={node} busy={pending.busy} />
+        </Lockable>
+      ) : (
+        <ItemCard node={node} />
+      )}
+    </PendingProvider>
+  );
+}
+
+function ItemCard({ node, busy: cardBusy }: { node: UiItem; busy?: boolean }) {
   const [run, dialog, busy] = useRunAction();
   const actions = node.actions ?? [];
   const [single] = actions;
@@ -836,6 +935,7 @@ function ItemNode({ node }: { node: UiItem }) {
       <div className="u-item-head">
         {node.icon ? <SymbolIcon symbol={node.icon.symbol} tone={node.icon.tone} /> : null}
         <span className="u-item-title">{node.title}</span>
+        {cardBusy ? <Spinner label={node.title} /> : null}
         {node.status ? <Badge {...node.status} /> : null}
         {node.control ? <ControlView id={node.id} control={node.control} label={node.title} /> : null}
         {actions.length === 1 && single ? (

@@ -10,7 +10,7 @@ import { resolveNodeProps } from '@macontrol/contracts';
 import { usePageNodes } from '@/sdui/use-page-nodes';
 import { useRuntime, type LogType } from '@/sdui/runtime';
 import { ClientPageContent, isClientPage } from './client-pages';
-import { IconButton, SectionHint, Skeleton, SymbolIcon, withViewTransition } from '@sabationok/umbra-ui';
+import { IconButton, SectionHint, Skeleton, Spinner, SymbolIcon, withViewTransition } from '@sabationok/umbra-ui';
 
 /** Де сторінку видно, якщо не всюди: тихий рядок у самому низу сторінки, не в шапці. */
 const SCOPE_NOTE: Partial<Record<NonNullable<UiPageInfo['scope']>, string>> = {
@@ -344,10 +344,14 @@ function Toasts() {
     <div className="u-toasts" aria-live="polite">
       {toasts.map((t) => (
         <div key={t.id} className="u-toast" data-type={t.type} role={t.type === 'error' ? 'alert' : undefined}>
-          {(() => {
-            const Icon = LOG_ICON[t.type];
-            return <Icon />;
-          })()}
+          {t.busy ? (
+            <Spinner label={t.title} />
+          ) : (
+            (() => {
+              const Icon = LOG_ICON[t.type];
+              return <Icon />;
+            })()
+          )}
           <div>
             <b>{t.title}</b>
             <small>{t.detail}</small>

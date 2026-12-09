@@ -190,9 +190,18 @@ export interface UiRow extends UiNodeBase {
   countdownTo?: string | null;
   /** Елемент праворуч замість value. */
   control?: UiControl;
+  /** Де показати очікування після кліку по контролу (default `control`). */
+  pending?: UiPendingView;
   /** Порівняння з минулим періодом; опційне. */
   compare?: UiCompare;
 }
+
+/**
+ * Де клієнт показує очікування після кліку, поки не прийде відповідь (owner, 2026-12-09): значення не міняється
+ * наперед, контрол вимкнений. `control` — лоадер у самому контролі; `row` — на всьому рядку чи картці; `toast` —
+ * тост-лоадер.
+ */
+export type UiPendingView = 'control' | 'row' | 'toast';
 
 /** Головний рядок стану: крапка, підпис, великий текст або зворотний відлік. */
 export interface UiStatus extends UiNodeBase {
@@ -429,6 +438,10 @@ export interface UiItem extends UiNodeBase {
   /** Керування праворуч у заголовку (напр. перемикач «публікувати» топіка). */
   control?: UiControl;
   actions?: UiMenuItem[];
+  /** Де показати очікування після кліку по контролу чи дії (default `control`). */
+  pending?: UiPendingView;
+  /** Сирі значення запису для сортування, груп і пошуку списку `items`; не малюються. */
+  data?: Record<string, string | number | boolean | null>;
   /** Натиск на картку відкриває цю сторінку (детальну, `UiPage.detail`); праворуч шеврон. */
   open?: string;
 }
@@ -438,8 +451,10 @@ export type UiItemEntry = Omit<UiItem, 'type' | 'scope' | 'bind' | 'show' | 'dic
 
 /**
  * Картки з даних, яких наперед не знати скільки (запити, пристрої, правила): записи — масив у стейті через
- * `bind: { props: { items: 'live.<модуль>.<список>' } }`, у розмітці лише сам вузол і `empty`. Новий запис — латка
- * стейту, сторінка та сама. Рендерер малює кожен запис як `item` (ключ — `id` запису); порожньо — `empty`.
+ * `bind: { props: { items: 'live.<модуль>.<список>' } }`, у розмітці лише сам вузол і `empty`. Кожен запис має `id`.
+ * Сервер шле зміну одного запису операцією за `id` (`item.set` / `item.add` / `item.remove`), не весь масив. Клієнт
+ * пише свіжі поля в індекс `id → поля` поруч зі списком і малює `{ ...запис, ...індекс[id] }`; новий масив цілком
+ * скидає індекс. Сортування, групи й пошук рахуються від злитих записів (owner, 2026-12-09).
  */
 export interface UiItems extends UiNodeBase {
   type: 'items';
@@ -447,6 +462,30 @@ export interface UiItems extends UiNodeBase {
   items: UiItemEntry[];
   /** Текст, коли записів немає. */
   empty?: string;
+  /** Порядок: шлях від запису (`title`, `data.lastSeen`). Без нього — як прийшло. */
+  sort?: UiItemsSort;
+  /** Групи: шлях від запису; над списком сегменти (до 5) чи дропдаун. Вибрана група — стан списку на клієнті. */
+  groupBy?: UiItemsGroupBy;
+  /** Пошук: поле над списком, шукає підрядок у цих полях запису. */
+  search?: UiItemsSearch;
+}
+
+export interface UiItemsSort {
+  by: string;
+  order?: 'asc' | 'desc';
+}
+
+export interface UiItemsGroupBy {
+  by: string;
+  /** Підпис групи за значенням поля; немає — саме значення. */
+  labels?: Record<string, string>;
+  /** Перша група «Усі» (усі записи); без неї — перша група за порядком. */
+  all?: string;
+}
+
+export interface UiItemsSearch {
+  by: string[];
+  placeholder?: string;
 }
 
 /** Шматок кола: частка цілого зараз. */

@@ -1,6 +1,7 @@
 import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { Subject, merge, type Subscription } from 'rxjs';
-import type { AppState, GrantState, MacPermission, MacState, StateFull, StatePatch, SudoersState, SettingValue, UiScope } from '@macontrol/contracts';
+import { isSetOp, readStatePath } from '@macontrol/contracts';
+import type { AppState, GrantState, MacPermission, MacState, StateFull, StatePatch, StatePatchOp, SudoersState, SettingValue, UiScope } from '@macontrol/contracts';
 import { MacBridgeService } from '../../mac-bridge/services/mac-bridge.service';
 import { MacPermissionsService } from '../../mac-permissions/mac-permissions.service';
 import { findSettingKey } from '../../modules/helpers/setting-power';
@@ -69,11 +70,24 @@ export class AppStateService implements OnModuleInit, OnModuleDestroy {
     return { rev: this._rev, state: filterStateAt('', this._state, scope, this._settingScope) as AppState };
   }
 
-  /** Той самий патч для `scope`: операції чужих гілок відкинуто, `rev` той самий (порожній патч теж іде — без пропуску). */
+  /**
+   * Той самий патч для `scope`: операції чужих гілок відкинуто, `rev` той самий (порожній патч теж іде — без пропуску).
+   * Mac-аппка ще не знає операцій `item.*`: їй масив іде цілком, одним `set` на шлях.
+   */
   patchFor(patch: StatePatch, scope: UiScope): StatePatch {
-    const ops = patch.ops.flatMap((op) => {
-      const value = filterStateAt(op.path, op.value, scope, this._settingScope);
-      return value === undefined ? [] : [{ path: op.path, value }];
+    const whole = new Set<string>();
+    const ops = patch.ops.flatMap((op): StatePatchOp[] => {
+      if (isSetOp(op)) {
+        const value = filterStateAt(op.path, op.value, scope, this._settingScope);
+        return value === undefined ? [] : [{ path: op.path, value }];
+      }
+      if (filterStateAt(op.path, null, scope, this._settingScope) === undefined) return [];
+      if (scope === 'mac') {
+        if (whole.has(op.path)) return [];
+        whole.add(op.path);
+        return [{ path: op.path, value: readStatePath(this._state, op.path) }];
+      }
+      return [op];
     });
     return { rev: patch.rev, ops };
   }
