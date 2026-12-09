@@ -481,7 +481,10 @@ export function settingStatePath(ref: SettingRef): string {
 
 /** Значення (і для сесії — підпис) налаштування зі стейту; undefined — у стейті ще немає. */
 export function readSetting(state: unknown, ref: SettingRef): { value: unknown; hint?: string } | undefined {
-  const found = readStatePath(state, settingStatePath(ref));
+  // Ключ — один рядок у гілці модуля, навіть з крапкою (`close.wait`): гілку читаємо шляхом, ключ — як є.
+  const branch = ref.target !== 'session' ? 'modules' : ref.power === 'current' ? 'sessionSettingsNow' : 'sessionSettings';
+  const values = readStatePath(state, `${branch}.${ref.module}`);
+  const found = values !== null && typeof values === 'object' && Object.hasOwn(values, ref.key) ? (values as Record<string, unknown>)[ref.key] : undefined;
   if (found === undefined || found === null) return undefined;
   if (ref.target !== 'session') return { value: found };
   const { value, hint } = found as { value?: unknown; hint?: unknown };

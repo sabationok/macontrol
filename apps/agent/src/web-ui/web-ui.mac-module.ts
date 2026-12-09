@@ -18,10 +18,11 @@ import { WEB_UI_SETTINGS } from './constants/web-ui-settings';
 import { devicesLive } from './helpers/devices-live';
 import { webUiDockMenu } from './helpers/web-ui-dock-menu';
 import { buildDevicesPage } from './pages/devices-page';
-import { buildLoginPage } from './pages/login-page';
+import { buildLoginPage, sessionsLive } from './pages/login-page';
+import { WEB_UI_SESSIONS_SORT_KEY, type WebUiSessionsSort } from './constants/web-ui-settings';
 import { buildNetworksPage } from './pages/networks-page';
 import { buildOverviewPage, overviewLive } from './pages/overview-page';
-import type { WebUiAddress, WebUiNetworkRow, WebUiNetworks, WebUiSnapshot } from './types/web-ui-snapshot.types';
+import type { WebUiAddress, WebUiNetworkRow, WebUiNetworks, WebUiSnapshot, WebUiSessionRow } from './types/web-ui-snapshot.types';
 
 /**
  * Модуль «Web UI»: усе про вебінтерфейс в одному місці — адреси, збірка, вхід, довірені мережі, пристрої.
@@ -50,12 +51,13 @@ export class WebUiMacModule implements MacModule {
 
   pages(ctx: ModuleContext): UiPage[] {
     const snapshot = this._snapshot(ctx);
-    return [buildOverviewPage(snapshot.addresses, ctx.settingNode('heartbeat')), buildLoginPage(snapshot), buildNetworksPage(snapshot), buildDevicesPage()];
+    return [buildOverviewPage(snapshot.addresses, ctx.settingNode('heartbeat')), buildLoginPage(snapshot, ctx.settingNode(WEB_UI_SESSIONS_SORT_KEY)), buildNetworksPage(snapshot), buildDevicesPage()];
   }
 
   /** `live.webui.*`: адреси і збірка, пристрої, запити й код сполучення — без перезбирання сторінок. */
-  live(): Record<string, LiveValue> {
+  live(ctx: ModuleContext): Record<string, LiveValue> {
     return {
+      sessions: sessionsLive(this._sessionRows(), ctx.setting<WebUiSessionsSort>(WEB_UI_SESSIONS_SORT_KEY)) as unknown as LiveValue,
       ...overviewLive(this._addresses(), readWebInfo(this._config.webPublishedDir, this._config.webDir)),
       ...devicesLive(this._devicesBridge.snapshot()),
     };
@@ -67,7 +69,6 @@ export class WebUiMacModule implements MacModule {
 
   private _snapshot(ctx: ModuleContext): WebUiSnapshot {
     const devices = this._pairing.devices();
-    const byId = new Map(devices.map((device) => [device.id, device]));
     return {
       addresses: this._addresses(),
       web: readWebInfo(this._config.webPublishedDir, this._config.webDir),
@@ -77,13 +78,7 @@ export class WebUiMacModule implements MacModule {
         configured: !!this._secrets.get('jwtKey'),
         source: this._secrets.keys.find((key) => key.name === 'MACONTROL_JWT_KEY')?.source ?? null,
       },
-      sessions: this._sessions.active().map((session) => ({
-        id: session.id,
-        deviceName: byId.has(session.deviceId) ? describeUserAgent(byId.get(session.deviceId)!.userAgent) : 'Невідомий пристрій',
-        via: byId.get(session.deviceId)?.via ?? 'local',
-        lastActiveAt: session.lastActiveAt,
-        expiresAt: session.expiresAt,
-      })),
+      sessions: this._sessionRows(),
       networks: this._networksSnapshot(ctx),
       remoteStore: {
         configured: !!(this._secrets.get('upstashUrl') && this._secrets.get('upstashToken')),
@@ -99,6 +94,17 @@ export class WebUiMacModule implements MacModule {
       })),
       pendingRequests: this._pairing.pendingRequests().length,
     };
+  }
+
+  private _sessionRows(): WebUiSessionRow[] {
+    const byId = new Map(this._pairing.devices().map((device) => [device.id, device]));
+    return this._sessions.active().map((session) => ({
+      id: session.id,
+      deviceName: byId.has(session.deviceId) ? describeUserAgent(byId.get(session.deviceId)!.userAgent) : 'Невідомий пристрій',
+      via: byId.get(session.deviceId)?.via ?? 'local',
+      lastActiveAt: session.lastActiveAt,
+      expiresAt: session.expiresAt,
+    }));
   }
 
   private _networksSnapshot(ctx: ModuleContext): WebUiNetworks {

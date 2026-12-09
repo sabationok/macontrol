@@ -21,8 +21,12 @@ export const KB = 1024;
 export const MB = KB * 1024;
 export const GB = MB * 1024;
 
-/** Скільки програм показати в «Програми сьогодні». */
-export const TRAFFIC_TOP_APPS = 12;
+/** Ключ програми в id сторінки й шляхах стейту: назва без пробілів і крапок («Google Chrome» → `google-chrome`). */
+export const trafficAppKey = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'app';
+/** Сторінка програми з «Програми сьогодні» (детальна, під «Оглядом»). */
+export const trafficAppPage = (name: string) => `traffic-app-${trafficAppKey(name)}`;
+/** Як довго тримати порахований графік програми, перш ніж перечитати статистику. */
+export const TRAFFIC_APP_STATS_TTL_MS = 60_000;
 
 /** Частка ліміту, з якої рядок жовтий, і з якої червоний. */
 export const TRAFFIC_WARN_AT = 0.8;

@@ -47,14 +47,17 @@ export class MemoryMacModule implements MacModule {
     const top = this._memory.top();
     for (const app of top) this._appPages.add(app.key);
     const groupPages = top.flatMap((app) => app.groups.filter(memoryGroupOpenable).map((group) => buildMemoryGroupPage(app, group)));
-    return [buildMemoryPage(), ...top.map(buildMemoryAppPage), ...groupPages, buildMemoryHistoryPage(), buildMemorySettingsPage(ctx)];
+    const close = this._memory.closePolicy();
+    return [buildMemoryPage(ctx), ...top.map((app) => buildMemoryAppPage(app, close)), ...groupPages, buildMemoryHistoryPage(), buildMemorySettingsPage(ctx)];
   }
 
   live(): Record<string, LiveValue> {
     const live = memoryLive(this._memory.view());
-    const apps = live.apps as Record<string, { status: UiStatusBadge; comment: string }>;
+    const apps = live.apps as Record<string, { status: UiStatusBadge; comment: string; stats?: LiveValue }>;
+    // Графік «Статистика» — лише програмам, у яких є сторінка (порахований з кешем на хвилину).
+    for (const key of this._appPages) if (apps[key]) apps[key].stats = this._memory.appStats(key) as unknown as LiveValue;
     // Заміру ще немає (воркер не прислав або замір застарів): `top: null`, і списки показують `missing`, не «Немає даних».
-    const top = this._memory.view().sample ? memoryTopLive(this._memory.top(), (key) => apps[key] ?? {}, (key) => this._appPages.has(key), this._memory.closePolicy()) : null;
+    const top = this._memory.view().sample ? memoryTopLive(this._memory.top(), (key) => apps[key] ?? {}, (key) => this._appPages.has(key), this._memory.closePolicy(), this._memory.topFilter()) : null;
     return { ...live, top };
   }
 

@@ -1,6 +1,6 @@
 import type { MemoryReport, MemoryReportApp, MemoryReportPressure } from '@macontrol/contracts';
 import { memoryProcessName } from './memory-group-live';
-import { MEMORY_SELF_TITLE, MEMORY_TOP_COUNT } from '../constants/memory';
+import { MEMORY_SELF_TITLE } from '../constants/memory';
 import type { MemoryApp, MemoryGroup, MemoryPressure, MemorySample } from '../types/memory-sample.types';
 
 const PRESSURE: Record<MemoryReportPressure, MemoryPressure> = { normal: 'normal', warning: 'yellow', critical: 'red' };
@@ -43,7 +43,7 @@ function isSelf(app: MemoryReportApp): boolean {
   return bundle.startsWith(MEMORY_SELF_TITLE) || app.title.startsWith(MEMORY_SELF_TITLE);
 }
 
-/** Звіт воркера → замір модуля: тиск у наших словах, ключі програм, «свій» MaControl, верх списку. */
+/** Звіт воркера → замір модуля: тиск у наших словах, ключі програм, «свій» MaControl; програми — усі, що прислав воркер. */
 export function memorySampleFromReport(report: MemoryReport, at: Date): MemorySample {
   const seen = new Set<string>();
   const top: MemoryApp[] = [];
@@ -52,7 +52,6 @@ export function memorySampleFromReport(report: MemoryReport, at: Date): MemorySa
     while (seen.has(key)) key = `${key}-2`;
     seen.add(key);
     top.push({ key, title: app.title, bytes: app.bytes, processes: app.processes, bundlePath: app.bundlePath, self: isSelf(app), groups: groupsOf(app) });
-    if (top.length === MEMORY_TOP_COUNT) break;
   }
   return {
     at: at.toISOString(),

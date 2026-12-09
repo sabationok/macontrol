@@ -1,0 +1,26 @@
+/* TODO(cleanup): move to umbra-ui with the next lib batch (tile head, chart metrics / insights, items tabs). */
+
+/* Плитка: назва з одиницею зверху, порівняння посередині, число внизу. */
+.u-tile{gap:6px}
+.u-tile-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
+.u-tile-head .u-tile-label{margin-top:0;padding-top:0}
+.u-tile-unit{color:var(--fg-3);font-size:10px;flex:none;text-transform:none}
+.u-tile-value{margin-top:auto;line-height:1.1}
+
+/* Графік: сегмент періодів у голові, середнє, метрики й інсайти за період. */
+.u-chart-head{align-items:center}
+.u-chart-pick{color:var(--fg-3);font-size:var(--fs-xs);margin-top:-4px}
+.u-chart-avg{color:var(--fg-3)}
+.u-chart-metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:1px;background:var(--line);border-radius:var(--r-sm);overflow:hidden}
+.u-chart-metrics>div{display:grid;gap:4px;padding:8px 10px;background:var(--surface-2)}
+.u-chart-metrics small{color:var(--fg-3);font-size:10px}
+.u-chart-metrics b{font-size:var(--fs-md);font-weight:600}
+.u-chart-insights{display:grid;gap:6px}
+.u-chart-insights>div{display:flex;align-items:baseline;gap:8px;font-size:var(--fs-xs);min-width:0}
+.u-chart-insights .u-dot{background:var(--tone);align-self:center}
+.u-chart-insights b{font-weight:600;flex:none}
+.u-chart-insights span:last-child{color:var(--fg-2);overflow-wrap:anywhere}
+
+/* Список: вкладки груп у два рівні над картками. */
+.u-items-tabs{display:grid;gap:6px;justify-items:start;padding:10px 14px 0}
+.u-seg button:disabled{opacity:.4;cursor:default}

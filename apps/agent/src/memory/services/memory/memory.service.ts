@@ -7,9 +7,12 @@ import { MacWorkerService } from '../../../mac-worker/mac-worker.service';
 import type { ModuleSource } from '../../../modules/types/module-source';
 import { SettingsService } from '../../../settings/settings.service';
 import { TelegramNotificationsService } from '../../../telegram/notifications';
-import { MEMORY_EVENTS_KEEP_DAYS, MEMORY_EVENTS_SHOWN, MEMORY_MODULE, MEMORY_QUIT_GRACE_SECONDS, MEMORY_STALE_MS, MEMORY_TREND_WINDOW_MS } from '../../constants/memory';
+import { StatsService } from '../../../stats';
+import type { UiChartPeriod } from '@macontrol/contracts';
+import { MEMORY_APP_STAT_NS, MEMORY_APP_STATS_TTL_MS, MEMORY_EVENTS_KEEP_DAYS, MEMORY_EVENTS_SHOWN, MEMORY_MODULE, MEMORY_QUIT_GRACE_SECONDS, MEMORY_STALE_MS, MEMORY_TREND_WINDOW_MS } from '../../constants/memory';
 import { MEMORY_NOTIFICATION, type MemoryNotificationType } from '../../constants/memory-notifications';
-import { MEMORY_OFF, MEMORY_SETTING, MEMORY_SETTINGS } from '../../constants/memory-settings';
+import { MEMORY_OFF, MEMORY_SETTING, MEMORY_SETTINGS, MEMORY_TOP_ALL } from '../../constants/memory-settings';
+import { memoryAppStats } from '../../helpers/memory-app-stats';
 import { CreateMemoryEventDto } from '../../dto/create-memory-event.dto';
 import { appTrend, type AppPoint } from '../../helpers/app-trend';
 import { formatGb } from '../../helpers/format-gb';
@@ -50,6 +53,8 @@ export class MemoryService implements OnModuleInit, OnModuleDestroy {
   /** Ключ попередження (`pressure`, `swap`, `app:<key>`) → коли востаннє надіслано, мс. */
   private readonly _lastNotified = new Map<string, number>();
   private _events: MemoryView['events'] = [];
+  /** Графіки програм: ключ → періоди й коли пораховано (`MEMORY_APP_STATS_TTL_MS`). */
+  private readonly _appStats = new Map<string, { at: number; periods: UiChartPeriod[] }>();
 
   constructor(
     @Inject(AGENT_CONFIG) private readonly _config: AgentConfig,
@@ -58,6 +63,7 @@ export class MemoryService implements OnModuleInit, OnModuleDestroy {
     private readonly _notifications: TelegramNotificationsService,
     private readonly _worker: MacWorkerService,
     private readonly _uiNotify: UiNotifyService,
+    private readonly _stats: StatsService,
   ) {}
 
   onModuleInit() {
@@ -80,6 +86,22 @@ export class MemoryService implements OnModuleInit, OnModuleDestroy {
   /** Програми з останнього заміру: з них сторінка будує вузли «Найбільше їдять». */
   top(): MemoryApp[] {
     return this._sample?.top ?? [];
+  }
+
+  /** Фільтр «Найбільше їдять» (налаштування `top.*`): скільки програм (null — усі) і від якого розміру, байти. */
+  topFilter(): { count: number | null; minBytes: number } {
+    const count = this._setting(MEMORY_SETTING.topCount);
+    const min = Number(this._setting(MEMORY_SETTING.topMin));
+    return { count: count === MEMORY_TOP_ALL ? null : Number(count) || null, minBytes: Number.isFinite(min) ? min * 1024 ** 3 : 0 };
+  }
+
+  /** Графік програми за періоди; перечитує статистику не частіше `MEMORY_APP_STATS_TTL_MS`. */
+  appStats(key: string, now = Date.now()): UiChartPeriod[] {
+    const cached = this._appStats.get(key);
+    if (cached && now - cached.at < MEMORY_APP_STATS_TTL_MS) return cached.periods;
+    const periods = memoryAppStats(this._stats, key, new Date(now));
+    this._appStats.set(key, { at: now, periods });
+    return periods;
   }
 
   /** Як закривати: скільки чекати мʼякого закриття і чи потім примусово (налаштування `close.*`). */
@@ -119,13 +141,16 @@ export class MemoryService implements OnModuleInit, OnModuleDestroy {
     this._staleTimer = setTimeout(() => this._setSample(null), MEMORY_STALE_MS);
     this._staleTimer.unref();
     this._track(sample);
+    // Розмір кожної програми — замір у статистику: з нього графік на її сторінці.
+    for (const app of sample.top) this._stats.recordGauge({ namespace: MEMORY_APP_STAT_NS, seriesKey: app.key, at: new Date(sample.at), values: { bytes: app.bytes } });
     this._evaluate(sample);
     this._setSample(sample);
   }
 
   private _setSample(sample: MemorySample | null) {
     this._sample = sample;
-    const signature = (sample?.top ?? [])
+    const signature = [...(sample?.top ?? [])]
+      .sort((a, b) => a.key.localeCompare(b.key))
       .map((app) => `${app.key}:${app.self}:${app.bundlePath !== null}:${app.groups.filter(memoryGroupOpenable).map((group) => group.key).join(',')}`)
       .join('|');
     if (signature !== this._topSignature) {

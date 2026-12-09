@@ -199,6 +199,11 @@ export interface UiRow extends UiNodeBase {
   pending?: UiPendingView;
   /** Порівняння з минулим періодом; опційне. */
   compare?: UiCompare;
+  /**
+   * Одиниця значення («МБ», «год»). Плитка підсумку ставить її дрібно поруч із назвою зверху, а `value` — саме число
+   * внизу. Рядок без плитки малює `value` і одиницю разом.
+   */
+  unit?: string;
 }
 
 /**
@@ -265,8 +270,10 @@ export interface UiList extends UiNodeBase {
    * `tone` — кольорова крапка перед назвою; `share` (0…1) — заливка рядка зліва направо цим кольором; `chip` — коротка
    * мітка біля назви; `open` — id сторінки, яку відкриває рядок (з ›).
    */
-  items: { id: string; label: string; hint?: string; value?: string; tone?: UiTone; share?: number; chip?: string; open?: string }[];
+  items: { id: string; label: string; hint?: string; value?: string; tone?: UiTone; share?: number; chip?: string; open?: string; data?: Record<string, string | number> }[];
   empty?: string;
+  /** Порядки на вибір, як в `items`: сегмент над списком; `by` — шлях від рядка (`label`, `data.total`). */
+  sorts?: UiItemsSortOption[];
 }
 
 export interface UiText extends UiNodeBase {
@@ -329,6 +336,40 @@ export interface UiChartPoint {
   value: number;
   /** Серія stacked-графіка; точки з тим самим start складаються в один стовпчик. */
   series?: string;
+  /** Позначка на стовпчику (стрибок): червона крапка над ним. */
+  mark?: boolean;
+}
+
+/** Метрика графіка за його період (середнє, пік): назва і вже відформатоване значення. Не метрика сторінки. */
+export interface UiChartMetric {
+  label: string;
+  value: string;
+}
+
+/** Інсайт графіка: подія за його період (стрибок), рядок під метриками. */
+export interface UiChartInsight {
+  id: string;
+  title: string;
+  text?: string;
+  tone?: UiTone;
+}
+
+/** Що змінюється з періодом графіка: точки, середнє, метрики, інсайти. */
+export interface UiChartView {
+  unit: UiChart['unit'];
+  points: UiChartPoint[];
+  /** Пунктир середнього з підписом («середнє»). */
+  average?: { value: number; label: string };
+  metrics?: UiChartMetric[];
+  insights?: UiChartInsight[];
+  /** Текст, коли за період немає жодної точки. */
+  empty?: string;
+}
+
+/** Період графіка: сегмент над ним; вибраний — стан графіка на клієнті, дані всіх періодів уже прийшли. */
+export interface UiChartPeriod extends UiChartView {
+  id: string;
+  label: string;
 }
 
 /** Стовпчиковий графік по часу: Mac-аппка — як «Акумулятор» у Системних параметрах, веб — простіші стовпчики. */
@@ -346,6 +387,16 @@ export interface UiChart extends UiNodeBase {
   format?: 'count' | 'duration' | 'bytes' | 'percent' | 'number';
   /** Пунктирна лінія ліміту. */
   limit?: number;
+  /** Пунктир середнього з підписом. */
+  average?: UiChartView['average'];
+  /** Метрики графіка за період: рядок клітинок під ним (не плитки сторінки). */
+  metrics?: UiChartMetric[];
+  /** Інсайти графіка за період: рядки під метриками. */
+  insights?: UiChartInsight[];
+  /** Періоди: сегмент над графіком; вибраний період замінює `unit`, `points`, `average`, `metrics`, `insights`. */
+  periods?: UiChartPeriod[];
+  /** З якого періоду почати; без нього — перший. */
+  period?: string;
 }
 
 /**
@@ -478,6 +529,16 @@ export interface UiItems extends UiNodeBase {
   groupBy?: UiItemsGroupBy;
   /** Пошук: поле над списком, шукає підрядок у цих полях запису. */
   search?: UiItemsSearch;
+  /**
+   * Порядки на вибір користувача: сегмент «Сортувати» над списком (до 5) чи дропдаун. Вибраний — стан списку на
+   * клієнті; спершу перший. Поруч із `sort` не ставиться.
+   */
+  sorts?: UiItemsSortOption[];
+}
+
+export interface UiItemsSortOption extends UiItemsSort {
+  id: string;
+  label: string;
 }
 
 export interface UiItemsSort {
@@ -491,6 +552,25 @@ export interface UiItemsGroupBy {
   labels?: Record<string, string>;
   /** Перша група «Усі» (усі записи); без неї — перша група за порядком. */
   all?: string;
+  /** Групи в цьому порядку навіть порожні (вкладка з нулем); без нього — лише ті, що є в записах. */
+  values?: string[];
+  /** Кількість записів у підписі групи («Proxy · 2»). */
+  counts?: boolean;
+  /** Другий рівень вкладок у вибраній групі; ряд є, лише коли в ній більше однієї підгрупи. */
+  then?: UiItemsGroupBy;
+  /**
+   * Перемикач вигляду: групи вкладками або весь список без груп. Підписи — від сервера; вибір — стан клієнта, він
+   * його памʼятає. Обидва вигляди з тих самих записів.
+   */
+  views?: {
+    tabs: string;
+    list: string;
+    /**
+     * Шлях від запису до підпису, що в «Списку» стає сірим тегом картки («Proxy › Vercel»): у «Вкладках» його каже
+     * сама вкладка, тож картка його не повторює.
+     */
+    tag?: string;
+  };
 }
 
 export interface UiItemsSearch {

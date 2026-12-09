@@ -93,13 +93,13 @@ export function Donut({ slices, total, center, caption, restLabel, restValueLabe
               {slice.onOpen ? <ChevronRight className="u-donut-chevron" /> : null}
             </>
           );
-          const common = { key: slice.id, 'data-dim': hover !== null && hover !== slice.id ? 'true' : undefined, onPointerEnter: () => setHover(slice.id), onPointerLeave: () => setHover(null) };
+          const common = { 'data-dim': hover !== null && hover !== slice.id ? 'true' : undefined, onPointerEnter: () => setHover(slice.id), onPointerLeave: () => setHover(null) };
           return slice.onOpen ? (
-            <button type="button" className="u-donut-row" {...common} onClick={slice.onOpen}>
+            <button key={slice.id} type="button" className="u-donut-row" {...common} onClick={slice.onOpen}>
               {body}
             </button>
           ) : (
-            <div className="u-donut-row" {...common}>
+            <div key={slice.id} className="u-donut-row" {...common}>
               {body}
             </div>
           );

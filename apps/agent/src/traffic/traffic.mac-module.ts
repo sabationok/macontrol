@@ -3,7 +3,18 @@ import type { AppDicts, LiveValue, UiPage } from '@macontrol/contracts';
 import { merge, type Observable } from 'rxjs';
 import type { MacModule, ModuleContext, StatusFields } from '../modules/types/mac-module';
 import { TRAFFIC_MODULE } from './constants/traffic';
-import { TRAFFIC_COSTLY_LIMIT_KEY, TRAFFIC_ECONOMY_KEY, TRAFFIC_ECONOMY_WHEN_KEY, TRAFFIC_SETTINGS, type TrafficEconomyWhen } from './constants/traffic-settings';
+import { MB } from './constants/traffic';
+import {
+  TRAFFIC_APPS_ALL,
+  TRAFFIC_APPS_COUNT_KEY,
+  TRAFFIC_APPS_MIN_KEY,
+  TRAFFIC_COSTLY_LIMIT_KEY,
+  TRAFFIC_ECONOMY_KEY,
+  TRAFFIC_ECONOMY_WHEN_KEY,
+  TRAFFIC_SETTINGS,
+  type TrafficEconomyWhen,
+} from './constants/traffic-settings';
+import { buildTrafficAppPage } from './pages/traffic-app-page';
 import { formatTrafficBytes } from './helpers/format-traffic-bytes';
 import { trafficEconomyActive } from './helpers/traffic-economy';
 import { trafficLive } from './helpers/traffic-live';
@@ -39,7 +50,9 @@ export class TrafficMacModule implements MacModule {
 
   pages(ctx: ModuleContext): UiPage[] {
     const networks = this._networks.list().map((network) => buildTrafficNetworkPage(this._networks, network));
-    return [buildTrafficPage(ctx, this._traffic), buildTrafficLimitsPage(ctx, this._limits.list()), buildTrafficNetworksPage(), ...networks];
+    const limits = this._limits.list();
+    const apps = this._traffic.apps().map((app) => buildTrafficAppPage(app.name, limits.find((limit) => limit.app === app.name) ?? null));
+    return [buildTrafficPage(ctx, this._traffic), ...apps, buildTrafficLimitsPage(ctx, limits), buildTrafficNetworksPage(), ...networks];
   }
 
   live(ctx: ModuleContext): Record<string, LiveValue> {
@@ -62,8 +75,18 @@ export class TrafficMacModule implements MacModule {
       counting: this._traffic.reportedAt !== null,
       days: this._traffic.days(),
       apps: this._traffic.apps(),
+      yesterdayApps: this._traffic.apps(new Date(Date.now() - 86_400_000)),
       limits: this._limits.list(),
+      filter: this._filter(ctx),
+      appStats: (name) => this._traffic.appStats(name),
     });
+  }
+
+  /** Фільтр «Програми сьогодні»: `apps.count` (усі — null) і `apps.min` у МБ. */
+  private _filter(ctx: ModuleContext): { count: number | null; minBytes: number } {
+    const count = ctx.setting<string>(TRAFFIC_APPS_COUNT_KEY);
+    const min = Number(ctx.setting<string>(TRAFFIC_APPS_MIN_KEY));
+    return { count: count === TRAFFIC_APPS_ALL ? null : Number(count) || null, minBytes: Number.isFinite(min) ? min * MB : 0 };
   }
 
   get liveChanged$(): Observable<void> {

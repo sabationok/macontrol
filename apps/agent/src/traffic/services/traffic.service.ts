@@ -1,8 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import { StatGranularity, type StatTimeline, type UiChartPoint } from '@macontrol/contracts';
+import { StatGranularity, type StatTimeline, type UiChartPeriod, type UiChartPoint } from '@macontrol/contracts';
 import { Subject } from 'rxjs';
 import { counterChartPoints, StatsService, type StatsPeriodWindow } from '../../stats';
-import { TRAFFIC_COSTLY, TRAFFIC_FREE, TRAFFIC_IN, TRAFFIC_OUT, TRAFFIC_STAT_NS } from '../constants/traffic';
+import { TRAFFIC_APP_STATS_TTL_MS, TRAFFIC_COSTLY, TRAFFIC_FREE, TRAFFIC_IN, TRAFFIC_OUT, TRAFFIC_STAT_NS } from '../constants/traffic';
+import { trafficAppStats } from '../helpers/traffic-app-stats';
 import { sumTrafficMetrics } from '../helpers/sum-traffic-metrics';
 import type { TrafficProcessCounters, TrafficReport } from '../types/traffic-report.types';
 import type { TrafficAppUsage, TrafficBytes, TrafficDays, TrafficTotals } from '../types/traffic-usage.types';
@@ -25,6 +26,8 @@ export class TrafficService {
   private _reports = 0;
   private _costly: boolean | null = null;
   private _reportedAt: string | null = null;
+  /** Графіки програм: назва → періоди й коли пораховано (`TRAFFIC_APP_STATS_TTL_MS`). */
+  private readonly _appStats = new Map<string, { at: number; periods: UiChartPeriod[] }>();
 
   constructor(private readonly _stats: StatsService) {}
 
@@ -116,6 +119,15 @@ export class TrafficService {
         };
       })
       .sort((a, b) => b.in + b.out - (a.in + a.out));
+  }
+
+  /** Графік програми за періоди; перечитує статистику не частіше `TRAFFIC_APP_STATS_TTL_MS`. */
+  appStats(name: string, now = Date.now()): UiChartPeriod[] {
+    const cached = this._appStats.get(name);
+    if (cached && now - cached.at < TRAFFIC_APP_STATS_TTL_MS) return cached.periods;
+    const periods = trafficAppStats(this._stats, name, new Date(now));
+    this._appStats.set(name, { at: now, periods });
+    return periods;
   }
 
   /** Прийнято і віддано по бакетах вікна: дві серії графіка. */

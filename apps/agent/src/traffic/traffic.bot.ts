@@ -67,6 +67,16 @@ export class TrafficBot {
     this._limits.save({ app: name, limitMb: parseLimitMb(limit) });
   }
 
+  /** Select «На день» на сторінці програми: `value` — розмір у МБ або `off` (зняти ліміт програми). */
+  @BotAction('setAppLimit')
+  setAppLimit(@BotParams('app') app: BotParamValue | undefined, @BotParams('value') value: BotParamValue | undefined) {
+    const name = typeof app === 'string' ? app.trim() : '';
+    if (!name) throw invalid('Вкажіть програму');
+    if (value !== TRAFFIC_LIMIT_OFF) return this._limits.save({ app: name, limitMb: parseLimitMb(value) });
+    const existing = this._limits.list().find((limit) => limit.app === name);
+    if (existing) this._limits.remove({ id: existing.id });
+  }
+
   /** Select у рядку ліміту: `value` — новий розмір у МБ або `off` (зняти ліміт). */
   @BotAction('setLimit')
   setLimit(@BotParams('id') id: BotParamValue | undefined, @BotParams('value') value: BotParamValue | undefined) {

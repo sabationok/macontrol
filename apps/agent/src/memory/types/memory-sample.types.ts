@@ -49,6 +49,6 @@ export interface MemorySample {
   swapUsedBytes: number;
   /** 0 — своп ще не виділено. */
   swapTotalBytes: number;
-  /** За спаданням `bytes`, уже обрізано до `MEMORY_TOP_COUNT`. */
+  /** За спаданням `bytes`: усі, що прислав воркер (він шле верх списку). */
   top: MemoryApp[];
 }

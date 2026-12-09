@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><title>Сесії Web UI: групи, два вигляди — макет</title>
+<style>
+:root{--bg:#000;--card:#161616;--line:#262626;--tx:#f2f2f2;--mut:#8a8a8a;--acc:#ff9f2e;--yel:#f5c542;--red:#ff5a4e;--grn:#4cd964;--new:#3d8bff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;width:1880px}
+.wrap{display:grid;grid-template-columns:200px 560px 1fr;gap:28px;padding:28px}
+h1{font-size:20px;margin:0 0 14px}h2{font-size:11px;letter-spacing:.12em;color:var(--mut);margin:22px 0 8px;text-transform:uppercase}
+.side{background:#0d0d0d;border-radius:12px;padding:12px}.side div{padding:8px 10px;border-radius:8px;color:#cfcfcf}.side .on{background:#262626;color:#fff}
+.card{background:var(--card);border-radius:12px;overflow:hidden}.row{display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--line)}.row:first-child{border-top:0}
+.row .t{flex:1}.row .s{color:var(--mut);font-size:12px;margin-top:2px}.v{color:#ddd}
+.seg{display:flex;background:#0b0b0b;border-radius:8px;padding:3px}.seg span{padding:5px 10px;border-radius:6px;color:#bbb;font-size:13px}.seg .on{background:#000;color:#fff}
+.btn{background:#2a2a2a;border-radius:7px;padding:5px 11px;font-size:13px}.btn.dang{color:var(--red)}
+.tabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin-bottom:6px}.tabs span{padding:8px 0;color:var(--mut)}.tabs .on{color:#fff;border-bottom:2px solid var(--acc)}
+.bar{height:8px;border-radius:4px;background:#2a2a2a;overflow:hidden;width:180px}.bar i{display:block;height:100%}
+.pill{font-size:12px;padding:3px 9px;border-radius:20px;font-weight:600}
+.new{font-size:10px;background:var(--new);color:#fff;border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:middle}
+.note{color:var(--mut);font-size:12px;margin:8px 2px;line-height:1.5}
+.tg{background:#17212b;border-radius:12px;padding:12px 14px;width:380px;line-height:1.5}.tg .k{display:flex;gap:6px;margin-top:10px}.tg .k span{flex:1;text-align:center;background:#2b5278;border-radius:6px;padding:7px;font-size:13px}
+.panel{background:#0d0d0d;border-radius:12px;padding:14px 18px;line-height:1.55}.panel ul{margin:4px 0 10px;padding-left:18px}.panel b{color:#fff}
+.grid2{display:grid;grid-template-columns:1fr;gap:6px}
+
+.wrap{grid-template-columns:400px 460px 460px 1fr}
+.col h1 small{display:block;font-size:12px;color:var(--mut);font-weight:400;margin-top:3px}
+.isnew{outline:2px solid var(--new);outline-offset:3px;border-radius:12px;position:relative}
+.badge{position:absolute;top:-11px;right:10px;font-size:10px;background:var(--new);color:#fff;border-radius:4px;padding:1px 6px}
+.tb{display:flex;gap:8px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.sel{background:#0b0b0b;border:1px solid #333;border-radius:7px;padding:4px 9px;font-size:12.5px;color:#ddd}
+.sel em{color:var(--mut);font-style:normal}
+.lbl{font-size:11px;color:var(--mut);margin-right:-2px}
+.seg span{font-size:12px;padding:4px 8px}
+.share{position:relative}.share::before{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);background:color-mix(in srgb,var(--c) 16%,transparent)}
+.share>*{position:relative}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--c)}
+.chev{color:#555}
+.more{color:var(--mut);font-size:12.5px;text-align:center;padding:10px}
+.chart{height:150px;padding:10px 14px 4px}
+.kv{display:grid;grid-template-columns:repeat(4,1fr)}.kv div{padding:10px 14px;border-left:1px solid var(--line)}.kv div:first-child{border-left:0}.kv b{display:block;font-size:16px;margin-top:2px}.kv span{font-size:11px;color:var(--mut)}
+.def{color:var(--new);font-size:11px}
+
+.gone{opacity:.38;text-decoration:line-through}
+.gh{display:flex;align-items:center;gap:8px;padding:10px 14px 6px;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+.gh .sub{letter-spacing:0;text-transform:none;color:#666}
+.sess{display:grid;grid-template-columns:28px 1fr auto;gap:4px 10px;padding:12px 14px;border-top:1px solid var(--line)}
+.sess .ic{width:28px;height:28px;border-radius:8px;background:#2a2113;color:var(--acc);display:grid;place-items:center;font-size:13px;grid-row:span 3}
+.sess .m{font-size:12px;color:var(--mut)}.tag{font-size:11px;background:#222;border-radius:5px;padding:1px 6px;color:#bbb;margin-right:4px}
+.ok{color:var(--grn);font-size:12px}
+.emptyline{padding:10px 14px;color:var(--mut);font-size:12.5px;border-top:1px solid var(--line)}
+.viewsw{margin-left:auto}
+</style></head><body><div class="wrap">
+<div class="col"><h1>Web UI · Вхід<small>як зараз</small></h1>
+<div class="tabs"><span>Огляд</span><span class="on">Вхід</span><span>Налаштування</span></div>
+<div class="gone"><h2>Local · 0</h2><div class="card"><div class="row"><div class="t s">Зараз ніхто не увійшов.</div></div></div>
+<h2>Private networks · Tailscale · 0</h2><div class="card"><div class="row"><div class="t s">Зараз ніхто не увійшов.</div></div></div>
+<h2>Proxy · Vercel · 0</h2><div class="card"><div class="row"><div class="t s">Зараз ніхто не увійшов.</div></div></div></div>
+<p class="note">Три секції на кожен канал, навіть порожні. Ідуть — замість них один список.</p></div>
+
+<div class="col"><h1>Web UI · Вхід<small>вигляд «Вкладки»</small></h1>
+<div class="tabs"><span>Огляд</span><span class="on">Вхід</span><span>Налаштування</span></div>
+<h2>Сесії · 3</h2>
+<div class="isnew"><span class="badge">нове</span><div class="card"><div class="tb"><span class="lbl">Сортувати</span><span class="sel">Останній запит ⌄</span><div class="seg viewsw"><span class="on">Вкладки</span><span class="">Список</span></div></div><div class="tb"><div class="seg"><span>Local · 0</span><span>Private networks · 1</span><span class="on">Proxy · 2</span></div></div>
+<div class="tb"><div class="seg"><span class="on">Vercel · 2</span><span>webhooxy · 0</span></div></div>
+<div class="sess"><div class="ic">🔑</div><div>iPhone Віталія</div><span class="ok">● Активна</span><div class="m"><span class="tag">Safari</span><span class="tag">Київ</span></div><span class="btn dang" style="grid-row:span 2;align-self:center">Завершити</span><div class="m">Запит 2 хв тому · згасне о 21:40</div></div><div class="sess"><div class="ic">🔑</div><div>MacBook Air</div><span class="ok">● Активна</span><div class="m"><span class="tag">Chrome</span><span class="tag">Київ</span></div><span class="btn dang" style="grid-row:span 2;align-self:center">Завершити</span><div class="m">Запит 20 хв тому · згасне о 20:55</div></div></div></div>
+<p class="note">Вкладки у два рівні: канал, під ним шлях. Другий ряд є, лише коли в каналі більше одного шляху. Картка не повторює вкладку.</p></div>
+
+<div class="col"><h1>Web UI · Вхід<small>вигляд «Список»</small></h1>
+<div class="tabs"><span>Огляд</span><span class="on">Вхід</span><span>Налаштування</span></div>
+<h2>Сесії · 3</h2>
+<div class="isnew"><span class="badge">нове</span><div class="card"><div class="tb"><span class="lbl">Сортувати</span><span class="sel">Останній запит ⌄</span><div class="seg viewsw"><span class="">Вкладки</span><span class="on">Список</span></div></div>
+<div class="sess"><div class="ic">🔑</div><div>iPad</div><span class="ok">● Активна</span><div class="m"><span class="tag">Private networks › Tailscale</span><span class="tag">100.64.0.7</span></div><span class="btn dang" style="grid-row:span 2;align-self:center">Завершити</span><div class="m">Запит щойно · згасне о 22:10</div></div><div class="sess"><div class="ic">🔑</div><div>iPhone Віталія</div><span class="ok">● Активна</span><div class="m"><span class="tag">Proxy › Vercel</span><span class="tag">Safari</span><span class="tag">Київ</span></div><span class="btn dang" style="grid-row:span 2;align-self:center">Завершити</span><div class="m">Запит 2 хв тому · згасне о 21:40</div></div><div class="sess"><div class="ic">🔑</div><div>MacBook Air</div><span class="ok">● Активна</span><div class="m"><span class="tag">Proxy › Vercel</span><span class="tag">Chrome</span><span class="tag">Київ</span></div><span class="btn dang" style="grid-row:span 2;align-self:center">Завершити</span><div class="m">Запит 20 хв тому · згасне о 20:55</div></div></div></div>
+<p class="note">Усі сесії одним списком, без заголовків груп; канал — одна мітка на картці, бо тут він не видно з вкладки.</p></div>
+
+<div><h2>Легенда</h2><div class="panel"><span style="outline:2px solid var(--new);padding:0 4px;border-radius:4px">синя рамка</span> + «нове» — зʼявляється.<br><span style="text-decoration:line-through;opacity:.5">закреслене</span> — іде.<br>Пристрої, IP, час — заглушки.</div>
+<h2>Правило</h2><div class="panel">Сервер дає <b>весь список</b> сесій, у кожної — канал і шлях. Сортування — через сервер. Вигляд («Вкладки» / «Список») обирає користувач, клієнт памʼятає сам; обидва з тих самих даних, без довантаження.</div>
+<h2>Вирішено</h2><div class="panel"><ul><li>Групи — лише вкладками у два рівні, без заголовків у списку.</li><li>Вхід і вихід — патч списку за id.</li><li>«Завершити» — лише в Mac-аппці, з підтвердженням.</li></ul></div>
+<h2>Не впевнений</h2><div class="panel"><ul><li>Порожні вкладки (Local · 0) показувати сірими чи ховати — пропоную сірими.</li><li>Вигляд за замовчуванням — «Вкладки».</li></ul></div>
+</div></div></body></html>

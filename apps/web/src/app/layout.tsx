@@ -5,6 +5,7 @@ import '../shell/shell.css';
 import '../ui-shim/donut.css';
 import '../ui-shim/toolbar.css';
 import '../ui-shim/motion.css';
+import '../ui-shim/sdui-blocks.css';
 import { DevBuildIndicator } from '../shell/dev-build-indicator';
 import { GlassBlurBoot } from '../shell/glass-blur';
 import { GLASS_BLUR_BOOT_SCRIPT } from '../shell/web-config';

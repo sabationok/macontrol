@@ -273,7 +273,10 @@ function SectionBody({ node, error }: { node: UiSection; error: string | null })
   );
 }
 
-/** Плитка підсумку: назва, велике число і, якщо агент дав, зміна відносно минулого періоду. */
+/**
+ * Плитка підсумку: зверху назва з одиницею дрібно праворуч, посередині необовʼязкове порівняння з минулим періодом,
+ * внизу саме число без одиниці (owner, 2026-12-09).
+ */
 function TileNode({ node }: { node: UiRow }) {
   const compare = node.compare;
   const delta = compare?.deltaPct;
@@ -281,14 +284,17 @@ function TileNode({ node }: { node: UiRow }) {
     delta == null || delta === 0 || !compare?.goodWhen ? 'flat' : (delta > 0) === (compare.goodWhen === 'up') ? 'good' : 'bad';
   return (
     <div className="u-tile">
-      <b className="u-tile-value tnum">{node.value ?? '—'}</b>
+      <span className="u-tile-head">
+        <span className="u-tile-label" title={node.label}>{node.label}</span>
+        {node.unit ? <small className="u-tile-unit">{node.unit}</small> : null}
+      </span>
       {compare ? (
         <span className="u-tile-compare tnum" data-tone={tone}>
           {delta == null ? 'нове' : `${delta > 0 ? '↑' : delta < 0 ? '↓' : ''}${Math.abs(Math.round(delta))}%`}
           <small>минулий: {compare.previous}</small>
         </span>
       ) : null}
-      <span className="u-tile-label" title={node.label}>{node.label}</span>
+      <b className="u-tile-value tnum">{node.value ?? '—'}</b>
     </div>
   );
 }
@@ -423,7 +429,7 @@ function RowNode({ node }: { node: UiRow }) {
           <ControlView id={node.id} control={node.control} label={node.label} />
         </div>
       ) : node.value ? (
-        <span className="u-row-value">{node.value}</span>
+        <span className="u-row-value">{node.unit ? `${node.value} ${node.unit}` : node.value}</span>
       ) : null}
     </div>
   );
@@ -575,10 +581,14 @@ function ButtonsNode({ node }: { node: UiButtons }) {
 }
 
 function ListNode({ node }: { node: UiList }) {
+  const sorts = node.sorts ?? [];
+  const [sortId, setSortId] = useState(sorts[0]?.id ?? '');
   if (node.items.length === 0) return <EmptyState icon={Inbox} text={node.empty ?? 'Поки порожньо'} />;
-  return (
+  const sort = sorts.find((option) => option.id === sortId) ?? sorts[0];
+  const items = sort ? (sortItems(node.items as unknown as UiItemEntry[], sort) as unknown as UiList['items']) : node.items;
+  const list = (
     <div className="u-list">
-      {node.items.map((item, index) => (
+      {items.map((item, index) => (
         <div
           key={item.id}
           className="u-list-row"
@@ -603,6 +613,16 @@ function ListNode({ node }: { node: UiList }) {
         </div>
       ))}
     </div>
+  );
+  if (sorts.length < 2) return list;
+  // Порядок — лише вигляд: сервер дав рядки (уже відфільтровані), клієнт їх переставляє.
+  return (
+    <>
+      <Toolbar>
+        <Segmented value={sort?.id ?? ''} options={sorts.map((o) => ({ value: o.id, label: o.label }))} onChange={setSortId} />
+      </Toolbar>
+      {list}
+    </>
   );
 }
 
@@ -764,15 +784,27 @@ function formatBucket(iso: string, unit: UiChart['unit']): string {
 
 const SERIES_FALLBACK = ['accent', 'indigo', 'green', 'yellow', 'red'] as const;
 
+/**
+ * Графік: стовпчики за часом. З `periods` над ним сегмент; вибраний період — стан графіка на клієнті, дані всіх
+ * періодів уже в вузлі. Метрики й інсайти — графіка, за його період, під ним; плитки сторінки — окремо.
+ */
 function ChartNode({ node }: { node: UiChart }) {
-  const starts = [...new Set(node.points.map((p) => p.start))].sort();
-  const series = [...new Set(node.points.map((p) => p.series ?? ''))];
+  const periods = node.periods ?? [];
+  const [periodId, setPeriodId] = useState(node.period ?? periods[0]?.id ?? '');
+  const period = periods.find((p) => p.id === periodId) ?? periods[0];
+  const view = period ?? node;
+  const points = view.points;
+  const starts = [...new Set(points.map((p) => p.start))].sort();
+  const series = [...new Set(points.map((p) => p.series ?? ''))];
   const colorOf = (s: string, i: number) => toneVar(node.tones?.[s] ?? (s ? SERIES_FALLBACK[i % SERIES_FALLBACK.length] : (node.tone ?? 'accent')));
-  const totals = starts.map((start) => node.points.filter((p) => p.start === start).reduce((sum, p) => sum + p.value, 0));
-  const max = Math.max(1, node.limit ?? 0, ...totals);
+  const totals = starts.map((start) => points.filter((p) => p.start === start).reduce((sum, p) => sum + p.value, 0));
+  const marked = starts.map((start) => points.some((p) => p.start === start && p.mark));
+  const average = view.average;
+  const max = Math.max(1, node.limit ?? 0, average?.value ?? 0, ...totals);
   const total = totals.reduce((a, b) => a + b, 0);
   const W = 100;
   const H = 100;
+  const yOf = (value: number) => H - (value / max) * (H - 8);
   const slot = W / Math.max(1, starts.length);
   const bar = Math.max(0.6, slot * 0.62);
   const [hover, setHover] = useState<number | null>(null);
@@ -782,35 +814,53 @@ function ChartNode({ node }: { node: UiChart }) {
     <div className="u-chart">
       <div className="u-chart-head">
         <b>{node.title}</b>
-        <RollingText value={starts[shown] ? `${formatBucket(starts[shown], node.unit)} · ${formatValue(totals[shown] ?? 0, node.format)}` : formatValue(total, node.format)} />
+        {periods.length > 1 ? (
+          <Segmented value={period?.id ?? ''} options={periods.map((p) => ({ value: p.id, label: p.label }))} onChange={(id) => { setPeriodId(id); setHover(null); }} />
+        ) : (
+          <RollingText value={starts[shown] ? `${formatBucket(starts[shown], view.unit)} · ${formatValue(totals[shown] ?? 0, node.format)}` : formatValue(total, node.format)} />
+        )}
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={node.title} onPointerLeave={() => setHover(null)}>
-        {[0.25, 0.5, 0.75].map((f) => (
-          <line key={f} x1="0" x2={W} y1={H * f} y2={H * f} stroke="var(--line)" strokeWidth="0.4" vectorEffect="non-scaling-stroke" />
-        ))}
-        {starts.map((start, i) => {
-          let y = H;
-          return (
-            <g key={start} className="u-chart-col" onPointerEnter={() => setHover(i)} data-dim={hover !== null && hover !== i ? 'true' : undefined} style={{ ['--i' as string]: i }}>
-              <rect x={i * slot} y="0" width={slot} height={H} fill="transparent" />
-              {series.map((s, si) => {
-                const value = node.points.find((p) => p.start === start && (p.series ?? '') === s)?.value ?? 0;
-                const h = (value / max) * (H - 4);
-                y -= h;
-                // Висота й y ще й стилем: так їх зміну підхоплює CSS-перехід (umbra-ui), атрибути лишаються запасом.
-                return h > 0 ? <rect key={s} className="u-chart-bar" x={i * slot + (slot - bar) / 2} y={y} width={bar} height={h} rx="0.6" fill={colorOf(s, si)} style={{ y, height: h }} /> : null;
-              })}
-            </g>
-          );
-        })}
-        {node.limit ? (
-          <line x1="0" x2={W} y1={H - (node.limit / max) * (H - 4)} y2={H - (node.limit / max) * (H - 4)} stroke="var(--danger)" strokeWidth="1" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
-        ) : null}
-      </svg>
-      <div className="u-chart-axis">
-        <span>{starts[0] ? formatBucket(starts[0], node.unit) : ''}</span>
-        <span>{starts.at(-1) ? formatBucket(starts.at(-1) as string, node.unit) : ''}</span>
-      </div>
+      {periods.length > 1 && starts[shown] ? (
+        <small className="u-chart-pick tnum">{`${formatBucket(starts[shown], view.unit)} · ${formatValue(totals[shown] ?? 0, node.format)}`}</small>
+      ) : null}
+      {starts.length === 0 && period?.empty ? (
+        <EmptyState icon={Inbox} text={period.empty} />
+      ) : (
+        <>
+          <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={node.title} onPointerLeave={() => setHover(null)}>
+            {[0.25, 0.5, 0.75].map((f) => (
+              <line key={f} x1="0" x2={W} y1={H * f} y2={H * f} stroke="var(--line)" strokeWidth="0.4" vectorEffect="non-scaling-stroke" />
+            ))}
+            {starts.map((start, i) => {
+              let y = H;
+              return (
+                <g key={start} className="u-chart-col" onPointerEnter={() => setHover(i)} data-dim={hover !== null && hover !== i ? 'true' : undefined} style={{ ['--i' as string]: i }}>
+                  <rect x={i * slot} y="0" width={slot} height={H} fill="transparent" />
+                  {series.map((s, si) => {
+                    const value = points.find((p) => p.start === start && (p.series ?? '') === s)?.value ?? 0;
+                    const h = (value / max) * (H - 8);
+                    y -= h;
+                    const fill = marked[i] && series.length === 1 ? 'var(--danger)' : colorOf(s, si);
+                    // Висота й y ще й стилем: так їх зміну підхоплює CSS-перехід (umbra-ui), атрибути лишаються запасом.
+                    return h > 0 ? <rect key={s} className="u-chart-bar" x={i * slot + (slot - bar) / 2} y={y} width={bar} height={h} rx="0.6" fill={fill} style={{ y, height: h }} /> : null;
+                  })}
+                </g>
+              );
+            })}
+            {average ? (
+              <line x1="0" x2={W} y1={yOf(average.value)} y2={yOf(average.value)} stroke="var(--fg-3)" strokeWidth="1" strokeDasharray="4 3" vectorEffect="non-scaling-stroke" />
+            ) : null}
+            {node.limit ? (
+              <line x1="0" x2={W} y1={yOf(node.limit)} y2={yOf(node.limit)} stroke="var(--danger)" strokeWidth="1" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
+            ) : null}
+          </svg>
+          <div className="u-chart-axis">
+            <span>{starts[0] ? formatBucket(starts[0], view.unit) : ''}</span>
+            {average ? <span className="u-chart-avg">┄ {average.label}</span> : null}
+            <span>{starts.at(-1) ? formatBucket(starts.at(-1) as string, view.unit) : ''}</span>
+          </div>
+        </>
+      )}
       {series.length > 1 ? (
         <div className="u-legend">
           {series.map((s, i) => (
@@ -818,6 +868,27 @@ function ChartNode({ node }: { node: UiChart }) {
               <span className="u-dot" style={{ background: colorOf(s, i) }} />
               {s}
             </span>
+          ))}
+        </div>
+      ) : null}
+      {view.metrics?.length ? (
+        <div className="u-chart-metrics">
+          {view.metrics.map((m) => (
+            <div key={m.label}>
+              <small>{m.label}</small>
+              <b className="tnum">{m.value}</b>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {view.insights?.length ? (
+        <div className="u-chart-insights">
+          {view.insights.map((insight) => (
+            <div key={insight.id} style={toneStyle(insight.tone ?? 'red')}>
+              <span className="u-dot" />
+              <b>{insight.title}</b>
+              {insight.text ? <span>{insight.text}</span> : null}
+            </div>
           ))}
         </div>
       ) : null}
@@ -858,59 +929,124 @@ function DonutNode({ node }: { node: UiDonut }) {
   return <Donut slices={slices} total={node.total} center={node.center} caption={node.caption} restLabel={node.restLabel} restValueLabel={node.restValueLabel} />;
 }
 
-/** Картки зі стейту: кожен запис — `item` з ключем за його `id`; порожньо — `empty`. */
 /**
  * Список карток: записи зі стейту, злиті зі свіжими полями з патчів (`{ ...запис, ...індекс[id] }`). Пошук, групи й
  * порядок рахуються від злитих записів, тож патч одразу ставить запис на нове місце (owner, 2026-12-09). Що вибрано
- * в групах і пошуку — стан цього списку на клієнті, нічого не вирішує.
+ * в групах, вигляді, порядку й пошуку — стан цього списку на клієнті, нічого не вирішує; вигляд він памʼятає.
  */
 function ItemsNode({ node }: { node: UiItems }) {
   const path = node.bind && 'props' in node.bind ? (node.bind.props as Record<string, string>).items : undefined;
   const fresh = useFreshIndex(path);
   const loaded = useStateSelector((state) => !path || readStatePath(state, path) != null);
   const [group, setGroup] = useState<string>('');
+  const [subgroup, setSubgroup] = useState<string>('');
   const [query, setQuery] = useState('');
+  const [sortId, setSortId] = useState(node.sorts?.[0]?.id ?? '');
+  const [view, setView] = useItemsView(node);
   const merged = useMemo(() => {
     const items = Array.isArray(node.items) ? node.items : [];
     return fresh.size === 0 ? items : items.map((item) => mergeItem(item, fresh.get(item.id)));
   }, [node.items, fresh]);
-  const groups = useMemo(() => (node.groupBy ? itemGroups(merged, node.groupBy) : []), [merged, node.groupBy]);
-  const current = node.groupBy && !node.groupBy.all && !groups.some((g) => g.value === group) ? (groups[0]?.value ?? '') : group;
+  const groupBy = view === 'list' ? undefined : node.groupBy;
+  const groups = useMemo(() => (groupBy ? itemGroups(merged, groupBy) : []), [merged, groupBy]);
+  const current = pickGroup(groups, group, groupBy);
+  const inGroup = useMemo(
+    () => (groupBy && current ? merged.filter((item) => String(readItemPath(item, groupBy.by) ?? '') === current) : merged),
+    [merged, groupBy, current],
+  );
+  const subgroups = useMemo(() => (groupBy?.then ? itemGroups(inGroup, groupBy.then) : []), [inGroup, groupBy]);
+  const currentSub = subgroups.filter((g) => !g.disabled).length > 1 ? pickGroup(subgroups, subgroup, groupBy?.then) : '';
+  const sort = node.sorts?.find((option) => option.id === sortId) ?? node.sorts?.[0] ?? node.sort;
   const shown = useMemo(() => {
-    let list = merged;
-    if (node.groupBy && current) list = list.filter((item) => String(readItemPath(item, node.groupBy!.by) ?? '') === current);
+    let list = inGroup;
+    if (groupBy?.then && currentSub) list = list.filter((item) => String(readItemPath(item, groupBy.then!.by) ?? '') === currentSub);
     const needle = query.trim().toLocaleLowerCase('uk');
     if (node.search && needle) list = list.filter((item) => node.search!.by.some((by) => String(readItemPath(item, by) ?? '').toLocaleLowerCase('uk').includes(needle)));
-    if (node.sort) list = sortItems(list, node.sort);
+    if (sort) list = sortItems(list, sort);
     return list;
-  }, [merged, node.groupBy, node.search, node.sort, current, query]);
-  const head =
-    groups.length > 1 || node.search ? (
+  }, [inGroup, groupBy, currentSub, node.search, sort, query]);
+  const groupPicker = (options: ItemGroup[], value: string, onChange: (v: string) => void, label: string) =>
+    options.length <= 5 ? <Segmented value={value} options={options} onChange={onChange} /> : <Select id={`items-${node.id}-${label}`} label={label} value={value} options={options} onChange={onChange} />;
+  const views = node.groupBy?.views;
+  const sorts = node.sorts ?? [];
+  const tools =
+    views || sorts.length > 1 || node.search ? (
       <Toolbar>
-        {groups.length > 1 ? (
-          groups.length <= 5 ? (
-            <Segmented value={current} options={groups} onChange={setGroup} />
+        {views ? (
+          <Segmented value={view} options={[{ value: 'tabs', label: views.tabs }, { value: 'list', label: views.list }]} onChange={(v) => setView(v as ItemsView)} />
+        ) : null}
+        {sorts.length > 1 ? (
+          sorts.length <= 5 ? (
+            <Segmented value={node.sorts?.some((o) => o.id === sortId) ? sortId : (sorts[0]?.id ?? '')} options={sorts.map((o) => ({ value: o.id, label: o.label }))} onChange={setSortId} />
           ) : (
-            <Select id={`items-${node.id}-group`} label={node.groupBy?.all ?? 'Група'} value={current} options={groups} onChange={setGroup} />
+            <Select id={`items-${node.id}-sort`} label="Порядок" value={sortId} options={sorts.map((o) => ({ value: o.id, label: o.label }))} onChange={setSortId} />
           )
         ) : null}
         {node.search ? <TextInput type="search" value={query} placeholder={node.search.placeholder ?? 'Пошук'} aria-label={node.search.placeholder ?? 'Пошук'} onChange={(e) => setQuery(e.target.value)} /> : null}
       </Toolbar>
     ) : null;
+  const tabs =
+    groups.length > 1 ? (
+      <div className="u-items-tabs">
+        {groupPicker(groups, current, (v) => { setGroup(v); setSubgroup(''); }, groupBy?.all ?? 'Група')}
+        {currentSub ? groupPicker(subgroups, currentSub, setSubgroup, groupBy?.then?.all ?? 'Підгрупа') : null}
+      </div>
+    ) : null;
   if (!loaded && node.missing) {
     const reload = node.missing.reload;
     return <EmptyState icon={CloudOff} text={node.missing.text} action={reload ? <ActionButton item={fromButton(reload)} size="sm" /> : undefined} />;
   }
-  if (merged.length === 0) return node.empty ? <EmptyState icon={Inbox} text={node.empty} /> : null;
+  if (merged.length === 0 && !node.groupBy?.values) return node.empty ? <EmptyState icon={Inbox} text={node.empty} /> : null;
   return (
     <>
-      {head}
-      {shown.length === 0 ? <EmptyState icon={Inbox} text="Нічого не знайдено" /> : shown.map((entry) => <ItemEntryNode key={entry.id} entry={entry} />)}
+      {tools}
+      {tabs}
+      {shown.length === 0 ? (
+        <EmptyState icon={Inbox} text={query ? 'Нічого не знайдено' : (node.empty ?? 'Нічого не знайдено')} />
+      ) : (
+        shown.map((entry) => <ItemEntryNode key={entry.id} entry={view === 'list' && views?.tag ? withViewTag(entry, views.tag) : entry} />)
+      )}
     </>
   );
 }
 
+type ItemsView = 'tabs' | 'list';
+
+/** Вигляд списку (вкладки чи весь список): вибір клієнта, памʼятає його за id вузла. */
+function useItemsView(node: UiItems): [ItemsView, (view: ItemsView) => void] {
+  const key = `macontrol:items-view:${node.id}`;
+  const [view, setView] = useState<ItemsView>('tabs');
+  useEffect(() => {
+    if (!node.groupBy?.views) return;
+    const saved = localStorage.getItem(key);
+    if (saved === 'tabs' || saved === 'list') setView(saved);
+  }, [key, node.groupBy?.views]);
+  return [
+    node.groupBy?.views ? view : 'tabs',
+    (next) => {
+      setView(next);
+      localStorage.setItem(key, next);
+    },
+  ];
+}
+
+type ItemGroup = { value: string; label: string; disabled?: boolean };
+
+/** Вибрана група: та, що вибрав користувач, якщо вона ще є й не порожня; інакше перша непорожня. */
+function pickGroup(groups: ItemGroup[], chosen: string, groupBy: UiItems['groupBy'] | undefined): string {
+  if (!groupBy) return '';
+  if (groupBy.all && chosen === '') return '';
+  if (groups.some((g) => g.value === chosen && !g.disabled)) return chosen;
+  return groupBy.all ? '' : (groups.find((g) => !g.disabled)?.value ?? groups[0]?.value ?? '');
+}
+
 /** Рядок списку: той самий запис — той самий обʼєкт після патча, тож перемальовується лише змінений. */
+/** У вигляді «Список» запис отримує тег з `views.tag` (у вкладках це казала вкладка). */
+function withViewTag(entry: UiItemEntry, path: string): UiItemEntry {
+  const label = readItemPath(entry, path);
+  return label == null || label === '' ? entry : { ...entry, tags: [...(entry.tags ?? []), { label: String(label), tone: 'gray' }] };
+}
+
 const ItemEntryNode = memo(function ItemEntryNode({ entry }: { entry: UiItemEntry }) {
   return <ItemNode node={{ ...entry, type: 'item' } as UiItem} />;
 });
@@ -919,14 +1055,19 @@ function readItemPath(item: object, path: string): unknown {
   return readStatePath(item, path);
 }
 
-function itemGroups(items: readonly UiItemEntry[], groupBy: NonNullable<UiItems['groupBy']>): { value: string; label: string }[] {
-  const seen = new Map<string, string>();
+/** Групи записів: у порядку `values` (і порожні — сірі), далі ті, яких там нема; з кількістю, якщо `counts`. */
+function itemGroups(items: readonly UiItemEntry[], groupBy: NonNullable<UiItems['groupBy']>): ItemGroup[] {
+  const counts = new Map<string, number>((groupBy.values ?? []).map((value) => [value, 0]));
   for (const item of items) {
     const value = String(readItemPath(item, groupBy.by) ?? '');
-    if (!seen.has(value)) seen.set(value, groupBy.labels?.[value] ?? (value || '—'));
+    counts.set(value, (counts.get(value) ?? 0) + 1);
   }
-  const groups = [...seen].map(([value, label]) => ({ value, label }));
-  return groupBy.all ? [{ value: '', label: groupBy.all }, ...groups] : groups;
+  const label = (value: string, count: number) => {
+    const name = groupBy.labels?.[value] ?? (value || '—');
+    return groupBy.counts ? `${name} · ${count}` : name;
+  };
+  const groups = [...counts].map(([value, count]) => ({ value, label: label(value, count), disabled: count === 0 }));
+  return groupBy.all ? [{ value: '', label: groupBy.counts ? `${groupBy.all} · ${items.length}` : groupBy.all }, ...groups] : groups;
 }
 
 function sortItems(items: readonly UiItemEntry[], sort: NonNullable<UiItems['sort']>): UiItemEntry[] {

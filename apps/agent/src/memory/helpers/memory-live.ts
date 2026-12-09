@@ -1,5 +1,5 @@
 import type { LiveValue, UiDonutSlice, UiList, UiStatusBadge, UiTone } from '@macontrol/contracts';
-import { memoryAppPage, memoryGroupPage } from '../constants/memory';
+import { MEMORY_TOP_COUNT, memoryAppPage, memoryGroupPage } from '../constants/memory';
 import { memoryGroupLive, memoryGroupOpenable } from './memory-group-live';
 import { formatHhmm } from '../../common/format-hhmm';
 import type { MemoryEventEntity } from '../entities/memory-event.entity';
@@ -60,7 +60,8 @@ export function memoryLive(view: MemoryView): Record<string, LiveValue> {
 function topDonut(view: MemoryView): LiveValue {
   const { sample } = view;
   if (!sample) return { slices: [], total: 1, center: '—', caption: '', free: '—' };
-  const slices: UiDonutSlice[] = sample.top.map((app, index) => ({
+  const shown = sample.top.slice(0, MEMORY_TOP_COUNT);
+  const slices: UiDonutSlice[] = shown.map((app, index) => ({
     id: app.key,
     label: app.title,
     value: app.bytes,
@@ -69,7 +70,7 @@ function topDonut(view: MemoryView): LiveValue {
     open: memoryAppPage(app.key),
     hint: app.processes > 1 ? String(app.processes) : undefined,
   }));
-  const rest = sample.usedBytes - sample.top.reduce((sum, app) => sum + app.bytes, 0);
+  const rest = sample.usedBytes - shown.reduce((sum, app) => sum + app.bytes, 0);
   if (rest > 0) slices.push({ id: 'rest', label: 'Інші й система', value: rest, valueLabel: formatGb(rest), tone: 'gray' });
   return {
     slices: slices as unknown as LiveValue,
@@ -87,6 +88,8 @@ function appDetail(app: MemoryApp, totalBytes: number, now: number): Record<stri
   const largest = app.groups.flatMap((group) => (group.largest ? [{ ...group.largest, group: group.title }] : [])).sort((a, b) => b.bytes - a.bytes)[0];
   const groupHint = (title: string) => (title === app.title || title === largest?.title ? '' : ` · ${title}`);
   return {
+    // Плитки сторінки програми: число без одиниці (одиниця — у шапці плитки).
+    tile: { bytes: formatGb(app.bytes).replace(' ГБ', ''), processes: String(app.processes), uptime: memoryAppUptime(app, now) },
     total: formatGb(app.bytes),
     totalHint: `${app.processes} ${pluralUk(app.processes, PROCESS_FORMS)}`,
     largest: largest ? formatGb(largest.bytes) : '—',
@@ -135,4 +138,16 @@ function eventItem(event: MemoryEventEntity): UiList['items'][number] {
     value: event.appTitle && event.appBytes !== null ? `${event.appTitle} ${Math.round(toGb(event.appBytes))} ГБ` : '—',
     hint: event.note ?? undefined,
   };
+}
+
+/** Найстаріший процес програми, години: «3,5»; невідомо — «—». */
+export function memoryAppUptimeHours(app: MemoryApp, now: number): number | null {
+  const started = app.groups.flatMap((group) => group.members.map((member) => member.startedAt ?? Number.POSITIVE_INFINITY));
+  const oldest = Math.min(...started);
+  return Number.isFinite(oldest) ? Math.max(0, (now - oldest * 1000) / 3_600_000) : null;
+}
+
+function memoryAppUptime(app: MemoryApp, now: number): string {
+  const hours = memoryAppUptimeHours(app, now);
+  return hours === null ? '—' : hours.toLocaleString('uk-UA', { maximumFractionDigits: hours < 10 ? 1 : 0 });
 }

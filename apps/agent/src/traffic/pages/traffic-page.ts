@@ -1,7 +1,8 @@
-import { defineProps, showWhen } from '@macontrol/contracts';
+import { defineProps, showUnless, showWhen } from '@macontrol/contracts';
 import type { UiList, UiNotice, UiPage, UiProgress, UiRow } from '@macontrol/contracts';
 import type { ModuleContext } from '../../modules/types/mac-module';
 import { TRAFFIC_ALERT_AT, TRAFFIC_MODULE, TRAFFIC_PAGE, TRAFFIC_WARN_AT } from '../constants/traffic';
+import { TRAFFIC_APPS_COUNT_KEY, TRAFFIC_APPS_MIN_KEY } from '../constants/traffic-settings';
 import type { TrafficService } from '../services/traffic.service';
 
 const L = 'live.traffic';
@@ -63,9 +64,9 @@ export function buildTrafficPage(ctx: ModuleContext, traffic: TrafficService): U
         kind: 'summary',
         title: 'Сьогодні',
         children: [
-          { id: 'total-in', type: 'row', label: 'Прийнято', bind: defineProps<UiRow>({ value: `${L}.inValue`, compare: `${L}.inCompare` }) },
-          { id: 'total-out', type: 'row', label: 'Віддано', bind: defineProps<UiRow>({ value: `${L}.outValue`, compare: `${L}.outCompare` }) },
-          { id: 'total-costly', type: 'row', label: 'Через дорогі мережі', bind: defineProps<UiRow>({ value: `${L}.costlyValue`, compare: `${L}.costlyCompare` }) },
+          { id: 'total-in', type: 'row', label: 'Прийнято', bind: defineProps<UiRow>({ value: `${L}.inValue`, unit: `${L}.inUnit`, compare: `${L}.inCompare` }) },
+          { id: 'total-out', type: 'row', label: 'Віддано', bind: defineProps<UiRow>({ value: `${L}.outValue`, unit: `${L}.outUnit`, compare: `${L}.outCompare` }) },
+          { id: 'total-costly', type: 'row', label: 'Дорогі мережі', bind: defineProps<UiRow>({ value: `${L}.costlyValue`, unit: `${L}.costlyUnit`, compare: `${L}.costlyCompare` }) },
         ],
       },
       ctx.liveChart({
@@ -80,7 +81,24 @@ export function buildTrafficPage(ctx: ModuleContext, traffic: TrafficService): U
         id: 'apps',
         type: 'section',
         title: 'Програми сьогодні',
-        children: [{ id: 'apps-list', type: 'list', empty: 'Ще нічого не пораховано', items: [], bind: defineProps<UiList>({ items: `${L}.apps` }) }],
+        children: [
+          ctx.settingNode(TRAFFIC_APPS_COUNT_KEY),
+          ctx.settingNode(TRAFFIC_APPS_MIN_KEY),
+          {
+            id: 'apps-list',
+            type: 'list',
+            empty: 'Ще нічого не пораховано',
+            items: [],
+            sorts: [
+              { id: 'total', label: 'Обсяг', by: 'data.total', order: 'desc' },
+              { id: 'name', label: 'Назва', by: 'label', order: 'asc' },
+              { id: 'in', label: '↓', by: 'data.in', order: 'desc' },
+              { id: 'out', label: '↑', by: 'data.out', order: 'desc' },
+            ],
+            bind: defineProps<UiList>({ items: `${L}.apps` }),
+          },
+          { id: 'apps-more', type: 'row', label: '', show: showUnless(`${L}.appsMore`, 'null'), bind: defineProps<UiRow>({ label: `${L}.appsMore` }) },
+        ],
       },
     ],
   };

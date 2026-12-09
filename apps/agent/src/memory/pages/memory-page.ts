@@ -1,14 +1,18 @@
 import { defineProps, showUnless, showWhen } from '@macontrol/contracts';
-import type { LiveValue, UiDonut, UiItemEntry, UiItems, UiNode, UiNotice, UiPage, UiProgress, UiRow } from '@macontrol/contracts';
+import type { LiveValue, UiDonut, UiItemEntry, UiItems, UiMenuItem, UiNode, UiNotice, UiPage, UiProgress, UiRow } from '@macontrol/contracts';
+import { pluralUk } from '../helpers/plural-uk';
 import { MEMORY_MODULE, MEMORY_PAGE, memoryAppPage } from '../constants/memory';
 import type { MemoryApp } from '../types/memory-sample.types';
+import type { ModuleContext } from '../../modules/types/mac-module';
+import { MEMORY_SETTING } from '../constants/memory-settings';
+import { memoryAppUptimeHours } from '../helpers/memory-live';
 import type { MemoryClosePolicy } from '../types/memory-view.types';
 
 /**
  * «Памʼять · Огляд»: тиск, зайнято / своп, стиснуто і хто найбільше їсть. Лише структура: цифри з `live.memory.*`
  * (`memoryLive`), програми — картки з `live.memory.top` (`memoryTopLive`).
  */
-export function buildMemoryPage(): UiPage {
+export function buildMemoryPage(ctx: ModuleContext): UiPage {
   return {
     id: MEMORY_PAGE,
     module: MEMORY_MODULE,
@@ -77,7 +81,7 @@ export function buildMemoryPage(): UiPage {
         type: 'section',
         title: 'Найбільше їдять',
         footer: 'Програма рахується разом зі своїми процесами. Самого MaControl закрити не можна.',
-        children: topNodes(),
+        children: [ctx.settingNode(MEMORY_SETTING.topCount), ctx.settingNode(MEMORY_SETTING.topMin), ...topNodes()],
       },
     ],
   };
@@ -111,8 +115,23 @@ function topNodes(): UiNode[] {
       ],
     },
     topItems('mac'),
+    {
+      id: 'memory-top-more',
+      type: 'row',
+      label: '',
+      show: showUnless('live.memory.top.more', 'null'),
+      bind: defineProps<UiRow>({ label: 'live.memory.top.more' }),
+    },
   ];
 }
+
+/** Порядки списку на клієнті: фільтр (скільки і від якого розміру) рахує сервер. */
+const TOP_SORTS: UiItems['sorts'] = [
+  { id: 'bytes', label: 'Розмір', by: 'data.bytes', order: 'desc' },
+  { id: 'title', label: 'Назва', by: 'title', order: 'asc' },
+  { id: 'uptime', label: 'Час роботи', by: 'data.uptime', order: 'desc' },
+  { id: 'processes', label: 'Процеси', by: 'data.processes', order: 'desc' },
+];
 
 function topItems(scope: 'web' | 'mac'): UiItems {
   return {
@@ -122,7 +141,7 @@ function topItems(scope: 'web' | 'mac'): UiItems {
     items: [],
     empty: 'Немає даних',
     missing: { text: 'Ще немає заміру памʼяті: воркер пришле його за кілька секунд' },
-    ...(scope === 'web' ? { sort: { by: 'data.bytes', order: 'desc' as const }, search: { by: ['title'], placeholder: 'Програма' } } : {}),
+    ...(scope === 'web' ? { sorts: TOP_SORTS, search: { by: ['title'], placeholder: 'Програма' } } : {}),
     bind: defineProps<UiItems>({ items: `live.memory.top.${scope}` }),
   };
 }
@@ -131,10 +150,20 @@ function topItems(scope: 'web' | 'mac'): UiItems {
  * `live.memory.top`: картки програм для web (з переходом на сторінку програми, якщо вона є) і для Mac (без переходів).
  * `badges` — розмір і тренд програми з `live.memory.apps`, `openable` — чи є сторінка програми.
  */
-export function memoryTopLive(top: MemoryApp[], badges: (key: string) => AppBadge, openable: (key: string) => boolean, close: MemoryClosePolicy): Record<string, LiveValue> {
+export function memoryTopLive(
+  top: MemoryApp[],
+  badges: (key: string) => AppBadge,
+  openable: (key: string) => boolean,
+  close: MemoryClosePolicy,
+  filter: { count: number | null; minBytes: number },
+): Record<string, LiveValue> {
+  const shown = top.filter((app) => app.bytes >= filter.minBytes).slice(0, filter.count ?? undefined);
+  const hidden = top.length - shown.length;
+  const now = Date.now();
   return {
-    web: top.map((app) => appEntry(app, 'web', badges(app.key), openable(app.key), close)),
-    mac: top.map((app) => appEntry(app, 'mac', badges(app.key), false, close)),
+    web: shown.map((app) => appEntry(app, 'web', badges(app.key), openable(app.key), close, now)),
+    mac: shown.map((app) => appEntry(app, 'mac', badges(app.key), false, close, now)),
+    more: hidden > 0 ? `ще ${hidden} ${pluralUk(hidden, ['програма', 'програми', 'програм'])} сховано фільтром` : null,
   };
 }
 
@@ -142,7 +171,7 @@ export function memoryTopLive(top: MemoryApp[], badges: (key: string) => AppBadg
 type AppBadge = Pick<UiItemEntry, 'status' | 'comment'>;
 
 /** Програма зі списку: розмір і тренд; «Закрити…» з підтвердженням, крім MaControl. */
-function appEntry(app: MemoryApp, scope: 'web' | 'mac', badge: AppBadge, open: boolean, close: MemoryClosePolicy): UiItemEntry {
+function appEntry(app: MemoryApp, scope: 'web' | 'mac', badge: AppBadge, open: boolean, close: MemoryClosePolicy, now: number): UiItemEntry {
   const closable = !app.self && app.bundlePath !== null;
   return {
     id: scope === 'web' ? `memory-top-${app.key}` : `memory-app-${app.key}`,
@@ -151,25 +180,20 @@ function appEntry(app: MemoryApp, scope: 'web' | 'mac', badge: AppBadge, open: b
     ...(badge.status ? { status: badge.status } : {}),
     ...(badge.comment ? { comment: badge.comment } : {}),
     // Сирий розмір для порядку списку на клієнті; закриття — очікування на всій картці.
-    ...(scope === 'web' ? { data: { bytes: app.bytes }, pending: 'row' as const } : {}),
+    ...(scope === 'web' ? { data: { bytes: app.bytes, processes: app.processes, uptime: memoryAppUptimeHours(app, now) ?? 0 }, pending: 'row' as const } : {}),
     ...(open ? { open: memoryAppPage(app.key) } : {}),
-    ...(closable
-      ? {
-          actions: [
-            {
-              id: 'close',
-              label: 'Закрити…',
-              variant: 'danger',
-              action: { module: MEMORY_MODULE, name: 'closeApp', params: { app: app.key } },
-              confirm: {
-                title: `Закрити ${app.title}?`,
-                text: closeText(close),
-                ok: 'Закрити',
-              },
-            },
-          ],
-        }
-      : {}),
+    ...(closable ? { actions: [memoryCloseAction(app, close)] } : {}),
+  };
+}
+
+/** «Закрити…» програми з підтвердженням: на картці списку і в шапці «Зараз» її сторінки. */
+export function memoryCloseAction(app: MemoryApp, close: MemoryClosePolicy): UiMenuItem {
+  return {
+    id: 'close',
+    label: 'Закрити…',
+    variant: 'danger',
+    action: { module: MEMORY_MODULE, name: 'closeApp', params: { app: app.key } },
+    confirm: { title: `Закрити ${app.title}?`, text: closeText(close), ok: 'Закрити' },
   };
 }
 

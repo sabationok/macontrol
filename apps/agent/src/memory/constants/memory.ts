@@ -13,8 +13,12 @@ export const memoryGroupPage = (appKey: string, groupKey: string) => `memory-app
 
 /** Немає нового звіту воркера стільки часу — заміру немає, сторінка каже «немає даних». */
 export const MEMORY_STALE_MS = 3 * MEMORY_REPORT_INTERVAL_MS;
-/** Скільки програм показувати в «Найбільше їдять». */
+/** Скільки програм у колі «Найбільше їдять» (решта — «Інші й система»). */
 export const MEMORY_TOP_COUNT = 5;
+/** Namespace статистики програм: заміри розміру (`recordGauge`), серія — ключ програми. */
+export const MEMORY_APP_STAT_NS = 'memory.apps';
+/** Як довго тримати порахований графік програми, перш ніж перечитати статистику. */
+export const MEMORY_APP_STATS_TTL_MS = 60_000;
 /** За яке вікно дивитись, чи програма росте. */
 export const MEMORY_TREND_WINDOW_MS = 30 * 60_000;
 /** Ріст більший за це (і за `MEMORY_TREND_MIN_BYTES`) — «росте». */

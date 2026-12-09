@@ -1,5 +1,5 @@
 import type { SettingDefinition } from '@macontrol/contracts';
-import { MEMORY_SETTINGS_PAGE } from './memory';
+import { MEMORY_PAGE, MEMORY_SETTINGS_PAGE } from './memory';
 
 /** Ключі налаштувань «Памʼяті» (`memory.<key>`). */
 export const MEMORY_SETTING = {
@@ -10,7 +10,13 @@ export const MEMORY_SETTING = {
   /** «Закрити…»: скільки чекати мʼякого закриття (с) і чи закривати потім примусово. */
   closeWait: 'close.wait',
   closeForce: 'close.force',
+  /** Фільтр «Найбільше їдять» (рахує сервер): скільки програм і від якого розміру (ГБ). */
+  topCount: 'top.count',
+  topMin: 'top.min',
 } as const;
+
+/** «Усі» у `top.count`: стільки, скільки прислав воркер. */
+export const MEMORY_TOP_ALL = 'all';
 
 /** «Ні» в будь-якому з порогів: не попереджати. */
 export const MEMORY_OFF = 'off';
@@ -88,5 +94,30 @@ export const MEMORY_SETTINGS: SettingDefinition[] = [
     label: 'Потім примусово',
     page: MEMORY_SETTINGS_PAGE,
     default: true,
+  },
+  {
+    type: 'select',
+    key: MEMORY_SETTING.topCount,
+    label: 'Показати',
+    page: MEMORY_PAGE,
+    default: '10',
+    options: [
+      { value: '5', label: '5' },
+      { value: '10', label: '10' },
+      { value: MEMORY_TOP_ALL, label: 'Усі' },
+    ],
+  },
+  {
+    type: 'select',
+    key: MEMORY_SETTING.topMin,
+    label: 'Від',
+    page: MEMORY_PAGE,
+    default: '0',
+    options: [
+      { value: '0', label: 'Будь-якого розміру' },
+      { value: '0.5', label: '0,5 ГБ' },
+      { value: '1', label: '1 ГБ' },
+      { value: '2', label: '2 ГБ' },
+    ],
   },
 ];
