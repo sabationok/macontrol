@@ -234,7 +234,9 @@ export class ModulesService {
     const key = `${scope}:${pageId}`;
     if (this._layouts.has(key)) return this._layouts.get(key) ?? null;
     const page = pages.find((item) => item.id === pageId) ?? (pageId === DOCK_PAGE_ID ? this._dockPage() : undefined);
-    const layout = page ? this._layout(page, scope) : null;
+    // Невідомий id не кешується: id приходить від клієнта, кеш мають лише справжні сторінки.
+    if (!page) return null;
+    const layout = this._layout(page, scope);
     this._layouts.set(key, layout);
     return layout;
   }
