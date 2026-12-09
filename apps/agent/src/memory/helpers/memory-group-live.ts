@@ -92,6 +92,7 @@ export function memoryGroupLive(group: MemoryGroup, now: number): Record<string,
   const tooling = rows.filter((row) => row.kind === 'wrapper' || row.kind === 'watcher');
   const listed = sum(rows) || 1;
   return {
+    title: group.title,
     total: formatGb(group.bytes),
     totalHint: `${group.processes} ${pluralUk(group.processes, PROCESS_FORMS)}`,
     own: own.length ? formatGb(sum(own)) : '—',

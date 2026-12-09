@@ -1,7 +1,7 @@
 import { defineProps, showUnless, showWhen } from '@macontrol/contracts';
 import type { LiveValue, UiDonut, UiItemEntry, UiItems, UiMenuItem, UiNode, UiNotice, UiPage, UiProgress, UiRow } from '@macontrol/contracts';
 import { pluralUk } from '../helpers/plural-uk';
-import { MEMORY_MODULE, MEMORY_PAGE, memoryAppPage } from '../constants/memory';
+import { MEMORY_MODULE, MEMORY_PAGE, memoryAppRoute } from '../constants/memory';
 import type { MemoryApp } from '../types/memory-sample.types';
 import type { ModuleContext } from '../../modules/types/mac-module';
 import { MEMORY_SETTING } from '../constants/memory-settings';
@@ -147,13 +147,12 @@ function topItems(scope: 'web' | 'mac'): UiItems {
 }
 
 /**
- * `live.memory.top`: картки програм для web (з переходом на сторінку програми, якщо вона є) і для Mac (без переходів).
- * `badges` — розмір і тренд програми з `live.memory.apps`, `openable` — чи є сторінка програми.
+ * `live.memory.top`: картки програм для web (з переходом на сторінку програми) і для Mac (без переходів, поки
+ * Mac-аппка не вміє сторінок-шаблонів). `badges` — розмір і тренд програми з `live.memory.apps`.
  */
 export function memoryTopLive(
   top: MemoryApp[],
   badges: (key: string) => AppBadge,
-  openable: (key: string) => boolean,
   close: MemoryClosePolicy,
   filter: { count: number | null; minBytes: number },
 ): Record<string, LiveValue> {
@@ -161,7 +160,7 @@ export function memoryTopLive(
   const hidden = top.length - shown.length;
   const now = Date.now();
   return {
-    web: shown.map((app) => appEntry(app, 'web', badges(app.key), openable(app.key), close, now)),
+    web: shown.map((app) => appEntry(app, 'web', badges(app.key), true, close, now)),
     mac: shown.map((app) => appEntry(app, 'mac', badges(app.key), false, close, now)),
     more: hidden > 0 ? `ще ${hidden} ${pluralUk(hidden, ['програма', 'програми', 'програм'])} сховано фільтром` : null,
   };
@@ -181,7 +180,7 @@ function appEntry(app: MemoryApp, scope: 'web' | 'mac', badge: AppBadge, open: b
     ...(badge.comment ? { comment: badge.comment } : {}),
     // Сирий розмір для порядку списку на клієнті; закриття — очікування на всій картці.
     ...(scope === 'web' ? { data: { bytes: app.bytes, processes: app.processes, uptime: memoryAppUptimeHours(app, now) ?? 0 }, pending: 'row' as const } : {}),
-    ...(open ? { open: memoryAppPage(app.key) } : {}),
+    ...(open ? { open: memoryAppRoute(app.key) } : {}),
     ...(closable ? { actions: [memoryCloseAction(app, close)] } : {}),
   };
 }

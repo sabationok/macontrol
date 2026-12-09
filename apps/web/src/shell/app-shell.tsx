@@ -7,7 +7,7 @@ import { PageNodes } from '@/sdui/node-view';
 import type { PageStore } from '@/sdui/page-layout';
 import { DialogHost } from '@/sdui/dialogs';
 import { useAppStateStore, useStateSelector } from '@/sdui/app-state-store';
-import { resolveNodeProps } from '@macontrol/contracts';
+import { instantiateInfo, instantiatePage, pageRoute, parseRoute, resolveNodeProps } from '@macontrol/contracts';
 import { usePageNodes } from '@/sdui/use-page-nodes';
 import { useRuntime, type LogType } from '@/sdui/runtime';
 import { ClientPageContent, isClientPage } from './client-pages';
@@ -33,7 +33,9 @@ function useHash(): [string, (id: string) => void] {
       const rest = search.toString();
       history.replaceState(null, '', `${window.location.pathname}${rest ? `?${rest}` : ''}#${encodeURIComponent(legacy)}`);
     }
-    const read = () => setHash(decodeURIComponent(window.location.hash.slice(1)));
+    // Без декодування цілого hash: роут сторінки-шаблону (`memory-app/<key>`) кодує кожен параметр окремо, і `/` у
+    // значенні не має ламати сегменти. Декодує `parseRoute`.
+    const read = () => setHash(window.location.hash.slice(1));
     read();
     window.addEventListener('hashchange', read);
     return () => window.removeEventListener('hashchange', read);
@@ -73,6 +75,8 @@ function useServerToasts() {
   }, [store, toast]);
 }
 
+const NO_PARAMS: Readonly<Record<string, string>> = {};
+
 /** Каркас Web UI: бічне меню з індексу роутів, шапка з назвою модуля, крихти (з третього рівня), вкладки рівня і вузли сторінки. Потрібен рантайм вище. */
 export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) {
   const sections = useMemo(() => sidebarSections(shell), [shell]);
@@ -90,8 +94,14 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
     observer.observe(head);
     return () => observer.disconnect();
   }, []);
+  // Hash — роут: id сторінки і, для сторінки-шаблону (`UiPage.params`), значення параметрів (`memory-app/<key>`).
+  const route = useMemo(() => parseRoute(hash, (id) => shell.pages.find((p) => p.id === id)?.params), [hash, shell.pages]);
   // Детальна сторінка (картка «Памʼяті» → програма) не в меню: шукаємо її в індексі окремо.
-  const page = all.find((p) => p.id === hash) ?? shell.pages.find((p) => p.id === hash && p.detail) ?? all[0];
+  const page = all.find((p) => p.id === route.pageId) ?? shell.pages.find((p) => p.id === route.pageId && p.detail) ?? all[0];
+  const params = page?.id === route.pageId ? route.params : NO_PARAMS;
+  /** Адреса сторінки з параметрами поточного роуту: предок-шаблон у крихтах бере свої з них (група → програма). */
+  const routeOf = (p: UiPageInfo) => (p.params?.length ? pageRoute(p.id, p.params, params) : p.id);
+  const current = page ? routeOf(page) : '';
   const detail = page?.detail ? page : null;
   const path = useMemo(() => pathToPage(sections, page, shell.pages), [sections, page, shell.pages]);
   const [open, setOpen] = useState<Set<string>>(() => new Set(path.slice(0, -1).map((n) => n.page.id)));
@@ -107,10 +117,21 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
     const hit = (JSON.parse(boundDisabled) as [string, string | null][]).find(([id]) => id === m.id);
     return hit?.[1] ?? undefined;
   };
+  // Назви сторінок-шаблонів — зі стейту (`bind` з `{ключ}`): індекс один на всі записи. Селектор вертає рядок, тож
+  // каркас перемальовується лише коли змінилась сама назва.
+  const boundTitles = useStateSelector((state) =>
+    JSON.stringify(
+      path.filter((n) => n.page.bind).map((n) => [n.page.id, (resolveNodeProps(instantiateInfo(n.page, params) as never, state) as { title?: string }).title ?? n.page.title]),
+    ),
+  );
+  const titleOf = useMemo(() => new Map(JSON.parse(boundTitles) as [string, string][]), [boundTitles]);
+  const titled = (p: UiPageInfo): UiPageInfo => (titleOf.has(p.id) ? { ...p, title: titleOf.get(p.id)! } : p);
   const labelOf = useMemo(() => moduleLabels(shell, sections), [shell, sections]);
   const pathKey = path.map((n) => n.page.id).join('/');
   const pageId = page?.id;
-  const layout = pageId ? pages.get(pageId) : undefined;
+  const template = pageId ? pages.get(pageId) : undefined;
+  // Шаблон приходить і кешується один на всі записи; значення роуту підставляємо тут, у клієнті.
+  const layout = useMemo(() => (template ? instantiatePage(template, params) : undefined), [template, params]);
   // Каркас читає зі стейту лише хост і «онлайн» (примітиви): патч інших значень його не перемальовує. Прев'ю без Mac дає стейт лише зі своїми
   // гілками (налаштування моків), без `system`.
   const hasSystem = useStateSelector((state) => state?.system !== undefined);
@@ -131,7 +152,7 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
   }, [pathKey]);
 
   const navigate = (id: string) => {
-    if (id === page?.id) return setDrawer(false);
+    if (id === current) return setDrawer(false);
     withViewTransition(() => {
       go(id);
       setDrawer(false);
@@ -156,9 +177,11 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
   // дає дві крихти — модуль і саму сторінку («Огляд»), обидві ведуть на неї.
   const detailCrumbs = detail
     ? path.flatMap((n, i) => {
-        const label = n.page.detail ? n.page.title : labelOf(n.page);
-        const own = n.page.tab ?? n.page.title;
-        return i === 0 && i < path.length - 1 && label !== own ? [{ id: n.page.id, label }, { id: n.page.id, label: own }] : [{ id: n.page.id, label: i === path.length - 1 ? n.page.title : label }];
+        const info = titled(n.page);
+        const id = routeOf(n.page);
+        const label = info.detail ? info.title : labelOf(info);
+        const own = info.tab ?? info.title;
+        return i === 0 && i < path.length - 1 && label !== own ? [{ id, label }, { id, label: own }] : [{ id, label: i === path.length - 1 ? info.title : label }];
       })
     : [];
 
@@ -250,7 +273,7 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
         ) : null}
         </div>
         {banner}
-        <div className="s-content u-vt-page" data-stagger key={page?.id}>
+        <div className="s-content u-vt-page" data-stagger key={current}>
           <ClientPageContent pageId={page?.id} />
           {layout === undefined && !isClientPage(page?.id) ? <Skeleton label="Завантаження сторінки" /> : <PageNodes nodes={nodes} />}
           {page?.scope && SCOPE_NOTE[page.scope] ? <SectionHint>{SCOPE_NOTE[page.scope]}</SectionHint> : null}

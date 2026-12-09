@@ -1,4 +1,4 @@
-import { MEMORY_REPORT_INTERVAL_MS } from '@macontrol/contracts';
+import { MEMORY_REPORT_INTERVAL_MS, pageRoute } from '@macontrol/contracts';
 
 /** Id модуля «Памʼять»: префікс налаштувань, namespace бота, джерело сповіщень. */
 export const MEMORY_MODULE = 'memory';
@@ -6,10 +6,16 @@ export const MEMORY_MODULE = 'memory';
 export const MEMORY_PAGE = 'memory';
 export const MEMORY_HISTORY_PAGE = 'memory-history';
 export const MEMORY_SETTINGS_PAGE = 'memory-settings';
-/** Сторінка програми зі списку «Найбільше їдять»: `memory-app-<key>`. */
-export const memoryAppPage = (key: string) => `memory-app-${key}`;
-/** Сторінка групи процесів програми (проєкт node, назва процесу). */
-export const memoryGroupPage = (appKey: string, groupKey: string) => `memory-app-${appKey}--${groupKey}`;
+/** Шаблон сторінки програми зі списку «Найбільше їдять»: один на всі програми, параметр роуту `key`. */
+export const MEMORY_APP_PAGE = 'memory-app';
+export const MEMORY_APP_PARAMS = ['key'] as const;
+/** Шаблон сторінки групи процесів програми (проєкт node, назва процесу): параметри `key` і `group`. */
+export const MEMORY_GROUP_PAGE = 'memory-app-group';
+export const MEMORY_GROUP_PARAMS = ['key', 'group'] as const;
+/** Адреса сторінки програми: `memory-app/<key>`. */
+export const memoryAppRoute = (key: string) => pageRoute(MEMORY_APP_PAGE, MEMORY_APP_PARAMS, { key });
+/** Адреса сторінки групи: `memory-app-group/<key>/<group>`. */
+export const memoryGroupRoute = (key: string, group: string) => pageRoute(MEMORY_GROUP_PAGE, MEMORY_GROUP_PARAMS, { key, group });
 
 /** Немає нового звіту воркера стільки часу — заміру немає, сторінка каже «немає даних». */
 export const MEMORY_STALE_MS = 3 * MEMORY_REPORT_INTERVAL_MS;

@@ -2,7 +2,7 @@ import { Global, Module } from '@nestjs/common';
 import { AppStateModule } from '../app-state';
 import { SettingsModule } from '../settings/settings.module';
 import { MemoryEventsRepository } from './repositories/memory-events.repository';
-import { MemoryListener, MemoryService } from './services/memory';
+import { MemoryService } from './services/memory';
 
 @Global()
 @Module({
@@ -10,7 +10,6 @@ import { MemoryListener, MemoryService } from './services/memory';
   providers: [
     MemoryEventsRepository,
     MemoryService,
-    MemoryListener,
   ],
   exports: [MemoryService],
 })

@@ -16,7 +16,6 @@ import { memoryAppStats } from '../../helpers/memory-app-stats';
 import { CreateMemoryEventDto } from '../../dto/create-memory-event.dto';
 import { appTrend, type AppPoint } from '../../helpers/app-trend';
 import { formatGb } from '../../helpers/format-gb';
-import { memoryGroupOpenable } from '../../helpers/memory-group-live';
 import { memorySampleFromReport } from '../../helpers/memory-sample-from-report';
 import { PRESSURE_GENITIVE, PRESSURE_LABEL, pressureRank } from '../../helpers/pressure';
 import { MemoryEventsRepository } from '../../repositories/memory-events.repository';
@@ -35,14 +34,11 @@ const SOURCE_LABEL: Record<ModuleSource, string> = { mac: 'Mac', web: 'Web UI', 
 export class MemoryService implements OnModuleInit, OnModuleDestroy {
   /** Змінились живі значення (новий замір, подія): стейт перезбирається. */
   readonly changed$ = new Subject<void>();
-  /** Змінився набір програм у «Найбільше їдять»: у кожної свій вузол з кнопкою, тож сторінка перебудовується. */
-  readonly structureChanged$ = new Subject<void>();
   private readonly _logger = new Logger(MemoryService.name);
   private _subscription: Subscription | null = null;
   /** Звіт застарів (воркер не працює чи ще не вміє `memory`): замір прибирається. */
   private _staleTimer: NodeJS.Timeout | null = null;
   private _sample: MemorySample | null = null;
-  private _topSignature = '';
   /** Ключ програми → заміри за вікно тренду. `swap` — окремий ряд для свопу. */
   private readonly _points = new Map<string, AppPoint[]>();
   private readonly _swapPoints: AppPoint[] = [];
@@ -149,14 +145,6 @@ export class MemoryService implements OnModuleInit, OnModuleDestroy {
 
   private _setSample(sample: MemorySample | null) {
     this._sample = sample;
-    const signature = [...(sample?.top ?? [])]
-      .sort((a, b) => a.key.localeCompare(b.key))
-      .map((app) => `${app.key}:${app.self}:${app.bundlePath !== null}:${app.groups.filter(memoryGroupOpenable).map((group) => group.key).join(',')}`)
-      .join('|');
-    if (signature !== this._topSignature) {
-      this._topSignature = signature;
-      this.structureChanged$.next();
-    }
     this.changed$.next();
   }
 

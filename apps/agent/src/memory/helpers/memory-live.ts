@@ -1,5 +1,5 @@
 import type { LiveValue, UiDonutSlice, UiList, UiStatusBadge, UiTone } from '@macontrol/contracts';
-import { MEMORY_TOP_COUNT, memoryAppPage, memoryGroupPage } from '../constants/memory';
+import { MEMORY_TOP_COUNT, memoryAppRoute, memoryGroupRoute } from '../constants/memory';
 import { memoryGroupLive, memoryGroupOpenable } from './memory-group-live';
 import { formatHhmm } from '../../common/format-hhmm';
 import type { MemoryEventEntity } from '../entities/memory-event.entity';
@@ -67,7 +67,7 @@ function topDonut(view: MemoryView): LiveValue {
     value: app.bytes,
     valueLabel: formatGb(app.bytes),
     tone: SLICE_TONES[index % SLICE_TONES.length],
-    open: memoryAppPage(app.key),
+    open: memoryAppRoute(app.key),
     hint: app.processes > 1 ? String(app.processes) : undefined,
   }));
   const rest = sample.usedBytes - shown.reduce((sum, app) => sum + app.bytes, 0);
@@ -83,11 +83,14 @@ function topDonut(view: MemoryView): LiveValue {
 
 /** Сторінка програми: разом, найбільший процес, групи списком і колом. */
 function appDetail(app: MemoryApp, totalBytes: number, now: number): Record<string, LiveValue> {
-  const opens = (group: MemoryApp['groups'][number]) => (memoryGroupOpenable(group) ? { open: memoryGroupPage(app.key, group.key) } : {});
+  const opens = (group: MemoryApp['groups'][number]) => (memoryGroupOpenable(group) ? { open: memoryGroupRoute(app.key, group.key) } : {});
   const tone = (title: string, index: number): UiTone => (title === OTHERS_TITLE ? 'gray' : SLICE_TONES[index % SLICE_TONES.length]);
   const largest = app.groups.flatMap((group) => (group.largest ? [{ ...group.largest, group: group.title }] : [])).sort((a, b) => b.bytes - a.bytes)[0];
   const groupHint = (title: string) => (title === app.title || title === largest?.title ? '' : ` · ${title}`);
   return {
+    // Назва й підпис списку процесів сторінки програми: сторінка — шаблон, своїх даних не має.
+    title: app.title,
+    footer: app.title === 'node' ? 'node, bun і deno — за проєктом: папкою, з якої запущено процес.' : 'Процеси з однією назвою — разом.',
     // Плитки сторінки програми: число без одиниці (одиниця — у шапці плитки).
     tile: { bytes: formatGb(app.bytes).replace(' ГБ', ''), processes: String(app.processes), uptime: memoryAppUptime(app, now) },
     total: formatGb(app.bytes),

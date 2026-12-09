@@ -1,6 +1,6 @@
 import { NETWORK_COST_LABEL } from '../../networks';
 import type { LiveValue, UiChartPeriod, UiList, UiTone } from '@macontrol/contracts';
-import { MB, TRAFFIC_ALERT_AT, TRAFFIC_LIMIT_OFF, TRAFFIC_WARN_AT, trafficAppKey, trafficAppPage } from '../constants/traffic';
+import { MB, TRAFFIC_ALERT_AT, TRAFFIC_LIMIT_OFF, TRAFFIC_WARN_AT, trafficAppKey, trafficAppRoute } from '../constants/traffic';
 import type { TrafficAppLimitEntity } from '../entities/traffic-app-limit.entity';
 import type { TrafficNetwork } from '../types/traffic-report.types';
 import type { TrafficAppUsage, TrafficDays } from '../types/traffic-usage.types';
@@ -88,7 +88,7 @@ export function trafficLive(input: TrafficLiveInput): Record<string, LiveValue> 
     share: (app.in + app.out) / dayTotal,
     value: formatTrafficBytes(app.in + app.out),
     hint: `↓ ${formatTrafficBytes(app.in)} · ↑ ${formatTrafficBytes(app.out)}${app.costly ? ` · ${formatTrafficBytes(app.costly)} через дорогу мережу` : ''}`,
-    open: trafficAppPage(app.name),
+    open: trafficAppRoute(app.name),
     data: { total: app.in + app.out, in: app.in, out: app.out },
   }));
   live.apps = items;
@@ -109,8 +109,9 @@ export function trafficLive(input: TrafficLiveInput): Record<string, LiveValue> 
 }
 
 /** `live.traffic.app.<key>`: сторінка кожної програми дня — плитки з порівнянням з учора, мережі, графік. */
-function trafficAppsLive({ apps, yesterdayApps, appStats }: TrafficLiveInput): Record<string, LiveValue> {
+function trafficAppsLive({ apps, yesterdayApps, limits, appStats }: TrafficLiveInput): Record<string, LiveValue> {
   const yesterday = new Map(yesterdayApps.map((app) => [app.name, app]));
+  const limitOf = new Map(limits.map((limit) => [limit.app, String(limit.limitMb)]));
   return Object.fromEntries(
     apps.map((app) => {
       const before = yesterday.get(app.name) ?? { in: 0, out: 0, costly: 0 };
@@ -123,6 +124,9 @@ function trafficAppsLive({ apps, yesterdayApps, appStats }: TrafficLiveInput): R
       return [
         trafficAppKey(app.name),
         {
+          // Назва й ліміт сторінки програми: сторінка — шаблон, своїх даних не має.
+          name: app.name,
+          limit: limitOf.get(app.name) ?? TRAFFIC_LIMIT_OFF,
           in: trafficBytesTile(app.in).value,
           inUnit: trafficBytesTile(app.in).unit,
           inCompare: trafficCompare(app.in, before.in),

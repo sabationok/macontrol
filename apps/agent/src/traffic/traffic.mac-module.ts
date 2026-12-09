@@ -2,8 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { AppDicts, LiveValue, UiPage } from '@macontrol/contracts';
 import { merge, type Observable } from 'rxjs';
 import type { MacModule, ModuleContext, StatusFields } from '../modules/types/mac-module';
-import { TRAFFIC_MODULE } from './constants/traffic';
-import { MB } from './constants/traffic';
+import { MB, TRAFFIC_LIMIT_OPTIONS, TRAFFIC_MODULE, trafficAppKey, trafficAppLimitDict } from './constants/traffic';
 import {
   TRAFFIC_APPS_ALL,
   TRAFFIC_APPS_COUNT_KEY,
@@ -50,9 +49,8 @@ export class TrafficMacModule implements MacModule {
 
   pages(ctx: ModuleContext): UiPage[] {
     const networks = this._networks.list().map((network) => buildTrafficNetworkPage(this._networks, network));
-    const limits = this._limits.list();
-    const apps = this._traffic.apps().map((app) => buildTrafficAppPage(app.name, limits.find((limit) => limit.app === app.name) ?? null));
-    return [buildTrafficPage(ctx, this._traffic), ...apps, buildTrafficLimitsPage(ctx, limits), buildTrafficNetworksPage(), ...networks];
+    // Сторінка програми — шаблон з параметром роуту: від звітів лічильника не залежить, збирається раз.
+    return [buildTrafficPage(ctx, this._traffic), buildTrafficAppPage(), buildTrafficLimitsPage(ctx, this._limits.list()), buildTrafficNetworksPage(), ...networks];
   }
 
   live(ctx: ModuleContext): Record<string, LiveValue> {
@@ -63,7 +61,20 @@ export class TrafficMacModule implements MacModule {
   }
 
   dicts(): Partial<AppDicts> {
-    return trafficNetworkDicts();
+    const own = trafficNetworkDicts();
+    return { ...own, options: { ...own.options, ...this._appLimitOptions() } };
+  }
+
+  /** `traffic.appLimit.<key>`: варіанти ліміту сторінки програми — спільні і свій розмір, якщо його немає серед них. */
+  private _appLimitOptions(): AppDicts['options'] {
+    const limits = new Map(this._limits.list().map((limit) => [limit.app, String(limit.limitMb)]));
+    const options: AppDicts['options'] = {};
+    for (const app of this._traffic.apps()) {
+      const value = limits.get(app.name);
+      const own = value !== undefined && !TRAFFIC_LIMIT_OPTIONS.some((option) => option.value === value) ? [{ value, label: `${value} МБ / день` }] : [];
+      options[trafficAppLimitDict(trafficAppKey(app.name))] = [...TRAFFIC_LIMIT_OPTIONS, ...own];
+    }
+    return options;
   }
 
   private _trafficLive(ctx: ModuleContext): Record<string, LiveValue> {

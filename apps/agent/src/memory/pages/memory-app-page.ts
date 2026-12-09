@@ -1,42 +1,48 @@
 import { defineProps } from '@macontrol/contracts';
-import type { UiChart, UiDonut, UiList, UiPage, UiRow } from '@macontrol/contracts';
-import type { MemoryClosePolicy } from '../types/memory-view.types';
-import { memoryCloseAction } from './memory-page';
-import { MEMORY_MODULE, MEMORY_PAGE, memoryAppPage } from '../constants/memory';
-import type { MemoryApp } from '../types/memory-sample.types';
+import type { UiChart, UiDonut, UiList, UiPage, UiPageInfo, UiRow, UiSection } from '@macontrol/contracts';
+import { MEMORY_APP_PAGE, MEMORY_APP_PARAMS, MEMORY_MODULE, MEMORY_PAGE } from '../constants/memory';
+
+/** Довідник дій сторінки програми в модулі (`dicts()`): `app.<key>` — «Закрити…» з назвою, якщо програму можна закрити. */
+export const MEMORY_APP_DICT = (key: string) => `app.${key}`;
+
+/** Шлях живого значення програми з роуту: `live.memory.apps.{key}.<поле>`. */
+const live = (field: string) => `live.memory.apps.{key}.${field}` as const;
 
 /**
- * Сторінка програми з «Найбільше їдять» (`memory-app-<key>`): разом, найбільший процес і процеси групами — списком
- * або колом. Детальна: не в меню й не у вкладках, крихти після «Огляду». Лише web, поки Mac-аппка не вміє.
- * Цифри й групи з `live.memory.apps.<key>.*`, тож новий замір сторінку не перебудовує.
+ * Шаблон сторінки програми з «Найбільше їдять» (`memory-app/<key>`): разом, найбільший процес і процеси групами —
+ * списком або колом. Один на всі програми, збирається раз: назва, цифри, групи, підпис і «Закрити…» — зі стейту за
+ * ключем з роуту (`live.memory.apps.<key>.*`, довідник `memory.app.<key>`), тож програма, що зʼявилась після старту,
+ * теж має сторінку. Детальна: не в меню й не у вкладках, крихти після «Огляду». Лише web, поки Mac-аппка не вміє.
  */
-export function buildMemoryAppPage(app: MemoryApp, close: MemoryClosePolicy): UiPage {
-  const closable = !app.self && app.bundlePath !== null;
-  const live = (field: string) => `live.memory.apps.${app.key}.${field}` as const;
+export function buildMemoryAppPage(): UiPage {
+  const id = MEMORY_APP_PAGE;
   return {
-    id: memoryAppPage(app.key),
+    id,
     module: MEMORY_MODULE,
-    title: app.title,
+    title: 'Програма',
     icon: { symbol: 'memorychip', tone: 'yellow' },
     group: 'modules',
     parent: MEMORY_PAGE,
     detail: true,
     scope: 'web',
+    params: [...MEMORY_APP_PARAMS],
+    bind: defineProps<UiPageInfo>({ title: live('title') }),
     children: [
       {
-        id: `${memoryAppPage(app.key)}-now`,
+        id: `${id}-now`,
         type: 'section',
         title: 'Зараз',
         kind: 'summary',
-        ...(closable ? { actions: [memoryCloseAction(app, close)] } : {}),
+        actions: [],
+        dict: { actions: `${MEMORY_MODULE}.${MEMORY_APP_DICT('{key}')}` },
         children: [
-          { id: `${memoryAppPage(app.key)}-total`, type: 'row', label: 'Займає', unit: 'ГБ', bind: defineProps<UiRow>({ value: live('tile.bytes') }) },
-          { id: `${memoryAppPage(app.key)}-processes`, type: 'row', label: 'Процеси', bind: defineProps<UiRow>({ value: live('tile.processes') }) },
-          { id: `${memoryAppPage(app.key)}-uptime`, type: 'row', label: 'Працює', unit: 'год', bind: defineProps<UiRow>({ value: live('tile.uptime') }) },
+          { id: `${id}-total`, type: 'row', label: 'Займає', unit: 'ГБ', bind: defineProps<UiRow>({ value: live('tile.bytes') }) },
+          { id: `${id}-processes`, type: 'row', label: 'Процеси', bind: defineProps<UiRow>({ value: live('tile.processes') }) },
+          { id: `${id}-uptime`, type: 'row', label: 'Працює', unit: 'год', bind: defineProps<UiRow>({ value: live('tile.uptime') }) },
         ],
       },
       {
-        id: `${memoryAppPage(app.key)}-stats`,
+        id: `${id}-stats`,
         type: 'chart',
         title: 'Статистика',
         unit: 'minute',
@@ -46,26 +52,27 @@ export function buildMemoryAppPage(app: MemoryApp, close: MemoryClosePolicy): Ui
         bind: defineProps<UiChart>({ periods: live('stats') }),
       },
       {
-        id: `${memoryAppPage(app.key)}-groups`,
+        id: `${id}-groups`,
         type: 'section',
         title: 'Процеси',
-        footer: app.title === 'node' ? 'node, bun і deno — за проєктом: папкою, з якої запущено процес.' : 'Процеси з однією назвою — разом.',
+        footer: 'Процеси з однією назвою — разом.',
+        bind: defineProps<UiSection>({ footer: live('footer') }),
         children: [
           {
-            id: `${memoryAppPage(app.key)}-view`,
+            id: `${id}-view`,
             type: 'tabs',
             tabs: [
               {
                 id: 'list',
                 label: 'Список',
-                children: [{ id: `${memoryAppPage(app.key)}-list`, type: 'list', items: [], empty: 'Воркер ще не прислав процеси', bind: defineProps<UiList>({ items: live('groups') }) }],
+                children: [{ id: `${id}-list`, type: 'list', items: [], empty: 'Воркер ще не прислав процеси', bind: defineProps<UiList>({ items: live('groups') }) }],
               },
               {
                 id: 'donut',
                 label: 'Коло',
                 children: [
                   {
-                    id: `${memoryAppPage(app.key)}-donut`,
+                    id: `${id}-donut`,
                     type: 'donut',
                     slices: [],
                     bind: defineProps<UiDonut>({ slices: live('slices'), center: live('total'), caption: live('totalHint') }),

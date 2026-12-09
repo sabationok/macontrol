@@ -1,25 +1,27 @@
 import { defineProps } from '@macontrol/contracts';
-import type { UiDonut, UiList, UiPage, UiRow } from '@macontrol/contracts';
-import { MEMORY_MODULE, memoryAppPage, memoryGroupPage } from '../constants/memory';
-import type { MemoryApp, MemoryGroup } from '../types/memory-sample.types';
+import type { UiDonut, UiList, UiPage, UiPageInfo, UiRow } from '@macontrol/contracts';
+import { MEMORY_APP_PAGE, MEMORY_GROUP_PAGE, MEMORY_GROUP_PARAMS, MEMORY_MODULE } from '../constants/memory';
+
+const live = (field: string) => `live.memory.apps.{key}.group.{group}.${field}` as const;
 
 /**
- * Сторінка групи процесів програми (`memory-app-<app>--<group>`): разом, сам застосунок проти обгорток і вочерів,
- * далі процеси списком або колом. Однакові обгортки — один рядок з лічильником. Цифри з
- * `live.memory.apps.<app>.group.<group>.*`. Лише web, як і сторінка програми.
+ * Шаблон сторінки групи процесів програми (`memory-app-group/<key>/<group>`): разом, сам застосунок проти обгорток і
+ * вочерів, далі процеси списком або колом. Однакові обгортки — один рядок з лічильником. Збирається раз; назва й
+ * цифри — з `live.memory.apps.<key>.group.<group>.*` за параметрами роуту. Лише web, як і сторінка програми.
  */
-export function buildMemoryGroupPage(app: MemoryApp, group: MemoryGroup): UiPage {
-  const id = memoryGroupPage(app.key, group.key);
-  const live = (field: string) => `live.memory.apps.${app.key}.group.${group.key}.${field}` as const;
+export function buildMemoryGroupPage(): UiPage {
+  const id = MEMORY_GROUP_PAGE;
   return {
     id,
     module: MEMORY_MODULE,
-    title: group.title,
+    title: 'Група',
     icon: { symbol: 'memorychip', tone: 'yellow' },
     group: 'modules',
-    parent: memoryAppPage(app.key),
+    parent: MEMORY_APP_PAGE,
     detail: true,
     scope: 'web',
+    params: [...MEMORY_GROUP_PARAMS],
+    bind: defineProps<UiPageInfo>({ title: live('title') }),
     children: [
       {
         id: `${id}-now`,

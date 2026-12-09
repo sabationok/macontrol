@@ -1,4 +1,4 @@
-import type { UiOption } from '@macontrol/contracts';
+import { pageRoute, type UiOption } from '@macontrol/contracts';
 
 export const TRAFFIC_MODULE = 'traffic';
 export const TRAFFIC_PAGE = 'traffic';
@@ -23,8 +23,13 @@ export const GB = MB * 1024;
 
 /** Ключ програми в id сторінки й шляхах стейту: назва без пробілів і крапок («Google Chrome» → `google-chrome`). */
 export const trafficAppKey = (name: string) => name.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'app';
-/** Сторінка програми з «Програми сьогодні» (детальна, під «Оглядом»). */
-export const trafficAppPage = (name: string) => `traffic-app-${trafficAppKey(name)}`;
+/** Шаблон сторінки програми з «Програми сьогодні» (детальна, під «Оглядом»): один на всі програми, параметр `key`. */
+export const TRAFFIC_APP_PAGE = 'traffic-app';
+export const TRAFFIC_APP_PARAMS = ['key'] as const;
+/** Адреса сторінки програми: `traffic-app/<key>`. */
+export const trafficAppRoute = (name: string) => pageRoute(TRAFFIC_APP_PAGE, TRAFFIC_APP_PARAMS, { key: trafficAppKey(name) });
+/** Довідник варіантів ліміту програми в модулі: `appLimit.<key>` (спільні варіанти й свій розмір, якщо його задано). */
+export const trafficAppLimitDict = (key: string) => `appLimit.${key}`;
 /** Як довго тримати порахований графік програми, перш ніж перечитати статистику. */
 export const TRAFFIC_APP_STATS_TTL_MS = 60_000;
 

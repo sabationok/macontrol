@@ -2,8 +2,9 @@ import { HttpStatus } from '@nestjs/common';
 import { Bot, BotAction, BotParams, type BotParamValue } from '../bot';
 import { API_ERROR_CODES, AppException } from '../common/app-exception';
 import { MACONTROL_BOT } from '../modules/constants/macontrol-bot';
-import { TRAFFIC_LIMIT_OFF, TRAFFIC_MODULE } from './constants/traffic';
+import { TRAFFIC_LIMIT_OFF, TRAFFIC_MODULE, trafficAppKey } from './constants/traffic';
 import { TrafficLimitsService } from './services/traffic-limits.service';
+import { TrafficService } from './services/traffic.service';
 import { NETWORK_COST_VALUES, NETWORK_KIND_LABEL, NETWORK_KIND_NONE, NetworksService, type NetworkCost, type NetworkKind } from '../networks';
 
 /** Назва мережі від власника: не довша, щоб влазила в рядок меню. */
@@ -38,6 +39,7 @@ export class TrafficBot {
   constructor(
     private readonly _limits: TrafficLimitsService,
     private readonly _networks: NetworksService,
+    private readonly _traffic: TrafficService,
   ) {}
 
   /** Форма «Перейменувати»: порожня назва — знову як Wi-Fi. */
@@ -67,11 +69,14 @@ export class TrafficBot {
     this._limits.save({ app: name, limitMb: parseLimitMb(limit) });
   }
 
-  /** Select «На день» на сторінці програми: `value` — розмір у МБ або `off` (зняти ліміт програми). */
+  /**
+   * Select «На день» на сторінці програми: `key` — ключ програми з роуту сторінки-шаблону, `value` — розмір у МБ або
+   * `off` (зняти ліміт програми).
+   */
   @BotAction('setAppLimit')
-  setAppLimit(@BotParams('app') app: BotParamValue | undefined, @BotParams('value') value: BotParamValue | undefined) {
-    const name = typeof app === 'string' ? app.trim() : '';
-    if (!name) throw invalid('Вкажіть програму');
+  setAppLimit(@BotParams('key') key: BotParamValue | undefined, @BotParams('value') value: BotParamValue | undefined) {
+    const name = typeof key === 'string' ? this._appName(key) : null;
+    if (!name) throw invalid('Немає такої програми');
     if (value !== TRAFFIC_LIMIT_OFF) return this._limits.save({ app: name, limitMb: parseLimitMb(value) });
     const existing = this._limits.list().find((limit) => limit.app === name);
     if (existing) this._limits.remove({ id: existing.id });
@@ -83,5 +88,11 @@ export class TrafficBot {
     if (typeof id !== 'number') throw invalid('Немає ліміту');
     if (value === TRAFFIC_LIMIT_OFF) this._limits.remove({ id });
     else this._limits.resize({ id, limitMb: parseLimitMb(value) });
+  }
+
+  /** Назва програми за ключем роуту: серед сьогоднішніх програм і тих, що мають ліміт. */
+  private _appName(key: string): string | null {
+    const names = [...this._traffic.apps().map((app) => app.name), ...this._limits.list().map((limit) => limit.app)];
+    return names.find((name) => trafficAppKey(name) === key) ?? null;
   }
 }
