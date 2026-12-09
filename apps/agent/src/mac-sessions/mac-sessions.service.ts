@@ -327,11 +327,15 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy, Module
     return null;
   }
 
-  /** Чернетка переходить у нову сесію і зникає. */
+  /**
+   * Чернетка переходить у нову сесію. Решта зникає, а вибрана тривалість лишається для наступної: рядок
+   * «Тривалість» показує, що запустить «Старт», і не стрибає на значення за замовчуванням після старту.
+   */
   private _takeDraft(module: string): SessionOverrides {
     const draft = this._drafts.get(module) ?? {};
-    this._drafts.set(module, {});
-    this._settings.set(MAC_SESSIONS_STORE, draftKey(module), '');
+    const kept = Object.fromEntries(Object.entries(draft).filter(([key]) => isPlanKey(module, key)));
+    this._drafts.set(module, kept);
+    this._settings.set(MAC_SESSIONS_STORE, draftKey(module), Object.keys(kept).length ? JSON.stringify(kept) : '');
     return draft;
   }
 
