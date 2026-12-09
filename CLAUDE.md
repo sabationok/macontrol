@@ -132,6 +132,17 @@ from the branch `dev` only. Decided by the owner, 2026-12-05:
   run on it (derived values, sessions, toasts come back as live patches) and the mocks keep their own routes and
   settings; without it, the snapshot path above. The hosted preview has no server yet.
 
+### Where each stage is published now (2026-12-09)
+
+- **dev Web UI**: `macontrol-dev.vercel.app` (`pnpm deploy:web`); the dev server is the one the app runs (or
+  `pnpm agent:dev` / `pnpm server:dev`).
+- **preview, hosted**: `macontrol-preview.vercel.app` (`pnpm deploy:web:preview`), no server, the snapshot path.
+- **preview, local**: the preview server and the preview Web UI run on the Deploy Hub runner, Web UI at
+  `http://macontrol-web-preview.localhost:3173`. The runner gives `PORT` and `PREVIEW_SERVER_URL`. Before starting
+  `pnpm server:preview` / `pnpm dev:web:preview` by hand, check whether the runner already runs them: the same data
+  folder and agent port, so a second copy fails, or a session kills the runner's server while freeing the port.
+  Without the runner the scripts fall back to ports 47810–47812 and 3219.
+
 ## Server separately from the app in dev
 
 The app looks for the server in `~/Library/Application Support/MaControl/agent-dev/` first (dev / preview builds
