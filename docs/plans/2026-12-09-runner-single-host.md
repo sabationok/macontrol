@@ -74,6 +74,10 @@ and add to MaControl's plugin list. The runner itself knows nothing about MaCont
   as a ready typed object (metadata, state schema, actions, pages), registers the plugin with the host and carries
   shared helpers (HTTP client with the declared auth, polling, schema validation, mapping by path). The plugin's own
   adapter adds only what the JSON cannot say: response transformers, a non-trivial call, a derived value.
+- **Nothing the runner owns is known in advance** (owner, 2026-12-09): its infrastructure parts, apps, traffic per app
+  and deploys come from the runner at runtime and are mapped into lists in the plugin's state slice. A page holds
+  one row template per list, bound to that list (the dict / template mechanism), built once; a new part or app is a
+  new state item, never a page rebuild. The manifest names only the kinds of rows, never the items.
 - **For now plugins are in the repo**, built into the server (`apps/agent/src/plugins/<id>/`); loading folders at
   runtime from outside comes later, only when the protocol has settled.
 - **Auth to the plugin's API** is declared as a reference (e.g. "bearer from this file"), never a secret inline.
