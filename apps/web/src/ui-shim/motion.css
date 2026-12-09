@@ -1,0 +1,22 @@
+/* TODO(cleanup): move into umbra-ui's motion styles with the next lib batch (owner, 2026-12-09).
+   Appearance is animated per block, not only for the page as a whole:
+   - page sections slide in lightly from the left, one after another (no blur: blurred text read as another font);
+   - cards of a short list come in one by one; a long list shows its tail at once. */
+@keyframes u-slide-in{from{opacity:0;transform:translateX(-10px)}}
+@keyframes u-card-in{from{opacity:0;transform:translateY(4px) scale(.985)}}
+
+[data-stagger]>*{animation-name:u-slide-in;animation-duration:.34s}
+
+.u-panel>.u-item{animation:u-card-in .26s var(--ease) both}
+.u-panel>.u-item:nth-child(2){animation-delay:25ms}
+.u-panel>.u-item:nth-child(3){animation-delay:50ms}
+.u-panel>.u-item:nth-child(4){animation-delay:75ms}
+.u-panel>.u-item:nth-child(5){animation-delay:.1s}
+.u-panel>.u-item:nth-child(6){animation-delay:.125s}
+.u-panel>.u-item:nth-child(7){animation-delay:.15s}
+.u-panel>.u-item:nth-child(8){animation-delay:.175s}
+.u-panel>.u-item:nth-child(n+9){animation:none}
+
+@media (prefers-reduced-motion:reduce){
+  [data-stagger]>*,.u-panel>.u-item{animation:none}
+}

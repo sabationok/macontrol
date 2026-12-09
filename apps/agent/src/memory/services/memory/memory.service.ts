@@ -19,7 +19,7 @@ import { PRESSURE_GENITIVE, PRESSURE_LABEL, pressureRank } from '../../helpers/p
 import { MemoryEventsRepository } from '../../repositories/memory-events.repository';
 import type { MemoryEventKind } from '../../types/memory-event.types';
 import type { MemoryApp, MemoryPressure, MemorySample } from '../../types/memory-sample.types';
-import type { MemoryView } from '../../types/memory-view.types';
+import type { MemoryClosePolicy, MemoryView } from '../../types/memory-view.types';
 
 const SOURCE_LABEL: Record<ModuleSource, string> = { mac: 'Mac', web: 'Web UI', telegram: 'Telegram' };
 
@@ -82,16 +82,24 @@ export class MemoryService implements OnModuleInit, OnModuleDestroy {
     return this._sample?.top ?? [];
   }
 
+  /** Як закривати: скільки чекати мʼякого закриття і чи потім примусово (налаштування `close.*`). */
+  closePolicy(): MemoryClosePolicy {
+    const wait = Number(this._setting(MEMORY_SETTING.closeWait));
+    return { waitSeconds: Number.isFinite(wait) && wait > 0 ? wait : MEMORY_QUIT_GRACE_SECONDS, force: this._setting(MEMORY_SETTING.closeForce) !== 'false' };
+  }
+
   /**
-   * «Закрити…»: воркер закриває програму мʼяко (⌘Q), а за `MEMORY_QUIT_GRACE_SECONDS` — примусово. Сам MaControl і
-   * процеси поза програмами не закриваються.
+   * «Закрити…»: воркер закриває програму мʼяко (⌘Q) і чекає `close.wait` секунд; з `close.force` потім примусово,
+   * без нього лише мʼяко. Сам MaControl і процеси поза програмами не закриваються.
    */
   async closeApp(key: string, source: ModuleSource): Promise<void> {
     const app = this.top().find((candidate) => candidate.key === key);
     if (!app) throw new AppException(API_ERROR_CODES.invalidCommand, 'Цієї програми вже немає в списку');
     if (app.self || !app.bundlePath) throw new AppException(API_ERROR_CODES.invalidCommand, `${app.title} закрити не можна`);
     if (!this._config.standalone) throw new AppException(API_ERROR_CODES.macOffline, 'Закривати програми вміє лише нова аппка MaControl', HttpStatus.SERVICE_UNAVAILABLE);
-    const result = await this._worker.run('quitApp', MEMORY_QUIT_GRACE_SECONDS, app.bundlePath, (MEMORY_QUIT_GRACE_SECONDS + 5) * 1000);
+    const { waitSeconds, force } = this.closePolicy();
+    // `value` — через скільки секунд примусово; 0 — лише мʼяко (воркер чекає ті самі секунди й відповідає).
+    const result = await this._worker.run('quitApp', force ? waitSeconds : 0, app.bundlePath, (waitSeconds + 5) * 1000);
     if (!result.ok) {
       const unsupported = result.error?.startsWith('unknown action') === true;
       this._logger.warn(`quitApp ${app.title}: ${result.error ?? 'failed'}`);

@@ -53,7 +53,8 @@ export class MemoryMacModule implements MacModule {
   live(): Record<string, LiveValue> {
     const live = memoryLive(this._memory.view());
     const apps = live.apps as Record<string, { status: UiStatusBadge; comment: string }>;
-    const top = memoryTopLive(this._memory.top(), (key) => apps[key] ?? {}, (key) => this._appPages.has(key));
+    // Заміру ще немає (воркер не прислав або замір застарів): `top: null`, і списки показують `missing`, не «Немає даних».
+    const top = this._memory.view().sample ? memoryTopLive(this._memory.top(), (key) => apps[key] ?? {}, (key) => this._appPages.has(key), this._memory.closePolicy()) : null;
     return { ...live, top };
   }
 

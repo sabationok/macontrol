@@ -13,3 +13,9 @@ export interface MemoryView {
   swapTrend: AppTrend;
   events: MemoryEventEntity[];
 }
+
+/** Як «Закрити…» закриває програму: мʼяко й чекати `waitSeconds`, потім примусово, якщо `force`. */
+export interface MemoryClosePolicy {
+  waitSeconds: number;
+  force: boolean;
+}

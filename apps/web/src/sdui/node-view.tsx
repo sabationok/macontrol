@@ -25,19 +25,21 @@ import type {
   UiTabs,
   UiTimer,
 } from '@macontrol/contracts';
-import { Check, ChevronRight, Copy, Inbox, Info, TriangleAlert, X, CircleX } from 'lucide-react';
+import { Check, ChevronRight, CloudOff, Copy, Inbox, Info, TriangleAlert, X, CircleX } from 'lucide-react';
 import { Donut } from '@/ui-shim/Donut';
 import { Toolbar } from '@/ui-shim/Toolbar';
+import { EmptyState } from '@/ui-shim/EmptyState';
 import { memo, useEffect, useState, useMemo, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { findSymbolIcon } from '@/lib/icons';
-import { Accordion, Badge, Button, Chip, Dialog, Dot, DotMenu, EmptyState, FlipText, IconButton, LinkButton, RollingText, Segmented, Select, Slider, Lockable, SectionHint, Spinner, Switch, SymbolIcon, TextInput, toneStyle, toneVar } from '@sabationok/umbra-ui';
+import { Accordion, Badge, Button, Chip, Dialog, Dot, DotMenu, FlipText, IconButton, LinkButton, RollingText, Segmented, Select, Slider, Lockable, SectionHint, Spinner, Switch, SymbolIcon, TextInput, toneStyle, toneVar } from '@sabationok/umbra-ui';
 import { EventScope, PendingProvider, useBusySend, useEventScope, useRowPending } from './event-scope';
 import { useRuntime } from './runtime';
 import { useFreshIndex, useStateSelector } from './app-state-store';
 import { useTimerPrefs } from '@/shell/timer-prefs';
 import { armTimerAudio, playTimerSound, unlockTimerAudio } from '@/shell/timer-sound';
 import { fieldError } from './field-error';
+import { dialogs } from './dialogs';
 import { buttonVariant, fromButton, fromMenuItem, useRunAction, type RunnableAction } from './use-run-action';
 
 /* ---------- time ---------- */
@@ -211,6 +213,28 @@ function SectionBody({ node, error }: { node: UiSection; error: string | null })
       ) : null}
     </>
   );
+  if (node.modal) {
+    const inner: UiSection = { ...node, modal: undefined, collapsible: undefined, title: undefined, actions: undefined, status: undefined };
+    const open = () =>
+      dialogs.open((close) => (
+        <Dialog title={node.title ?? ''} onClose={close} actions={<Button variant="accent" onClick={close}>Готово</Button>}>
+          <SectionNode node={inner} />
+        </Dialog>
+      ));
+    return (
+      <section className="u-section">
+        <div className="u-section-head">
+          <h3>{node.title}</h3>
+          {trailing}
+          <Button size="sm" onClick={open}>
+            {node.modal.open}
+          </Button>
+        </div>
+        {hint ? <SectionHint>{hint}</SectionHint> : null}
+        {foot}
+      </section>
+    );
+  }
   if (node.collapsible) {
     return (
       <div className="u-section">
@@ -616,10 +640,16 @@ function TabsNode({ node, page }: { node: UiTabs; page?: boolean }) {
       <div className="u-tabs-node-head" style={{ position: node.sticky ? 'sticky' : undefined }}>
         <Segmented value={active?.id ?? ''} options={node.tabs.map((tab) => ({ value: tab.id, label: tab.label }))} onChange={onChange} />
       </div>
-      <div key={active?.id} data-stagger="" className="u-tabs-node-body">
-        {active?.children.map((child) => (
-          <div key={child.id} style={{ borderTop: '1px solid var(--line)' }}>
-            <NodeView node={child} />
+      {/* Усі панелі в одній клітинці сітки, видно лише активну: висота — найбільша з панелей, тож перемикач режиму
+          не зсуває нічого нижче, і вміст не заходить анімацією (вона розмиває текст). */}
+      <div className="u-tabs-node-body">
+        {node.tabs.map((tab) => (
+          <div key={tab.id} className="u-tabs-node-panel" data-active={tab.id === active?.id ? 'true' : undefined} inert={tab.id !== active?.id} aria-hidden={tab.id !== active?.id}>
+            {tab.children.map((child) => (
+              <div key={child.id} className="u-tabs-node-cell">
+                <NodeView node={child} />
+              </div>
+            ))}
           </div>
         ))}
       </div>
@@ -837,6 +867,7 @@ function DonutNode({ node }: { node: UiDonut }) {
 function ItemsNode({ node }: { node: UiItems }) {
   const path = node.bind && 'props' in node.bind ? (node.bind.props as Record<string, string>).items : undefined;
   const fresh = useFreshIndex(path);
+  const loaded = useStateSelector((state) => !path || readStatePath(state, path) != null);
   const [group, setGroup] = useState<string>('');
   const [query, setQuery] = useState('');
   const merged = useMemo(() => {
@@ -866,6 +897,10 @@ function ItemsNode({ node }: { node: UiItems }) {
         {node.search ? <TextInput type="search" value={query} placeholder={node.search.placeholder ?? 'Пошук'} aria-label={node.search.placeholder ?? 'Пошук'} onChange={(e) => setQuery(e.target.value)} /> : null}
       </Toolbar>
     ) : null;
+  if (!loaded && node.missing) {
+    const reload = node.missing.reload;
+    return <EmptyState icon={CloudOff} text={node.missing.text} action={reload ? <ActionButton item={fromButton(reload)} size="sm" /> : undefined} />;
+  }
   if (merged.length === 0) return node.empty ? <EmptyState icon={Inbox} text={node.empty} /> : null;
   return (
     <>

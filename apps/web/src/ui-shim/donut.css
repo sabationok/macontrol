@@ -29,7 +29,10 @@ button.u-donut-row:hover{background:var(--surface-2)}
 .u-tabs-node-head{padding:12px;top:0;z-index:2;background:var(--surface-float);border-radius:var(--r-md) var(--r-md) 0 0}
 .u-tabs-node-head .u-seg{display:flex;width:100%}
 .u-tabs-node-head .u-seg button{flex:1}
-.u-tabs-node-body{border-radius:0 0 var(--r-md) var(--r-md);overflow:hidden}
+.u-tabs-node-body{border-radius:0 0 var(--r-md) var(--r-md);overflow:hidden;display:grid}
+.u-tabs-node-panel{grid-area:1/1;visibility:hidden}
+.u-tabs-node-panel[data-active=true]{visibility:visible}
+.u-tabs-node-cell{border-top:1px solid var(--line)}
 /* Рядок списку з часткою (UiList item.share): кольорова заливка повзе зліва направо. */
 .u-list-row[data-share]{position:relative;isolation:isolate}
 .u-list-row[data-share]::before{content:"";position:absolute;inset:0 auto 0 0;z-index:-1;width:var(--share);background:color-mix(in srgb,var(--tone) 14%,transparent);transform-origin:left;animation:u-share-grow .6s var(--ease) both;transition:width .45s var(--ease)}
@@ -38,3 +41,13 @@ button.u-donut-row:hover{background:var(--surface-2)}
 .u-list-row[data-open]{cursor:pointer}
 .u-list-row[data-open]:hover{background:var(--hover,color-mix(in srgb,var(--fg) 4%,transparent))}
 .u-list-chip{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:999px;font-size:11px;line-height:16px;vertical-align:1px;color:var(--fg-3);background:color-mix(in srgb,var(--fg) 7%,transparent)}
+
+/* TODO(cleanup): move into umbra-ui `.u-flip` with the next lib release.
+   The flip flaps animate with 3D transforms; without a permanent layer the browser promotes and demotes the card
+   around them on every flip, and the text next to the clock (selects, rows) re-rasterises and looks like another
+   font for a moment. A layer that always exists keeps the rest of the card still. */
+.u-flip{isolation:isolate;contain:paint;will-change:transform}
+
+/* TODO(cleanup): move into umbra-ui (`.u-list-row:hover` only with `[data-open]`). A row that does nothing on click
+   gets no hover (owner, 2026-12-09). */
+.u-list-row:not([data-open]):hover{background:none}

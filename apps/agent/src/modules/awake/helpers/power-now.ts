@@ -18,14 +18,24 @@ export class PowerSwitchTracker {
   }
 }
 
-/** `live.awake.powerNow*` для рядка «Зараз: …» вкладки «Налаштування»; без Mac — нічого (рядок схований). */
+/**
+ * `live.awake.powerNow` для рядка «Живлення» вкладки «Налаштування»: джерело, заряд смужкою, тон за зарядом на
+ * батареї (від мережі завжди зелений); без Mac — нічого (рядок схований).
+ */
 export function powerNowLive(mac: MacState | null, since: string | null): Record<string, LiveValue> {
   if (!mac) return {};
   const battery = mac.power === 'BAT';
+  const level = mac.battery;
   const switched = since ? formatHhmm(since) : null;
+  const tone = !battery || level === null || level > 40 ? 'green' : level > 20 ? 'orange' : 'red';
   return {
-    powerNow: `Зараз: ${battery ? 'на батареї' : 'від мережі'} · ${formatBattery(mac.battery)}`,
-    powerNowText: switched ? `${POWER_NOW_TEXT} Останнє перемикання о ${switched}.` : POWER_NOW_TEXT,
-    powerNowIcon: battery ? { symbol: 'battery.50', tone: 'orange' } : { symbol: 'powerplug.fill', tone: 'green' },
+    powerNow: {
+      label: battery ? 'На батареї' : 'Від мережі',
+      hint: switched ? `${POWER_NOW_TEXT} Останнє перемикання о ${switched}.` : POWER_NOW_TEXT,
+      icon: battery ? { symbol: 'battery.50', tone } : { symbol: 'powerplug.fill', tone: 'green' },
+      value: level ?? 0,
+      valueLabel: formatBattery(level),
+      tone,
+    },
   };
 }

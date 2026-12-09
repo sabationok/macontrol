@@ -7,6 +7,9 @@ export const MEMORY_SETTING = {
   bigApp: 'bigApp',
   swapAlert: 'swapAlert',
   repeat: 'repeat',
+  /** «Закрити…»: скільки чекати мʼякого закриття (с) і чи закривати потім примусово. */
+  closeWait: 'close.wait',
+  closeForce: 'close.force',
 } as const;
 
 /** «Ні» в будь-якому з порогів: не попереджати. */
@@ -65,5 +68,25 @@ export const MEMORY_SETTINGS: SettingDefinition[] = [
       { value: '30', label: '30 хв' },
       { value: '60', label: '1 год' },
     ],
+  },
+  {
+    type: 'select',
+    key: MEMORY_SETTING.closeWait,
+    label: 'Чекати',
+    page: MEMORY_SETTINGS_PAGE,
+    default: '5',
+    options: [
+      { value: '3', label: '3 с' },
+      { value: '5', label: '5 с' },
+      { value: '10', label: '10 с' },
+      { value: '30', label: '30 с' },
+    ],
+  },
+  {
+    type: 'switch',
+    key: MEMORY_SETTING.closeForce,
+    label: 'Потім примусово',
+    page: MEMORY_SETTINGS_PAGE,
+    default: true,
   },
 ];

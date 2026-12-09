@@ -5,6 +5,7 @@ import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from '
 import { levelOf, pathToPage, sidebarPages, sidebarSections, type SidebarNode } from '@/lib/sidebar-sections';
 import { PageNodes } from '@/sdui/node-view';
 import type { PageStore } from '@/sdui/page-layout';
+import { DialogHost } from '@/sdui/dialogs';
 import { useAppStateStore, useStateSelector } from '@/sdui/app-state-store';
 import { resolveNodeProps } from '@macontrol/contracts';
 import { usePageNodes } from '@/sdui/use-page-nodes';
@@ -256,6 +257,7 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
         </div>
       </main>
       <Toasts />
+      <DialogHost />
     </div>
   );
 }

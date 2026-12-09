@@ -2,6 +2,7 @@ import { defineProps, showUnless, showWhen } from '@macontrol/contracts';
 import type { LiveValue, UiDonut, UiItemEntry, UiItems, UiNode, UiNotice, UiPage, UiProgress, UiRow } from '@macontrol/contracts';
 import { MEMORY_MODULE, MEMORY_PAGE, memoryAppPage } from '../constants/memory';
 import type { MemoryApp } from '../types/memory-sample.types';
+import type { MemoryClosePolicy } from '../types/memory-view.types';
 
 /**
  * «Памʼять · Огляд»: тиск, зайнято / своп, стиснуто і хто найбільше їсть. Лише структура: цифри з `live.memory.*`
@@ -120,6 +121,7 @@ function topItems(scope: 'web' | 'mac'): UiItems {
     ...(scope === 'mac' ? { scope } : {}),
     items: [],
     empty: 'Немає даних',
+    missing: { text: 'Ще немає заміру памʼяті: воркер пришле його за кілька секунд' },
     ...(scope === 'web' ? { sort: { by: 'data.bytes', order: 'desc' as const }, search: { by: ['title'], placeholder: 'Програма' } } : {}),
     bind: defineProps<UiItems>({ items: `live.memory.top.${scope}` }),
   };
@@ -129,10 +131,10 @@ function topItems(scope: 'web' | 'mac'): UiItems {
  * `live.memory.top`: картки програм для web (з переходом на сторінку програми, якщо вона є) і для Mac (без переходів).
  * `badges` — розмір і тренд програми з `live.memory.apps`, `openable` — чи є сторінка програми.
  */
-export function memoryTopLive(top: MemoryApp[], badges: (key: string) => AppBadge, openable: (key: string) => boolean): Record<string, LiveValue> {
+export function memoryTopLive(top: MemoryApp[], badges: (key: string) => AppBadge, openable: (key: string) => boolean, close: MemoryClosePolicy): Record<string, LiveValue> {
   return {
-    web: top.map((app) => appEntry(app, 'web', badges(app.key), openable(app.key))),
-    mac: top.map((app) => appEntry(app, 'mac', badges(app.key), false)),
+    web: top.map((app) => appEntry(app, 'web', badges(app.key), openable(app.key), close)),
+    mac: top.map((app) => appEntry(app, 'mac', badges(app.key), false, close)),
   };
 }
 
@@ -140,7 +142,7 @@ export function memoryTopLive(top: MemoryApp[], badges: (key: string) => AppBadg
 type AppBadge = Pick<UiItemEntry, 'status' | 'comment'>;
 
 /** Програма зі списку: розмір і тренд; «Закрити…» з підтвердженням, крім MaControl. */
-function appEntry(app: MemoryApp, scope: 'web' | 'mac', badge: AppBadge, open: boolean): UiItemEntry {
+function appEntry(app: MemoryApp, scope: 'web' | 'mac', badge: AppBadge, open: boolean, close: MemoryClosePolicy): UiItemEntry {
   const closable = !app.self && app.bundlePath !== null;
   return {
     id: scope === 'web' ? `memory-top-${app.key}` : `memory-app-${app.key}`,
@@ -161,7 +163,7 @@ function appEntry(app: MemoryApp, scope: 'web' | 'mac', badge: AppBadge, open: b
               action: { module: MEMORY_MODULE, name: 'closeApp', params: { app: app.key } },
               confirm: {
                 title: `Закрити ${app.title}?`,
-                text: 'Спершу мʼяко, як ⌘Q. Якщо за кілька секунд не закриється — примусово, незбережене пропаде.',
+                text: closeText(close),
                 ok: 'Закрити',
               },
             },
@@ -169,4 +171,11 @@ function appEntry(app: MemoryApp, scope: 'web' | 'mac', badge: AppBadge, open: b
         }
       : {}),
   };
+}
+
+/** Текст підтвердження «Закрити…» за налаштуваннями `close.*`. */
+function closeText({ waitSeconds, force }: MemoryClosePolicy): string {
+  return force
+    ? `Спершу мʼяко, як ⌘Q. Якщо за ${waitSeconds} с не закриється — примусово, незбережене пропаде.`
+    : `Мʼяко, як ⌘Q: програма може спитати про незбережене. Чекаємо ${waitSeconds} с.`;
 }

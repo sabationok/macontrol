@@ -1,3 +1,7 @@
 /* TODO(cleanup): move to umbra-ui together with Toolbar.tsx. */
 .u-toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px}
 .u-toolbar>.u-input,.u-toolbar>.u-input-control{flex:1 1 160px;min-width:0}
+
+/* TODO(cleanup): goes to umbra-ui with EmptyState's action slot. */
+.u-empty-with-action{display:grid;justify-items:center;padding-bottom:20px}
+.u-empty-with-action .u-empty{padding-bottom:12px}
