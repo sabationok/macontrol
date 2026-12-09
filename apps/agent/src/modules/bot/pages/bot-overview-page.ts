@@ -1,4 +1,5 @@
-import type { UiNode, UiPage, UiSwitch } from '@macontrol/contracts';
+import { defineProps } from '@macontrol/contracts';
+import type { LiveValue, UiItem, UiNode, UiPage, UiSwitch } from '@macontrol/contracts';
 import type { BotMetrics } from '../../../bot-journal';
 import type { AgentProxy, AgentTransport } from '../../../transports';
 import type { ModuleContext } from '../../types/mac-module';
@@ -7,48 +8,72 @@ import { REMOTE_ACCESS_KEYS, REMOTE_PATHS, type RemotePath } from '../constants/
 
 export const BOT_OVERVIEW_PAGE = 'bot-overview';
 
-/** Транспорт чи проксі: назва ліворуч, стан словом праворуч, у коментарі — виклики за сьогодні і пояснення. */
-function statusNode(id: string, title: string, calls: number, status: { online: boolean; hint?: string }): UiNode {
+/** Шлях у `live.bot.*` (`botOverviewLive`). */
+const livePath = (key: string): `live.bot.${string}` => `live.bot.${key}`;
+
+/** Стан транспорту чи проксі: словом праворуч і в коментарі — виклики за сьогодні і пояснення. */
+function statusLive(calls: number, status: { online: boolean; hint?: string }): Record<string, LiveValue> {
   return {
-    id,
-    type: 'item',
-    title,
     status: status.online ? { label: 'Працює', tone: 'green' } : { label: 'Не працює', tone: 'gray' },
     comment: [`Сьогодні ${calls}`, status.hint].filter(Boolean).join(' · '),
   };
 }
 
+/**
+ * `live.bot.*` для «Агент»: стан і виклики транспортів (`transports.<id>`) і проксі (`proxies.<id>`), і чи перемикач
+ * шляху «Віддаленого доступу» сірий (`remote.<шлях>.disabled`, модуль шляху вимкнено).
+ */
+export function botOverviewLive(
+  transports: AgentTransport[],
+  proxies: AgentProxy[],
+  metrics: BotMetrics,
+  available: Record<RemotePath, boolean>,
+): Record<string, LiveValue> {
+  return {
+    transports: Object.fromEntries(transports.map((transport) => [transport.id, statusLive(metrics.today[`src.${transport.id}`] ?? 0, transport.status())])),
+    proxies: Object.fromEntries(proxies.map((proxy) => [proxy.id, statusLive(metrics.today[`proxy.${proxy.id}`] ?? 0, proxy.status())])),
+    remote: Object.fromEntries(REMOTE_PATHS.map((path) => [path, { disabled: !available[path] }])),
+  };
+}
+
+/** Транспорт чи проксі: назва ліворуч, стан і коментар — з `live.bot.<transports|proxies>.<id>`. */
+function statusNode(id: string, title: string, path: `live.bot.${string}`): UiItem {
+  return {
+    id,
+    type: 'item',
+    title,
+    status: { label: '—', tone: 'gray' },
+    bind: defineProps<UiItem>({ status: `${path}.status`, comment: `${path}.comment` }),
+  };
+}
+
 /** Транспорт, а під ним — проксі, що ведуть до нього: виклики через проксі входять і в лічильник транспорту. */
-function transportNodes(transport: AgentTransport, proxies: AgentProxy[], metrics: BotMetrics): UiNode[] {
-  const calls = metrics.today[`src.${transport.id}`] ?? 0;
+function transportNodes(transport: AgentTransport, proxies: AgentProxy[]): UiNode[] {
   return [
-    statusNode(`transport-${transport.id}`, transport.title, calls, transport.status()),
+    statusNode(`transport-${transport.id}`, transport.title, livePath(`transports.${transport.id}`)),
     ...proxies
       .filter((proxy) => proxy.via === transport.id)
-      .map((proxy) =>
-        statusNode(`proxy-${proxy.id}`, `↳ ${proxy.id} (проксі)`, metrics.today[`proxy.${proxy.id}`] ?? 0, proxy.status()),
-      ),
+      .map((proxy) => statusNode(`proxy-${proxy.id}`, `↳ ${proxy.id} (проксі)`, livePath(`proxies.${proxy.id}`))),
   ];
 }
 
-/** Перемикач шляху сірий, коли його модуль вимкнено (у своїй вкладці чи жорстко в агенті); значення — зі стейту, як у всіх налаштувань. */
-function remoteAccessNodes(ctx: ModuleContext, available: Record<RemotePath, boolean>): UiNode[] {
+/** Перемикач шляху сірий зі стейту (`live.bot.remote.<шлях>.disabled`), коли його модуль вимкнено; значення — зі стейту, як у всіх налаштувань. */
+function remoteAccessNodes(ctx: ModuleContext): UiNode[] {
   return REMOTE_PATHS.map((path) => {
     const node = ctx.settingNode(REMOTE_ACCESS_KEYS[path]) as UiSwitch;
-    return available[path] ? node : { ...node, disabled: true };
+    return { ...node, bind: defineProps<UiSwitch>({ disabled: livePath(`remote.${path}.disabled`) }) };
   });
 }
 
 /**
  * Головна сторінка модуля «Агент» (у меню й крихтах — назва модуля, як Awake): вмикач агента, «Віддалений доступ» (перемикачі шляхів поза домашньою Wi-Fi — Tailscale, webhooxy;
- * сірий, коли модуль шляху вимкнено) і транспорти з проксі. Сповіщення Агента — у Telegram → Сповіщення.
+ * сірий, коли модуль шляху вимкнено) і транспорти з проксі. Сповіщення Агента — у Telegram → Сповіщення. Лише структура:
+ * список транспортів і проксі зареєстрований на старті, їхній стан і сірі шляхи — з `live.bot.*` (`botOverviewLive`).
  */
 export function buildBotOverviewPage(
   ctx: ModuleContext,
   transports: AgentTransport[],
   proxies: AgentProxy[],
-  metrics: BotMetrics,
-  available: Record<RemotePath, boolean>,
 ): UiPage {
   return {
     id: BOT_OVERVIEW_PAGE,
@@ -71,14 +96,14 @@ export function buildBotOverviewPage(
         title: 'Віддалений доступ',
         scope: 'mac',
         footer: 'З якими шляхами до Web UI поза домашньою Wi-Fi працює агент; можна кілька. Сірий — його модуль вимкнено: увімкнути у вкладці Tailscale чи Webhooxy. Яким шляхом сполучити пристрій — у картці «Сполучити пристрій».',
-        children: remoteAccessNodes(ctx, available),
+        children: remoteAccessNodes(ctx),
       },
       {
         id: 'transports',
         type: 'section',
         title: 'Транспорти',
         footer: 'Вхідні точки в того самого бота: дії з усіх ідуть в один журнал. Проксі — інший шлях до транспорту.',
-        children: transports.flatMap((transport) => transportNodes(transport, proxies, metrics)),
+        children: transports.flatMap((transport) => transportNodes(transport, proxies)),
       },
     ],
   };
