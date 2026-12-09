@@ -4,6 +4,7 @@ import type { AppState, GrantState, MacPermission, MacState, StateFull, StatePat
 import { MacBridgeService } from '../../mac-bridge/services/mac-bridge.service';
 import { MacPermissionsService } from '../../mac-permissions/mac-permissions.service';
 import { findSettingKey } from '../../modules/helpers/setting-power';
+import { LiveChartsService } from '../../modules/live-charts.service';
 import { ModulesService } from '../../modules/modules.service';
 import { ServerInfoService } from '../../server-info/services/server-info';
 import type { ModuleSessionView } from '../../modules/types/module-sessions-port';
@@ -29,7 +30,8 @@ export class AppStateService implements OnModuleInit, OnModuleDestroy {
   /** Патч з усіма гілками; канал фільтрує його `patchFor`. */
   readonly patches$ = new Subject<StatePatch>();
   private readonly _subscriptions: Subscription[] = [];
-  private _state: AppState;
+  /** Збирається при першому читанні, не в конструкторі: `live()` модулів читає сервіси, яких ще може не бути. */
+  private _built: AppState | null = null;
   private _rev = 1;
   /** Коли востаннє бачили сесію Awake (для SLEEP_OUTSIDE_GRACE_MS). */
   private _awakeSeenAt = 0;
@@ -39,13 +41,16 @@ export class AppStateService implements OnModuleInit, OnModuleDestroy {
     private readonly _modules: ModulesService,
     private readonly _permissions: MacPermissionsService,
     private readonly _server: ServerInfoService,
-  ) {
-    this._state = this._build();
+    private readonly _charts: LiveChartsService,
+  ) {}
+
+  private get _state(): AppState {
+    return (this._built ??= this._build());
   }
 
   onModuleInit() {
     this._subscriptions.push(
-      merge(this._bridge.state$, this._modules.settingChanged$, this._modules.treeChanged$, this._modules.overrideChanged$, this._modules.liveChanged$, this._permissions.changed$, this._server.changed$).subscribe(() =>
+      merge(this._bridge.state$, this._modules.settingChanged$, this._modules.dataChanged$, this._modules.overrideChanged$, this._modules.liveChanged$, this._permissions.changed$, this._server.changed$, this._charts.changed$).subscribe(() =>
         this.refresh(),
       ),
     );
@@ -78,7 +83,7 @@ export class AppStateService implements OnModuleInit, OnModuleDestroy {
     const next = this._build();
     const ops = diffState(this._state, next);
     if (ops.length === 0) return;
-    this._state = next;
+    this._built = next;
     this._rev += 1;
     this.patches$.next({ rev: this._rev, ops });
   }
@@ -104,6 +109,7 @@ export class AppStateService implements OnModuleInit, OnModuleDestroy {
       ...this._modules.sessionSettingsState(),
       live: this._modules.liveState(),
       dicts: this._modules.dictsState(),
+      charts: this._charts.state(),
     };
   }
 

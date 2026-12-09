@@ -1,27 +1,43 @@
 import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import type { ChartTick, UiChart } from '@macontrol/contracts';
-import { MacBridgeService } from '../mac-bridge/services/mac-bridge.service';
-import { statNextPeriodStart, statPeriodStart, statsPeriodWindow, type StatsChartPeriod } from '../stats';
-import type { LiveChartRegistry, LiveChartSpec } from './types/live-chart.types';
+import { Subject } from 'rxjs';
+import type { AppState, LiveValue, UiChart, UiChartPoint } from '@macontrol/contracts';
+import { statsPeriodWindow } from '../stats';
+import type { LiveChartSpec } from './types/live-chart.types';
 
-/** Як часто слати поточний бакет: так само, як заміри «Сервера». */
-const LIVE_CHARTS_TICK_MS = 10_000;
+/** Як часто перераховувати точки графіків: поточний бакет росте, решта вікна стоїть. */
+const LIVE_CHARTS_TICK_MS = 60_000;
+
+/** Шлях точок графіка в AppState: `charts.<модуль>.<вузол>`. */
+export function chartStatePath(moduleId: string, nodeId: string): string {
+  return `charts.${moduleId}.${nodeId}`;
+}
+
+/** Шлях значень підсумку в AppState: `live.<модуль>.summary.<id>`. */
+export function summaryStatePath(moduleId: string, id: string): `live.${string}` {
+  return `live.${moduleId}.summary.${id}`;
+}
+
+/** Значення «Підсумку» сторінки статистики за поточне вікно: id рядка → значення. */
+export type LiveSummary = () => Record<string, LiveValue>;
 
 /**
- * Live-тіки графіків сторінок, відкритих у Mac. Збирання сторінки реєструє її графіки (ctx.liveChart) під id рядка;
- * MacUiListener замінює реєстр після кожного збирання відкритих сторінок, тож тут лише графіки, що зараз у Mac.
- * Раз на 10 с — лише поточний бакет кожного графіка, чиє вікно включає «зараз», одним `chartTick` на вікно періоду.
- * Сторінка заради цього не перешивається; веб опитує сторінку і тіків не отримує.
+ * Точки графіків сторінок у AppState (`charts`). Статичне збирання сторінок реєструє кожен графік раз (вузол без
+ * точок, з `bind` на свій шлях); тут вони рахуються раз на тік і на `refresh()` модуля, а клієнти отримують їх патчем
+ * стейту, як і решту значень. Сторінка заради точок не перезбирається.
  */
 @Injectable()
 export class LiveChartsService implements OnModuleInit, OnModuleDestroy {
-  private _registry: LiveChartRegistry = new Map();
+  /** Точки змінились: AppState забирає `state()`. */
+  readonly changed$ = new Subject<void>();
+  private readonly _specs = new Map<string, Map<string, LiveChartSpec>>();
+  private _points: NonNullable<AppState['charts']> = {};
+  private readonly _summarySpecs = new Map<string, Map<string, LiveSummary>>();
+  /** Підсумки за модулем: лягають у `live.<модуль>.summary` (ModulesService.liveState). */
+  private _summaries: Record<string, Record<string, Record<string, LiveValue>>> = {};
   private _timer?: NodeJS.Timeout;
 
-  constructor(private readonly _bridge: MacBridgeService) {}
-
   onModuleInit() {
-    this._timer = setInterval(() => this.tick(), LIVE_CHARTS_TICK_MS);
+    this._timer = setInterval(() => this.refresh(), LIVE_CHARTS_TICK_MS);
     this._timer.unref();
   }
 
@@ -29,28 +45,59 @@ export class LiveChartsService implements OnModuleInit, OnModuleDestroy {
     clearInterval(this._timer);
   }
 
-  /** Вузол графіка з точками всього вікна періоду; з `registry` (збирання сторінки) він ще й отримує тіки. */
-  build({ period, points, ...node }: LiveChartSpec, registry?: LiveChartRegistry, now = new Date()): UiChart {
-    const window = statsPeriodWindow(period, now);
-    registry?.set(node.id, { period, points, ...node });
-    return { ...node, type: 'chart', unit: window.unit, points: points(window) };
+  /** Вузол графіка для статичної сторінки: без точок, точки — зі стейту за `chartStatePath`. */
+  register(moduleId: string, { period, points, ...node }: LiveChartSpec): UiChart {
+    const own = this._specs.get(moduleId) ?? new Map<string, LiveChartSpec>();
+    own.set(node.id, { period, points, ...node });
+    this._specs.set(moduleId, own);
+    const window = statsPeriodWindow(period, new Date());
+    return { ...node, type: 'chart', unit: window.unit, points: [], bind: { props: { points: chartStatePath(moduleId, node.id) } } };
   }
 
-  /** Відкриті в Mac сторінки зібрано: тепер тікають лише їхні графіки (ключ — id рядка). */
-  replace(registry: LiveChartRegistry) {
-    this._registry = registry;
+  /**
+   * Підсумок сторінки статистики (суми графіків за вікно): рахується разом з точками, раз на тік і на `refresh()`.
+   * Повертає шлях, до якого сторінка прив'язує рядки (`<шлях>.<id рядка>`).
+   */
+  registerSummary(moduleId: string, id: string, compute: LiveSummary): `live.${string}` {
+    const own = this._summarySpecs.get(moduleId) ?? new Map<string, LiveSummary>();
+    own.set(id, compute);
+    this._summarySpecs.set(moduleId, own);
+    return summaryStatePath(moduleId, id);
   }
 
-  tick(now = new Date()) {
-    const byPeriod = new Map<StatsChartPeriod, [string, LiveChartSpec][]>();
-    for (const entry of this._registry) byPeriod.set(entry[1].period, [...(byPeriod.get(entry[1].period) ?? []), entry]);
-    for (const [period, specs] of byPeriod) {
-      const window = statsPeriodWindow(period, now);
-      const current = statPeriodStart(now, window.granularity);
-      if (current < window.from || current >= window.to) continue;
-      const bucket = { ...window, from: current, to: statNextPeriodStart(current, window.granularity) };
-      const data: ChartTick = { from: window.from.toISOString(), points: Object.fromEntries(specs.map(([rowId, spec]) => [rowId, spec.points(bucket)])) };
-      this._bridge.sendChartTick(data);
+  /** `live.<модуль>.summary`: підсумки сторінок статистики модуля; null — у модуля їх немає. */
+  summaries(moduleId: string): Record<string, Record<string, LiveValue>> | null {
+    if (!this._summarySpecs.has(moduleId)) return null;
+    if (!this._summaries[moduleId]) this._compute(moduleId);
+    return this._summaries[moduleId] ?? null;
+  }
+
+  /** Гілка `charts` AppState (рахується ліниво при першому зверненні). */
+  state(): NonNullable<AppState['charts']> {
+    if (Object.keys(this._points).length === 0 && this._specs.size > 0) this._compute();
+    return this._points;
+  }
+
+  /** Перерахувати точки (усіх модулів чи одного, коли його дані змінились). */
+  refresh(moduleId?: string) {
+    this._compute(moduleId);
+    this.changed$.next();
+  }
+
+  private _compute(moduleId?: string, now = new Date()) {
+    const next = { ...this._points };
+    for (const [module, specs] of this._specs) {
+      if (moduleId && module !== moduleId) continue;
+      const own: Record<string, UiChartPoint[]> = {};
+      for (const [id, spec] of specs) own[id] = spec.points(statsPeriodWindow(spec.period, now));
+      next[module] = own;
     }
+    this._points = next;
+    const summaries = { ...this._summaries };
+    for (const [module, specs] of this._summarySpecs) {
+      if (moduleId && module !== moduleId) continue;
+      summaries[module] = Object.fromEntries([...specs].map(([id, compute]) => [id, compute()]));
+    }
+    this._summaries = summaries;
   }
 }

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import type { UiPage } from '@macontrol/contracts';
+import type { LiveValue, UiPage } from '@macontrol/contracts';
 import type { MacModule, ModuleContext } from '../types/mac-module';
+import { mediaLive } from './helpers/media-live';
 import { mediaStatus } from './helpers/media-status';
 import { buildMediaPage } from './pages/media-page';
 
@@ -17,7 +18,11 @@ export class MediaMacModule implements MacModule {
     return mediaStatus(ctx.mac);
   }
 
-  pages(ctx: ModuleContext): UiPage[] {
-    return [buildMediaPage(ctx.mac)];
+  pages(): UiPage[] {
+    return [buildMediaPage()];
+  }
+
+  live(ctx: ModuleContext): Record<string, LiveValue> {
+    return mediaLive(ctx.mac);
   }
 }

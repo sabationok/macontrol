@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import type { SettingDefinition, UiPage } from '@macontrol/contracts';
+import type { AppDicts, LiveValue, SettingDefinition, UiPage } from '@macontrol/contracts';
 import type { MacModule, ModuleContext, StatusFields } from '../modules/types/mac-module';
-import { PROXIMITY_MODULE, buildProximitySettings } from './constants/proximity-settings';
+import { NO_DEVICE_OPTION, PROXIMITY_DEVICE_DICT, PROXIMITY_MODULE, buildProximitySettings } from './constants/proximity-settings';
+import { proximityLive } from './helpers/proximity-live';
 import { buildProximityPage } from './pages/proximity-page';
 import { ProximityService } from './services/proximity';
 
@@ -21,7 +22,16 @@ export class ProximityMacModule implements MacModule {
   }
 
   pages(ctx: ModuleContext): UiPage[] {
-    return [buildProximityPage(ctx, this._proximity.state)];
+    return [buildProximityPage(ctx)];
+  }
+
+  live(ctx: ModuleContext): Record<string, LiveValue> {
+    return proximityLive(this._proximity.state, ctx.settingDefinition('enabled').hint, Date.now());
+  }
+
+  /** Варіанти «Пристрою»: що видно зараз і вибраний, навіть якщо його не видно. */
+  dicts(): Partial<AppDicts> {
+    return { options: { [PROXIMITY_DEVICE_DICT]: [NO_DEVICE_OPTION, ...this._proximity.deviceOptions()] } };
   }
 
   status(): StatusFields | null {

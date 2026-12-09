@@ -1,9 +1,20 @@
-import type { LogRecord, UiPage } from '@macontrol/contracts';
+import { defineProps } from '@macontrol/contracts';
+import type { LogRecord, UiList, UiPage } from '@macontrol/contracts';
 import { formatClock } from '../../helpers/format-clock';
 import { isToday } from '../helpers/is-today';
 
-/** Сторінка «Журнал» системна: видна і на Mac, і у вебі, тож без scope local. */
-export function buildLogPage(logs: LogRecord[], now: Date): UiPage {
+/** `live.awake.log`: записи журналу рядками списку; дата — лише не за сьогодні. */
+export function awakeLogLive(logs: LogRecord[], now: Date): UiList['items'] {
+  return logs.map((log) => ({
+    id: String(log.id),
+    label: log.text,
+    value: formatClock(log.at),
+    hint: isToday(log.at, now) ? undefined : new Date(log.at).toLocaleDateString('uk-UA', { day: 'numeric', month: 'short' }),
+  }));
+}
+
+/** Сторінка «Журнал» системна: видна і на Mac, і у вебі, тож без scope local. Рядки — з `live.awake.log`. */
+export function buildLogPage(): UiPage {
   return {
     id: 'log',
     module: 'awake',
@@ -18,14 +29,8 @@ export function buildLogPage(logs: LogRecord[], now: Date): UiPage {
           {
             id: 'logs',
             type: 'list',
-            items: logs.map((log) => ({
-              id: String(log.id),
-              label: log.text,
-              value: formatClock(log.at),
-              hint: isToday(log.at, now)
-                ? undefined
-                : new Date(log.at).toLocaleDateString('uk-UA', { day: 'numeric', month: 'short' }),
-            })),
+            items: [],
+            bind: defineProps<UiList>({ items: 'live.awake.log' }),
             empty: 'Записів ще немає',
           },
         ],

@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { SettingDefinition, SettingValue, UiChartPoint, UiPage } from '@macontrol/contracts';
+import type { LiveValue, SettingDefinition, SettingValue, UiChartPoint, UiPage } from '@macontrol/contracts';
 import { BotRouterService } from '../bot';
 import { BotCallsChartsService } from '../bot-journal';
 import { counterChartPoints, StatsService, statsPeriodSetting, sumChartPoints, type StatsPeriodWindow } from '../stats';
@@ -11,7 +11,7 @@ import { telegramCommandSettings } from './helpers/telegram-command-settings';
 import { TelegramNotificationsService } from './notifications';
 import { buildTelegramCommandsPage } from './pages/telegram-commands-page';
 import { buildTelegramNotificationsPage } from './pages/telegram-notifications-page';
-import { buildTelegramPage } from './pages/telegram-page';
+import { buildTelegramPage, telegramPollingLive } from './pages/telegram-page';
 import { buildTelegramStatsPage } from './pages/telegram-stats-page';
 import { TelegramStateService } from './state/telegram-state.service';
 
@@ -45,9 +45,14 @@ export class TelegramMacModule implements MacModule {
     ];
   }
 
+  /** `live.telegram.polling`: стан polling-у. */
+  live(): Record<string, LiveValue> {
+    return { polling: telegramPollingLive(this._state.state) };
+  }
+
   pages(ctx: ModuleContext): UiPage[] {
     return [
-      buildTelegramPage(ctx, this._state.state),
+      buildTelegramPage(ctx),
       buildTelegramCommandsPage(ctx, this._router.namespaces(MACONTROL_BOT)),
       buildTelegramNotificationsPage(ctx, this._notifications.sources()),
       buildTelegramStatsPage(ctx, (metric, window) => this._statPoints(metric, window)),

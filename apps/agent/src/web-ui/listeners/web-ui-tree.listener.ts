@@ -18,7 +18,7 @@ export class WebUiTreeListener implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   onModuleInit() {
-    this._subscription = merge(this._pairing.changed$, this._sessions.changed$, this._webStore.changed$).subscribe(() => this._modules.treeChanged$.next());
+    this._subscription = merge(this._pairing.changed$, this._sessions.changed$, this._webStore.changed$).subscribe(() => this._modules.dataChanged$.next());
   }
 
   onModuleDestroy() {

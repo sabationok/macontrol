@@ -48,7 +48,13 @@ export interface SwitchSetting extends SettingBase {
 export interface SelectSetting extends SettingBase {
   type: 'select';
   default: string;
+  /** Запасні варіанти і перевірка значення; коли варіанти залежать від даних, вузол бере їх з довідника `dict`. */
   options: import('./ui').UiOption[];
+  /**
+   * ID довідника варіантів у AppState (`dicts.options['<модуль>.<назва>']`), коли варіанти залежать від даних (пристрої
+   * поруч): розмітка збирається раз, тож свіжі варіанти вузол бере звідти. Модуль дає їх у `dicts()`.
+   */
+  dict?: string;
 }
 
 export type SettingDefinition = SwitchSetting | SelectSetting;

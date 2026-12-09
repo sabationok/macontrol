@@ -41,7 +41,7 @@ export class DevicesBridgeService implements OnModuleInit, OnModuleDestroy {
       distinctUntilChanged(),
     );
     const tailnetChanged = this._tailscale.state$.pipe(
-      map((state) => `${state.running && state.serving}:${state.dnsName}`),
+      map((state) => `${state.running && state.serving}:${state.url}`),
       distinctUntilChanged(),
     );
     this._subscription = merge(trustedChanged, relayOnlineChanged, tailnetChanged, this._pairing.changed$).subscribe(() => this._push());
@@ -96,11 +96,11 @@ export class DevicesBridgeService implements OnModuleInit, OnModuleDestroy {
    * QR несе крок (`type`/`action`), а не сторінку: яку сторінку відкрити, вирішує веб (`/app/redirects`).
    */
   private _tailnetLink(): DevicePairing {
-    const { dnsName } = this._tailscale.state;
-    if (!this._tailscale.isServing || !dnsName) return { url: null, reason: 'tailnetOff' };
+    const { url } = this._tailscale.state;
+    if (!this._tailscale.isServing || !url) return { url: null, reason: 'tailnetOff' };
     const code = this._pairing.currentCodeInfo('tailnet');
     const query = new URLSearchParams({ type: 'pair', action: 'request', code: code.value });
-    return { url: `https://${dnsName}/app/redirects/?${query}`, expiresAt: new Date(code.expiresAt).toISOString() };
+    return { url: `${url}/app/redirects/?${query}`, expiresAt: new Date(code.expiresAt).toISOString() };
   }
 
   /** Дистанційне: сторінка /pair Web UI на Vercel, яка йде до Mac через relay. Без relay онлайн до Mac не достукатись. */

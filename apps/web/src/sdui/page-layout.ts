@@ -14,7 +14,9 @@ export function layoutNodes(layout: UiPageLayout, state?: unknown): UiNode[] {
 
   const build = (row: UiNodeRow): UiNode | null => {
     if (!shown(row)) return null;
-    const node = resolveNodeProps(row.node, state);
+    const resolved = resolveNodeProps(row.node, state);
+    // Лише перегляд (Vercel): записи й дії зі стейту приходять уже після `toReadOnlyLayout`, тож вимикаємо їх тут.
+    const node = READ_ONLY.has(layout) ? readOnly(resolved) : resolved;
     switch (node.type) {
       case 'page':
       case 'tab':
@@ -56,8 +58,13 @@ export interface PageStore {
 /** Сторінка лише для перегляду (Vercel): вимкнені перемикачі, списки, кнопки, керування й дії в кожному рядку. */
 export function toReadOnlyLayout(layout: UiPageLayout): UiPageLayout {
   const nodes = Object.fromEntries(Object.entries(layout.nodes).map(([id, row]) => [id, { ...row, node: readOnly(row.node) }]));
-  return { ...layout, nodes };
+  const result = { ...layout, nodes };
+  READ_ONLY.add(result);
+  return result;
 }
+
+/** Сторінки лише для перегляду: `layoutNodes` вимикає в них і те, що прийшло зі стейту. */
+const READ_ONLY = new WeakSet<UiPageLayout>();
 
 function readOnly(node: UiNodeProps): UiNodeProps {
   switch (node.type) {
@@ -67,6 +74,15 @@ function readOnly(node: UiNodeProps): UiNodeProps {
       return node.control ? { ...node, control: disableControl(node.control) } : node;
     case 'item':
       return { ...node, control: node.control ? disableControl(node.control) : undefined, actions: disableActions(node.actions) };
+    case 'items':
+      return {
+        ...node,
+        items: (Array.isArray(node.items) ? node.items : []).map((entry) => ({
+          ...entry,
+          control: entry.control ? disableControl(entry.control) : undefined,
+          actions: disableActions(entry.actions),
+        })),
+      };
     case 'notice':
       return { ...node, dismiss: undefined };
     case 'switch':

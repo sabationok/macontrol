@@ -37,7 +37,8 @@ export class RelayHostListener implements OnModuleInit, OnModuleDestroy {
         .pipe(filter((change) => change.module === 'relay' && change.key.startsWith('limits.')))
         .subscribe(() => void this._relay.applyLimits()),
       merge(this._secrets.changed$, this._webhooks.changed$).subscribe(() => this._relay.reloadEnv()),
-      merge(this._bridge.state$, this._modules.settingChanged$).subscribe(() => void this._relay.broadcastRevs()),
+      // Layout збирається раз: `rev`-и міняються лише з порядком меню.
+      this._modules.layoutChanged$.subscribe(() => void this._relay.broadcastRevs()),
       // Список пристроїв змінився (зокрема відкликання): живі сесії відкликаних — геть.
       this._pairing.changed$.subscribe(() => void this._relay.kickRevokedDevices().catch(() => undefined)),
     );

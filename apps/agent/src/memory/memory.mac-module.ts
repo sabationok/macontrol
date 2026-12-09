@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { LiveValue, UiPage } from '@macontrol/contracts';
+import type { LiveValue, UiPage, UiStatusBadge } from '@macontrol/contracts';
 import type { MacModule, ModuleContext, StatusFields } from '../modules/types/mac-module';
 import { MEMORY_MODULE } from './constants/memory';
 import { MEMORY_NOTIFICATIONS } from './constants/memory-notifications';
@@ -10,7 +10,7 @@ import { buildMemoryAppPage } from './pages/memory-app-page';
 import { buildMemoryGroupPage } from './pages/memory-group-page';
 import { memoryGroupOpenable } from './helpers/memory-group-live';
 import { buildMemoryHistoryPage } from './pages/memory-history-page';
-import { buildMemoryPage } from './pages/memory-page';
+import { buildMemoryPage, memoryTopLive } from './pages/memory-page';
 import { buildMemorySettingsPage } from './pages/memory-settings-page';
 import { MemoryService } from './services/memory';
 
@@ -28,6 +28,12 @@ export class MemoryMacModule implements MacModule {
   readonly settings = MEMORY_SETTINGS;
   readonly notifications = MEMORY_NOTIFICATIONS;
 
+  /**
+   * Програми, для яких зібрано сторінку (набір на старті). TODO(cleanup): прибрати, коли сторінка програми стане
+   * шаблоном (`UiPage.params`), який уміють web і Mac: тоді перехід є з кожної картки.
+   */
+  private readonly _appPages = new Set<string>();
+
   constructor(private readonly _memory: MemoryService) {}
 
   /** /status → `memory`: тиск, зайнято і своп. */
@@ -39,12 +45,16 @@ export class MemoryMacModule implements MacModule {
 
   pages(ctx: ModuleContext): UiPage[] {
     const top = this._memory.top();
+    for (const app of top) this._appPages.add(app.key);
     const groupPages = top.flatMap((app) => app.groups.filter(memoryGroupOpenable).map((group) => buildMemoryGroupPage(app, group)));
-    return [buildMemoryPage(top), ...top.map(buildMemoryAppPage), ...groupPages, buildMemoryHistoryPage(), buildMemorySettingsPage(ctx)];
+    return [buildMemoryPage(), ...top.map(buildMemoryAppPage), ...groupPages, buildMemoryHistoryPage(), buildMemorySettingsPage(ctx)];
   }
 
   live(): Record<string, LiveValue> {
-    return memoryLive(this._memory.view());
+    const live = memoryLive(this._memory.view());
+    const apps = live.apps as Record<string, { status: UiStatusBadge; comment: string }>;
+    const top = memoryTopLive(this._memory.top(), (key) => apps[key] ?? {}, (key) => this._appPages.has(key));
+    return { ...live, top };
   }
 
   get liveChanged$() {

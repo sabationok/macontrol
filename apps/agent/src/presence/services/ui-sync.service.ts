@@ -8,8 +8,11 @@ import { WEB_UI_MODULE } from '../../web-ui/constants/web-ui';
 import { HEARTBEAT_OFF } from '../../web-ui/constants/web-ui-settings';
 import { WebStoreService } from '../../web-store';
 
-/** Стейт на сайт не частіше, ніж раз на стільки: сплеск патчів — один запис. */
-const STATE_EVERY_MS = 1_000;
+/**
+ * Стейт на сайт не частіше, ніж раз на стільки: це повний стейт одним ключем по HTTP, тож сплеск патчів — один
+ * запис, а не запис на кожен звіт воркера. Vercel — перегляд, секундна свіжість йому не потрібна.
+ */
+const STATE_EVERY_MS = 10_000;
 /** Ключ пульсу живе 2,5 інтервалу: один пропущений пульс ще не офлайн. */
 const ALIVE_TTL_FACTOR = 2.5;
 
@@ -18,7 +21,7 @@ const ALIVE_TTL_FACTOR = 2.5;
  * `STORE_UI_KEYS`): індекс роутів, кожна сторінка під своїм ключем, AppState і окремо пульс агента. TTL записів —
  * префікса (сховище ставить його саме і продовжує при кожному зверненні); пульс має свій короткий. Пишеться лише те,
  * чий `rev` змінився (і все після кожного підключення); сторінка, якої більше немає, стирається. Без опитування:
- * індекс і сторінки — після зміни структури (`structureChanged$`), стейт — після патчів, пульс — таймером з
+ * індекс і сторінки — раз (статичне збирання) і після `layoutChanged$` (порядок меню), стейт — після патчів, пульс — таймером з
  * налаштування Web UI «Пульс для Vercel». Дій з Vercel немає: керування йде у Web UI самого агента.
  */
 @Injectable()
@@ -54,7 +57,7 @@ export class UiSyncService implements OnModuleInit, OnModuleDestroy {
         }
         this._wasConnected = connected;
       }),
-      this._modules.structureChanged$.subscribe(() => void this._whenConnected(() => this._publishLayout())),
+      this._modules.layoutChanged$.subscribe(() => void this._whenConnected(() => this._publishLayout())),
       this._state.patches$.pipe(auditTime(STATE_EVERY_MS)).subscribe(() => void this._whenConnected(() => this._publishState())),
       this._modules.settingChanged$.subscribe((change) => change.module === WEB_UI_MODULE && void this._whenConnected(() => this._beat())),
     );

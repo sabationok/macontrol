@@ -14,7 +14,7 @@ export class TelegramStateListener implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   onModuleInit() {
-    this._subscription = this._state.state$.pipe(skip(1)).subscribe(() => this._modules.treeChanged$.next());
+    this._subscription = this._state.state$.pipe(skip(1)).subscribe(() => this._modules.dataChanged$.next());
   }
 
   onModuleDestroy() {

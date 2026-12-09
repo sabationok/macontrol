@@ -28,7 +28,7 @@ export class KeepersListener implements OnModuleInit, OnModuleDestroy {
 
   onModuleInit() {
     this._subscription.add(this._keepers.changed$.subscribe(() => this._askNew()));
-    this._subscription.add(merge(this._keepers.changed$, this._rules.changed$, this._requests.changed$).subscribe(() => this._modules.treeChanged$.next()));
+    this._subscription.add(merge(this._keepers.changed$, this._rules.changed$, this._requests.changed$).subscribe(() => this._modules.dataChanged$.next()));
     this._timer = setInterval(() => this._requests.expire(), KEEPERS_EXPIRY_TICK_MS);
     this._timer.unref();
   }

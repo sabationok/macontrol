@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { UiNode, UiPage } from '@macontrol/contracts';
+import type { LiveValue, UiNode, UiPage } from '@macontrol/contracts';
 import { AGENT_CONFIG, AgentConfig } from '../config/agent-config';
 import { describeUserAgent } from '../devices/helpers/describe-user-agent';
 import { DevicesBridgeService } from '../devices/services/devices-bridge.service';
@@ -15,11 +15,12 @@ import { WebSessionsService } from '../web-auth/services/web-sessions.service';
 import { WebStoreService } from '../web-store';
 import { WEB_UI_ICON, WEB_UI_MODULE } from './constants/web-ui';
 import { WEB_UI_SETTINGS } from './constants/web-ui-settings';
+import { devicesLive } from './helpers/devices-live';
 import { webUiDockMenu } from './helpers/web-ui-dock-menu';
 import { buildDevicesPage } from './pages/devices-page';
 import { buildLoginPage } from './pages/login-page';
 import { buildNetworksPage } from './pages/networks-page';
-import { buildOverviewPage } from './pages/overview-page';
+import { buildOverviewPage, overviewLive } from './pages/overview-page';
 import type { WebUiAddress, WebUiNetworkRow, WebUiNetworks, WebUiSnapshot } from './types/web-ui-snapshot.types';
 
 /**
@@ -49,7 +50,15 @@ export class WebUiMacModule implements MacModule {
 
   pages(ctx: ModuleContext): UiPage[] {
     const snapshot = this._snapshot(ctx);
-    return [buildOverviewPage(snapshot, ctx.settingNode('heartbeat')), buildLoginPage(snapshot), buildNetworksPage(snapshot), buildDevicesPage(this._devicesBridge.snapshot())];
+    return [buildOverviewPage(snapshot.addresses, ctx.settingNode('heartbeat')), buildLoginPage(snapshot), buildNetworksPage(snapshot), buildDevicesPage()];
+  }
+
+  /** `live.webui.*`: адреси і збірка, пристрої, запити й код сполучення — без перезбирання сторінок. */
+  live(): Record<string, LiveValue> {
+    return {
+      ...overviewLive(this._addresses(), readWebInfo(this._config.webPublishedDir, this._config.webDir)),
+      ...devicesLive(this._devicesBridge.snapshot()),
+    };
   }
 
   dockMenu(): UiNode[] {

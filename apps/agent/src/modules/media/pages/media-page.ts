@@ -1,15 +1,23 @@
-import type { MacState, UiNode, UiPage, UiRow } from '@macontrol/contracts';
+import { defineBind, defineProps, showUnless, showWhen } from '@macontrol/contracts';
+import type { UiNode, UiPage, UiRow } from '@macontrol/contracts';
 
-/** Сторінка «Екран і звук»: гучність, вимкнення звуку і яскравість вбудованого дисплея. */
-export function buildMediaPage(mac: MacState | null): UiPage {
+/** Рівень є (Mac звітує гучність / яскравість): повзунок живий; немає — сірий рядок з «—». */
+type Level = 'volume' | 'brightness';
+
+/**
+ * Сторінка «Екран і звук»: гучність, вимкнення звуку і яскравість вбудованого дисплея. Лише структура: рівні — з
+ * `system.volume` / `system.brightness`, іконка й перемикач звуку — з `live.media.*` (`mediaLive`), тож сторінка не
+ * міняється, коли міняється звук.
+ */
+export function buildMediaPage(): UiPage {
   const children: UiNode[] = [
-    { id: 'sound', type: 'section', title: 'Звук', children: [volumeRow(mac), muteRow(mac)] },
+    { id: 'sound', type: 'section', title: 'Звук', children: [...levelRows('volume'), muteRow()] },
     {
       id: 'display',
       type: 'section',
       title: 'Екран',
       footer: 'Лише вбудований дисплей. Коли кришку закрито, яскравість не змінити.',
-      children: [brightnessRow(mac)],
+      children: levelRows('brightness'),
     },
   ];
   return {
@@ -22,27 +30,42 @@ export function buildMediaPage(mac: MacState | null): UiPage {
   };
 }
 
-function volumeRow(mac: MacState | null): UiRow {
-  const volume = mac?.volume ?? null;
-  return {
-    id: 'volume',
-    type: 'row',
-    label: 'Гучність',
-    value: volume === null ? '—' : `${volume}%`,
-    icon: { symbol: mac?.muted ? 'speaker.slash.fill' : 'speaker.wave.2.fill', tone: 'indigo' },
-    control: {
-      type: 'slider',
-      value: volume ?? 0,
-      min: 0,
-      max: 100,
-      step: 5,
-      disabled: volume === null,
-      action: { module: 'media', name: 'volume' },
+const LEVEL_ROW: Record<Level, Pick<UiRow, 'label' | 'icon'>> = {
+  volume: { label: 'Гучність', icon: { symbol: 'speaker.wave.2.fill', tone: 'indigo' } },
+  brightness: { label: 'Яскравість', icon: { symbol: 'sun.max.fill', tone: 'yellow' } },
+};
+
+/**
+ * Повзунок рівня, поки Mac його звітує (значення в контрол — зі стейту), і сірий рядок без нього. Два вузли під
+ * `show`, бо `disabled` контролу рядка стейт не задає.
+ */
+function levelRows(level: Level): UiRow[] {
+  const path = level === 'volume' ? 'system.volume' : 'system.brightness';
+  const slider = (disabled: boolean): UiRow['control'] => ({
+    type: 'slider',
+    value: 0,
+    min: 0,
+    max: 100,
+    step: 5,
+    disabled,
+    action: { module: 'media', name: level },
+  });
+  return [
+    {
+      id: level,
+      type: 'row',
+      ...LEVEL_ROW[level],
+      control: slider(false),
+      show: showUnless(path, 'null'),
+      // Іконку гучності міняє «Без звуку».
+      bind: defineProps<UiRow>(level === 'volume' ? { value: path, icon: 'live.media.volume.icon' } : { value: path }),
     },
-  };
+    { id: `${level}-off`, type: 'row', ...LEVEL_ROW[level], value: '—', control: slider(true), show: showWhen(path, 'null') },
+  ];
 }
 
-function muteRow(mac: MacState | null): UiRow {
+/** «Без звуку»: положення і сірий стан — з `live.media.mute` (сірий, поки Mac не звітує гучність). */
+function muteRow(): UiRow {
   return {
     id: 'mute',
     type: 'row',
@@ -50,30 +73,10 @@ function muteRow(mac: MacState | null): UiRow {
     icon: { symbol: 'speaker.slash.fill', tone: 'gray' },
     control: {
       type: 'switch',
-      value: mac?.muted ?? false,
-      disabled: mac?.volume == null,
+      value: false,
       on: { module: 'media', name: 'mute', params: { value: true } },
       off: { module: 'media', name: 'mute', params: { value: false } },
     },
-  };
-}
-
-function brightnessRow(mac: MacState | null): UiRow {
-  const brightness = mac?.brightness ?? null;
-  return {
-    id: 'brightness',
-    type: 'row',
-    label: 'Яскравість',
-    value: brightness === null ? '—' : `${brightness}%`,
-    icon: { symbol: 'sun.max.fill', tone: 'yellow' },
-    control: {
-      type: 'slider',
-      value: brightness ?? 0,
-      min: 0,
-      max: 100,
-      step: 5,
-      disabled: brightness === null,
-      action: { module: 'media', name: 'brightness' },
-    },
+    bind: defineBind('switch', 'live.media.mute', { on: 'on', off: 'off', disabled: 'disabled' }, 'disabled'),
   };
 }

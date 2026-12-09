@@ -8,7 +8,9 @@ export interface TailscaleState {
   dnsName: string | null;
   /** Логін власника Mac у tailnet: лише його пристрої пускаємо. */
   login: string | null;
-  /** `tailscale serve` веде https:443 на http-порт агента. */
+  /** Адреса Web UI в tailnet: `https://<dnsName>:<https-порт>`; null, поки Mac не в tailnet. */
+  url: string | null;
+  /** `tailscale serve` веде https-порт MaControl на http-порт агента. */
   serving: boolean;
   error: string | null;
 }
