@@ -10,6 +10,7 @@ import type {
   UiDonut,
   UiInput,
   UiItem,
+  UiItems,
   UiList,
   UiMenuItem,
   UiNode,
@@ -82,6 +83,7 @@ export const NodeView = memo(function NodeView({ node }: { node: UiNode }) {
     case 'timer': return <TimerNode node={node} />;
     case 'chart': return <ChartNode node={node} />;
     case 'item': return <ItemNode node={node} />;
+    case 'items': return <ItemsNode node={node} />;
     case 'notice': return <NoticeNode node={node} />;
     case 'separator': return <div className="u-sep" data-word={node.word ? 'true' : undefined} style={{ padding: '10px 14px' }}>{node.word}</div>;
     case 'qr': return <QrNode node={node} />;
@@ -813,6 +815,13 @@ function openPage(id: string) {
 function DonutNode({ node }: { node: UiDonut }) {
   const slices = node.slices.map((slice) => ({ ...slice, onOpen: slice.open ? () => openPage(slice.open as string) : undefined }));
   return <Donut slices={slices} total={node.total} center={node.center} caption={node.caption} restLabel={node.restLabel} restValueLabel={node.restValueLabel} />;
+}
+
+/** Картки зі стейту: кожен запис — `item` з ключем за його `id`; порожньо — `empty`. */
+function ItemsNode({ node }: { node: UiItems }) {
+  const items = Array.isArray(node.items) ? node.items : [];
+  if (items.length === 0) return node.empty ? <EmptyState icon={Inbox} text={node.empty} /> : null;
+  return <>{items.map((entry) => <ItemNode key={entry.id} node={{ ...entry, type: 'item' } as UiItem} />)}</>;
 }
 
 function ItemNode({ node }: { node: UiItem }) {

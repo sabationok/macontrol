@@ -6,6 +6,7 @@ import { levelOf, pathToPage, sidebarPages, sidebarSections, type SidebarNode } 
 import { PageNodes } from '@/sdui/node-view';
 import type { PageStore } from '@/sdui/page-layout';
 import { useAppStateStore, useStateSelector } from '@/sdui/app-state-store';
+import { resolveNodeProps } from '@macontrol/contracts';
 import { usePageNodes } from '@/sdui/use-page-nodes';
 import { useRuntime, type LogType } from '@/sdui/runtime';
 import { ClientPageContent, isClientPage } from './client-pages';
@@ -93,7 +94,18 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
   const detail = page?.detail ? page : null;
   const path = useMemo(() => pathToPage(sections, page, shell.pages), [sections, page, shell.pages]);
   const [open, setOpen] = useState<Set<string>>(() => new Set(path.slice(0, -1).map((n) => n.page.id)));
-  const disabledOf = (p: UiPageInfo) => shell.modules.find((m) => m.id === p.module)?.disabled;
+  // `disabled` модуля може йти зі стейту (`bind`): тоді меню сіріє і оживає без перебудови каркаса. Селектор вертає
+  // рядок, тож каркас перемальовується лише коли змінилось саме це.
+  const boundDisabled = useStateSelector((state) =>
+    JSON.stringify(shell.modules.filter((m) => m.bind).map((m) => [m.id, (resolveNodeProps(m as never, state) as { disabled?: string | null }).disabled ?? null])),
+  );
+  const disabledOf = (p: UiPageInfo) => {
+    const m = shell.modules.find((x) => x.id === p.module);
+    if (!m) return undefined;
+    if (!m.bind) return m.disabled;
+    const hit = (JSON.parse(boundDisabled) as [string, string | null][]).find(([id]) => id === m.id);
+    return hit?.[1] ?? undefined;
+  };
   const labelOf = useMemo(() => moduleLabels(shell, sections), [shell, sections]);
   const pathKey = path.map((n) => n.page.id).join('/');
   const pageId = page?.id;
