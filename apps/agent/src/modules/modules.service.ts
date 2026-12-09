@@ -109,10 +109,11 @@ export class ModulesService {
   liveState(): Record<string, Record<string, LiveValue>> {
     const live: Record<string, Record<string, LiveValue>> = {};
     for (const module of this._byId.values()) {
-      if (!module.live) continue;
+      const summary = this._liveCharts.summaries(module.id);
+      if (!module.live && !summary) continue;
       const ctx = this.context(module.id);
       if (module.disabled?.(ctx)) continue;
-      live[module.id] = module.live(ctx);
+      live[module.id] = { ...(module.live?.(ctx) ?? {}), ...(summary ? { summary } : {}) };
     }
     return live;
   }
@@ -176,6 +177,7 @@ export class ModulesService {
         return buildSettingNode(owner.id, this._definition(owner, key).definition, { key });
       },
       liveChart: (spec) => this._liveCharts.register(module.id, spec),
+      liveSummary: (id, compute) => this._liveCharts.registerSummary(module.id, id, compute),
       missingPermission: (permission) => this._permissions.missing(module.id, permission),
       sendToMac: (command, source) => {
         bridge.sendCommand(command, source);

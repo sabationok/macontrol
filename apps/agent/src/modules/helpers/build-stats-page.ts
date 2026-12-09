@@ -1,3 +1,4 @@
+import { defineProps } from '@macontrol/contracts';
 import type { UiChart, UiChartPoint, UiIcon, UiNode, UiPage, UiRow, UiTone } from '@macontrol/contracts';
 import { STATS_PAGE_PERIODS, STATS_PERIOD_KEY, statsPeriodWindow, type StatsPagePeriod, type StatsPeriodWindow } from '../../stats';
 import type { ModuleContext } from '../types/mac-module';
@@ -70,24 +71,26 @@ export function buildStatsPage(ctx: ModuleContext, spec: StatsPageSpec): UiPage 
   };
 }
 
+/** Рядок «Підсумку»: значення — зі стейту (`live.<модуль>.summary.<сторінка>-<період>.<рядок>`). */
+function boundRow(row: UiRow, id: string, path: `live.${string}`): UiRow {
+  return { ...row, id, value: row.value ?? '—', bind: defineProps<UiRow>({ value: `${path}.${row.id}` }) };
+}
+
+/** Сума точок графіка за вікно; `duration` — словом, інакше числом. */
+function totalLabel(format: StatsPageChart['format'], total: number): string {
+  return format === 'duration' ? formatDuration(total * 1000) : String(total);
+}
+
 function periodNodes(ctx: ModuleContext, spec: StatsPageSpec, period: StatsPagePeriod): UiNode[] {
   const window = statsPeriodWindow(period);
-  const totals: StatsPageTotals = {};
-  const totalRows: UiRow[] = [];
+  const totalCharts: StatsPageChart[] = [];
   const sections: UiNode[] = spec.sections.map((section) => {
+    // TODO(static-layout): графіки, що залежать від вікна (найактивніші модулі), досі обираються на старті.
     const charts = typeof section.charts === 'function' ? section.charts(window) : section.charts;
-    const nodes = charts.map(({ id, total, points, ...chart }) => {
-      const node = ctx.liveChart({ ...chart, id: `${spec.id}-${id}-${period}`, period, points });
-      if (total) {
-        totals[id] = node.points.reduce((sum, point) => sum + point.value, 0);
-        totalRows.push({
-          id: `${spec.id}-total-${id}-${period}`,
-          type: 'row',
-          label: typeof total === 'string' ? total : chart.title,
-          value: chart.format === 'duration' ? formatDuration(totals[id] * 1000) : String(totals[id]),
-        });
-      }
-      return node;
+    const nodes = charts.map((chart) => {
+      const { id, total: _total, points, ...node } = chart;
+      if (chart.total) totalCharts.push(chart);
+      return ctx.liveChart({ ...node, id: `${spec.id}-${id}-${period}`, period, points });
     });
     return {
       id: `${spec.id}-${section.id}-${period}`,
@@ -97,7 +100,30 @@ function periodNodes(ctx: ModuleContext, spec: StatsPageSpec, period: StatsPageP
       children: nodes.length ? nodes : [{ id: `${spec.id}-${section.id}-${period}-empty`, type: 'text', text: section.empty ?? 'Даних немає', tone: 'gray' }],
     };
   });
-  const extra = (spec.summary?.(totals, window) ?? []).map((row) => ({ ...row, id: `${spec.id}-${row.id}-${period}` }));
+
+  // Суми і рядки з них рахуються з точок за поточне вікно щотіку (LiveChartsService), не раз на старті.
+  const compute = (): { totals: StatsPageTotals; rows: UiRow[] } => {
+    const now = statsPeriodWindow(period);
+    const totals: StatsPageTotals = {};
+    for (const chart of totalCharts) totals[chart.id] = chart.points(now).reduce((sum, point) => sum + point.value, 0);
+    return { totals, rows: spec.summary?.(totals, now) ?? [] };
+  };
+  const path = ctx.liveSummary(`${spec.id}-${period}`, () => {
+    const { totals, rows } = compute();
+    return {
+      ...Object.fromEntries(totalCharts.map((chart) => [`total-${chart.id}`, totalLabel(chart.format, totals[chart.id])])),
+      ...Object.fromEntries(rows.map((row) => [row.id, row.value ?? '—'])),
+    };
+  });
+  const totalRows = totalCharts.map((chart) =>
+    boundRow(
+      { id: `total-${chart.id}`, type: 'row', label: typeof chart.total === 'string' ? chart.total : chart.title },
+      `${spec.id}-total-${chart.id}-${period}`,
+      path,
+    ),
+  );
+  // Які додаткові рядки є, вирішує `summary` один раз; їхні значення — зі стейту.
+  const extra = compute().rows.map((row) => boundRow(row, `${spec.id}-${row.id}-${period}`, path));
   const rows = [...totalRows, ...extra];
   const summary: UiNode[] = rows.length
     ? [{ id: `${spec.id}-summary-${period}`, type: 'section', title: 'Підсумок', ...(spec.footer ? { footer: spec.footer } : {}), children: rows }]
