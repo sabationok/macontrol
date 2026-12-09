@@ -1,4 +1,5 @@
-import type { UiNode, UiPage } from '@macontrol/contracts';
+import { defineProps } from '@macontrol/contracts';
+import type { LiveValue, UiItemEntry, UiItems, UiPage, UiSection } from '@macontrol/contracts';
 import type { ModuleContext } from '../../types/mac-module';
 import { KEEPERS_MODULE, KEEPERS_RULES_PAGE } from '../constants/keepers';
 import { KEEPER_RULE_OPTIONS, KEEPERS_MAX_HOLD_KEY, KEEPERS_NEW_ASSERTION_KEY, KEEPERS_NEW_REQUEST_KEY } from '../constants/keepers-settings';
@@ -14,10 +15,9 @@ function ruleComment(rule: KeeperRuleEntity): string {
   return `${limit[0].toUpperCase()}${limit.slice(1)} · ${origin}`;
 }
 
-function ruleRow(rule: KeeperRuleEntity): UiNode {
+function ruleRow(rule: KeeperRuleEntity): UiItemEntry {
   return {
     id: `rule-${rule.id}`,
-    type: 'item',
     title: rule.title,
     icon: { symbol: 'macwindow', tone: RULE_TONE[rule.rule] },
     comment: ruleComment(rule),
@@ -26,8 +26,16 @@ function ruleRow(rule: KeeperRuleEntity): UiNode {
   };
 }
 
-/** Keepers → «Правила»: що робити з новими програмами і правила окремих програм. */
-export function buildKeepersRulesPage(ctx: ModuleContext, rules: KeeperRuleEntity[]): UiPage {
+/** `live.keepers.rules`: заголовок з лічильником і картки правил програм. */
+export function keepersRulesLive(rules: KeeperRuleEntity[]): Record<string, LiveValue> {
+  return { title: `Правила програм · ${rules.length}`, items: rules.map(ruleRow) };
+}
+
+/**
+ * Keepers → «Правила»: що робити з новими програмами і правила окремих програм. Правила — з `live.keepers.rules`
+ * (`keepersRulesLive`), сторінка від них не залежить.
+ */
+export function buildKeepersRulesPage(ctx: ModuleContext): UiPage {
   return {
     id: KEEPERS_RULES_PAGE,
     module: KEEPERS_MODULE,
@@ -46,7 +54,8 @@ export function buildKeepersRulesPage(ctx: ModuleContext, rules: KeeperRuleEntit
       {
         id: 'rules',
         type: 'section',
-        title: `Правила програм · ${rules.length}`,
+        title: 'Правила програм',
+        bind: defineProps<UiSection>({ title: `live.${KEEPERS_MODULE}.rules.title` }),
         actions: [
           {
             id: 'add-rule',
@@ -67,7 +76,9 @@ export function buildKeepersRulesPage(ctx: ModuleContext, rules: KeeperRuleEntit
         ],
         footer:
           'Дозволити — тримає без питань у межах ліміту. Питати — запит щоразу. Заборонити — MaControl відмовляє в запиті і не зважає на програму; з самою програмою і macOS нічого не робить.',
-        children: rules.length ? rules.map(ruleRow) : [{ id: 'rules-empty', type: 'row', label: 'Правил немає' }],
+        children: [
+          { id: 'rules-list', type: 'items', items: [], empty: 'Правил немає', bind: defineProps<UiItems>({ items: `live.${KEEPERS_MODULE}.rules.items` }) },
+        ],
       },
     ],
   };

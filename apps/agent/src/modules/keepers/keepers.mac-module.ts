@@ -9,9 +9,9 @@ import { keepersLive } from './helpers/keepers-live';
 import { keepersPolicy } from './helpers/keepers-policy';
 import { keepersSummary } from './helpers/keepers-summary';
 import { KeepersService } from './keepers.service';
-import { buildKeepersAppsPage } from './pages/keepers-apps-page';
+import { buildKeepersAppsPage, keepersAppsLive } from './pages/keepers-apps-page';
 import { buildKeepersPage } from './pages/keepers-page';
-import { buildKeepersRulesPage } from './pages/keepers-rules-page';
+import { buildKeepersRulesPage, keepersRulesLive } from './pages/keepers-rules-page';
 import { KeeperRequestsService } from './services/keeper-requests.service';
 import { KeeperRulesService } from './services/keeper-rules.service';
 import { KeepersCountedService } from './services/keepers-counted.service';
@@ -46,21 +46,24 @@ export class KeepersMacModule implements MacModule {
   }
 
   pages(ctx: ModuleContext): UiPage[] {
+    return [buildKeepersPage(), buildKeepersAppsPage(), buildKeepersRulesPage(ctx)];
+  }
+
+  /** `live.keepers.*`: «Keepers», «Програми» (`apps`) і «Правила» (`rules`) — усе, що міняється під час роботи. */
+  live(ctx: ModuleContext): Record<string, LiveValue> {
     const policy = keepersPolicy(ctx);
-    const counted = new Set(this._counted.counted(policy).map((keeper) => keeper.id));
-    const apps = buildKeepersAppsPage({
+    const countedKeepers = this._counted.counted(policy);
+    const counted = new Set(countedKeepers.map((keeper) => keeper.id));
+    const others = this._counted.others();
+    const apps = keepersAppsLive({
       policy,
       pending: this._requests.pending(),
-      holding: this._counted.others().map((keeper) => ({ keeper, counted: counted.has(keeper.id) })),
+      holding: others.map((keeper) => ({ keeper, counted: counted.has(keeper.id) })),
       allowed: this._rules.allowed(),
       holds: this._requests.holds(),
       recent: this._requests.recent(),
     });
-    return [buildKeepersPage(), apps, buildKeepersRulesPage(ctx, this._rules.list())];
-  }
-
-  live(ctx: ModuleContext): Record<string, LiveValue> {
-    return keepersLive(ctx.mac, this._counted.others(), this._counted.counted(keepersPolicy(ctx)));
+    return { ...keepersLive(ctx.mac, others, countedKeepers), apps, rules: keepersRulesLive(this._rules.list()) };
   }
 
   get liveChanged$(): Observable<void> {

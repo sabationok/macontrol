@@ -1,4 +1,5 @@
-import type { UiList, UiMenuItem, UiNode, UiPage } from '@macontrol/contracts';
+import { defineProps } from '@macontrol/contracts';
+import type { LiveValue, StatePath, UiItemEntry, UiItems, UiList, UiMenuItem, UiPage, UiSection } from '@macontrol/contracts';
 import { formatHhmm } from '../../../common/format-hhmm';
 import { dayTimeLabel } from '../../../memory/helpers/day-time-label';
 import { KEEPERS_APPS_PAGE, KEEPERS_MODULE } from '../constants/keepers';
@@ -10,7 +11,7 @@ import { keeperHoldLabel } from '../helpers/keeper-hold-label';
 import { keeperRequestStatus } from '../helpers/keeper-request-status';
 import type { Keeper } from '../types/keeper.types';
 
-/** Що потрібно сторінці «Програми»: усе вже прочитане сервісами Keepers. */
+/** Що потрібно живим значенням сторінки «Програми» (`live.keepers.apps`): усе вже прочитане сервісами Keepers. */
 export interface KeepersAppsPageData {
   policy: KeepersPolicyDto;
   pending: KeeperRequestEntity[];
@@ -38,14 +39,13 @@ function requestComment(request: KeeperRequestEntity): string {
   return parts.join(' · ');
 }
 
-function requestRow(request: KeeperRequestEntity): UiNode {
+function requestRow(request: KeeperRequestEntity): UiItemEntry {
   const answer: UiMenuItem[] = [
     { id: 'allow', label: 'Дозволити', variant: 'accent', action: action('allow', { id: request.id }) },
     { id: 'deny', label: 'Відхилити', variant: 'default', action: action('deny', { id: request.id }) },
   ];
   return {
     id: `req-${request.id}`,
-    type: 'item',
     title: request.title,
     icon: { symbol: request.via === 'app' ? 'terminal' : 'moon.zzz', tone: 'accent' },
     status: { label: 'чекає', tone: 'orange', pulse: true },
@@ -54,11 +54,10 @@ function requestRow(request: KeeperRequestEntity): UiNode {
   };
 }
 
-function holdingRow({ keeper, counted }: KeepersAppsPageData['holding'][number]): UiNode {
+function holdingRow({ keeper, counted }: KeepersAppsPageData['holding'][number]): UiItemEntry {
   const params = { app: keeper.process };
   return {
     id: `hold-${keeper.id}`,
-    type: 'item',
     title: keeper.process,
     icon: { symbol: 'macwindow', tone: counted ? 'green' : 'gray' },
     status: { label: KIND_LABEL[keeper.kind], tone: counted ? 'green' : 'gray' },
@@ -67,11 +66,10 @@ function holdingRow({ keeper, counted }: KeepersAppsPageData['holding'][number])
   };
 }
 
-function allowedRow(rule: KeeperRuleEntity, hold: KeeperRequestEntity | undefined, policy: KeepersPolicyDto): UiNode {
+function allowedRow(rule: KeeperRuleEntity, hold: KeeperRequestEntity | undefined, policy: KeepersPolicyDto): UiItemEntry {
   const until = hold ? (hold.holdUntil ? `тримає до ${formatHhmm(hold.holdUntil)}` : 'тримає') : keeperHoldLabel(rule.maxHoldMinutes ?? policy.maxHoldMinutes);
   return {
     id: `allowed-${rule.id}`,
-    type: 'item',
     title: rule.title,
     icon: { symbol: 'macwindow', tone: 'accent' },
     status: { label: until, tone: hold ? 'green' : 'accent' },
@@ -95,11 +93,42 @@ function recentItem(request: KeeperRequestEntity): UiList['items'][number] {
 }
 
 /**
- * Keepers → «Програми»: запити програм тримати Mac без сну (відповісти), хто зараз тримає (зважати чи ні), програми з
- * дозволом (відкликати) і останні запити. Структура з SQLite і утримань macOS; перебудовується на їх зміни.
+ * `live.keepers.apps`: заголовки з лічильниками і записи секцій «Програм» — запити (відповісти), хто зараз тримає
+ * (зважати чи ні), програми з дозволом (відкликати) і останні запити.
  */
-export function buildKeepersAppsPage(data: KeepersAppsPageData): UiPage {
+export function keepersAppsLive(data: KeepersAppsPageData): Record<string, LiveValue> {
   const holdByApp = new Map(data.holds.map((hold) => [keeperAppKey(hold.app), hold]));
+  return {
+    requests: { title: `Запити · ${data.pending.length}`, items: data.pending.map(requestRow) },
+    holding: { title: `Зараз тримають · ${data.holding.length}`, items: data.holding.map(holdingRow) },
+    allowed: {
+      title: `З дозволом · ${data.allowed.length}`,
+      items: data.allowed.map((rule) => allowedRow(rule, holdByApp.get(rule.app), data.policy)),
+    },
+    recent: data.recent.map(recentItem),
+  };
+}
+
+/** Шлях у `live.keepers.apps` (`keepersAppsLive`). */
+const appsPath = (key: string): StatePath => `live.${KEEPERS_MODULE}.apps.${key}`;
+
+/** Секція зі заголовком-лічильником і картками з `live.keepers.apps.<секція>`. */
+function cardsSection(id: string, title: string, footer: string, empty: string): UiSection {
+  return {
+    id,
+    type: 'section',
+    title,
+    footer,
+    bind: defineProps<UiSection>({ title: appsPath(`${id}.title`) }),
+    children: [{ id: `${id}-list`, type: 'items', items: [], empty, bind: defineProps<UiItems>({ items: appsPath(`${id}.items`) }) }],
+  };
+}
+
+/**
+ * Keepers → «Програми»: запити програм тримати Mac без сну (відповісти), хто зараз тримає (зважати чи ні), програми з
+ * дозволом (відкликати) і останні запити. Лише структура: записи — з `live.keepers.apps` (`keepersAppsLive`).
+ */
+export function buildKeepersAppsPage(): UiPage {
   return {
     id: KEEPERS_APPS_PAGE,
     module: KEEPERS_MODULE,
@@ -107,36 +136,25 @@ export function buildKeepersAppsPage(data: KeepersAppsPageData): UiPage {
     icon: { symbol: 'macwindow', tone: 'orange' },
     group: 'modules',
     children: [
-      {
-        id: 'requests',
-        type: 'section',
-        title: `Запити · ${data.pending.length}`,
-        footer: 'Програма просить MaControl потримати Mac без сну на час своєї роботи. Дозвіл діє, доки ти його не забереш.',
-        children: data.pending.length ? data.pending.map(requestRow) : [{ id: 'requests-empty', type: 'row', label: 'Запитів немає' }],
-      },
-      {
-        id: 'holding',
-        type: 'section',
-        title: `Зараз тримають · ${data.holding.length}`,
-        footer:
-          'Програми, що самі попросили macOS не засинати. Увімкнено — MaControl зважає на програму. Вимкнено — не зважає; з самою програмою і macOS нічого не робить.',
-        children: data.holding.length ? data.holding.map(holdingRow) : [{ id: 'holding-empty', type: 'row', label: 'Ніхто не тримає' }],
-      },
-      {
-        id: 'allowed',
-        type: 'section',
-        title: `З дозволом · ${data.allowed.length}`,
-        // TODO(worker): тримати Mac для дозволеної програми буде воркер (примітив утримання, нотатка keepers-apps-rules).
-        footer: 'Поки MaControl лише записує дозвіл і час: тримати Mac для програми почне воркер MaControl.',
-        children: data.allowed.length
-          ? data.allowed.map((rule) => allowedRow(rule, holdByApp.get(rule.app), data.policy))
-          : [{ id: 'allowed-empty', type: 'row', label: 'Дозволів немає' }],
-      },
+      cardsSection(
+        'requests',
+        'Запити',
+        'Програма просить MaControl потримати Mac без сну на час своєї роботи. Дозвіл діє, доки ти його не забереш.',
+        'Запитів немає',
+      ),
+      cardsSection(
+        'holding',
+        'Зараз тримають',
+        'Програми, що самі попросили macOS не засинати. Увімкнено — MaControl зважає на програму. Вимкнено — не зважає; з самою програмою і macOS нічого не робить.',
+        'Ніхто не тримає',
+      ),
+      // TODO(worker): тримати Mac для дозволеної програми буде воркер (примітив утримання, нотатка keepers-apps-rules).
+      cardsSection('allowed', 'З дозволом', 'Поки MaControl лише записує дозвіл і час: тримати Mac для програми почне воркер MaControl.', 'Дозволів немає'),
       {
         id: 'recent',
         type: 'section',
         title: 'Останні запити',
-        children: [{ id: 'recent-list', type: 'list', empty: 'Запитів ще не було', items: data.recent.map(recentItem) }],
+        children: [{ id: 'recent-list', type: 'list', empty: 'Запитів ще не було', items: [], bind: defineProps<UiList>({ items: appsPath('recent') }) }],
       },
     ],
   };
