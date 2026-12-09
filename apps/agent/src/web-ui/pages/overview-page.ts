@@ -1,7 +1,8 @@
-import type { UiNode, UiPage } from '@macontrol/contracts';
+import { defineProps } from '@macontrol/contracts';
+import type { LiveValue, ServerWebInfo, UiItem, UiNode, UiPage, UiRow } from '@macontrol/contracts';
 import { WEB_UI_ICON, WEB_UI_MODULE } from '../constants/web-ui';
 import { formatWhen } from '../helpers/format-when';
-import type { WebUiSnapshot } from '../types/web-ui-snapshot.types';
+import type { WebUiAddress } from '../types/web-ui-snapshot.types';
 
 const SOURCE_LABEL = { published: 'Опублікована окремо', bundle: 'З аппки' } as const;
 
@@ -18,20 +19,47 @@ const ADDRESS_SECTIONS = [
   { id: 'proxy', title: 'Proxy · Vercel', ids: ['vercel'], footer: 'Перегляд стану з будь-якої мережі; керування — через канали вище.' },
 ];
 
-/** Головна сторінка модуля: за якими адресами відкривається Web UI і яку його збірку віддає сервер. */
-/** `heartbeat` — перемикач «Пульс для Vercel» (налаштування модуля): стоїть у секції Vercel, бо пульс лише для неї. */
-export function buildOverviewPage(snapshot: WebUiSnapshot, heartbeat: UiNode): UiPage {
-  // Адреса — лише для читання: URL іде в copy (кнопка «Копіювати»), на статусі — Працює / Недоступно.
-  const addresses: UiNode[] = snapshot.addresses.map((address): UiNode => ({
-    id: `webui-address-${address.id}`,
-    type: 'item',
-    title: address.label,
-    icon: { symbol: address.symbol, tone: 'accent' },
-    status: address.url ? { label: 'Працює', tone: 'green' } : { label: 'Недоступно', tone: 'gray' },
-    ...(address.url ? { copy: { value: address.url } } : {}),
-    ...(address.note ? { comment: address.note } : {}),
-  }));
-  const { web } = snapshot;
+/**
+ * `live.webui.addresses.<id>` (статус, адреса для копіювання, примітка) і `live.webui.build` (звідки збірка і коли
+ * зібрана) для головної сторінки.
+ */
+export function overviewLive(addresses: WebUiAddress[], web: ServerWebInfo): Record<string, LiveValue> {
+  return {
+    addresses: Object.fromEntries(
+      addresses.map((address) => [
+        address.id,
+        {
+          // Адреса — лише для читання: URL іде в copy (кнопка «Копіювати»), на статусі — Працює / Недоступно.
+          status: address.url ? { label: 'Працює', tone: 'green' } : { label: 'Недоступно', tone: 'gray' },
+          copy: address.url ? { value: address.url } : null,
+          comment: address.note,
+        },
+      ]),
+    ),
+    build: {
+      value: web.source ? SOURCE_LABEL[web.source] : 'Збірки немає',
+      hint: web.builtAt ? `Зібрано ${formatWhen(web.builtAt)}` : null,
+    },
+  };
+}
+
+/**
+ * Головна сторінка модуля: за якими адресами відкривається Web UI і яку його збірку віддає сервер. Набір адрес
+ * (`addresses`) і їхні назви сталі; стан, URL і збірка — з `live.webui.*` (`overviewLive`).
+ * `heartbeat` — перемикач «Пульс для Vercel» (налаштування модуля): стоїть у секції Vercel, бо пульс лише для неї.
+ */
+export function buildOverviewPage(addresses: WebUiAddress[], heartbeat: UiNode): UiPage {
+  const nodes: UiItem[] = addresses.map((address) => {
+    const path = (key: string): `live.webui.${string}` => `live.${WEB_UI_MODULE}.addresses.${address.id}.${key}`;
+    return {
+      id: `webui-address-${address.id}`,
+      type: 'item',
+      title: address.label,
+      icon: { symbol: address.symbol, tone: 'accent' },
+      status: { label: 'Недоступно', tone: 'gray' },
+      bind: defineProps<UiItem>({ status: path('status'), copy: path('copy'), comment: path('comment') }),
+    };
+  });
   return {
     id: WEB_UI_MODULE,
     module: WEB_UI_MODULE,
@@ -47,7 +75,7 @@ export function buildOverviewPage(snapshot: WebUiSnapshot, heartbeat: UiNode): U
         title: section.title,
         footer: section.footer,
         children: [
-          ...addresses.filter((node) => section.ids.some((id) => node.id === `webui-address-${id}`)),
+          ...nodes.filter((node) => section.ids.some((id) => node.id === `webui-address-${id}`)),
           ...(section.id === 'proxy' ? [heartbeat] : []),
         ],
       })).filter((node) => node.type === 'section' && node.children.length > 0),
@@ -61,9 +89,9 @@ export function buildOverviewPage(snapshot: WebUiSnapshot, heartbeat: UiNode): U
             id: 'webui-build-source',
             type: 'row',
             label: 'Звідки',
-            value: web.source ? SOURCE_LABEL[web.source] : 'Збірки немає',
-            hint: web.builtAt ? `Зібрано ${formatWhen(web.builtAt)}` : undefined,
+            value: 'Збірки немає',
             icon: { symbol: 'shippingbox.fill', tone: 'indigo' },
+            bind: defineProps<UiRow>({ value: `live.${WEB_UI_MODULE}.build.value`, hint: `live.${WEB_UI_MODULE}.build.hint` }),
           },
         ],
       },

@@ -20,7 +20,7 @@ import { webUiDockMenu } from './helpers/web-ui-dock-menu';
 import { buildDevicesPage } from './pages/devices-page';
 import { buildLoginPage } from './pages/login-page';
 import { buildNetworksPage } from './pages/networks-page';
-import { buildOverviewPage } from './pages/overview-page';
+import { buildOverviewPage, overviewLive } from './pages/overview-page';
 import type { WebUiAddress, WebUiNetworkRow, WebUiNetworks, WebUiSnapshot } from './types/web-ui-snapshot.types';
 
 /**
@@ -50,12 +50,15 @@ export class WebUiMacModule implements MacModule {
 
   pages(ctx: ModuleContext): UiPage[] {
     const snapshot = this._snapshot(ctx);
-    return [buildOverviewPage(snapshot, ctx.settingNode('heartbeat')), buildLoginPage(snapshot), buildNetworksPage(snapshot), buildDevicesPage()];
+    return [buildOverviewPage(snapshot.addresses, ctx.settingNode('heartbeat')), buildLoginPage(snapshot), buildNetworksPage(snapshot), buildDevicesPage()];
   }
 
-  /** `live.webui.*`: пристрої, запити й код сполучення — без перезбирання сторінок. */
+  /** `live.webui.*`: адреси і збірка, пристрої, запити й код сполучення — без перезбирання сторінок. */
   live(): Record<string, LiveValue> {
-    return { ...devicesLive(this._devicesBridge.snapshot()) };
+    return {
+      ...overviewLive(this._addresses(), readWebInfo(this._config.webPublishedDir, this._config.webDir)),
+      ...devicesLive(this._devicesBridge.snapshot()),
+    };
   }
 
   dockMenu(): UiNode[] {

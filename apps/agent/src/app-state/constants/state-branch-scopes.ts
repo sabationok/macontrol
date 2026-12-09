@@ -13,6 +13,8 @@ export const STATE_BRANCH_SCOPES: Readonly<Record<string, UiScope>> = {
   'live.webui.channel': 'local',
   'live.webui.devices': 'local',
   'live.webui.pairing': 'mac',
+  'live.webui.addresses': 'local',
+  'live.webui.build': 'local',
   // «Поруч»: назви пристроїв особисті.
   'live.proximity': 'local',
   'dicts.options.proximity.device': 'local',
