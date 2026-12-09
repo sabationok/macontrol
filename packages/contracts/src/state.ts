@@ -109,6 +109,12 @@ export type SessionPlan = { seconds: number } | { clock: string };
 /** Яку картку сесії показати (`live.<module>.card`): Mac офлайн, без сесії, сесія йде або на паузі. */
 export type SessionCardState = 'offline' | 'idle' | 'session';
 
+/**
+ * Чи можна натиснути «Старт» (`live.<module>.start`): `enabled`; `disabled` — Mac офлайн або бракує дозволу (причина
+ * в `live.<module>.blocked`); `none` — сесія йде, кнопки «Старт» немає.
+ */
+export type SessionStartState = 'enabled' | 'disabled' | 'none';
+
 // ── Шляхи ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
 type Prev = [never, 0, 1, 2, 3, 4];

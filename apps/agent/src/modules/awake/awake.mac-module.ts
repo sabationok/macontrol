@@ -56,7 +56,7 @@ export class AwakeMacModule implements MacModule {
     const plan = sessionPlan(ctx, () => durationSeconds(ctx.sessionSetting<string>('duration')));
     const since = ctx.mac ? this._powerSwitch.observe(ctx.mac.power, new Date()) : null;
     return {
-      ...sessionCardLive(ctx.mac !== null, ctx.session() !== null || Boolean(ctx.mac?.active), plan),
+      ...sessionCardLive(ctx.mac !== null, ctx.session() !== null || Boolean(ctx.mac?.active), plan, ctx.missingPermission('sleepControl')),
       ...powerNowLive(ctx.mac, since),
     };
   }

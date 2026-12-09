@@ -6,7 +6,7 @@ import { UNTIL_OPTIONS } from '../../constants/until-options';
 import { planTabsNode } from '../../helpers/plan-tabs-node';
 import { sessionSettingsSection } from '../../helpers/power-settings-block';
 import { AWAKE_POWER_KEYS } from '../constants/awake-pages';
-import { type SessionCard, sessionButtons, sessionTimerNodes } from '../../helpers/session-card';
+import { type SessionCard, sessionBlockedRow, sessionButtons, sessionTimerNodes } from '../../helpers/session-card';
 import { sleepRows } from '../helpers/sleep-row';
 
 /** Сесія йде / ні: за цією гілкою AppState перемикаються таймер, кнопки й «зараз»-дії. */
@@ -19,11 +19,10 @@ const SESSION = 'sessions.awake';
  * на паузі — «Стоп | Продовжити», без підтверджень. Під карткою — акордеон «Розширені налаштування» сесії.
  */
 export function buildSessionPage(ctx: ModuleContext): UiPage {
-  // Без дозволу на керування сном сесію не почати: кажемо чому, а не лишаємо кнопку, яка нічого не зробить.
-  const blocked = ctx.missingPermission('sleepControl');
-  const card: SessionCard = { ...AWAKE_CARD, blocked };
+  const card: SessionCard = AWAKE_CARD;
   const session: UiNode[] = [
-    ...(blocked ? [noPermissionRow(blocked)] : []),
+    // Без дозволу на керування сном сесію не почати: кажемо чому (причину дає стейт), «Старт» сірий.
+    sessionBlockedRow('awake'),
     ...sessionTimerNodes(card),
     planTabsNode(
       'awake',
@@ -63,7 +62,7 @@ export function buildSessionPage(ctx: ModuleContext): UiPage {
 }
 
 /** Таймер і кнопки сесії Awake. */
-const AWAKE_CARD: Omit<SessionCard, 'blocked'> = {
+const AWAKE_CARD: SessionCard = {
   module: 'awake',
   paths: { session: SESSION, until: 'sessions.awake.until', from: 'sessions.awake.startedAt' },
   tone: 'orange',
@@ -81,10 +80,6 @@ function sessionNowButtons(): UiButton[] {
     { id: 'session-display-off-now', label: 'Погасити зараз', variant: 'plain', action: { module: 'awake', name: 'displayOff' } },
     { id: 'session-lock-now', label: 'Заблокувати зараз', variant: 'plain', action: { module: 'awake', name: 'lock' } },
   ];
-}
-
-function noPermissionRow(reason: string): UiRow {
-  return { id: 'no-permission', type: 'row', label: 'Сесію не запустити', dot: { tone: 'red' }, hint: reason };
 }
 
 /** Сон вимкнено, а сесії немає (`system.sleepBlockedOutside` рахує сервер). */
