@@ -30,7 +30,8 @@ export class AppStateService implements OnModuleInit, OnModuleDestroy {
   /** Патч з усіма гілками; канал фільтрує його `patchFor`. */
   readonly patches$ = new Subject<StatePatch>();
   private readonly _subscriptions: Subscription[] = [];
-  private _state: AppState;
+  /** Збирається при першому читанні, не в конструкторі: `live()` модулів читає сервіси, яких ще може не бути. */
+  private _built: AppState | null = null;
   private _rev = 1;
   /** Коли востаннє бачили сесію Awake (для SLEEP_OUTSIDE_GRACE_MS). */
   private _awakeSeenAt = 0;
@@ -41,8 +42,10 @@ export class AppStateService implements OnModuleInit, OnModuleDestroy {
     private readonly _permissions: MacPermissionsService,
     private readonly _server: ServerInfoService,
     private readonly _charts: LiveChartsService,
-  ) {
-    this._state = this._build();
+  ) {}
+
+  private get _state(): AppState {
+    return (this._built ??= this._build());
   }
 
   onModuleInit() {
@@ -80,7 +83,7 @@ export class AppStateService implements OnModuleInit, OnModuleDestroy {
     const next = this._build();
     const ops = diffState(this._state, next);
     if (ops.length === 0) return;
-    this._state = next;
+    this._built = next;
     this._rev += 1;
     this.patches$.next({ rev: this._rev, ops });
   }
