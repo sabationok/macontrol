@@ -22,6 +22,12 @@ if [ "$MODE" = web ] || [ ! -d "$DIR/web" ]; then
   cp -R apps/web/out "$DIR/web.new"
   rm -rf "$DIR/web"
   mv "$DIR/web.new" "$DIR/web"
+  # Сервер віддає опублікований веб (publish-web-local.sh) раніше за $DIR/web, тож старий опублікований
+  # перекрив би щойно зібраний: оновлюємо і його.
+  PUB="$HOME/Library/Application Support/MaControl/web"
+  if [ -d "$PUB" ]; then
+    rm -rf "$PUB.next"; cp -R apps/web/out "$PUB.next"; rm -rf "$PUB"; mv "$PUB.next" "$PUB"
+  fi
 fi
 node scripts/build-info.mjs "$DIR/build-info.json"
 # agent.cjs останнім і через mv: аппка стежить саме за ним і не побачить недописаного файла.

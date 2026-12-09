@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import '@sabationok/umbra-ui/style.css';
 import '../shell/shell.css';
 import '../ui-shim/donut.css';
+import '../ui-shim/phone-fields.css';
 import { DevBuildIndicator } from '../shell/dev-build-indicator';
 import { GlassBlurBoot } from '../shell/glass-blur';
 import { GLASS_BLUR_BOOT_SCRIPT } from '../shell/web-config';

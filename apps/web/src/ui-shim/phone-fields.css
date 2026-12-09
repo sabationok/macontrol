@@ -1,0 +1,7 @@
+/* TEMP umbra-ui shim — target: @sabationok/umbra-ui density tokens (--ds-input-text-min).
+   TODO(cleanup): remove once umbra-ui ships the density / scale tokens with the phone input minimum.
+   iOS Safari zooms the page into any field whose text is under 16px on focus. On phones the field text is never
+   below 16px; desktop keeps the lib's size. */
+@media (width < 40rem) {
+  input, select, textarea, .u-input { font-size: max(16px, 1em); }
+}
