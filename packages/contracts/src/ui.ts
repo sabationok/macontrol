@@ -433,6 +433,22 @@ export interface UiItem extends UiNodeBase {
   open?: string;
 }
 
+/** Запис списку `items`: картка `item`, уже готова до показу, без `type` і посилань на стейт. */
+export type UiItemEntry = Omit<UiItem, 'type' | 'scope' | 'bind' | 'show' | 'dict'>;
+
+/**
+ * Картки з даних, яких наперед не знати скільки (запити, пристрої, правила): записи — масив у стейті через
+ * `bind: { props: { items: 'live.<модуль>.<список>' } }`, у розмітці лише сам вузол і `empty`. Новий запис — латка
+ * стейту, сторінка та сама. Рендерер малює кожен запис як `item` (ключ — `id` запису); порожньо — `empty`.
+ */
+export interface UiItems extends UiNodeBase {
+  type: 'items';
+  /** Запасне значення з розмітки (зазвичай порожнє): справжні записи приходять зі стейту. */
+  items: UiItemEntry[];
+  /** Текст, коли записів немає. */
+  empty?: string;
+}
+
 /** Шматок кола: частка цілого зараз. */
 export interface UiDonutSlice {
   id: string;
@@ -550,6 +566,7 @@ export type UiNode =
   | UiTimer
   | UiChart
   | UiItem
+  | UiItems
   | UiNotice
   | UiSeparator
   | UiQr

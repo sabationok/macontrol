@@ -26,5 +26,7 @@ export function buildSettingNode(moduleId: string, definition: SettingDefinition
     scope: definition.scope,
     ...(options.target ? { target: options.target } : {}),
   };
-  return definition.type === 'switch' ? { ...base, type: 'switch' } : { ...base, type: 'select', options: definition.options };
+  if (definition.type === 'switch') return { ...base, type: 'switch' };
+  // Варіанти з даних — з довідника AppState; `options` лишаються запасними для клієнта без довідників.
+  return { ...base, type: 'select', options: definition.options, ...(definition.dict ? { dict: { options: definition.dict } } : {}) };
 }
