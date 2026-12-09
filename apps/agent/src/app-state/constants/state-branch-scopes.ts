@@ -19,4 +19,6 @@ export const STATE_BRANCH_SCOPES: Readonly<Record<string, UiScope>> = {
   // «Групи»: назви груп і хто додав бота — справа адміна; сірий пункт меню бачать усі.
   'live.groups': 'local',
   'live.groups.disabled': 'all',
+  // «Дозволи» — справа адміна, як гілка `permissions`.
+  'live.permissions': 'local',
 };

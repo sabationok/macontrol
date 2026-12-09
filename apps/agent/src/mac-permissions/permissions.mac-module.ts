@@ -1,12 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
-import type { UiPage } from '@macontrol/contracts';
+import type { LiveValue, UiPage } from '@macontrol/contracts';
 import { AGENT_CONFIG, AgentConfig } from '../config/agent-config';
 import { ModulesService } from '../modules/modules.service';
 import type { MacModule, ModuleContext } from '../modules/types/mac-module';
 import { PERMISSIONS_MODULE } from './constants/permissions';
 import { MacPermissionsService } from './mac-permissions.service';
-import { buildPermissionsPage } from './pages/permissions-page';
+import { buildPermissionsPage, permissionsLive } from './pages/permissions-page';
 
 /** Модуль «Дозволи»: сторінка з системними дозволами (лише стан) і перемикачами для кожного модуля. */
 @Injectable()
@@ -29,9 +29,17 @@ export class PermissionsMacModule implements MacModule {
     return this._config.standalone ? null : 'Працює лише коли сервер запущений сам';
   }
 
-  pages(ctx: ModuleContext): UiPage[] {
-    // ModulesService сам отримує цей модуль у списку, тож беремо його при потребі, а не в конструкторі.
-    const modules = this._moduleRef.get(ModulesService, { strict: false }).list();
-    return [buildPermissionsPage(this._permissions.snapshot(), this._permissions.privacyAccess(), modules, ctx.mac?.active ?? false)];
+  pages(): UiPage[] {
+    return [buildPermissionsPage(this._modules())];
+  }
+
+  /** `live.permissions.*`: стан і дії дозволів, перемикачі модулів; «Відкликати» сіре, поки Awake тримає сон. */
+  live(ctx: ModuleContext): Record<string, LiveValue> {
+    return permissionsLive(this._permissions.snapshot(), this._permissions.privacyAccess(), this._modules(), ctx.mac?.active ?? false);
+  }
+
+  /** ModulesService сам отримує цей модуль у списку, тож беремо його при потребі, а не в конструкторі. */
+  private _modules(): MacModule[] {
+    return this._moduleRef.get(ModulesService, { strict: false }).list();
   }
 }
