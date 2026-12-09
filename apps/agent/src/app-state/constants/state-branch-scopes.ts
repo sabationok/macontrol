@@ -21,4 +21,6 @@ export const STATE_BRANCH_SCOPES: Readonly<Record<string, UiScope>> = {
   'live.groups.disabled': 'all',
   // «Дозволи» — справа адміна, як гілка `permissions`.
   'live.permissions': 'local',
+  // Tailscale: адреса Mac у tailnet лише для аппки на Mac, як і сторінка.
+  'live.tailscale': 'mac',
 };
