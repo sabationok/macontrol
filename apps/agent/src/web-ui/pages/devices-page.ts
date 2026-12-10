@@ -25,7 +25,7 @@ export function buildDevicesPage(): UiPage {
     scope: 'local',
     children: [
       {
-        id: 'webui-devices-channel',
+        id: 'channel',
         type: 'tabs',
         sticky: true,
         value: 'local',
@@ -39,11 +39,11 @@ export function buildDevicesPage(): UiPage {
 function channelNodes(channel: PairingChannel): UiNode[] {
   return [
     {
-      id: `webui-devices-${channel.mode}-provider`,
+      id: `${channel.mode}.provider`,
       type: 'section',
       children: [
         {
-          id: `webui-devices-${channel.mode}-provider-bar`,
+          id: `${channel.mode}.provider.bar`,
           type: 'item',
           title: channel.provider,
           icon: channel.icon,
@@ -54,17 +54,17 @@ function channelNodes(channel: PairingChannel): UiNode[] {
     },
     pairingSection(channel),
     {
-      id: `webui-devices-${channel.mode}-paired`,
+      id: `${channel.mode}.paired`,
       type: 'section',
       title: 'Сполучені пристрої',
-      children: [itemsNode(`webui-devices-${channel.mode}-paired-list`, devicesPath(channel, 'paired'), 'У цьому каналі пристроїв немає.')],
+      children: [itemsNode(`${channel.mode}.paired.list`, devicesPath(channel, 'paired'), 'У цьому каналі пристроїв немає.')],
     },
     {
-      id: `webui-devices-${channel.mode}-requests`,
+      id: `${channel.mode}.requests`,
       type: 'section',
       title: 'Запити на сполучення',
-      footer: 'Пристрій відкрив посилання з QR і чекає. Токен він отримає лише після «Дозволити».',
-      children: [itemsNode(`webui-devices-${channel.mode}-requests-list`, devicesPath(channel, 'requests'), 'Запитів немає.')],
+      footer: 'Пристрій відкрив посилання з QR або попросив код і чекає. Для коду звір його з екраном пристрою. Токен пристрій отримає лише після «Дозволити».',
+      children: [itemsNode(`${channel.mode}.requests.list`, devicesPath(channel, 'requests'), 'Запитів немає.')],
     },
   ];
 }
@@ -78,26 +78,27 @@ function itemsNode(id: string, path: StatePath, empty: string): UiItems {
  * причиною на місці QR. Що видно, перемикає `show` за `url` у стейті. Лише на Mac.
  */
 function pairingSection(channel: PairingChannel): UiNode {
-  const id = `webui-devices-${channel.mode}-pair`;
+  const id = `${channel.mode}.pair`;
   const url = pairingPath(channel, 'url');
   const linked = showUnless(url, 'null');
   const children: UiNode[] = [
-    { id: `${id}-qr`, type: 'qr', value: '', show: linked, bind: defineProps<UiQr>({ value: url, expiresAt: pairingPath(channel, 'expiresAt') }) },
+    { id: `${id}.qr`, type: 'qr', value: '', show: linked, bind: defineProps<UiQr>({ value: url, expiresAt: pairingPath(channel, 'expiresAt') }) },
     {
-      id: `${id}-code`,
+      id: `${id}.code`,
       type: 'row',
       label: 'Код діє',
       show: linked,
+      hint: 'Код одноразовий. Токен пристрій отримає лише після «Дозволити».',
       bind: defineProps<UiRow>({ countdownTo: pairingPath(channel, 'expiresAt') }),
       control: {
         type: 'button',
-        button: { id: `${id}-new-code`, label: 'Новий код', variant: 'plain', action: webUiAction('newPairingCode', {}) },
+        button: { id: `${id}.code.new`, label: 'Новий код', variant: 'plain', action: webUiAction('newPairingCode', {}) },
       },
     },
-    { id: `${id}-link`, type: 'item', title: 'Посилання', show: linked, bind: defineProps<UiItem>({ copy: pairingPath(channel, 'copy') }) },
+    { id: `${id}.link`, type: 'item', title: 'Посилання', show: linked, bind: defineProps<UiItem>({ copy: pairingPath(channel, 'copy') }) },
     // Немає каналу — немає й QR: на його місці видна картка з причиною, а не сірий рядок.
     {
-      id: `${id}-none`,
+      id: `${id}.none`,
       type: 'item',
       title: 'QR для сполучення',
       icon: { symbol: 'qrcode', tone: 'gray' },
@@ -110,7 +111,6 @@ function pairingSection(channel: PairingChannel): UiNode {
     type: 'section',
     title: 'Сполучити новий',
     scope: 'mac',
-    footer: 'Код одноразовий. Токен пристрій отримає лише після «Дозволити».',
     children,
   };
 }

@@ -2,7 +2,9 @@ import { Injectable, Logger, type OnModuleInit } from '@nestjs/common';
 import { ROUTE_ARGS_METADATA } from '@nestjs/common/constants';
 import { DiscoveryService, MetadataScanner, Reflector } from '@nestjs/core';
 import { ExternalContextCreator, type ParamsFactory } from '@nestjs/core/helpers/external-context-creator';
-import { BOT_ACTION_METADATA, BOT_CONTEXT_TYPE, BOT_METADATA, BOT_SCREEN_METADATA } from '../constants/bot-metadata';
+import { API_ERROR_CODES } from '../../common/app-exception';
+import { OwnerProofService } from '../../owner-proof';
+import { BOT_ACTION_METADATA, BOT_ACTION_TOUCH_ID_METADATA, BOT_CONTEXT_TYPE, BOT_METADATA, BOT_SCREEN_METADATA } from '../constants/bot-metadata';
 import type { BotArgs } from '../types/bot-args.types';
 import type { BotMenu } from '../types/bot-menu.types';
 import type { BotNamespace } from '../types/bot-options.types';
@@ -12,6 +14,8 @@ type Handler = (args: BotArgs) => Promise<unknown>;
 interface NamespaceRoutes {
   meta: BotNamespace;
   actions: Map<string, Handler>;
+  /** Захищені власником дії → причина для Touch ID (`@BotAction(name, { touchId })`). */
+  touchId: Map<string, string>;
   screens: Map<string, Handler>;
 }
 
@@ -34,6 +38,7 @@ export class BotRouterService implements OnModuleInit {
     private readonly _scanner: MetadataScanner,
     private readonly _reflector: Reflector,
     private readonly _contextCreator: ExternalContextCreator,
+    private readonly _ownerProof: OwnerProofService,
   ) {}
 
   onModuleInit() {
@@ -54,9 +59,24 @@ export class BotRouterService implements OnModuleInit {
     return this._routes(bot, namespace)?.actions.has(name) ?? false;
   }
 
+  /**
+   * Захищена дія (`touchId`) проходить у два кроки, і роутер стежить за обома, а не хендлер: `step: 'prove'` питає
+   * Touch ID і видає підтвердження; без `proof`, що стосується цієї дії, виклик відхиляється (428).
+   */
   async action(args: BotArgs): Promise<void> {
-    const handler = this._routes(args.bot, args.namespace)?.actions.get(args.name);
+    const routes = this._routes(args.bot, args.namespace);
+    const handler = routes?.actions.get(args.name);
     if (!handler) throw new Error(`Unknown bot action ${args.bot}:${args.namespace}.${args.name}`);
+    const reason = routes?.touchId.get(args.name);
+    if (reason !== undefined) {
+      const key = `${args.namespace}.${args.name}`;
+      if (args.params.step === 'prove') {
+        await this._ownerProof.prove(key, reason, args.source);
+        return;
+      }
+      const proof = args.params.proof;
+      this._ownerProof.take(typeof proof === 'string' ? proof : undefined, key);
+    }
     await handler(args);
   }
 
@@ -75,7 +95,7 @@ export class BotRouterService implements OnModuleInit {
     const namespaces = this._bots.get(meta.bot) ?? new Map<string, NamespaceRoutes>();
     this._bots.set(meta.bot, namespaces);
     if (namespaces.has(meta.namespace)) throw new Error(`Duplicate @Bot namespace ${meta.bot}:${meta.namespace}`);
-    const routes: NamespaceRoutes = { meta, actions: new Map(), screens: new Map() };
+    const routes: NamespaceRoutes = { meta, actions: new Map(), touchId: new Map(), screens: new Map() };
     namespaces.set(meta.namespace, routes);
 
     const prototype = Object.getPrototypeOf(instance) as Record<string, (...args: unknown[]) => unknown>;
@@ -95,7 +115,11 @@ export class BotRouterService implements OnModuleInit {
         undefined,
         BOT_CONTEXT_TYPE,
       ) as Handler;
-      if (action !== undefined) this._add(routes.actions, action, handler, meta, 'action');
+      if (action !== undefined) {
+        this._add(routes.actions, action, handler, meta, 'action');
+        const touchId = this._reflector.get<string | undefined>(BOT_ACTION_TOUCH_ID_METADATA, method);
+        if (touchId !== undefined) routes.touchId.set(action, touchId);
+      }
       if (screen !== undefined) this._add(routes.screens, screen, handler, meta, 'screen');
     }
     this._logger.log(`${meta.bot}:${meta.namespace} — дій ${routes.actions.size}, екранів ${routes.screens.size}`);

@@ -8,6 +8,8 @@ export const API_ERROR_CODES = {
   /** Пароль Web UI не задано в «Ключах аппки» на Mac. */
   passwordNotSet: 'PASSWORD_NOT_SET',
   invalidPassword: 'INVALID_PASSWORD',
+  /** Захищена дія без підтвердження власника (Touch ID): спершу `prove`, потім форма з `proof`. */
+  ownerProofRequired: 'OWNER_PROOF_REQUIRED',
   tooManyAttempts: 'TOO_MANY_ATTEMPTS',
   /** Запит із чужого сайту (Origin не наш) на роут із кукі. */
   forbiddenOrigin: 'FORBIDDEN_ORIGIN',

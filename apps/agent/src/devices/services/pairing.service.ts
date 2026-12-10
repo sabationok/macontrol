@@ -1,10 +1,11 @@
-import { Injectable } from '@nestjs/common';
-import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
+import { HttpStatus, Injectable } from '@nestjs/common';
+import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { Subject } from 'rxjs';
 import type { DevicePairingMode } from '@macontrol/contracts';
+import { API_ERROR_CODES, AppException } from '../../common/app-exception';
 import type { CreateDeviceDto } from '../dto/create-device.dto';
+import { describeUserAgent } from '../helpers/describe-user-agent';
 import { DEVICE_PUBLIC_FIELDS } from '../constants/device-public-fields';
-import { OwnerAuthService } from '../../mac-worker/services/owner-auth.service';
 import { DevicesRepository } from '../repositories/devices.repository';
 import type { PairingEvent } from '../types/pairing-event.types';
 
@@ -16,6 +17,16 @@ const REQUEST_TTL_MS = 2 * 60 * 1000;
 const ANSWER_TTL_MS = 60 * 1000;
 /** Сполучений пристрій, якого не бачили довше, — знову «під'єднався» (подія `connected`). */
 const RECONNECT_GAP_MS = 30 * 60 * 1000;
+
+/** Код для звірки: без схожих знаків (0/O, 1/I/L). */
+const PAIRING_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const PAIRING_CODE_LENGTH = 6;
+/** «Сполучити кодом» не потребує коду з QR, тож його рахуємо: стільки запитів з однієї адреси за вікно, і стільки очікуючих разом. */
+const CODE_REQUESTS_PER_CLIENT = 5;
+const CODE_REQUESTS_WINDOW_MS = 10 * 60 * 1000;
+const CODE_REQUESTS_PENDING_MAX = 3;
+/** Назва пристрою для входу паролем з браузера на цьому Mac. */
+const LOCAL_BROWSER_LABEL = 'Цей Mac';
 
 const sha256 = (value: string) => createHash('sha256').update(value).digest('hex');
 
@@ -40,6 +51,8 @@ interface PairingRequest {
   createdAt: number;
   status: 'pending' | 'approved' | 'denied';
   answeredAt?: number;
+  /** Код «Сполучити кодом»: Mac показує його, щоб власник звірив з екраном пристрою. Для запиту з QR немає. */
+  code?: string;
   /** Видається пристрою один раз, коли він забирає дозвіл. */
   token?: string;
   /** Пристрій, заведений при «Дозволити»: для першої вебсесії. */
@@ -55,6 +68,8 @@ interface PairingRequest {
 export class PairingService {
   private _codes: PairingCode[] = [];
   private _requests: PairingRequest[] = [];
+  /** Коли адреса просила код сполучення (лише в пам'яті: ліміт скидається з рестартом, код живе дві хвилини). */
+  private readonly _codeRequestsByClient = new Map<string, number[]>();
   /** Змінився список пристроїв або запитів: Mac-аппці треба новий знімок. */
   readonly changed$ = new Subject<void>();
   /** Запити, відповіді й повторні входи пристроїв, з шляхом: з них модулі шляхів шлють сповіщення. */
@@ -65,7 +80,6 @@ export class PairingService {
 
   constructor(
     private readonly _devices: DevicesRepository,
-    private readonly _ownerAuth: OwnerAuthService,
   ) {}
 
   /** Поточний код шляху і коли його перестануть видавати (ще один період його приймають). */
@@ -118,27 +132,76 @@ export class PairingService {
     return request.id;
   }
 
+  /**
+   * Сполучення кодом для пристрою без камери: запит одразу чекає «Дозволити» на Mac, але разом з коротким кодом,
+   * який Mac і сторінка пристрою показують обоє. Код ніде не вводиться: лише звіряється очима, тож його не вгадують.
+   * Відповідь забирається так само, як після QR (`poll`).
+   */
+  requestByCode(userAgent: string | null, clientKey: string): { requestId: string; code: string } {
+    this._prune();
+    const now = Date.now();
+    const recent = (this._codeRequestsByClient.get(clientKey) ?? []).filter((at) => now - at < CODE_REQUESTS_WINDOW_MS);
+    const pending = this._requests.filter((candidate) => candidate.status === 'pending' && candidate.code !== undefined).length;
+    if (recent.length >= CODE_REQUESTS_PER_CLIENT || pending >= CODE_REQUESTS_PENDING_MAX) {
+      throw new AppException(API_ERROR_CODES.tooManyAttempts, 'Too many pairing requests, try again later', HttpStatus.TOO_MANY_REQUESTS);
+    }
+    this._codeRequestsByClient.set(clientKey, [...recent, now]);
+    const code = Array.from({ length: PAIRING_CODE_LENGTH }, () => PAIRING_CODE_ALPHABET[randomInt(PAIRING_CODE_ALPHABET.length)]).join('');
+    const request: PairingRequest = { id: randomBytes(16).toString('base64url'), via: 'local', userAgent, createdAt: now, status: 'pending', code };
+    this._requests.push(request);
+    this.changed$.next();
+    this.events$.next({ type: 'requested', via: 'local', userAgent });
+    return { requestId: request.id, code };
+  }
+
+  /**
+   * Пристрій браузера на цьому Mac для входу паролем без сполучення: один на браузер (за назвою «Цей Mac · Chrome»),
+   * тож повторні входи не множать записи. Токен ще не виданий; його дає `issueToken` після перевірки пароля.
+   */
+  localBrowserDevice(userAgent: string | null): number {
+    const browser = describeUserAgent(userAgent).split(' · ')[0];
+    const label = `${LOCAL_BROWSER_LABEL} · ${browser === 'Невідомий пристрій' ? 'браузер' : browser}`;
+    const existing = this._devices.findOne({ label, via: 'local' }, { select: ['id'] });
+    if (existing) return existing.id;
+    const dto: CreateDeviceDto = { tokenHash: sha256(randomBytes(32).toString('base64url')), userAgent, createdAt: new Date().toISOString(), via: 'local', label };
+    return this._devices.create(dto).id;
+  }
+
+  /** Новий токен пристрою (старий перестає діяти); у базі лише хеш. */
+  issueToken(deviceId: number): string {
+    const token = randomBytes(32).toString('base64url');
+    this._devices.update({ id: deviceId }, { tokenHash: sha256(token), lastSeenAt: new Date().toISOString() });
+    this.changed$.next();
+    return token;
+  }
+
   /** Запити, на які Mac ще не відповів. */
-  pendingRequests(): { id: string; via: DevicePairingMode; userAgent: string | null; createdAt: string; expiresAt: string }[] {
+  pendingRequests(): { id: string; via: DevicePairingMode; userAgent: string | null; createdAt: string; expiresAt: string; code?: string }[] {
     this._prune();
     return this._requests
       .filter((request) => request.status === 'pending')
-      .map(({ id, via, userAgent, createdAt }) => ({
+      .map(({ id, via, userAgent, createdAt, code }) => ({
         id,
         via,
         userAgent,
+        code,
         createdAt: new Date(createdAt).toISOString(),
         expiresAt: new Date(createdAt + REQUEST_TTL_MS).toISOString(),
       }));
   }
 
-  /** Відповідь з Mac. «Дозволити» одразу заводить пристрій, токен чекає, поки пристрій його забере. */
-  /** «Дозволити» спершу питає Touch ID: пристрій отримує токен лише після підтвердження власника. */
-  async answer(id: string, approve: boolean): Promise<void> {
+  /** «Дозволити»: заводить пристрій, токен чекає, поки пристрій його забере. Touch ID питає роутер бота (`approvePairing`). */
+  approve(id: string): void {
+    this._answer(id, true);
+  }
+
+  /** «Відхилити»: запит закривається без токена. */
+  deny(id: string): void {
+    this._answer(id, false);
+  }
+
+  private _answer(id: string, approve: boolean): void {
     this._prune();
-    if (approve && this._requests.some((candidate) => candidate.id === id && candidate.status === 'pending')) {
-      await this._ownerAuth.confirm('дозволити новому пристрою доступ до MaControl');
-    }
     const request = this._requests.find((candidate) => candidate.id === id && candidate.status === 'pending');
     if (!request) return;
     request.answeredAt = Date.now();
@@ -172,9 +235,8 @@ export class PairingService {
     return this._devices.findMany({}, { select: DEVICE_PUBLIC_FIELDS, order: { createdAt: 'DESC' } });
   }
 
-  /** Відкликання пристрою — теж через Touch ID. */
+  /** Відкликання пристрою. Touch ID питає роутер бота до виклику (`revokeDevice`, `touchId`). */
   async revoke(id: number): Promise<boolean> {
-    await this._ownerAuth.confirm('відкликати доступ пристрою до MaControl');
     const removed = this._devices.delete({ id }) > 0;
     if (removed) this.changed$.next();
     return removed;

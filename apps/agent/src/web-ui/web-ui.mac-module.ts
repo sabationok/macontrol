@@ -5,24 +5,25 @@ import { describeUserAgent } from '../devices/helpers/describe-user-agent';
 import { DevicesBridgeService } from '../devices/services/devices-bridge.service';
 import { PairingService } from '../devices/services/pairing.service';
 import { AppSecretsService } from '../secrets';
+import { OwnerProofService } from '../owner-proof';
+import { map, merge } from 'rxjs';
+import { jwtRowState, passwordRowState } from './helpers/secret-row';
 import type { MacModule, ModuleContext } from '../modules/types/mac-module';
-import { findLanAddress } from '../presence/helpers/find-lan-address';
 import { readWebInfo } from '../server-info/helpers/read-web-info';
-import { TailscaleService } from '../tailscale/services/tailscale';
-import { NetworksService, type NetworkEntity } from '../networks';
-import { DashboardPasswordService } from '../web-auth/services/dashboard-password.service';
-import { WebSessionsService } from '../web-auth/services/web-sessions.service';
+import { DashboardPasswordService, EntryLoginSettingsService, WebSessionsService } from '../web-auth';
 import { WebStoreService } from '../web-store';
+import { WebUiAddressesService } from './services/web-ui-addresses.service';
 import { WEB_UI_ICON, WEB_UI_MODULE } from './constants/web-ui';
 import { WEB_UI_SETTINGS } from './constants/web-ui-settings';
 import { devicesLive } from './helpers/devices-live';
 import { webUiDockMenu } from './helpers/web-ui-dock-menu';
 import { buildDevicesPage } from './pages/devices-page';
+import { ConnectionsRegistry } from '../connections';
 import { buildLoginPage, sessionsLive } from './pages/login-page';
 import { WEB_UI_SESSIONS_SORT_KEY, type WebUiSessionsSort } from './constants/web-ui-settings';
 import { buildNetworksPage } from './pages/networks-page';
 import { buildOverviewPage, overviewLive } from './pages/overview-page';
-import type { WebUiAddress, WebUiNetworkRow, WebUiNetworks, WebUiSnapshot, WebUiSessionRow } from './types/web-ui-snapshot.types';
+import type { WebUiSnapshot, WebUiSessionRow } from './types/web-ui-snapshot.types';
 
 /**
  * Модуль «Web UI»: усе про вебінтерфейс в одному місці — адреси, збірка, вхід, довірені мережі, пристрої.
@@ -39,47 +40,68 @@ export class WebUiMacModule implements MacModule {
 
   constructor(
     @Inject(AGENT_CONFIG) private readonly _config: AgentConfig,
-    private readonly _networks: NetworksService,
-    private readonly _tailscale: TailscaleService,
     private readonly _password: DashboardPasswordService,
     private readonly _sessions: WebSessionsService,
     private readonly _pairing: PairingService,
     private readonly _secrets: AppSecretsService,
     private readonly _devicesBridge: DevicesBridgeService,
     private readonly _webStore: WebStoreService,
+    private readonly _addresses: WebUiAddressesService,
+    private readonly _owner: OwnerProofService,
+    private readonly _entryLogin: EntryLoginSettingsService,
+    private readonly _connections: ConnectionsRegistry,
   ) {}
+
+  /** Адреси або їхні версії змінилися (LAN, Tailscale, запис деплою): `live.webui.addresses` і меню Dock. */
+  get liveChanged$() {
+    return merge(this._addresses.changed$, this._entryLogin.changed$, this._owner.changed$, this._secrets.changed$).pipe(map(() => undefined));
+  }
 
   pages(ctx: ModuleContext): UiPage[] {
     const snapshot = this._snapshot(ctx);
-    return [buildOverviewPage(snapshot.addresses, ctx.settingNode('heartbeat')), buildLoginPage(snapshot, ctx.settingNode(WEB_UI_SESSIONS_SORT_KEY)), buildNetworksPage(snapshot), buildDevicesPage()];
+    return [buildOverviewPage(snapshot.addresses, ctx.settingNode('heartbeat'), this._connections), buildLoginPage(snapshot, ctx.settingNode(WEB_UI_SESSIONS_SORT_KEY)), buildNetworksPage(snapshot), buildDevicesPage()];
   }
 
   /** `live.webui.*`: адреси і збірка, пристрої, запити й код сполучення — без перезбирання сторінок. */
   live(ctx: ModuleContext): Record<string, LiveValue> {
     return {
-      sessions: sessionsLive(this._sessionRows(), ctx.setting<WebUiSessionsSort>(WEB_UI_SESSIONS_SORT_KEY)) as unknown as LiveValue,
-      ...overviewLive(this._addresses(), readWebInfo(this._config.webPublishedDir, this._config.webDir)),
+      sessions: sessionsLive(this._sessionRows(), ctx.setting<WebUiSessionsSort>(WEB_UI_SESSIONS_SORT_KEY), (key) => this._connections.label(key)) as unknown as LiveValue,
+      ...overviewLive(this._addresses.list(), this._entryLogin, this._connections),
+      // Пароль і ключ JWT: рядок «Пароль і ключі» тягне стан звідси (статус, чіп, час, пункт дії).
+      password: passwordRowState(this._secretInput('dashboardPassword', this._password.isSet, 'MACONTROL_DASHBOARD_PASSWORD')) as unknown as LiveValue,
+      jwtKey: jwtRowState(this._secretInput('jwtKey', !!this._secrets.get('jwtKey'), 'MACONTROL_JWT_KEY')) as unknown as LiveValue,
+      // Підтвердження Touch ID для захищеної дії; Mac відкриває форму, коли воно з'явилось.
+      proof: (this._owner.latest ? { id: this._owner.latest.id, action: this._owner.latest.action, expiresAt: this._owner.latest.expiresAt } : null) as LiveValue,
       ...devicesLive(this._devicesBridge.snapshot()),
     };
   }
 
   dockMenu(): UiNode[] {
-    return webUiDockMenu(this._addresses());
+    return webUiDockMenu(this._addresses.list());
+  }
+
+  private _secretInput(field: 'dashboardPassword' | 'jwtKey', configured: boolean, name: string) {
+    return {
+      configured,
+      source: this._secrets.keys.find((key) => key.name === name)?.source ?? null,
+      times: this._secrets.timesOf(field),
+    };
   }
 
   private _snapshot(ctx: ModuleContext): WebUiSnapshot {
     const devices = this._pairing.devices();
     return {
-      addresses: this._addresses(),
+      addresses: this._addresses.list(),
       web: readWebInfo(this._config.webPublishedDir, this._config.webDir),
       passwordSet: this._password.isSet,
       passwordSource: this._secrets.keys.find((key) => key.name === 'MACONTROL_DASHBOARD_PASSWORD')?.source ?? null,
+      passwordTimes: this._secrets.timesOf('dashboardPassword'),
       jwtKey: {
         configured: !!this._secrets.get('jwtKey'),
         source: this._secrets.keys.find((key) => key.name === 'MACONTROL_JWT_KEY')?.source ?? null,
       },
+      jwtKeyTimes: this._secrets.timesOf('jwtKey'),
       sessions: this._sessionRows(),
-      networks: this._networksSnapshot(ctx),
       remoteStore: {
         configured: !!(this._secrets.get('upstashUrl') && this._secrets.get('upstashToken')),
         source: this._secrets.keys.find((key) => key.name === 'UPSTASH_REDIS_REST_URL')?.source ?? null,
@@ -104,48 +126,8 @@ export class WebUiMacModule implements MacModule {
       via: byId.get(session.deviceId)?.via ?? 'local',
       lastActiveAt: session.lastActiveAt,
       expiresAt: session.expiresAt,
+      entry: session.entry,
+      connection: session.connection,
     }));
-  }
-
-  private _networksSnapshot(ctx: ModuleContext): WebUiNetworks {
-    const current = this._networks.current;
-    const row = (network: NetworkEntity): WebUiNetworkRow => ({ id: network.id, title: this._networks.titleOf(network), trusted: !!network.trustedAt });
-    return {
-      current: current ? row(current) : null,
-      currentSsid: ctx.mac?.ssid ?? null,
-      trusted: this._networks.trusted().map(row),
-    };
-  }
-
-  private _addresses(): WebUiAddress[] {
-    const { httpPort, dashboardOrigins } = this._config;
-    const lan = findLanAddress();
-    const trusted = this._networks.isCurrentTrusted;
-    const { dnsName } = this._tailscale.state;
-    const tailnet = this._tailscale.isServing && dnsName ? `https://${dnsName}` : null;
-    return [
-      { id: 'mac', label: 'На цьому Mac', symbol: 'desktopcomputer', url: `http://127.0.0.1:${httpPort}`, note: 'Працює завжди, поки запущений сервер.' },
-      {
-        id: 'lan',
-        label: 'У локальній мережі',
-        symbol: 'wifi',
-        url: trusted && lan ? `http://${lan}:${httpPort}` : null,
-        note: trusted ? (lan ? 'Mac у довіреній мережі.' : 'Немає мережі.') : 'Mac не в довіреній мережі.',
-      },
-      {
-        id: 'tailnet',
-        label: 'Tailscale',
-        symbol: 'point.3.connected.trianglepath.dotted',
-        url: tailnet,
-        note: tailnet ? 'З будь-якої мережі, лише пристрої твого tailnet.' : 'Tailscale serve вимкнено.',
-      },
-      {
-        id: 'vercel',
-        label: 'Vercel',
-        symbol: 'cloud.fill',
-        url: dashboardOrigins[0] ?? null,
-        note: 'Лише перегляд стану; керування — за адресами вище.',
-      },
-    ];
   }
 }

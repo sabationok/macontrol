@@ -23,6 +23,7 @@ interface PairingLive {
 }
 
 /**
+ * Посилання сполучення несе код, тому картинки QR з сервісу тут немає: клієнти малюють QR самі.
  * `live.webui.devices` і `live.webui.pairing` для сторінки «Пристрої»: що змінюється, поки сервер працює (пристрої,
  * запити, код і його посилання, чи канал доступний). Сторінка лише підписана на ці шляхи.
  */
@@ -88,14 +89,15 @@ function requestEntries(channel: PairingChannel, snapshot: DevicesSnapshot): UiI
       title: request.name,
       icon: { symbol: 'questionmark.circle', tone: 'orange' },
       status: { label: 'Чекає', tone: 'orange', pulse: true },
-      comment: `Запит ${formatWhen(request.createdAt)} · згасне ${formatWhen(request.expiresAt)}`,
+      comment: `${request.code ? `Код ${request.code}: звір з екраном пристрою. ` : ''}Запит ${formatWhen(request.createdAt)} · згасне ${formatWhen(request.expiresAt)}`,
       actions: [
-        menuItem(`webui-pairing-allow-${request.id}`, 'Дозволити', webUiAction('answerPairing', { id: request.id, approve: true }), {
+        menuItem(`webui-pairing-allow-${request.id}`, 'Дозволити', webUiAction('approvePairing', { id: request.id }), {
           variant: 'accent',
           scope: 'mac',
+          auth: 'touchId',
           hint: MAC_ONLY_HINT,
         }),
-        menuItem(`webui-pairing-deny-${request.id}`, 'Відхилити', webUiAction('answerPairing', { id: request.id, approve: false }), {
+        menuItem(`webui-pairing-deny-${request.id}`, 'Відхилити', webUiAction('denyPairing', { id: request.id }), {
           variant: 'danger',
           scope: 'mac',
           hint: MAC_ONLY_HINT,

@@ -1,4 +1,4 @@
-import type { UiAction, UiActionVariant, UiConfirm, UiControl, UiForm, UiIcon, UiMenuItem, UiNode, UiScope } from '@macontrol/contracts';
+import type { UiAction, UiActionAuth, UiActionVariant, UiConfirm, UiControl, UiForm, UiIcon, UiMenuItem, UiNode, UiScope } from '@macontrol/contracts';
 
 /** Необов'язкові поля пункту дії; variant за замовчуванням default. */
 export class MenuItemOptions {
@@ -6,6 +6,8 @@ export class MenuItemOptions {
   icon?: UiIcon;
   confirm?: UiConfirm;
   form?: UiForm;
+  /** Захист власника: Touch ID перед формою (`UiActionAuth`). */
+  auth?: UiActionAuth;
   scope?: UiScope;
   hint?: string;
   disabled?: boolean;

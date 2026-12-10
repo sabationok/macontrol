@@ -29,6 +29,8 @@ final class ServerConnection: ObservableObject {
     /// Pages the server changed while «Автооновлення UI» is off: they show «Оновити» until asked again.
     @Published private(set) var stale: Set<String> = []
     /// `system.online` / `system.host` from AppState, for the sidebar.
+    /// The owner's Touch ID grant (`live.<module>.proof`) the server last issued; nil once used or expired.
+    @Published private(set) var proof: OwnerProof?
     @Published private(set) var macOnline = false
     @Published private(set) var macHost = "Mac"
     /// Rows of the kept pages: rebuilt into `pages` when the state changes.
@@ -53,12 +55,21 @@ final class ServerConnection: ObservableObject {
     /// Pages of separate windows (`PageWindows`): asked like `current`, never dropped while their window is open.
     private var watched: Set<String> = []
     private let cachedPages = 24
+    /// Opened routes of template pages (`memory-app/<key>`), last at the end: the page's layout comes once per page
+    /// id and is filled with each route's params here (`instantiated`), into `pages[<route>]`.
+    private var routes: [String: UiRoute] = [:]
+    private var routeOrder: [String] = []
+    private let cachedRoutes = 8
+    /// The route index and the pages as the server sent them (raw lines), for the Debug pages' `json` sources only.
+    private var rawShell: Data?
+    private var rawPages: [String: Data] = [:]
 
     private struct Envelope: Decodable { let type: String }
     private struct Payload<T: Decodable>: Decodable { let data: T }
     private struct PageRef: Decodable { let pageId: String }
     private struct LayoutUpdated: Decodable { let pageId: String; let rev: String; let auto: Bool }
-    private struct Outgoing: Encodable { let type = "event"; let data: UiEvent }
+    /// An event with its correlation id (`data.correlationId`): the server writes it into its Debug journal.
+    private struct Outgoing: Encodable { let type = "event"; let data: JSONValue }
     private struct StateGet: Encodable { let type = "state.get"; let data: [String: String] = [:] }
     private struct LayoutGet: Encodable {
         struct Request: Encodable { let pageId: String; let ifRev: String? }
@@ -81,6 +92,7 @@ final class ServerConnection: ObservableObject {
     /// `launch: false` only reads (scripted snapshots): it never starts a server, it waits for the running one. The
     /// only line it sends is `layout.get` for the page it draws.
     func start(launch: Bool = true) {
+        DebugReporter.shared.sender = { [weak self] event in self?.write(event, correlationId: nil) ?? false }
         // Decoding a page runs on the socket's thread, not the main one.
         link.onLine = { [weak self] line in
             guard let decoded = Self.decode(line) else { return }
@@ -92,6 +104,7 @@ final class ServerConnection: ObservableObject {
                 if up {
                     self?.request()
                     self?.requestDock()
+                    DebugReporter.shared.flush()
                 }
             }
         }
@@ -123,7 +136,18 @@ final class ServerConnection: ObservableObject {
     }
 
     /// The page on screen: asked from the server with the `rev` the app has; the answer replaces it if it changed.
-    func open(_ pageId: String) {
+    /// A template page (`UiPageInfo.params`) also gives its `route` and `params`: its content is `pages[route]`.
+    func open(_ pageId: String, route: String? = nil, params: [String: String] = [:]) {
+        if let route, !params.isEmpty, routes[route] == nil {
+            routes[route] = UiRoute(pageId: pageId, params: params)
+            routeOrder.append(route)
+            if routeOrder.count > cachedRoutes {
+                let dropped = routeOrder.prefix(routeOrder.count - cachedRoutes)
+                routeOrder.removeFirst(dropped.count)
+                dropped.forEach { routes[$0] = nil; pages[$0] = nil; renders[$0] = nil }
+            }
+            if layouts[pageId] != nil { render(pageId) }
+        }
         guard current != pageId else { return }
         current = pageId
         recent.removeAll { $0 == pageId }
@@ -152,15 +176,50 @@ final class ServerConnection: ObservableObject {
     }
 
     private func forget(_ pageId: String) {
+        for (route, info) in routes where info.pageId == pageId {
+            routes[route] = nil
+            pages[route] = nil
+            renders[route] = nil
+        }
+        routeOrder.removeAll { routes[$0] == nil }
         pages[pageId] = nil
         layouts[pageId] = nil
+        rawPages[pageId] = nil
         renders[pageId] = nil
         stale.remove(pageId)
     }
 
     func send(_ event: UiEvent) {
-        guard let data = try? JSONEncoder().encode(Outgoing(data: event)) else { return }
-        link.send(data)
+        let correlationId = DebugReporter.correlationId()
+        guard !write(event, correlationId: correlationId) else { return }
+        DebugReporter.shared.report(kind: "send.failed", name: "event", correlationId: correlationId,
+                                    message: connected ? "Запис у сокет не вдався" : "Немає звʼязку з сервером")
+    }
+
+    /// One event line; false — it did not go out.
+    @discardableResult
+    private func write(_ event: UiEvent, correlationId: String?) -> Bool {
+        guard let encoded = try? JSONEncoder().encode(event),
+              case .object(var data)? = try? JSONDecoder().decode(JSONValue.self, from: encoded) else { return false }
+        if let correlationId { data["correlationId"] = .string(correlationId) }
+        guard let line = try? JSONEncoder().encode(Outgoing(data: .object(data))) else { return false }
+        return link.send(line)
+    }
+
+    /// The Debug pages' sources: this client's copy of the state, the route index and the loaded pages.
+    var debugSources: SduiDebugSources {
+        SduiDebugSources(state: { [weak self] in self?.state },
+                         index: { [weak self] in self?.rawShell.flatMap(Self.data(of:)) },
+                         pages: { [weak self] in
+                             guard let self, !self.rawPages.isEmpty else { return nil }
+                             return .object(self.rawPages.compactMapValues(Self.data(of:)))
+                         })
+    }
+
+    /// `data` of a server line as plain JSON.
+    private static func data(of line: Data) -> JSONValue? {
+        guard case .object(let message)? = try? JSONDecoder().decode(JSONValue.self, from: line) else { return nil }
+        return message["data"]
     }
 
     private func request() {
@@ -224,6 +283,7 @@ final class ServerConnection: ObservableObject {
     private func apply(_ decoded: Result<Incoming, Error>, line: Data) {
         switch decoded {
         case .success(.shell(let next)):
+            rawShell = line
             if shell != next { shell = next }
             problem = nil
         case .success(.page(let next)) where next.id == DockMenu.pageId:
@@ -235,21 +295,25 @@ final class ServerConnection: ObservableObject {
             // Pages of a separate window are only watched, never opened: they count as kept too.
             guard recent.contains(next.id) || watched.contains(next.id) || origin == .file else { return }
             layouts[next.id] = next
+            rawPages[next.id] = line
             render(next.id)
             missing.remove(next.id)
             problem = nil
         case .success(.notModified):
-            break
+            DebugReporter.shared.report(kind: "cache.hit", name: "layout.get")
         case .success(.notFound(let pageId)) where pageId == DockMenu.pageId:
             dockLayout = nil
         case .success(.notFound(let pageId)):
             pages[pageId] = nil
             layouts[pageId] = nil
+            rawPages[pageId] = nil
             missing.insert(pageId)
         case .success(.stateFull(let full)):
+            ServerClock.shared.sample(full.serverTime)
             stateRev = full.rev
             setState(full.state)
         case .success(.statePatch(let patch)):
+            ServerClock.shared.sample(patch.serverTime)
             // A gap or a patch before any full state: ask the whole state again.
             guard let current = state, patch.rev == stateRev + 1 else { return askState() }
             stateRev = patch.rev
@@ -272,6 +336,7 @@ final class ServerConnection: ObservableObject {
             }
         case .failure(let error):
             problem = "Сторінка не розібралась: \(error)"
+            DebugReporter.shared.report(kind: "render.error", name: "line", message: "\(error)")
         }
     }
 
@@ -283,27 +348,53 @@ final class ServerConnection: ObservableObject {
     private func setState(_ next: JSONValue) {
         guard next != state else { return }
         state = next
+        DebugReporter.shared.sync(next)
+        let grant = Self.proofIn(next)
+        if proof != grant { proof = grant }
         let online = AppStateJSON.read(next, "system.online") == .bool(true)
         if macOnline != online { macOnline = online }
         if case .string(let host) = AppStateJSON.read(next, "system.host"), macHost != host { macHost = host }
         layouts.keys.forEach(render)
     }
 
-    /// Rows + the current state → render nodes, off the main thread (dates and charts are parsed there).
+    /// The first `live.<module>.proof` object of the state, if the server has one.
+    private static func proofIn(_ state: JSONValue) -> OwnerProof? {
+        guard case .object(let root) = state, case .object(let live)? = root["live"] else { return nil }
+        for (module, value) in live.sorted(by: { $0.key < $1.key }) {
+            guard case .object(let node) = value, case .object(let grant)? = node["proof"],
+                  case .string(let action)? = grant["action"], case .string(let id)? = grant["id"] else { continue }
+            return OwnerProof(module: module, action: action, id: id)
+        }
+        return nil
+    }
+
+    /// Rows + the current state → render nodes, off the main thread (dates and charts are parsed there). A template
+    /// page renders once per opened route too, filled with that route's params.
     private func render(_ pageId: String) {
-        guard let layout = layouts[pageId] else { return }
-        let generation = (renders[pageId] ?? 0) + 1
-        renders[pageId] = generation
+        guard let base = layouts[pageId] else { return }
+        let targets = [(pageId, [String: String]())] + routes.filter { $0.value.pageId == pageId }.map { ($0.key, $0.value.params) }
+        for (key, params) in targets {
+            render(key, layout: base.instantiated(params))
+        }
+    }
+
+    private func render(_ key: String, layout: UiPageLayout) {
+        let pageId = layout.id
+        let generation = (renders[key] ?? 0) + 1
+        renders[key] = generation
         let snapshot = state
         Task { @MainActor [weak self] in
             let result = await Task.detached(priority: .userInitiated) { Result { try layout.renderNodes(state: snapshot) } }.value
-            guard let self, self.renders[pageId] == generation, self.layouts[pageId] != nil else { return }
+            guard let self, self.renders[key] == generation, self.layouts[pageId] != nil else { return }
             switch result {
             case .success(let nodes):
                 let next = UiPageContent(id: layout.id, rev: layout.rev, nodes: nodes)
-                if self.pages[pageId] != next { self.pages[pageId] = next }
+                if self.pages[key] != next { self.pages[key] = next }
             case .failure(let error):
-                self.problem = "Сторінка не розібралась: \(error)"
+                let problem = "Сторінка не розібралась: \(error)"
+                // Every state change renders again: report a failure once, not on each patch.
+                if self.problem != problem { DebugReporter.shared.report(kind: "render.error", name: pageId, message: "\(error)") }
+                self.problem = problem
             }
         }
     }

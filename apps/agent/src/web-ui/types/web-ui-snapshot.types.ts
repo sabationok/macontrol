@@ -1,14 +1,21 @@
+import type { SecretTimes } from '../../secrets/services/app-secrets';
 import type { WebStoreState } from '../../web-store';
-import type { SecretSource } from '@macontrol/contracts';
+import type { EntryPoint, SecretSource } from '@macontrol/contracts';
 import type { ServerWebInfo } from '@macontrol/contracts';
 
 /** Адреса, за якою відкривається Web UI; `url: null` — зараз недоступна, `note` каже чому. */
 export interface WebUiAddress {
   id: string;
+  /** Точка входу, якій належить рядок. */
+  entry: EntryPoint;
   label: string;
   symbol: string;
   url: string | null;
+  /** Працює зараз (для з'єднання без адреси — воно ввімкнене). */
+  up: boolean;
   note: string;
+  /** Версія збірки вебу за цією адресою («1.3.0 (519) · c69b71b»); невідома — null. */
+  version: string | null;
 }
 
 /** Жива вебсесія для сторінки «Вхід». */
@@ -18,7 +25,11 @@ export interface WebUiSessionRow {
   /** Канал, через який сполучено пристрій сесії: `local` | `tailnet` | `remote`. */
   via: string;
   lastActiveAt: string;
-  expiresAt: string;
+  /** `null` — бездіяльність не гасить сесію. */
+  expiresAt: string | null;
+  entry: EntryPoint;
+  /** Лише для `web`: `<type>.<provider>`. */
+  connection: string | null;
 }
 
 /** Сполучений пристрій для сторінки «Пристрої». */
@@ -44,27 +55,14 @@ export interface WebUiSnapshot {
   sessions: WebUiSessionRow[];
   /** Звідки сервер узяв пароль Web UI; з env / Envify форма його не перебиває. */
   passwordSource: SecretSource;
+  /** Пароль і ключ JWT: коли задали й змінили (`null` — невідомо або не було в цьому процесі). */
+  passwordTimes: SecretTimes;
   /** Ключ JWT аппки (квитки входу у Web UI через relay): задано і звідки. */
   jwtKey: { configured: boolean; source: SecretSource };
-  networks: WebUiNetworks;
+  jwtKeyTimes: SecretTimes;
   remoteStore: WebUiRemoteStore;
   /** Сховище Web UI на Vercel: префікс сервера і стан підключення. */
   webStore: WebStoreState;
   devices: WebUiDeviceRow[];
   pendingRequests: number;
-}
-
-/** Мережа з реєстру (за MAC роутера) для сторінки «Мережі». */
-export interface WebUiNetworkRow {
-  id: number;
-  title: string;
-  trusted: boolean;
-}
-
-export interface WebUiNetworks {
-  /** Де Mac зараз; null — роутера воркер ще не сказав (довірити нічого). */
-  current: WebUiNetworkRow | null;
-  /** Назва Wi-Fi зараз, коли мережі ще немає: показати, що вона є, але довірити не можна. */
-  currentSsid: string | null;
-  trusted: WebUiNetworkRow[];
 }

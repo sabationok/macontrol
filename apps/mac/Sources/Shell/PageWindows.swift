@@ -101,8 +101,10 @@ struct PageWindowView: View {
         .task(id: state.selection) { if let id = state.selection { server.watch(id) } }
         .onChange(of: state.selection) { previous, _ in previous.map(server.unwatch) }
         .overlay { ToastStack(server.toasts).allowsHitTesting(false) }
+        .environment(\.sduiDebugSources, server.debugSources)
         .environmentObject(runner)
         .runActionDialog(runner)
+        .onReceive(server.$proof) { runner.proofArrived($0) }
         .umbraTheme(ThemeMode(rawValue: ThemeChoice.stored(storedTheme).rawValue) ?? .dark, translucent: true)
     }
 

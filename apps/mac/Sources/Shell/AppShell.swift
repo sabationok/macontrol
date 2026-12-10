@@ -27,9 +27,17 @@ struct AppShell: View {
     var body: some View {
         let sections = sidebarSections(server.shell)
         let all = sidebarPages(sections)
-        let page = all.first { $0.id == hash } ?? all.first
-        let path = pathTo(sections, page?.id)
-        let level = levelOf(path)
+        let index = server.shell?.pages ?? []
+        // The hash is a route: the page id and, for a template page (`UiPageInfo.params`), its params
+        // (`memory-app/<key>`). A detail page is not in the menu: it is looked up in the index apart.
+        let route = Route.parse(hash ?? "") { id in index.first { $0.id == id }?.params }
+        let page = all.first { $0.id == route.pageId } ?? index.first { $0.id == route.pageId && $0.detail == true } ?? all.first
+        let params = page?.id == route.pageId ? route.params : [:]
+        let routeOf = { (p: UiPageInfo) in Route.page(p.id, p.params, params) }
+        let current = page.map(routeOf)
+        let detail = page?.detail == true
+        let path = pathToPage(sections, page, index)
+        let level = detail ? (level: nil, tabs: []) : levelOf(path)
         let tabs = level.tabs
         // The header always names the top menu item (module or system page); the tabs under it are the navigation
         // inside. Crumbs only below the second level: their own row between header and tabs, module → tab level.
@@ -37,6 +45,20 @@ struct AppShell: View {
         let levelAt = level.level.flatMap { l in path.firstIndex { $0.page.id == l.page.id } } ?? -1
         let crumbs = levelAt > 0 ? Array(path[...levelAt]) : []
         let labelOf = moduleLabels(server.shell, sections)
+        // Titles of template pages come from the state (`bind` with `{key}`): one index entry serves every record.
+        let titleOf = { (p: UiPageInfo) -> String in
+            guard case .object(let bind)? = p.bind.map({ Route.fillDeep($0, params) }), case .object(let props)? = bind["props"],
+                  case .string(let path)? = props["title"], case .string(let title)? = AppStateJSON.read(server.appState, path) else { return p.title }
+            return title
+        }
+        // A detail page: the header is its title, the crumbs the path to it (the module's first page gives two
+        // crumbs, the module and the page itself, both leading to it), back goes one step up.
+        let detailCrumbs: [Crumb] = detail ? path.dropLast().enumerated().flatMap { i, node -> [Crumb] in
+            let id = routeOf(node.page)
+            let label = node.page.detail == true ? titleOf(node.page) : labelOf(node.page)
+            let own = node.page.tab ?? node.page.title
+            return i == 0 && label != own ? [Crumb(id: id, title: label), Crumb(id: id, title: own)] : [Crumb(id: id, title: label)]
+        } : []
 
         Shell(chrome: .unifiedToolbar) {
             Sidebar(groups: navGroups(sections, labelOf), selection: $hash) {
@@ -47,8 +69,15 @@ struct AppShell: View {
                 source
             }
         } header: { ctx in
-            Header(top.map { labelOf($0.page) } ?? "MaControl",
-                        onMenu: ctx.compact ? ctx.toggleSidebar : nil)
+            if detail, let page {
+                Header(titleOf(page), crumbs: detailCrumbs,
+                       onBack: detailCrumbs.last.map { up in { hash = up.id } },
+                       onMenu: ctx.compact ? ctx.toggleSidebar : nil,
+                       onCrumb: { hash = $0.id })
+            } else {
+                Header(top.map { labelOf($0.page) } ?? "MaControl",
+                       onMenu: ctx.compact ? ctx.toggleSidebar : nil)
+            }
         } bar: { _ in
             VStack(alignment: .leading, spacing: 0) {
                 if !crumbs.isEmpty {
@@ -74,22 +103,29 @@ struct AppShell: View {
                     AppearanceSection(theme: Binding(get: { theme }, set: { storedTheme = $0.rawValue }))
                     TimerSection()
                 }
-                if let page, let content = server.pages[page.id] {
+                if page != nil, let current, let content = server.pages[current] {
+                    // Where the page is seen (scope) comes from the server as a notice on top of the page.
                     PageNodes(nodes: content.nodes, send: server.send)
-                    // Where the page is seen, when not everywhere: a quiet line at the very bottom, not in the header.
-                    if let note = scopeNote(page.scope) { Note(note) }
                 } else if server.connected, page.map({ !server.missing.contains($0.id) }) ?? true {
                     PageWaiting(label: page == nil ? "Чекаю дані від сервера…" : "Чекаю сторінку від сервера…")
                 }
             }
-            .id(page?.id)
+            .id(current)
             // The app asks only the page on screen; later changes come as `layout.updated` and are pulled.
-            .task(id: page?.id) { if let id = page?.id { server.open(id) } }
+            .task(id: current) { if let page, let current { server.open(page.id, route: current, params: params) } }
         }
         // Server toasts (`notify`): the queue is ServerConnection's, Umbra only draws it.
         .overlay { ToastStack(server.toasts).allowsHitTesting(false) }
+        // `open` on a list row or an item card: only to a page of this client's index.
+        // A route of a template page (`memory-app/<key>`) counts by its page id; detail pages are in the index only.
+        .environment(\.sduiOpen, SduiOpen(can: { target in
+            let id = Route.parse(target) { id in index.first { $0.id == id }?.params }.pageId
+            return all.contains { $0.id == id } || index.contains { $0.id == id && $0.detail == true }
+        }, open: { hash = $0 }))
+        .environment(\.sduiDebugSources, server.debugSources)
         .environmentObject(runner)
         .runActionDialog(runner)
+        .onReceive(server.$proof) { runner.proofArrived($0) }
         .umbraTheme(ThemeMode(rawValue: theme.rawValue) ?? .dark,
                     translucent: !options.render || options.translucent)
         .onChange(of: theme) { NSApp.appearance = $0.appearance }
@@ -99,15 +135,6 @@ struct AppShell: View {
 
     /// Port of `client-pages.tsx`: the server's page whose content is this client's own (theme, timer).
     private static let appearancePageId = "settings-appearance"
-
-    /// Port of `SCOPE_NOTE` in `web/src/shell/app-shell.tsx`.
-    private func scopeNote(_ scope: UiPageInfo.Scope?) -> String? {
-        switch scope {
-        case .local: "Лише на Mac"
-        case .mac: "Лише в аппці MaControl"
-        default: nil
-        }
-    }
 
     /// The stored client theme; `--theme` (screenshots) wins over it.
     private var theme: ThemeChoice {
@@ -183,7 +210,7 @@ func moduleLabels(_ shell: UiShell?, _ sections: [SidebarSection]) -> (UiPageInf
     sections.forEach { walk($0.nodes, nil) }
     let titles = Dictionary((shell?.modules ?? []).map { ($0.id, $0.title) }, uniquingKeysWith: { a, _ in a })
     return { page in
-        let startsModule = page.group == .modules && (parentModule[page.id] ?? nil) != page.module
+        let startsModule = (page.group == .modules || page.group == .debug) && (parentModule[page.id] ?? nil) != page.module
         return (startsModule ? titles[page.module] : nil) ?? page.title
     }
 }

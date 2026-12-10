@@ -43,6 +43,13 @@ export interface UiActionButton extends UiButtonBase {
   window?: undefined;
   /** Текст підтвердження перед дією. */
   confirm?: string;
+  /**
+   * Кнопка старту сесії («Старт», «Продовжити»): клієнт шле разом із дією чернетку сесії модуля дії — вибори рядків
+   * з `target: 'session'`, які до цього не йшли на сервер (`UiEvent.value`). Після відправки чернетка порожня.
+   */
+  draft?: boolean;
+  /** Захист власника: спершу Touch ID, лише потім форма / підтвердження (див. `UiActionAuth`). */
+  auth?: UiActionAuth;
 }
 
 /**
@@ -75,6 +82,8 @@ export interface UiOption {
   label: string;
   /** Опцію видно, але вибрати не можна (напр. транспорт, вимкнений у своєму модулі). */
   disabled?: boolean;
+  /** Пояснення під вибором, коли саме ця опція вибрана («Пароль від 12 символів…»). Шле сервер. */
+  note?: string;
 }
 
 interface UiNodeBase {
@@ -123,6 +132,11 @@ export interface UiSection extends UiNodeBase {
    */
   modal?: { open: string };
   /**
+   * Мітка в шапці модалки (`modal`) поруч із назвою: стан, від якого залежить вміст («Від акумулятора»). Зазвичай зі
+   * стейту через `bind`; клієнт її не рахує.
+   */
+  badge?: UiStatusBadge;
+  /**
    * Коли вміст секції видно, але змінити не можна (сірий, контроли вимкнені), за значенням у AppState — як `show`.
    * `hint` — чому і що зробити («Постав сесію на паузу, щоб змінити»); рендерер показує його під шапкою.
    */
@@ -145,8 +159,8 @@ export interface UiSettingTarget {
   module: string;
   key: string;
   target?: 'session';
-  /** Лише з `target: 'session'`: ключ визначення для поточного джерела живлення, сервер сам додає `Battery`. */
-  power?: 'current';
+  /** Варіант за джерелом живлення: `ac` / `battery` або `current` (з `mac.power.source`, невідоме — ac). */
+  power?: import('./modules').SettingPowerRef;
 }
 
 /**
@@ -239,6 +253,8 @@ export interface UiSwitch extends UiNodeBase {
   disabled?: boolean;
   /** Перевизначення для сесії, не значення за замовчуванням: рендерер кладе його в `UiSettingChange.target`. */
   target?: 'session';
+  /** Варіант за джерелом живлення (`ac` / `battery`) для налаштування з `power: 'both'`; клієнт кладе його в `UiSettingChange.power`. */
+  power?: import('./modules').PowerVariant;
 }
 
 /** Випадний список налаштування модуля. */
@@ -255,6 +271,8 @@ export interface UiSelect extends UiNodeBase {
   disabled?: boolean;
   /** Як у `UiSwitch.target`. */
   target?: 'session';
+  /** Як у `UiSwitch.power`. */
+  power?: import('./modules').PowerVariant;
 }
 
 /** Ряд кнопок однакової ширини. */
@@ -288,10 +306,12 @@ export interface UiText extends UiNodeBase {
  */
 export interface UiTabs extends UiNodeBase {
   type: 'tabs';
-  /** `bind` — пропи вкладки зі стейту (підпис «· зараз»), як у вузла. */
+  /** `bind` — пропи вкладки зі стейту, як у вузла. Назва вкладки ніколи не несе статусу (owner, 2026-12-10). */
   tabs: { id: string; label: string; bind?: import('./state').UiPropsBind; children: UiNode[] }[];
   /** Вкладка, з якої почати. */
   value?: string;
+  /** Вкладка з крапкою: та, що важлива зараз (поточне джерело живлення), зі стейту через `bind`. Назва — без змін. */
+  marked?: string;
   /** Вибір вкладки пише це налаштування (id вкладки), коли від нього залежить дія модуля. */
   setting?: { module: string; key: string };
   /** Плашка вкладок прилипає до верху скрол-області. */
@@ -327,7 +347,36 @@ export interface UiTimer extends UiNodeBase {
   /** Підпис перед часом кінця плану: «Старт — до» → «Старт — до 18:40». */
   planCaption?: string;
   tone?: UiTone;
+  /**
+   * Звідки таймер бере числа (owner, 2026-12-10): один вузол замість кількох, перемкнутих `show`. Клієнт бере перше
+   * джерело, чия умова `when` збігається зі стейтом (та сама форма й той самий `isShown`, що в `show`), і малює лише
+   * його; поля вище тоді не діють, крім `value` як запасного тексту. Без `sources` — старий шлях (`until`, `plan`…).
+   */
+  sources?: UiTimerSource[];
 }
+
+/** Одне джерело таймера: умова і звідки числа (`variant.kind`). Лише дані: шляхи стейту, підписи, тон. */
+export interface UiTimerSource {
+  /** Як `show`; без умови — джерело діє завжди (ставиться останнім). */
+  when?: import('./state').UiShow;
+  tone?: UiTone;
+  variant: UiTimerSourceVariant;
+}
+
+export type UiTimerSourceVariant =
+  /** Сесія йде: відлік до `until`, колір від зеленого до червоного з `from`; під ним «<caption> HH:MM». Без `until` (безстрокова) — `value`. */
+  | { kind: 'countdown'; until: string; from?: string; caption?: string; value: string }
+  /** Пауза: застиглий залишок (секунди) зі стейту. */
+  | { kind: 'paused'; remaining: string; caption?: string }
+  /**
+   * Без сесії: що запустить «Старт». `plan` — шлях до `SessionPlan` сервера. Поки вибір тривалості ще в чернетці форми
+   * старту (`draft` — той самий `UiSettingTarget`, що в рядка «Тривалість»), і план — тривалість, клієнт бере
+   * секунди вибраного варіанта з `seconds` (значення опції → секунди), без запиту. Під ним «<caption> HH:MM» за
+   * годинником клієнта.
+   */
+  | { kind: 'plan'; plan: string; caption: string; draft?: UiSettingTarget; seconds?: Record<string, number> }
+  /** Стале значення («—» поки Mac офлайн) з підписом. */
+  | { kind: 'fixed'; value: string; caption?: string };
 
 /** Стовпчик (або сегмент stacked-стовпчика) графіка: початок бакета і значення. */
 export interface UiChartPoint {
@@ -405,6 +454,13 @@ export interface UiChart extends UiNodeBase {
  */
 export type UiActionVariant = 'default' | 'accent' | 'warn' | 'danger';
 
+/**
+ * Захист дії власником. `touchId`: клієнт спершу шле `params.step = 'prove'` тією самою дією; сервер питає Touch ID
+ * і віддає підтвердження (`live.<module>.proof`). Лише після нього клієнт відкриває форму чи підтвердження, а
+ * submit несе `params.proof`. Сервер перевіряє підтвердження сам (декоратор `@BotAction(…, { touchId })`).
+ */
+export type UiActionAuth = 'touchId';
+
 /** Підтвердження перед дією: діалог з заголовком, текстом і кнопкою OK (ліворуч завжди «Скасувати»). */
 export interface UiConfirm {
   title: string;
@@ -416,7 +472,7 @@ export interface UiConfirm {
 export interface UiFormField {
   name: string;
   label: string;
-  kind: 'text' | 'password' | 'url' | 'select' | 'number';
+  kind: 'text' | 'password' | 'url' | 'select' | 'number' | 'duration' | 'action';
   value?: string;
   /** Шлях у AppState, звідки взяти `value` (поточна назва): форма не несе даних, сторінка від них не залежить. */
   bind?: string;
@@ -433,6 +489,28 @@ export interface UiFormField {
   sameAs?: string;
   /** Лише для `select`. */
   options?: UiOption[];
+  /** Заголовок секції форми: поля з однаковим `section` ідуть підряд під одним заголовком. */
+  section?: string;
+  /** Поле видно лише тоді, коли `show` за контекстом виклику (`ctx.<поле>` = `action.params`) це дозволяє. Інакше приховане. */
+  show?: import('./state').UiShow;
+  /** Пояснення під полем; для `select` додатково діє `options[].note` вибраної опції. */
+  note?: string;
+  /** `duration`: значення в хвилинах рядком; одиниці вибору, межі (хв) і значення «вимкнено» (`off`: значення '0'). */
+  duration?: UiDurationSpec;
+  /** Синя примітка під значенням: «7 днів — за замовчуванням». */
+  defaultLabel?: string;
+  /** Дрібний сірий ліміт: «до 90 днів». */
+  limitLabel?: string;
+  /** `action`: рядок форми з кнопкою (`action.label`), яка шле свою дію одразу, без значення поля; `confirm` — діалог перед нею. */
+  action?: UiMenuItem;
+}
+
+/** Поле тривалості: одиниці, межі в хвилинах, підпис «вимкнено» (значення '0'). */
+export interface UiDurationSpec {
+  units: ('min' | 'hour' | 'day')[];
+  minMinutes: number;
+  maxMinutes: number;
+  off?: string;
 }
 
 /**
@@ -444,6 +522,12 @@ export interface UiForm {
   fields: UiFormField[];
   /** Підпис кнопки OK; без нього «Зберегти». */
   submit?: string;
+  /** Під заголовком дрібно (адреса точки входу). */
+  subtitle?: string;
+  /** Шлях у AppState, звідки взяти `subtitle` (адреса живе в стейті, не в розмітці). */
+  subtitleBind?: string;
+  /** Синій значок біля заголовка («нове»). */
+  badge?: string;
 }
 
 /**
@@ -459,6 +543,8 @@ export interface UiMenuItem {
   confirm?: UiConfirm;
   /** Дія з формою: клієнт збирає поля і шле `action` з їхніми значеннями в params. */
   form?: UiForm;
+  /** Захист власника: Touch ID перед формою. */
+  auth?: UiActionAuth;
   /** mac — у web пункт видно, але він вимкнений з `hint`. */
   scope?: UiScope;
   hint?: string;
@@ -500,6 +586,21 @@ export interface UiItem extends UiNodeBase {
   data?: Record<string, string | number | boolean | null>;
   /** Натиск на картку відкриває цю сторінку (детальну, `UiPage.detail`); праворуч шеврон. */
   open?: string;
+  /** Іконки-посилання в заголовку, праворуч від статусу (нова вкладка, без дії на сервері); `tools` приходить зі стейту. */
+  tools?: UiItemTool[];
+  /**
+   * Шестірня в заголовку після `tools`: пункт дії з формою (`form`, `auth`), контекст виклику в `action.params`. Розмітка
+   * стала: значення полів форми беруться зі стейту через `form.fields[].bind` (`resolveNodeProps`), не з розмітки.
+   */
+  gear?: UiMenuItem;
+}
+
+/** Іконка-посилання рядка: відкриває адресу в новій вкладці (`isLinkHref`), дії на сервері немає. Адреса — зі стейту (`bind`). */
+export interface UiItemTool {
+  id: string;
+  label: string;
+  icon: UiIcon;
+  href: string;
 }
 
 /** Запис списку `items`: картка `item`, уже готова до показу, без `type` і посилань на стейт. */
@@ -608,8 +709,10 @@ export interface UiDonut extends UiNodeBase {
 }
 
 /**
- * Сповіщення в сторінці: info / warn / error. Чи показувати, коли нагадати і чи закрито — рахує сервер
- * (timestamp-и), клієнт лише малює і шле `dismiss`.
+ * Сповіщення в сторінці: info / warn / error. Стоїть першим на сторінці, над картками, не серед рядків налаштувань.
+ * Layout з усіма сповіщеннями сервер збирає раз, клієнт його кешує; коли сповіщення видно, клієнт вирішує сам зі
+ * стейту: `show` (умова над AppState, як у будь-якого вузла) і `once` (закрите раз — `notices.dismissed.<once>`).
+ * Сервер не додає і не прибирає вузли сповіщень під час роботи.
  */
 export interface UiNotice extends UiNodeBase {
   type: 'notice';
@@ -619,8 +722,17 @@ export interface UiNotice extends UiNodeBase {
   text: string;
   /** Прилипає до краю скрол-області; без поля — у потоці. */
   sticky?: 'top' | 'bottom';
-  /** Є — показується хрестик, клік шле цю дію. */
+  /**
+   * Є — хрестик; клік шле цю дію, а клієнт ховає сповіщення одразу (pending) і далі слідує стейту; дія не вдалась —
+   * сповіщення вертається. Для одноразового — `noticeDismissAction(once)`.
+   */
   dismiss?: UiAction;
+  /**
+   * Одноразове сповіщення: його ID з версією (`proximity.bluetooth@1`). Закрите (`notices.dismiss`) сервер пам'ятає в
+   * SQLite і кладе в стейт `notices.dismissed.<once>` = true; клієнт тоді не малює вузол, на будь-якому пристрої.
+   * Новий текст, який треба показати знову, — нова версія ID.
+   */
+  once?: string;
 }
 
 /** Роздільна лінія; з `word` — лінія, слово, лінія («або»). */
@@ -667,19 +779,100 @@ export interface UiProgress extends UiNodeBase {
   alertAt?: number;
 }
 
+/** Один варіант в `UiPicker`: що показати, коли його вибрано. */
+export interface UiPickerOption {
+  value: string;
+  label: string;
+  /** Пілюля стану варіанта. */
+  status?: { label: string; tone: UiTone };
+  /** Один рядок про варіант. */
+  info?: string;
+}
+
+export interface UiPickerGroup {
+  value: string;
+  label: string;
+  options: UiPickerOption[];
+}
+
+/**
+ * Вибір у два рівні: групи (короткий segmented) і варіанти вибраної групи (select), далі деталь вибраного варіанта
+ * (`status`, `info`, шестірня з `actions[<group>.<option>]`) і `hint` під нею. Обидва перемикачі — лише стан перегляду: клієнт нічого не
+ * пише на сервер, `selected` — з чого почати. Одна група — без segmented, один варіант — без select, лише деталь.
+ * Поки лише web; Mac пропускає вузол як невідомий.
+ */
+export interface UiPicker extends UiNodeBase {
+  type: 'picker';
+  label?: string;
+  selected: { group: string; option: string };
+  groups: UiPickerGroup[];
+  hint?: string;
+  /**
+   * Шестірні варіантів: пункт дії з формою за ключем `<group.value>.<option.value>`. Розмітка стала (будується раз);
+   * значення полів форми — зі стейту через `form.fields[].bind`. Варіант без запису шестірні не має.
+   */
+  actions?: Record<string, UiMenuItem>;
+}
+
 export interface UiSeparator extends UiNodeBase {
   type: 'separator';
   word?: string;
 }
 
 /**
- * QR-код з рядка (посилання сполучення). Шлеться лише зі scope mac: код у ньому одноразовий і з Mac не виходить.
- * `expiresAt` — коли код перестане діяти: рендерер затемнює QR, сервер тоді ж шле новий вузол.
+ * QR-код з рядка (посилання сполучення). Сторінка з ним — лише scope mac. `imageUrl` — готова картинка від сервісу QR
+ * (сервер будує адресу, клієнт сервісу не знає); без неї або коли картинка не вантажиться — клієнт малює `value` сам.
+ * `value` — сам текст: для копіювання і запасного малювання. `expiresAt` — коли код перестане діяти: рендерер
+ * затемнює QR, сервер тоді ж шле новий.
  */
 export interface UiQr extends UiNodeBase {
   type: 'qr';
   value: string;
+  imageUrl?: string | null;
   expiresAt?: string | null;
+}
+
+/**
+ * Перегляд JSON (компонент JsonViewer): згорнути / розгорнути, пошук за шляхом, копіювання шляху чи значення, дерево
+ * або сирий текст. Значення — `value` (зазвичай з `bind.props.value`) або, з `source`, власна копія клієнта того, що
+ * йому надіслав сервер: `state` — AppState, `index` — індекс роутів, `pages` — завантажені сторінки таблицею вузлів.
+ */
+export interface UiJson extends UiNodeBase {
+  type: 'json';
+  value?: import('./state').LiveValue;
+  source?: 'state' | 'index' | 'pages';
+  /** Текст, коли значення немає. */
+  empty?: string;
+}
+
+/** Рядок `masterDetail`: як у `list`, плюс поля для фільтрів (`data`) і значення для панелі деталей (`detail`). */
+export interface UiMasterDetailItem {
+  id: string;
+  label: string;
+  hint?: string;
+  value?: string;
+  tone?: UiTone;
+  chip?: string;
+  /** Поля рядка, за якими фільтрують (`filters[].key`). */
+  data?: Record<string, string>;
+  /** Що показати праворуч у JsonViewer, коли рядок вибрано. */
+  detail?: import('./state').LiveValue;
+}
+
+/**
+ * Список зліва і деталі вибраного рядка справа (JSON). Фільтри, пауза, очищення й вибраний рядок — стан перегляду
+ * клієнта, сервер про них не знає; пауза тримає показаний список, очищення ховає рядки, що вже прийшли. Підписи — від
+ * сервера.
+ */
+export interface UiMasterDetail extends UiNodeBase {
+  type: 'masterDetail';
+  items: UiMasterDetailItem[];
+  /** Фільтри над списком: `key` — поле `data` рядка; порожнє значення варіанта — «усі». */
+  filters?: { key: string; label: string; options: { value: string; label: string }[] }[];
+  labels: { pause: string; resume: string; clear: string };
+  empty?: string;
+  /** Текст панелі деталей, поки нічого не вибрано. */
+  detailEmpty?: string;
 }
 
 export type UiNode =
@@ -701,7 +894,10 @@ export type UiNode =
   | UiQr
   | UiInput
   | UiProgress
-  | UiDonut;
+  | UiPicker
+  | UiDonut
+  | UiJson
+  | UiMasterDetail;
 
 /**
  * Сторінка так, як її пише модуль на сервері: вкладені вузли. Лише джерело для нормалізації, по дроту не йде
@@ -712,8 +908,11 @@ export interface UiPage {
   module: string;
   title: string;
   icon: UiIcon;
-  /** Група в бічному меню: модулі разом, системні сторінки окремо. */
-  group: 'modules' | 'system';
+  /**
+   * Група в бічному меню: модулі разом, системні сторінки окремо, сторінки Debug — своєю групою після системних
+   * (будується як модулі: модуль — перша сторінка, решта — дочірні).
+   */
+  group: 'modules' | 'system' | 'debug';
   scope?: UiScope;
   /**
    * Вікно, якому належить сторінка (id з `UiWindowButton.window.id`): у бічному меню її немає; навігацію вікна
@@ -843,14 +1042,14 @@ export type MacPermission = 'sleepControl' | 'thermalRead';
 export interface UiSettingChange {
   module: string;
   key: string;
-  value: string | number | boolean;
+  value: string | number | boolean | null;
   /**
    * `session` — перевизначення лише для сесії модуля (акордеон «Розширені налаштування»), не значення за
    * замовчуванням. Без сесії — для наступної; під час сесії сервер приймає його лише на паузі.
    */
   target?: 'session';
   /** Як у `UiSettingTarget.power`. */
-  power?: 'current';
+  power?: import('./modules').SettingPowerRef;
 }
 
 /** Те, що рендерер шле на сервер. */
@@ -860,4 +1059,13 @@ export interface UiSettingChange {
  */
 export const PREVIEW_HEADER = 'x-macontrol-preview';
 
-export type UiEvent = { type: 'action'; action: UiAction } | { type: 'setting'; change: UiSettingChange };
+/**
+ * `value` дії — чернетка сесії (`UiActionButton.draft`): рядки з `target: 'session'` до старту не пишуться на сервер
+ * і не мають лоадера (owner, 2026-12-10); сервер перевіряє кожне значення за визначенням налаштування і пише його в
+ * сесію перед самою дією.
+ */
+/**
+ * Натискання чи зміна з рендерера. `correlationId` — id, який клієнт робить на кожну дію: сервер пише його в журнал
+ * Debug, щоб записи клієнта й сервера зійшлися.
+ */
+export type UiEvent = ({ type: 'action'; action: UiAction; value?: UiSettingChange[] } | { type: 'setting'; change: UiSettingChange }) & { correlationId?: string };

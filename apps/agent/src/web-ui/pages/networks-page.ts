@@ -6,62 +6,10 @@ import type { WebStoreState } from '../../web-store';
 import type { WebUiRemoteStore, WebUiSnapshot } from '../types/web-ui-snapshot.types';
 
 /**
- * «Мережі»: довірені мережі (у них сервер відповідає не лише цьому Mac) і Upstash, через який стан бачить Vercel.
- * Довіра — за MAC роутера з реєстру мереж, не за назвою Wi-Fi; деталі мережі — на її сторінці в «Трафік → Мережі».
+ * «Мережі»: сховища, через які стан бачить Web UI на Vercel (власне сховище і Upstash). «Довірених мереж» більше немає
+ * (owner, 2026-12-10); мережі з видом і вартістю — на сторінці «Трафік → Мережі».
  */
 export function buildNetworksPage(snapshot: WebUiSnapshot): UiPage {
-  const { current, currentSsid, trusted } = snapshot.networks;
-  const networks: UiNode[] = [];
-  if (current && !current.trusted) {
-    networks.push({
-      id: 'webui-network-current',
-      type: 'item',
-      title: current.title,
-      icon: { symbol: 'wifi', tone: 'accent' },
-      status: { label: 'Не довірена', tone: 'gray' },
-      comment: 'Зараз тут',
-      actions: [
-        menuItem('webui-network-add', 'Додати', webUiAction('addNetwork', { id: current.id }), {
-          variant: 'accent',
-          scope: 'mac',
-          hint: MAC_ONLY_HINT,
-        }),
-      ],
-    });
-  } else if (!current && currentSsid) {
-    networks.push({
-      id: 'webui-network-current',
-      type: 'item',
-      title: currentSsid,
-      icon: { symbol: 'wifi', tone: 'gray' },
-      status: { label: 'Не довірена', tone: 'gray' },
-      comment: 'Зараз тут · роутера ще не видно, довірити поки не можна',
-      actions: [menuItem('webui-network-add', 'Додати', webUiAction('addNetwork', {}), { variant: 'accent', scope: 'mac', hint: MAC_ONLY_HINT, disabled: true })],
-    });
-  }
-  trusted.forEach((network) => {
-    networks.push({
-      id: `webui-network-${network.id}`,
-      type: 'item',
-      title: network.title,
-      icon: { symbol: 'checkmark.shield.fill', tone: 'green' },
-      status: { label: 'Довірена', tone: 'green' },
-      ...(network.id === current?.id ? { comment: 'Зараз тут' } : {}),
-      actions: [
-        menuItem(`webui-network-remove-${network.id}`, 'Прибрати', webUiAction('removeNetwork', { id: network.id }), {
-          variant: 'danger',
-          scope: 'mac',
-          hint: MAC_ONLY_HINT,
-          confirm: {
-            title: 'Прибрати мережу?',
-            text: 'Поза довіреними мережами сервер відповідатиме лише цьому Mac.',
-            ok: 'Прибрати',
-          },
-        }),
-      ],
-    });
-  });
-  if (!networks.length) networks.push({ id: 'webui-networks-empty', type: 'text', text: 'Довірених мереж немає.', tone: 'gray' });
   return {
     id: 'webui-networks',
     module: WEB_UI_MODULE,
@@ -70,13 +18,6 @@ export function buildNetworksPage(snapshot: WebUiSnapshot): UiPage {
     group: 'modules',
     scope: 'local',
     children: [
-      {
-        id: 'webui-trusted',
-        type: 'section',
-        title: 'Довірені мережі',
-        footer: `Поза довіреними мережами сервер відповідає тільки цьому Mac. Мережу впізнаю за роутером, не за назвою Wi-Fi. ${MAC_ONLY_HINT}`,
-        children: networks,
-      },
       webStoreSection(snapshot.webStore),
       remoteStoreSection(snapshot.remoteStore),
     ],
@@ -96,13 +37,13 @@ const SOURCE_LABEL: Record<Exclude<SecretSource, null>, string> = {
 function remoteStoreSection(store: WebUiRemoteStore): UiNode {
   const fromEnv = store.source === 'env' || store.source === 'envify';
   return {
-    id: 'webui-remote-store',
+    id: 'remote-store',
     type: 'section',
     title: 'Remote KV Store',
     footer: 'Сюди сервер кладе живий стан для Web UI на Vercel. Історія і журнал лишаються на Mac.',
     children: [
       {
-        id: 'webui-remote-store-upstash',
+        id: 'remote-store.upstash',
         type: 'item',
         title: 'Upstash',
         icon: { symbol: 'externaldrive.connected.to.line.below.fill', tone: 'indigo' },
@@ -153,7 +94,7 @@ function webStoreSection(store: WebStoreState): UiNode {
         title: 'Пароль префікса',
         submit: 'Зберегти',
         fields: [
-          { name: 'password', label: 'Новий пароль', kind: 'password', placeholder: 'щонайменше 12 символів', required: true },
+          { name: 'password', label: 'Новий пароль', kind: 'password', placeholder: 'щонайменше 12 символів', hint: 'Сайт приймає новий пароль одразу за токеном сервера.', required: true },
           { name: 'repeat', label: 'Ще раз', kind: 'password', required: true },
         ],
       },
@@ -163,13 +104,13 @@ function webStoreSection(store: WebStoreState): UiNode {
     actions.push(menuItem('webui-web-store-reconnect', 'Підключити знову', webUiAction('reconnectStore', {}), { scope: 'mac', hint: MAC_ONLY_HINT }));
   }
   return {
-    id: 'webui-web-store',
+    id: 'web-store',
     type: 'section',
     title: 'Сховище Web UI',
-    footer: 'Сервер сам створює свій префікс на сайті й генерує пароль; він зберігається на цьому Mac. Новий пароль сайт приймає одразу за токеном сервера.',
+    footer: 'Сервер сам створює свій префікс на сайті й генерує пароль; він зберігається на цьому Mac.',
     children: [
       {
-        id: 'webui-web-store-prefix',
+        id: 'web-store.prefix',
         type: 'item',
         title: store.prefix,
         icon: { symbol: 'tray.full.fill', tone: 'indigo' },

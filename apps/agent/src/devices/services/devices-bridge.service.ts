@@ -5,7 +5,6 @@ import { AGENT_CONFIG, AgentConfig } from '../../config/agent-config';
 import { MacBridgeService } from '../../mac-bridge/services/mac-bridge.service';
 import { RelayStateService } from '../../relay/state/relay-state.service';
 import { TailscaleService } from '../../tailscale/services/tailscale';
-import { NetworksService } from '../../networks';
 import { findLanAddress } from '../../presence/helpers/find-lan-address';
 import { describeUserAgent } from '../helpers/describe-user-agent';
 import { DEVICE_PUBLIC_FIELDS } from '../constants/device-public-fields';
@@ -26,16 +25,11 @@ export class DevicesBridgeService implements OnModuleInit, OnModuleDestroy {
     private readonly _bridge: MacBridgeService,
     private readonly _devices: DevicesRepository,
     private readonly _pairing: PairingService,
-    private readonly _networks: NetworksService,
     private readonly _relay: RelayStateService,
     private readonly _tailscale: TailscaleService,
   ) {}
 
   onModuleInit() {
-    const trustedChanged = merge(this._networks.currentChanged$, this._networks.changed$).pipe(
-      map(() => this._networks.isCurrentTrusted),
-      distinctUntilChanged(),
-    );
     const relayOnlineChanged = this._relay.state$.pipe(
       map((state) => state.status === 'online'),
       distinctUntilChanged(),
@@ -44,21 +38,19 @@ export class DevicesBridgeService implements OnModuleInit, OnModuleDestroy {
       map((state) => `${state.running && state.serving}:${state.url}`),
       distinctUntilChanged(),
     );
-    this._subscription = merge(trustedChanged, relayOnlineChanged, tailnetChanged, this._pairing.changed$).subscribe(() => this._push());
+    this._subscription = merge(relayOnlineChanged, tailnetChanged, this._pairing.changed$).subscribe(() => this._push());
     this._subscription.add(
       this._bridge.devices$.subscribe((request) => {
         // resetCodes сам шле changed$, тобто й знімок.
         if (request.action === 'newCode') return this._pairing.resetCodes();
-        // Дозвіл і відкликання чекають Touch ID; відмова лишає все як було, знімок однаково йде в аппку.
-        const done =
-          request.action === 'revoke'
-            ? this._pairing.revoke(request.id)
-            : request.action === 'answer'
-              ? this._pairing.answer(request.requestId, request.approve)
-              : Promise.resolve();
-        void Promise.resolve(done)
-          .catch((error: Error) => this._logger.warn(`devices ${request.action}: ${error.message}`))
-          .finally(() => this._push());
+        // Дозвіл і відкликання — захищені дії роутера бота (`approvePairing`, `revokeDevice`, Touch ID перед ними).
+        // Міст їх не виконує: без доказу він дозволив би пристрій або відкликав його. Відхилення безпечне.
+        if (request.action === 'revoke' || (request.action === 'answer' && request.approve)) {
+          this._logger.warn(`devices ${request.action}: через міст вимкнено, лише захищена дія з Touch ID`);
+        } else if (request.action === 'answer') {
+          this._pairing.deny(request.requestId);
+        }
+        this._push();
       }),
     );
   }
@@ -75,17 +67,13 @@ export class DevicesBridgeService implements OnModuleInit, OnModuleDestroy {
   snapshot(): DevicesSnapshot {
     const devices = this._devices
       .findMany({}, { select: DEVICE_PUBLIC_FIELDS, order: { createdAt: 'DESC' } })
-      .map((device) => ({ ...device, name: describeUserAgent(device.userAgent) }));
+      .map(({ label, ...device }) => ({ ...device, name: label ?? describeUserAgent(device.userAgent) }));
     const requests = this._pairing.pendingRequests().map((request) => ({ ...request, name: describeUserAgent(request.userAgent) }));
     return { devices, requests, pairing: { local: this._localLink(), tailnet: this._tailnetLink(), remote: this._remoteLink() } };
   }
 
-  /**
-   * Локальне посилання: простий http на LAN-адресі. Поза довіреною Wi-Fi гард однаково не пустить, тож його й не даємо:
-   * у чужій мережі http-трафік з токеном можна підслухати, туди — дистанційне сполучення.
-   */
+  /** Локальне посилання на LAN-адресі, у будь-якій мережі. */
   private _localLink(): DevicePairing {
-    if (!this._networks.isCurrentTrusted) return { url: null, reason: 'untrusted' };
     const address = findLanAddress();
     if (!address) return { url: null, reason: 'noNetwork' };
     return this._link('local', `http://${address}:${this._config.httpPort}/`);

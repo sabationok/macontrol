@@ -1,5 +1,6 @@
 import { Global, Module } from '@nestjs/common';
 import { DiscoveryModule } from '@nestjs/core';
+import { OwnerProofModule } from '../owner-proof';
 import { BotRouterService } from './services/bot-router.service';
 
 /**
@@ -8,7 +9,7 @@ import { BotRouterService } from './services/bot-router.service';
  */
 @Global()
 @Module({
-  imports: [DiscoveryModule],
+  imports: [DiscoveryModule, OwnerProofModule],
   providers: [BotRouterService],
   exports: [BotRouterService],
 })
