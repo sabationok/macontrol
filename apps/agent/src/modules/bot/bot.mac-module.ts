@@ -1,6 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { AGENT_CONFIG, type AgentConfig } from '../../config/agent-config';
-import type { SettingDefinition, SettingValue, UiPage } from '@macontrol/contracts';
+import type { LiveValue, SettingDefinition, SettingValue, UiPage } from '@macontrol/contracts';
 import { BotRouterService } from '../../bot';
 import { BotCallsChartsService, BotJournalService } from '../../bot-journal';
 import { BOT_EVENTS_PAGE_LIMIT } from '../../bot-journal/constants/bot-journal-limits';
@@ -13,8 +13,8 @@ import { AGENT_ENABLED_SETTING } from './constants/agent-enabled';
 import { BOT_NOTIFICATIONS } from './constants/bot-notifications';
 import { BOT_STATS_PAGE } from './constants/bot-stats-page';
 import { REMOTE_ACCESS_SETTINGS, remotePathOf, type RemotePath } from './constants/remote-access';
-import { buildBotJournalPage } from './pages/bot-journal-page';
-import { buildBotOverviewPage } from './pages/bot-overview-page';
+import { botJournalLive, buildBotJournalPage } from './pages/bot-journal-page';
+import { botOverviewLive, buildBotOverviewPage } from './pages/bot-overview-page';
 import { buildBotStatsPage } from './pages/bot-stats-page';
 
 /**
@@ -42,13 +42,21 @@ export class BotMacModule implements MacModule {
   }
 
   pages(ctx: ModuleContext): UiPage[] {
-    const metrics = this._journal.metrics();
     const proxies = this._transports.proxies();
     return [
-      buildBotOverviewPage(ctx, this._transports.list(), proxies, metrics, this._remoteAvailability(ctx)),
-      buildBotJournalPage(this._journal.findEvents({ pagination: { limit: BOT_EVENTS_PAGE_LIMIT } }), proxies),
+      buildBotOverviewPage(ctx, this._transports.list(), proxies),
+      buildBotJournalPage(),
       buildBotStatsPage(ctx, this._calls, this._router.namespaces(MACONTROL_BOT), proxies),
     ];
+  }
+
+  /** `live.bot.*`: стан транспортів і проксі з викликами за сьогодні, сірі шляхи «Віддаленого доступу», журнал. */
+  live(ctx: ModuleContext): Record<string, LiveValue> {
+    const proxies = this._transports.proxies();
+    return {
+      ...botOverviewLive(this._transports.list(), proxies, this._journal.metrics(), this._remoteAvailability(ctx)),
+      journal: botJournalLive(this._journal.findEvents({ pagination: { limit: BOT_EVENTS_PAGE_LIMIT } }), proxies),
+    };
   }
 
   /** Недоступний шлях не вмикається й в обхід UI (Telegram, старий клієнт); вимкнути можна завжди. */

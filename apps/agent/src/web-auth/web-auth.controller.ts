@@ -4,6 +4,7 @@ import { WEB_SESSION_IDLE_OPTIONS, type WebLoginBody, type WebSessionIdleMinutes
 import { AppResponse } from '../common/app-response';
 import { API_ERROR_CODES, AppException } from '../common/app-exception';
 import { CurrentAuth } from '../auth/decorators/current-auth.decorator';
+import { PreviewAllowed } from '../auth/decorators/preview-allowed.decorator';
 import { Principals } from '../auth/decorators/principals.decorator';
 import type { AuthContext } from '../auth/types/principal.types';
 import { clearSessionCookie, setSessionCookie } from './helpers/web-auth-cookies';
@@ -13,6 +14,8 @@ import { WebSessionsService } from './services/web-sessions.service';
 const NO_SESSION: WebSessionInfo = { idleMinutes: null, expiresAt: null };
 
 /** Вхід у Web UI. Сесію і її продовження на кожному запиті веде стратегія guard-а; тут — створення і вихід. */
+/** Вхід, продовження і вихід працюють і в прев'ю: це сесія, а не дані Mac. */
+@PreviewAllowed()
 @Controller('api/auth')
 export class WebAuthController {
   constructor(

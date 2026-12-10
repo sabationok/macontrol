@@ -4,6 +4,7 @@ import { MacBridgeService } from '../../../mac-bridge/services/mac-bridge.servic
 import {
   counterChartPoints,
   gaugeChartPoints,
+  gaugeSeriesChartPoints,
   statNextPeriodStart,
   statPeriodStart,
   StatsService,
@@ -11,7 +12,7 @@ import {
   type StatsPeriodWindow,
 } from '../../../stats';
 import {
-  SERVER_CPU_STAT_NS,
+  MAC_CPU_STAT_NS,
   SERVER_LOAD_STAT_NS,
   SERVER_THERMAL_STAT_NS,
   SERVER_MEMORY_STAT_NS,
@@ -21,6 +22,8 @@ import {
 
 const PATHS = { loopback: 'Цей Mac', lan: 'Wi-Fi', tailnet: 'Tailscale' };
 const ERRORS = { '4xx': '4xx', '5xx': '5xx' };
+/** Частини MaControl на графіку процесора: замір → назва серії. */
+const MACONTROL_PARTS = { server: 'Сервер', worker: 'Воркер', app: 'Аппка' };
 
 /**
  * Графіки «Сервера» з stats-рушія за вибраний період. Mac-аппка просить період (`serverCharts`), отримує всі графіки,
@@ -63,8 +66,18 @@ export class ServerChartsService {
     const timeline = (namespace: string) => this._stats.timeline({ namespace, granularity, from, to });
     const requests = timeline(SERVER_REQUESTS_STAT_NS);
     const memory = timeline(SERVER_MEMORY_STAT_NS);
+    const cpu = timeline(MAC_CPU_STAT_NS);
     return [
-      { id: 'cpu', type: 'chart', title: 'CPU', unit, tone: 'orange', format: 'percent', points: gaugeChartPoints(timeline(SERVER_CPU_STAT_NS), 'cpu') },
+      { id: 'cpu', type: 'chart', title: 'Процесор Mac', unit, tone: 'orange', format: 'percent', points: gaugeChartPoints(cpu, 'total') },
+      {
+        id: 'cpuMacontrol',
+        type: 'chart',
+        title: 'Процесор MaControl',
+        unit,
+        tones: { [MACONTROL_PARTS.server]: 'orange', [MACONTROL_PARTS.worker]: 'accent', [MACONTROL_PARTS.app]: 'green' },
+        format: 'percent',
+        points: gaugeSeriesChartPoints(cpu, MACONTROL_PARTS),
+      },
       { id: 'rss', type: 'chart', title: "Пам'ять", unit, tone: 'orange', format: 'bytes', points: gaugeChartPoints(memory, 'rss') },
       { id: 'heap', type: 'chart', title: 'Купа JS', unit, tone: 'yellow', format: 'bytes', points: gaugeChartPoints(memory, 'heap') },
       { id: 'load', type: 'chart', title: 'Навантаження Mac', unit, tone: 'indigo', format: 'number', points: gaugeChartPoints(timeline(SERVER_LOAD_STAT_NS), 'load') },

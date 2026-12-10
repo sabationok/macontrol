@@ -5,10 +5,13 @@ import { existsSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 import { BehaviorSubject, Subject } from 'rxjs';
 import type {
+  CpuReport,
   GuardEvent,
+  MemoryReport,
   WorkerNotice,
   ProximityReport,
   ServerToWorkerMessage,
+  TrafficReport,
   WorkerAction,
   WorkerGuard,
   WorkerHello,
@@ -48,10 +51,18 @@ export class MacWorkerService implements OnApplicationShutdown {
   readonly notices$ = new Subject<WorkerNotice>();
   /** Bluetooth-пристрої поруч, поки сервер увімкнув `bluetoothScan`. */
   readonly proximity$ = new Subject<ProximityReport>();
+  /** Звіт про памʼять (модуль «Памʼять»): раз на `MEMORY_REPORT_INTERVAL_MS`. */
+  readonly memory$ = new Subject<MemoryReport>();
+  /** Звіт трафіку процесів (модуль «Трафік»): раз на `TRAFFIC_REPORT_INTERVAL_MS`. Воркер до 0.6.0 не шле. */
+  readonly traffic$ = new Subject<TrafficReport>();
+  /** Процесор Mac (воркер 0.7.0+), раз на `CPU_REPORT_INTERVAL_MS`. */
+  readonly cpu$ = new Subject<CpuReport>();
   private _process: ChildProcessWithoutNullStreams | null = null;
   private readonly _pending = new Map<string, Pending>();
   private _stopping = false;
   private _missingLogged = false;
+  /** Типи рядків, яких цей сервер не знає (воркер новіший): кожен лише раз у журнал. */
+  private readonly _unknownTypes = new Set<string>();
 
   constructor(@Inject(AGENT_CONFIG) private readonly _config: AgentConfig) {}
 
@@ -152,6 +163,15 @@ export class MacWorkerService implements OnApplicationShutdown {
       case 'proximity':
         this.proximity$.next(message.data);
         return;
+      case 'memory':
+        this.memory$.next(message.data);
+        return;
+      case 'traffic':
+        this.traffic$.next(message.data);
+        return;
+      case 'cpu':
+        this.cpu$.next(message.data);
+        return;
       case 'state':
         this.state$.next(message.data);
         return;
@@ -162,6 +182,14 @@ export class MacWorkerService implements OnApplicationShutdown {
         this._pending.delete(message.data.id);
         pending.resolve(message.data);
         return;
+      }
+      default: {
+        // Новіший воркер може слати звіти, яких цей сервер ще не знає: пропускаємо, не падаємо.
+        const type = String((message as { type?: unknown }).type);
+        if (!this._unknownTypes.has(type)) {
+          this._unknownTypes.add(type);
+          this._logger.warn(`worker sent an unknown report "${type}": ignored until the server knows it`);
+        }
       }
     }
   }

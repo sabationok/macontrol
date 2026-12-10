@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Port of `FlipText` in `web/src/ui/primitives.tsx` (`.u-flip`): each digit is a two-half card; a changed one
+/// Port of `FlipText` in umbra-ui `packages/web/src/motion/FlipText.tsx` (`.u-flip`): each digit is a two-half card; a changed one
 /// flips (the upper flap falls, then the lower one lands). A colon stays a plain sign.
 struct FlipClock: View {
     let text: String

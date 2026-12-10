@@ -16,11 +16,22 @@ interface SettingBase {
    */
   page?: string;
   /**
+   * Окрема секція на сторінці «Налаштування» замість секції модуля, коли налаштування стосується не модуля, а всього
+   * застосунку (напр. «Інтерфейс»). Ключ значення лишається `<module>.<key>`. З `page` не поєднується.
+   */
+  section?: SettingSection;
+  /**
    * Залежить від джерела живлення. `both` — два значення: `<key>` від мережі і `<key>Battery` від акумулятора
    * (вузол для акумулятора має key `<key>Battery`). `battery` — лише від акумулятора (поріг заряду), ключ `<key>`.
    * Немає — одне значення на обидва.
    */
   power?: SettingPower;
+}
+
+/** Спільна секція «Налаштувань» для налаштувань кількох модулів; див. `SettingBase.section`. */
+export interface SettingSection {
+  id: string;
+  title: string;
 }
 
 /** Як налаштування залежить від джерела живлення; див. `SettingBase.power`. */
@@ -37,7 +48,13 @@ export interface SwitchSetting extends SettingBase {
 export interface SelectSetting extends SettingBase {
   type: 'select';
   default: string;
+  /** Запасні варіанти і перевірка значення; коли варіанти залежать від даних, вузол бере їх з довідника `dict`. */
   options: import('./ui').UiOption[];
+  /**
+   * ID довідника варіантів у AppState (`dicts.options['<модуль>.<назва>']`), коли варіанти залежать від даних (пристрої
+   * поруч): розмітка збирається раз, тож свіжі варіанти вузол бере звідти. Модуль дає їх у `dicts()`.
+   */
+  dict?: string;
 }
 
 export type SettingDefinition = SwitchSetting | SelectSetting;

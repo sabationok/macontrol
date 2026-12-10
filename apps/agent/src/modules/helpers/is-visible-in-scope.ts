@@ -4,5 +4,6 @@ import type { UiScope } from '@macontrol/contracts';
 export function isVisibleInScope(node: { scope?: UiScope }, scope: UiScope): boolean {
   if (node.scope === 'mac') return scope === 'mac';
   if (node.scope === 'local') return scope !== 'all';
+  if (node.scope === 'web') return scope !== 'mac';
   return true;
 }

@@ -4,7 +4,7 @@ import { MACONTROL_BOT } from '../modules/constants/macontrol-bot';
 import type { ModuleSource } from '../modules/types/module-source';
 import { OwnerAuthService } from '../mac-worker/services/owner-auth.service';
 import { AppSecretsService } from '../secrets';
-import { TrustedNetworksService } from '../trusted-networks';
+import { NetworksService } from '../networks';
 import { MIN_PASSWORD_LENGTH } from '../web-auth/constants/web-auth';
 import { DashboardPasswordService } from '../web-auth/services/dashboard-password.service';
 import { WebSessionsService } from '../web-auth/services/web-sessions.service';
@@ -20,7 +20,7 @@ export class WebUiBot {
   constructor(
     private readonly _sessions: WebSessionsService,
     private readonly _pairing: PairingService,
-    private readonly _networks: TrustedNetworksService,
+    private readonly _networks: NetworksService,
     private readonly _secrets: AppSecretsService,
     private readonly _ownerAuth: OwnerAuthService,
     private readonly _password: DashboardPasswordService,
@@ -37,14 +37,15 @@ export class WebUiBot {
     if (source === 'mac' && typeof id === 'number') await this._pairing.revoke(id);
   }
 
+  /** Довірити мережу (за MAC роутера, `id` з реєстру). Лише з аппки на Mac. */
   @BotAction('addNetwork')
-  addNetwork(@BotParams('ssid') ssid: BotParamValue | undefined, @BotSource() source: ModuleSource) {
-    if (source === 'mac' && typeof ssid === 'string') this._networks.add(ssid);
+  addNetwork(@BotParams('id') id: BotParamValue | undefined, @BotSource() source: ModuleSource) {
+    if (source === 'mac' && typeof id === 'number' && this._networks.findOne(id)) this._networks.setTrusted(id, true);
   }
 
   @BotAction('removeNetwork')
-  removeNetwork(@BotParams('ssid') ssid: BotParamValue | undefined, @BotSource() source: ModuleSource) {
-    if (source === 'mac' && typeof ssid === 'string') this._networks.remove(ssid);
+  removeNetwork(@BotParams('id') id: BotParamValue | undefined, @BotSource() source: ModuleSource) {
+    if (source === 'mac' && typeof id === 'number' && this._networks.findOne(id)) this._networks.setTrusted(id, false);
   }
 
   /**

@@ -1,4 +1,4 @@
-import { Column, Entity, Index, ManyToOne, PrimaryColumn, StateDateColumn } from '@nest-kit/sqlite';
+import { Column, Entity, Index, ManyToOne, PrimaryColumn, StateDateColumn } from '@my-nestjs-kit/sqlite';
 import { DeviceEntity } from '../../devices/entities/device.entity';
 
 @Entity('web_sessions')

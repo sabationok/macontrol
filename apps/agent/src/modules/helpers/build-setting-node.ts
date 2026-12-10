@@ -26,5 +26,14 @@ export function buildSettingNode(moduleId: string, definition: SettingDefinition
     scope: definition.scope,
     ...(options.target ? { target: options.target } : {}),
   };
-  return definition.type === 'switch' ? { ...base, type: 'switch' } : { ...base, type: 'select', options: definition.options };
+  if (definition.type === 'switch') return { ...base, type: 'switch' };
+  // Кожен селект посилається на довідник AppState (owner, 2026-12-09): з даних — `definition.dict`, статичні
+  // варіанти — `<модуль>.<ключ>` (їх публікує `ModulesService.dictsState`, один на всі варіанти ключа).
+  // `options` лишаються запасними для клієнта без довідників.
+  return { ...base, type: 'select', options: definition.options, dict: { options: definition.dict ?? settingDictId(moduleId, definition.key) } };
+}
+
+/** ID довідника статичних варіантів налаштування: `<модуль>.<ключ>` (`memory.close.wait`). */
+export function settingDictId(moduleId: string, key: string): string {
+  return `${moduleId}.${key}`;
 }

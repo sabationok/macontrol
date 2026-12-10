@@ -1,12 +1,13 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { AGENT_CONFIG, type AgentConfig } from '../config/agent-config';
-import type { UiPage } from '@macontrol/contracts';
+import type { LiveValue, UiPage } from '@macontrol/contracts';
 import { BotCallsChartsService } from '../bot-journal';
 import { statsPeriodSetting } from '../stats';
 import { WebhookChartsService, WebhooksService } from '../webhooks';
 import type { MacModule, ModuleContext, StatusFields } from '../modules/types/mac-module';
 import { RELAY_PROXY_ID } from './constants/relay-proxy';
 import { RELAY_SETTINGS, RELAY_TRACKING_PAGE } from './constants/relay-settings';
+import { relayLive } from './helpers/relay-live';
 import { buildRelayLimitsPage } from './pages/relay-limits-page';
 import { buildRelayPage } from './pages/relay-page';
 import { buildRelaySessionsPage } from './pages/relay-sessions-page';
@@ -40,13 +41,17 @@ export class RelayMacModule implements MacModule {
   }
 
   pages(ctx: ModuleContext): UiPage[] {
-    const { state } = this._state;
     return [
-      buildRelayPage(state, ctx.settingNode('enabled')),
-      buildRelayLimitsPage(ctx, state),
+      buildRelayPage(ctx.settingNode('enabled')),
+      buildRelayLimitsPage(ctx),
       buildRelayTrackingPage(ctx, this._trackingPoints()),
-      buildRelaySessionsPage(state),
+      buildRelaySessionsPage(),
     ];
+  }
+
+  /** `live.relay.*`: стан host-а, сесії, підключення і що з лімітів діє. */
+  live(ctx: ModuleContext): Record<string, LiveValue> {
+    return relayLive(this._state.state, (key) => ctx.settingDefinition(key).hint);
   }
 
   /** Дії через проксі — з журналу бота; решта — події увімкненого вебхука relay. */

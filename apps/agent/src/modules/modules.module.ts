@@ -17,12 +17,14 @@ import { MediaBot } from './media/media.bot';
 import { MediaMacModule } from './media/media.mac-module';
 import { SleepBot } from './sleep/sleep.bot';
 import { KeepersMacModule } from './keepers/keepers.mac-module';
-import { KeepersService } from './keepers/keepers.service';
+import { KeepersBot } from './keepers/keepers.bot';
 import { SleepMacModule } from './sleep/sleep.mac-module';
 import { TelegramMacModule } from '../telegram/telegram.mac-module';
 import { RelayBot } from '../relay/relay.bot';
 import { RelayMacModule } from '../relay/relay.mac-module';
 import { ProximityMacModule } from '../proximity/proximity.mac-module';
+import { TrafficBot, TrafficMacModule } from '../traffic';
+import { MemoryBot, MemoryMacModule } from '../memory';
 import { TailscaleMacModule } from '../tailscale/tailscale.mac-module';
 import { BotMacModule } from './bot/bot.mac-module';
 import { BotEventsListener } from './bot/listeners/bot-events.listener';
@@ -59,7 +61,6 @@ import { MAC_MODULES, type MacModule } from './types/mac-module';
     AwakeSessionListener,
     AwakeMacModule,
     SleepMacModule,
-    KeepersService,
     KeepersMacModule,
     PermissionsTreeListener,
     SecurityTreeListener,
@@ -73,6 +74,8 @@ import { MAC_MODULES, type MacModule } from './types/mac-module';
     SleepTimerEventsListener,
     RelayMacModule,
     ProximityMacModule,
+    TrafficMacModule,
+    MemoryMacModule,
     TailscaleMacModule,
     // Дії й екрани модулів: @Bot(MACONTROL_BOT, { namespace }). Порядок — порядок команд у Telegram.
     AwakeBot,
@@ -81,13 +84,16 @@ import { MAC_MODULES, type MacModule } from './types/mac-module';
     MacBot,
     RelayBot,
     AgentBot,
+    TrafficBot,
+    MemoryBot,
+    KeepersBot,
     {
       provide: MAC_MODULES,
       useFactory: (...modules: MacModule[]) => modules,
       // GroupsMacModule і бот /groups живуть у GroupsModule (імпорт вище): тут лише місце модуля в списку.
-      inject: [AwakeMacModule, SleepMacModule, KeepersMacModule, MediaMacModule, MacStateMacModule, TelegramMacModule, GroupsMacModule, BotMacModule, WebUiMacModule, RelayMacModule, TailscaleMacModule, ProximityMacModule, PermissionsMacModule, SecurityMacModule],
+      inject: [AwakeMacModule, SleepMacModule, KeepersMacModule, MediaMacModule, MacStateMacModule, TelegramMacModule, GroupsMacModule, BotMacModule, WebUiMacModule, RelayMacModule, TailscaleMacModule, ProximityMacModule, TrafficMacModule, MemoryMacModule, PermissionsMacModule, SecurityMacModule],
     },
   ],
-  exports: [ModulesService, KeepersService, LayoutUpdatesService],
+  exports: [ModulesService, LayoutUpdatesService, LiveChartsService],
 })
 export class ModulesModule {}

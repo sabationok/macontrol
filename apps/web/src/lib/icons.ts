@@ -1,5 +1,7 @@
 import {
   Activity,
+  MemoryStick,
+  RotateCw,
   AppWindow,
   BatteryLow,
   BatteryMedium,
@@ -143,6 +145,7 @@ const SYMBOL_ICON: Record<string, LucideIcon | undefined> = {
   'macwindow': AppWindow,
   'cpu': Bot,
   'terminal': Bot,
+  'arrow.clockwise': RotateCw,
   'arrow.triangle.branch': GitBranch,
   'arrow.up.circle': CircleArrowUp,
   'arrow.uturn.backward': Undo2,
@@ -151,6 +154,7 @@ const SYMBOL_ICON: Record<string, LucideIcon | undefined> = {
   'cloud.fill': Cloud,
   command: Command,
   'cpu.fill': Cpu,
+  memorychip: MemoryStick,
   desktopcomputer: Monitor,
   'externaldrive.connected.to.line.below.fill': HardDrive,
   eye: Eye,

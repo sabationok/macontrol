@@ -5,7 +5,7 @@ import { AGENT_CONFIG, AgentConfig } from '../../config/agent-config';
 import { MacBridgeService } from '../../mac-bridge/services/mac-bridge.service';
 import { RelayStateService } from '../../relay/state/relay-state.service';
 import { TailscaleService } from '../../tailscale/services/tailscale';
-import { TrustedNetworksService } from '../../trusted-networks';
+import { NetworksService } from '../../networks';
 import { findLanAddress } from '../../presence/helpers/find-lan-address';
 import { describeUserAgent } from '../helpers/describe-user-agent';
 import { DEVICE_PUBLIC_FIELDS } from '../constants/device-public-fields';
@@ -26,13 +26,13 @@ export class DevicesBridgeService implements OnModuleInit, OnModuleDestroy {
     private readonly _bridge: MacBridgeService,
     private readonly _devices: DevicesRepository,
     private readonly _pairing: PairingService,
-    private readonly _networks: TrustedNetworksService,
+    private readonly _networks: NetworksService,
     private readonly _relay: RelayStateService,
     private readonly _tailscale: TailscaleService,
   ) {}
 
   onModuleInit() {
-    const trustedChanged = merge(this._bridge.state$, this._networks.changed$).pipe(
+    const trustedChanged = merge(this._networks.currentChanged$, this._networks.changed$).pipe(
       map(() => this._networks.isCurrentTrusted),
       distinctUntilChanged(),
     );
@@ -41,7 +41,7 @@ export class DevicesBridgeService implements OnModuleInit, OnModuleDestroy {
       distinctUntilChanged(),
     );
     const tailnetChanged = this._tailscale.state$.pipe(
-      map((state) => `${state.running && state.serving}:${state.dnsName}`),
+      map((state) => `${state.running && state.serving}:${state.url}`),
       distinctUntilChanged(),
     );
     this._subscription = merge(trustedChanged, relayOnlineChanged, tailnetChanged, this._pairing.changed$).subscribe(() => this._push());
@@ -96,11 +96,11 @@ export class DevicesBridgeService implements OnModuleInit, OnModuleDestroy {
    * QR несе крок (`type`/`action`), а не сторінку: яку сторінку відкрити, вирішує веб (`/app/redirects`).
    */
   private _tailnetLink(): DevicePairing {
-    const { dnsName } = this._tailscale.state;
-    if (!this._tailscale.isServing || !dnsName) return { url: null, reason: 'tailnetOff' };
+    const { url } = this._tailscale.state;
+    if (!this._tailscale.isServing || !url) return { url: null, reason: 'tailnetOff' };
     const code = this._pairing.currentCodeInfo('tailnet');
     const query = new URLSearchParams({ type: 'pair', action: 'request', code: code.value });
-    return { url: `https://${dnsName}/app/redirects/?${query}`, expiresAt: new Date(code.expiresAt).toISOString() };
+    return { url: `${url}/app/redirects/?${query}`, expiresAt: new Date(code.expiresAt).toISOString() };
   }
 
   /** Дистанційне: сторінка /pair Web UI на Vercel, яка йде до Mac через relay. Без relay онлайн до Mac не достукатись. */

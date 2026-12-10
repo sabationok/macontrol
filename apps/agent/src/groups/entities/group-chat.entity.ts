@@ -1,5 +1,5 @@
 import type { GroupBotRights, GroupProviderId } from '@macontrol/contracts';
-import { Column, CreateDateColumn, DeleteDateColumn, Entity, Index, PrimaryGeneratedColumn, StateDateColumn, UpdateDateColumn } from '@nest-kit/sqlite';
+import { Column, CreateDateColumn, DeleteDateColumn, Entity, Index, PrimaryGeneratedColumn, StateDateColumn, UpdateDateColumn } from '@my-nestjs-kit/sqlite';
 
 /**
  * Серед живих рядків (не відв'язаних) група провайдера одна і прив'язана одна: часткові унікальні індекси з міграції

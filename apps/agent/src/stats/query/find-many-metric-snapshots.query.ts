@@ -1,5 +1,5 @@
 import type { StatGranularity } from '@macontrol/contracts';
-import { FindManyQueryBase } from '@nest-kit/sqlite';
+import { FindManyQueryBase } from '@my-nestjs-kit/sqlite';
 import type { StatFilter } from '../types/stat-bucket.types';
 
 /** Бакети серій за діапазоном. `subjectId: null` — глобальна серія (`''` у БД); `from` включно, `to` ні. */

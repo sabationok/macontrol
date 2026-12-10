@@ -2,7 +2,7 @@
 import { STORE_MIN_PASSWORD, STORE_PREFIX_PATTERN, type StoreKeysPage, type StorePrefixDetails, type StorePrefixList } from '@macontrol/contracts';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { SoloPage, StatusPage } from '@/shell/solo-page';
-import { Button, Dialog, EmptyState, Field, Panel, Row, Section, TextInput } from '@/ui/primitives';
+import { Button, Dialog, EmptyState, Field, Panel, Row, Section, TextInput } from '@sabationok/umbra-ui';
 import { DAY_SECONDS, formatDate, formatTtl, storeApi, StoreApiError } from './store-api';
 
 const message = (e: unknown) => (e instanceof StoreApiError ? e.message : 'Помилка сховища');

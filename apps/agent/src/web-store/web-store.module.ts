@@ -1,10 +1,17 @@
 import { Global, Module } from '@nestjs/common';
+import { UI_PUBLISHER } from './constants/ui-publisher';
+import { HttpUiPublisher } from './services/http-ui-publisher.service';
+import { WebPortalService } from './services/web-portal.service';
 import { WebStoreService } from './services/web-store.service';
 
-/**
- * Сховище Web UI на Vercel: сервер сам отримує свій префікс і токен і виконує там команди. Глобальний: його читає
- * розділ «Web UI» (стан, зміна пароля), а згодом — публікація розмітки і стану для Vercel.
- */
 @Global()
-@Module({ providers: [WebStoreService], exports: [WebStoreService] })
+@Module({
+  providers: [
+    WebPortalService,
+    WebStoreService,
+    HttpUiPublisher,
+    { provide: UI_PUBLISHER, useExisting: HttpUiPublisher },
+  ],
+  exports: [WebPortalService, WebStoreService, UI_PUBLISHER],
+})
 export class WebStoreModule {}

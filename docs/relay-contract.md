@@ -4,8 +4,8 @@
 > `/api/relay/rooms/:roomId/request`, кукі через `relay:request` і пароль + сесію на Vercel. Чинне:
 > - флоу сполучення, входу, сесії і відкликання для всіх каналів, кукі `mc_device` / `mc_session` —
 >   [auth-flow-spec.md](auth-flow-spec.md);
-> - guard, стратегії, `X-Proxy-Sign`, `X-Relay-Auth`, ціль у сховищі — [auth-proxy-spec.md](auth-proxy-spec.md);
-> - `/api/proxy` у webhooxy (режими `http` | `ws`, коди помилок) — [webhooxy-proxy-request.md](webhooxy-proxy-request.md).
+> - guard, стратегії, `X-Proxy-Sign`, `X-Relay-Auth`, ціль у сховищі — [auth-proxy-spec.md](../apps/agent/docs/auth-proxy-spec.md);
+> - `/api/proxy` у webhooxy (режими `http` | `ws`, коди помилок) — [webhooxy-proxy-request.md](../apps/agent/docs/webhooxy-proxy-request.md).
 >
 > Розділ «Авторизація пристрою: два шари» більше не діє: Vercel не перевіряє сесію, пароль і сесію веде агент, а
 > пристрій через проксі проходить ті самі роути й guard, що й інші канали. Wire-форми webhooxy (`relay:request`,

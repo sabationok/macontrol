@@ -1,0 +1,41 @@
+import { StatGranularity, type UiChartPeriod } from '@macontrol/contracts';
+import { chartPeriodView } from '../../stats/helpers/chart-period-view';
+import { gaugeChartPoints, statPeriodStart, type StatsService } from '../../stats';
+import { MEMORY_APP_STAT_NS } from '../constants/memory';
+
+const GB = 1024 ** 3;
+const MIN = 60_000;
+const HOUR = 60 * MIN;
+const DAY = 24 * HOUR;
+
+/** «5,2 ГБ». */
+const formatGbValue = (gb: number) => `${gb.toLocaleString('uk-UA', { minimumFractionDigits: 1, maximumFractionDigits: 1 })} ГБ`;
+
+const PERIODS = [
+  { id: 'hour', label: 'Година', granularity: StatGranularity.MINUTE, unit: 'minute', span: HOUR, per: 'за хв' },
+  { id: 'day', label: 'День', granularity: StatGranularity.HOUR, unit: 'hour', span: DAY, per: 'за год' },
+  { id: 'week', label: 'Тиждень', granularity: StatGranularity.DAY, unit: 'day', span: 7 * DAY, per: 'за день' },
+] as const;
+
+/**
+ * Графік програми «Статистика» за три періоди з замірів її розміру (`memory.apps`, серія — ключ програми): середнє
+ * в бакеті, ГБ. Стрибок — стовпчик у півтора раза вищий за середнє і на 1 ГБ вищий за попередній.
+ */
+export function memoryAppStats(stats: StatsService, key: string, now = new Date()): UiChartPeriod[] {
+  return PERIODS.map((period) => {
+    const current = statPeriodStart(now, period.granularity);
+    const bucket = period.granularity === StatGranularity.MINUTE ? MIN : period.granularity === StatGranularity.HOUR ? HOUR : DAY;
+    const from = new Date(current.getTime() - period.span + bucket);
+    const timeline = stats.timeline({ namespace: MEMORY_APP_STAT_NS, seriesKey: key, granularity: period.granularity, from, to: new Date(current.getTime() + bucket) });
+    const points = gaugeChartPoints(timeline, 'bytes', 1 / GB);
+    const view = chartPeriodView(points, {
+      unit: period.unit,
+      format: formatGbValue,
+      spike: { ratio: 1.5, minJump: 1 },
+      per: period.per,
+      averageLabel: 'Середнє',
+      empty: 'За цей період ще немає замірів',
+    });
+    return { id: period.id, label: period.label, ...view };
+  });
+}

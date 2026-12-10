@@ -4,7 +4,6 @@ import { requestPath } from '../auth/helpers/request-path';
 import { TAILSCALE_PROXY_ID } from '../tailscale';
 import { AppResponse } from '../common/app-response';
 import { AGENT_CONFIG, type AgentConfig } from '../config/agent-config';
-import { TransportsService } from '../transports';
 import { API_ERROR_CODES, AppException } from '../common/app-exception';
 import { isUiEvent } from './helpers/is-ui-event';
 import { sendCached } from './helpers/send-cached';
@@ -18,16 +17,7 @@ export class UiController {
   constructor(
     private readonly _modules: ModulesService,
     @Inject(AGENT_CONFIG) private readonly _config: AgentConfig,
-    transports: TransportsService,
-  ) {
-    // HTTP-сервер агента: Web UI у домашній мережі (LAN). Поки агент живий — він слухає.
-    transports.register({
-      id: 'web',
-      title: 'Веб',
-      icon: { symbol: 'network', tone: 'accent' },
-      status: () => ({ online: true, hint: `https, порт ${_config.port}` }),
-    });
-  }
+  ) {}
 
   /** Індекс роутів Web UI (scope local). ETag `"local:<rev>"`: той самий — `304` без тіла. */
   @Get('shell')

@@ -128,21 +128,103 @@ enum AppStateJSON {
         return next
     }
 
-    /// `resolveNodeProps`: setting values from their own address, then state values into props (`{props}` /
-    /// `{value}`), component state into a switch's `value` / `disabled` and a button's `disabled`.
+    /// A dictionary of `dicts.options` / `dicts.actions` by id; nil — no such dictionary (the layout's own values stay).
+    private static func dictEntry(_ state: JSONValue, _ kind: String, _ id: JSONValue?) -> [JSONValue]? {
+        guard case .string(let id)? = id, !forbidden.contains(id),
+              case .object(let dicts)? = read(state, "dicts"), case .object(let table)? = dicts[kind],
+              case .array(let entry)? = table[id] else { return nil }
+        return entry
+    }
+
+    /// `fillPath`: `{key}` in a path → the value from the node's `dict.params`.
+    private static func fillPath(_ path: String, _ params: [String: JSONValue]) -> String {
+        var out = path
+        for (key, value) in params {
+            let text: String
+            switch value {
+            case .string(let s): text = s
+            case .number(let n): text = n.rounded() == n ? String(Int(n)) : String(n)
+            default: continue
+            }
+            out = out.replacingOccurrences(of: "{\(key)}", with: text)
+        }
+        return out
+    }
+
+    /// `resolveDictProps`: options from `dict.options` into a row's control (or a select itself), actions from
+    /// `dict.actions` filtered by the ids at `dict.available`, with the node's `dict.params` merged into each action;
+    /// form fields with `bind` take their value from the state. No dictionary → the layout's own values.
+    private static func resolveDict(_ props: [String: JSONValue], _ state: JSONValue) -> [String: JSONValue] {
+        var next = props
+        var params: [String: JSONValue] = [:]
+        if case .object(let ref)? = props["dict"] {
+            if case .object(let p)? = ref["params"] { params = p }
+            if let options = dictEntry(state, "options", ref["options"]) {
+                if case .object(var control)? = next["control"] {
+                    control["options"] = .array(options)
+                    next["control"] = .object(control)
+                } else if next["type"] == .string("select") {
+                    next["options"] = .array(options)
+                }
+            }
+            if let all = dictEntry(state, "actions", ref["actions"]) {
+                var items = all
+                if case .string(let path)? = ref["available"], case .array(let ids)? = read(state, path) {
+                    items = all.filter { item in
+                        guard case .object(let o) = item, let id = o["id"] else { return false }
+                        return ids.contains(id)
+                    }
+                }
+                next["actions"] = .array(items.map { item in
+                    guard !params.isEmpty, case .object(var o) = item, case .object(var action)? = o["action"] else { return item }
+                    var merged: [String: JSONValue] = if case .object(let p)? = action["params"] { p } else { [:] }
+                    for (k, v) in params { merged[k] = v }
+                    action["params"] = .object(merged)
+                    o["action"] = .object(action)
+                    return .object(o)
+                })
+            }
+        }
+        guard case .array(let actions)? = next["actions"] else { return next }
+        next["actions"] = .array(actions.map { item in
+            guard case .object(var o) = item, case .object(var form)? = o["form"], case .array(let fields)? = form["fields"] else { return item }
+            form["fields"] = .array(fields.map { field in
+                guard case .object(var f) = field, case .string(let path)? = f["bind"],
+                      case .string(let value)? = read(state, fillPath(path, params)) else { return field }
+                f["value"] = .string(value)
+                return .object(f)
+            })
+            o["form"] = .object(form)
+            return .object(o)
+        })
+        return next
+    }
+
+    /// `resolveNodeProps`: setting values from their own address, dictionaries, then state values into props
+    /// (`{props}` / `{value}`; `value` on a row or item with a control goes into the control), component state into
+    /// a switch's `value` / `disabled` and a button's `disabled`.
     static func resolve(_ raw: [String: JSONValue], _ state: JSONValue?) -> [String: JSONValue] {
         guard let state else { return raw }
-        let props = resolveSetting(raw, state)
+        let props = resolveDict(resolveSetting(raw, state), state)
         guard case .object(let bind)? = props["bind"] else { return props }
         var next = props
+        // A row or item with a control: `value` goes into the control (a select with an action), as on the web.
+        func put(_ prop: String, _ value: JSONValue) {
+            if prop == "value", next["type"] == .string("row") || next["type"] == .string("item"), case .object(var control)? = next["control"] {
+                control["value"] = value
+                next["control"] = .object(control)
+            } else {
+                next[prop] = value
+            }
+        }
         if case .object(let map)? = bind["props"] {
             for (prop, path) in map where !forbidden.contains(prop) {
-                if case .string(let p) = path, let value = read(state, p) { next[prop] = value }
+                if case .string(let p) = path, let value = read(state, p) { put(prop, value) }
             }
             return next
         }
         if case .string(let path)? = bind["value"], bind["component"] == nil {
-            if let value = read(state, path) { next["value"] = value }
+            if let value = read(state, path) { put("value", value) }
             return next
         }
         guard case .string(let component)? = bind["component"], case .string(let path)? = bind["path"],

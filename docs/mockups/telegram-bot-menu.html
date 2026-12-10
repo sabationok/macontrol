@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><title>Telegram-бот — макет</title>
+<style>
+:root{--card:#161616;--line:#262626;--mut:#8a8a8a;--acc:#ff9f2e;--new:#3d8bff;--mov:#b46bff;--del:#ff5a4e;--bub:#1e2a38;--key:#253546}
+*{box-sizing:border-box}body{margin:0;background:#000;color:#f2f2f2;font:14px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;width:1880px}
+.wrap{display:grid;grid-template-columns:repeat(4,430px);gap:26px;padding:28px}
+h1{font-size:19px;margin:0 0 10px}h1 small{color:var(--mut);font-size:12px;font-weight:400;margin-left:8px}
+h2{font-size:11px;letter-spacing:.12em;color:var(--mut);margin:18px 0 8px;text-transform:uppercase}
+.card{background:var(--card);border-radius:12px;overflow:hidden}
+.row{display:flex;align-items:center;gap:10px;padding:9px 14px;border-top:1px solid var(--line)}.row:first-child{border-top:0}
+.cmd{font:600 13px ui-monospace,monospace;color:#7fb6ff;width:92px}.t{flex:1}.s{color:var(--mut);font-size:12px}
+.bub{background:var(--bub);border-radius:12px 12px 12px 4px;padding:10px 12px;line-height:1.5;white-space:pre-line}
+.bub b{color:#fff}.bub .m{color:#9fb0c4}
+.keys{display:grid;gap:4px;margin-top:4px}.keys.k2{grid-template-columns:1fr 1fr}.keys.k3{grid-template-columns:1fr 1fr 1fr}
+.keys span{background:var(--key);border-radius:7px;padding:7px 4px;text-align:center;font-size:13px}
+.b{font-size:10px;border-radius:4px;padding:1px 5px;margin-left:6px;color:#fff;vertical-align:middle;white-space:nowrap}
+.new{background:var(--new)}.mov{background:var(--mov)}.del{background:var(--del)}
+.hl-new{outline:2px solid var(--new);outline-offset:2px;border-radius:12px}.hl-mov{outline:2px dashed var(--mov);outline-offset:2px;border-radius:12px}
+.gone{opacity:.45;text-decoration:line-through}
+.json{font:12px ui-monospace,monospace;background:#0d0d0d;border-radius:10px;padding:10px 12px;color:#bbb;white-space:pre;line-height:1.45}
+.json .bad{color:#ff8a7a}
+.note{color:var(--mut);font-size:12px;margin:8px 2px 0;line-height:1.5}
+.panel{background:#0d0d0d;border-radius:12px;padding:14px 16px;line-height:1.55}.panel ul{margin:4px 0 10px;padding-left:18px}.panel b{color:#fff}
+.gap{height:14px}.keys span .b{background:var(--new);padding:1px 5px}
+</style></head><body>
+<div class="wrap">
+
+<!-- 1: COMMAND MENU + STATUS -->
+<div>
+ <h1>Бот · меню команд</h1>
+ <div class="card">
+  <div class="row hl-mov"><span class="cmd">/status</span><div class="t">🖥 Стан Mac <span class="b mov">першою, з кінця</span></div></div>
+  <div class="row"><span class="cmd">/awake</span><div class="t">☕️ Awake</div></div>
+  <div class="row"><span class="cmd">/sleep</span><div class="t">🌙 Sleeper</div></div>
+  <div class="row hl-new"><span class="cmd">/keepers</span><div class="t">🛡 Хто тримає сон <span class="b new">нове</span></div></div>
+  <div class="row"><span class="cmd">/media</span><div class="t">🔊 Екран і звук</div></div>
+  <div class="row hl-new"><span class="cmd">/tailscale</span><div class="t">🔗 Tailscale <span class="b new">нове</span></div></div>
+  <div class="row hl-mov"><span class="cmd">/proxy</span><div class="t">📡 Віддалений доступ <span class="b mov">перейменовано з /relay</span></div></div>
+  <div class="row"><span class="cmd">/groups</span><div class="t">👥 Групи</div></div>
+ </div>
+ <p class="note">Порядок — від того, що дивляться найчастіше. «Relay» зникає з наших імен. Попередження про кінець і бот-агент лишаються без команди, як зараз.</p>
+
+ <h1 style="margin-top:24px">/status <small>було</small></h1>
+ <div class="json">system:
+  <span class="bad">sleepBlocked: false</span>
+  battery: 84, power: ac
+  thermal: nominal
+  <span class="bad">lidClosed: false</span>
+keepers:
+  <span class="bad">held: false, by: [], sleeper: false</span>
+media:
+  volume: 40, muted: false
+  <span class="bad">(яскравості немає)</span>
+<span class="bad">awake / sleeper — немає, коли сесії немає</span></div>
+ <p class="note">Червоне — те, що дублює модулі, незрозуміле або зникає без пояснення.</p>
+</div>
+
+<!-- 2: STATUS NOW + AWAKE -->
+<div>
+ <h1>/status <small>стане</small></h1>
+ <div class="bub hl-new"><b>🖥 Стан Mac</b>
+<span class="m">Живлення</span>  від мережі · 84%
+<span class="m">Температура</span>  норма
+<span class="m">Кришка</span>  відкрита
+<span class="m">Мережа</span>  Wi-Fi «Home»
+
+<b>☕️ Awake</b>  сесії немає
+<b>🌙 Sleeper</b>  таймер 0:12 · засне о 23:40
+<b>🛡 Тримають сон</b>  2 — Chrome, Музика
+<b>🔊 Екран і звук</b>  звук 40% · яскравість 70%</div>
+ <div class="keys k3"><span>☕️ Awake</span><span>🌙 Sleeper</span><span>🛡 Хто тримає</span></div>
+ <p class="note">«Система» — лише факти Mac. Awake і Sleeper є завжди, навіть без сесії. Keepers — кількість і хто; деталі в /keepers. Яскравість завжди: коли кришка закрита — «недоступна, кришка закрита».</p>
+
+ <h1 style="margin-top:24px">/awake <small>без сесії</small></h1>
+ <div class="bub hl-mov"><b>☕️ Awake</b>  сесії немає
+<span class="m">Тривалість за замовчуванням</span>  4 год від мережі</div>
+ <div class="keys k3"><span>1 год</span><span>4 год</span><span>До ранку</span></div>
+ <div class="keys"><span>▶️ Старт</span></div>
+ <p class="note"><span class="b mov">виправлено</span> Зараз тут пише «💤 Mac офлайн», хоча Mac онлайн, просто сесії немає.</p>
+
+ <h1 style="margin-top:24px">/awake <small>сесія йде</small></h1>
+ <div class="bub"><b>☕️ Awake</b>  ще 2:49 · до 14:10
+<span class="m">Екран</span>  гасне як у системі
+<span class="m">Кришка</span>  блокувати при закритті</div>
+ <div class="keys k2"><span>⏹ Стоп</span><span>⏸ Пауза <span class="b new">нове</span></span></div>
+ <p class="note">На паузі: «⏸ на паузі · лишилось 2:49» і кнопки «Стоп | Продовжити».</p>
+</div>
+
+<!-- 3: SLEEPER, KEEPERS, TAILSCALE, PROXY -->
+<div>
+ <h1>/sleep</h1>
+ <div class="bub"><b>🌙 Sleeper</b>  засне о 23:40 · ще 0:12</div>
+ <div class="keys k2"><span>⏹ Стоп</span><span>⏸ Пауза <span class="b new">нове</span></span></div>
+ <p class="note">Без таймера — «таймера немає» і кнопки тривалості, як зараз.</p>
+
+ <h1 style="margin-top:22px">/keepers <small>новий екран</small></h1>
+ <div class="bub hl-new"><b>🛡 Хто тримає сон</b>
+Chrome — відео · з 21:05 (1:20)
+Музика — відтворення · з 22:10 (0:15)
+<span class="m">Awake не тримає</span></div>
+ <div class="keys"><span>🔄 Оновити</span></div>
+ <p class="note">Список «хто і з якого часу», а не <i>held / by / sleeper</i>.</p>
+
+ <h1 style="margin-top:22px">/tailscale <small>новий екран</small></h1>
+ <div class="bub hl-new"><b>🔗 Tailscale</b>  підключено
+<span class="m">Адреса</span>  mac.tailnet.ts.net
+<span class="m">Web UI</span>  відкривається через tailnet</div>
+ <div class="keys"><span>🌐 Відкрити Web UI</span></div>
+
+ <h1 style="margin-top:22px">/proxy <small>було /relay</small></h1>
+ <div class="bub hl-mov"><b>📡 Віддалений доступ</b>  вимкнено
+<span class="m">Через webhooxy</span>  вимкнено в налаштуваннях</div>
+ <div class="keys"><span>🔄 Оновити</span></div>
+ <p class="note"><span class="b mov">перейменовано</span> Раніше «📡 Relay» і без стану. Тепер одразу видно, чи працює.</p>
+</div>
+
+<!-- 4: PANEL -->
+<div>
+ <h1>Пояснення</h1>
+ <div class="panel">
+  <span class="b new">нове</span> — зʼявляється · <span class="b mov">переїжджає / перейменовано / виправлено</span> · закреслене — зникає.
+  <br><br><b>Правило:</b> кожна команда відкриває екран свого модуля з його станом зверху і кнопками знизу; без сесії екран каже «сесії немає» і дає старт, а не «Mac офлайн».
+  <br><br><b>/status</b> — зведення: факти Mac і по рядку на кожен модуль, з кнопками переходу в модулі.
+  <br><br><b>Не впевнений:</b>
+  <ul>
+   <li>Назва для /proxy: «Віддалений доступ» чи «Проксі».</li>
+   <li>Чи потрібна в /tailscale кнопка «Відкрити Web UI», чи лише стан.</li>
+   <li>Пауза в боті — одразу разом із паузою в аппці чи пізніше.</li>
+   <li>Вхід у бот через Міа — окремим кроком, тут не намальовано.</li>
+   <li>Цифри, імена і час — заглушки.</li>
+  </ul>
+ </div>
+</div>
+
+</div></body></html>

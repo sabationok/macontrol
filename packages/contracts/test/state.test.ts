@@ -67,5 +67,47 @@ test('resolveNodeProps: пропи зі стейту, стан перемика�
   const sw = { type: 'switch', value: true, bind: defineBind('switch', 'modules.awake.lowBatteryStop', { true: 'on', false: 'off' }, 'off') };
   assert.equal(resolveNodeProps(sw, applyStatePatch(full.state, [{ path: 'modules.awake.lowBatteryStop', value: false }])).value, false);
   const row = { type: 'row', control: { type: 'switch', value: false }, bind: defineBind('switch', 'system.muted', { true: 'on', false: 'off' }, 'off') };
-  assert.deepEqual(resolveNodeProps(row, applyStatePatch(full.state, [{ path: 'system.muted', value: true }])).control, { type: 'switch', value: true });
+  assert.deepEqual(resolveNodeProps(row, applyStatePatch(full.state, [{ path: 'system.muted', value: true }])).control, { type: 'switch', value: true });  const select = { type: 'row', control: { type: 'select', value: 'none' }, bind: { value: 'live.traffic.network1Kind' } };
+  assert.deepEqual(resolveNodeProps(select, applyStatePatch(full.state, [{ path: 'live.traffic.network1Kind', value: 'hotspot' }])).control, { type: 'select', value: 'hotspot' });
+  assert.equal(resolveNodeProps(select, full.state).control, select.control, 'немає значення — як у layout');
+  const both = { type: 'row', control: { type: 'select', value: 'auto' }, bind: defineProps<{ value: unknown; hint: unknown }>({ value: 'live.traffic.network1Cost', hint: 'live.traffic.network1CostHint' }) };
+  const resolvedBoth = resolveNodeProps(both, applyStatePatch(full.state, [{ path: 'live.traffic.network1Cost', value: 'high' }, { path: 'live.traffic.network1CostHint', value: 'за видом — висока' }])) as typeof both & { hint?: string };
+  assert.deepEqual(resolvedBoth.control, { type: 'select', value: 'high' });
+  assert.equal(resolvedBoth.hint, 'за видом — висока');
+});
+
+test('dict: варіанти й доступні дії з довідників, поле форми зі стейту', () => {
+  const state = {
+    dicts: {
+      options: { networkKind: [{ value: 'home', label: 'Домашня' }] },
+      actions: {
+        network: [
+          { id: 'rename', label: 'Перейменувати', variant: 'default', action: { module: 't', name: 'r' }, form: { title: 'Назва', submit: 'OK', fields: [{ name: 'name', label: 'Назва', kind: 'text', bind: 'live.traffic.network{id}Own' }] } },
+          { id: 'trust', label: 'Довірити', variant: 'accent', action: { module: 'w', name: 'add' } },
+          { id: 'untrust', label: 'Не довіряти', variant: 'danger', action: { module: 'w', name: 'remove' } },
+        ],
+      },
+    },
+    live: { traffic: { network1Actions: ['rename', 'untrust'], network1Own: 'Дім' } },
+  };
+  const row = { type: 'row', control: { type: 'select', value: 'home', options: [] }, dict: { options: 'networkKind' } };
+  assert.deepEqual((resolveNodeProps(row, state) as typeof row).control.options, [{ value: 'home', label: 'Домашня' }]);
+  const section = { type: 'section', actions: [], dict: { actions: 'network', available: 'live.traffic.network1Actions', params: { id: 1 } } };
+  const actions = (resolveNodeProps(section, state) as { actions: { id: string; action: { params?: object }; form?: { fields: { value?: string }[] } }[] }).actions;
+  assert.deepEqual(actions[1].action.params, { id: 1 });
+  assert.deepEqual(actions.map((a) => a.id), ['rename', 'untrust']);
+  assert.equal(actions[0].form?.fields[0].value, 'Дім');
+  const missing = { type: 'section', actions: [{ id: 'x' }], dict: { actions: 'nope' } };
+  assert.deepEqual((resolveNodeProps(missing, state) as typeof missing).actions, [{ id: 'x' }], 'немає довідника — запасні з розмітки');
+});
+
+test('item ops change one record of an array by id', () => {
+  const state = { live: { nearby: [{ id: 'phone', rssi: -50 }, { id: 'buds', rssi: -70, name: 'AirPods' }] } };
+  const set = applyStatePatch(state, [{ op: 'item.set', path: 'live.nearby', id: 'buds', set: { rssi: -75, name: null } }]);
+  assert.deepEqual(set.live.nearby, [{ id: 'phone', rssi: -50 }, { id: 'buds', rssi: -75 }]);
+  assert.equal(set.live.nearby[0], state.live.nearby[0]);
+  const added = applyStatePatch(set, [{ op: 'item.add', path: 'live.nearby', item: { id: 'watch', rssi: -60 }, index: 1 }]);
+  assert.deepEqual(added.live.nearby.map((item) => item.id), ['phone', 'watch', 'buds']);
+  const removed = applyStatePatch(added, [{ op: 'item.remove', path: 'live.nearby', id: 'phone' }]);
+  assert.deepEqual(removed.live.nearby.map((item) => item.id), ['watch', 'buds']);
 });

@@ -20,6 +20,8 @@ export const API_ERROR_CODES = {
   agentDisabled: 'AGENT_DISABLED',
   /** Команду цієї групи заборонено з каналу, яким вона прийшла (сторінка «Безпека» на Mac). */
   channelForbidden: 'CHANNEL_FORBIDDEN',
+  /** Запис із Web UI в режимі прев'ю (заголовок `x-macontrol-preview`): сервер лише читає. */
+  previewReadonly: 'PREVIEW_READONLY',
   internal: 'INTERNAL',
 } as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[keyof typeof API_ERROR_CODES];

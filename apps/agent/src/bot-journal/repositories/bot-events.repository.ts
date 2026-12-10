@@ -1,4 +1,4 @@
-import { EntityRepository, IdQuery, SqliteRepository } from '@nest-kit/sqlite';
+import { EntityRepository, IdQuery, SqliteRepository } from '@my-nestjs-kit/sqlite';
 import { BotEventEntity } from '../entities/bot-event.entity';
 import { FindManyBotEventsQuery } from '../query/find-many-bot-events.query';
 

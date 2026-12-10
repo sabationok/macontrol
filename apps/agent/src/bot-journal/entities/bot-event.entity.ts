@@ -1,4 +1,4 @@
-import { Column, Entity, PrimaryGeneratedColumn } from '@nest-kit/sqlite';
+import { Column, Entity, PrimaryGeneratedColumn } from '@my-nestjs-kit/sqlite';
 import type { ModuleSource } from '../../modules/types/module-source';
 import type { BotEventRecord, BotEventType } from '../types/bot-event.types';
 

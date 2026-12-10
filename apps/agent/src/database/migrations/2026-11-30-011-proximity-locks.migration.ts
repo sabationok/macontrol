@@ -1,4 +1,4 @@
-import { defineMigration } from '@nest-kit/sqlite';
+import { defineMigration } from '@my-nestjs-kit/sqlite';
 
 /** Блокування «Поруч»: по одному рядку на кожне блокування, для статистики на сторінці. */
 export const proximityLocksMigration = defineMigration({

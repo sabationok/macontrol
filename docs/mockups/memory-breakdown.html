@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><title>Памʼять — розбивка програм, макет</title>
+<style>
+:root{--bg:#000;--card:#161616;--line:#262626;--tx:#f2f2f2;--mut:#8a8a8a;--acc:#ff9f2e;--yel:#f5c542;--red:#ff5a4e;--grn:#4cd964;--new:#3d8bff;--vio:#a78bfa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;width:1860px}
+.wrap{display:grid;grid-template-columns:420px 420px 440px 1fr;gap:26px;padding:28px}
+h1{font-size:19px;margin:0 0 14px}h2{font-size:11px;letter-spacing:.12em;color:var(--mut);margin:22px 0 8px;text-transform:uppercase;display:flex;align-items:center;gap:8px}
+.card{background:var(--card);border-radius:12px;overflow:hidden}.row{display:flex;align-items:center;gap:10px;padding:12px 16px;border-top:1px solid var(--line)}.row:first-child{border-top:0}
+.row .t{flex:1}.row .s{color:var(--mut);font-size:12px;margin-top:2px}.v{color:#ddd}
+.tabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin-bottom:6px}.tabs>span{padding:8px 0;color:var(--mut)}.tabs>.on{color:#fff;border-bottom:2px solid var(--acc)}
+.crumb{color:var(--mut);font-size:13px;margin:-6px 0 12px}.crumb b{color:#fff;font-weight:500}
+.pill{font-size:12px;padding:4px 10px;border-radius:20px;background:#262626;color:#ddd;white-space:nowrap}
+.pill i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#888;margin-right:6px;vertical-align:middle}
+.btn{background:#2a2a2a;border-radius:7px;padding:5px 11px;font-size:13px}.btn.dang{color:var(--red)}
+.new{font-size:10px;background:var(--new);color:#fff;border-radius:4px;padding:1px 5px;vertical-align:middle;font-weight:600;letter-spacing:0;text-transform:none}
+.isnew{outline:2px solid var(--new);outline-offset:-2px;border-radius:12px}
+.rownew{box-shadow:inset 3px 0 0 var(--new)}
+.note{color:var(--mut);font-size:12px;margin:8px 2px;line-height:1.5}
+.panel{background:#0d0d0d;border-radius:12px;padding:14px 18px;line-height:1.55}.panel ul{margin:4px 0 10px;padding-left:18px}.panel b{color:#fff}
+.seg{display:inline-flex;background:#0b0b0b;border-radius:8px;padding:3px;margin-left:auto;text-transform:none;letter-spacing:0}.seg span{padding:3px 10px;border-radius:6px;color:#bbb;font-size:12px;font-weight:500}.seg .on{background:#2a2a2a;color:#fff}
+.segwrap{outline:2px solid var(--new);border-radius:9px}
+.donut{display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px 16px}
+.legend{width:100%;font-size:13px}.legend div{display:flex;align-items:center;gap:8px;padding:6px 2px;border-top:1px solid var(--line)}.legend div:first-child{border-top:0}.legend i{width:10px;height:10px;border-radius:3px;flex:none}.legend span{flex:1;color:#ddd}.legend em{font-style:normal;color:var(--mut)}.legend b{color:var(--mut);font-weight:400}
+.chev{color:var(--mut);font-size:16px}
+.chip{font-size:11px;color:var(--mut);background:#202020;border-radius:5px;padding:2px 6px;margin-left:6px}
+.sw{width:34px;height:20px;border-radius:10px;background:var(--grn);position:relative;flex:none}.sw:after{content:"";position:absolute;right:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff}
+.sw.off{background:#3a3a3a}.sw.off:after{right:auto;left:2px}
+.sel{background:#2a2a2a;border-radius:7px;padding:4px 10px;font-size:12px;color:#ddd;white-space:nowrap}
+</style></head><body>
+<div class="wrap">
+
+<!-- ===== 1. Огляд · Список ===== -->
+<div>
+ <h1>Памʼять · Огляд</h1>
+ <div class="tabs"><span class="on">Огляд</span><span>Історія</span><span>Налаштування</span></div>
+ <h2>Зараз</h2>
+ <div class="card"><div class="row"><div class="t">Зайнято · Своп · Стиснуто<div class="s">без змін</div></div></div></div>
+
+ <h2>Найбільше їдять <span class="seg segwrap"><span class="on">Список</span><span>Коло</span></span></h2>
+ <div class="card">
+  <div class="row rownew"><div class="t">node<div class="s">49 процесів · 5 проєктів · стабільно</div></div><span class="pill"><i style="background:#3d8bff"></i>5,3 ГБ</span><span class="chev">›</span></div>
+  <div class="row rownew"><div class="t">Google Chrome<div class="s">41 процес · стабільно</div></div><span class="pill"><i style="background:#a78bfa"></i>3,1 ГБ</span><span class="chev">›</span></div>
+  <div class="row rownew"><div class="t">Claude<div class="s">27 процесів · стабільно</div></div><span class="pill"><i style="background:#ff9f2e"></i>2,8 ГБ</span><span class="chev">›</span></div>
+  <div class="row rownew"><div class="t">ChatGPT<div class="s">19 процесів · стабільно</div></div><span class="pill"><i style="background:#4cd964"></i>1,2 ГБ</span><span class="chev">›</span></div>
+  <div class="row"><div class="t">Claude Code<div class="s">4 процеси · стабільно</div></div><span class="pill"><i style="background:#f5c542"></i>0,9 ГБ</span><span class="chev">›</span></div>
+ </div>
+ <p class="note">Сегмент «Список | Коло» у заголовку секції перемикає вигляд тієї самої секції. Кожен рядок відкривається (›) — там його процеси. «Закрити…» переїжджає всередину, на сторінку програми.</p>
+</div>
+
+<!-- ===== 2. Огляд · Коло ===== -->
+<div>
+ <h1>Памʼять · Огляд</h1>
+ <div class="tabs"><span class="on">Огляд</span><span>Історія</span><span>Налаштування</span></div>
+ <h2>Зараз</h2>
+ <div class="card"><div class="row"><div class="t">Зайнято · Своп · Стиснуто<div class="s">без змін</div></div></div></div>
+
+ <h2>Найбільше їдять <span class="seg segwrap"><span>Список</span><span class="on">Коло</span></span></h2>
+ <div class="card isnew">
+  <div class="donut">
+   <svg width="170" height="170" viewBox="0 0 42 42">
+    <circle cx="21" cy="21" r="15.9" fill="none" stroke="#262626" stroke-width="6"/>
+    <circle cx="21" cy="21" r="15.9" fill="none" stroke="#3d8bff" stroke-width="6" stroke-dasharray="22 78" stroke-dashoffset="25"/>
+    <circle cx="21" cy="21" r="15.9" fill="none" stroke="#a78bfa" stroke-width="6" stroke-dasharray="13 87" stroke-dashoffset="3"/>
+    <circle cx="21" cy="21" r="15.9" fill="none" stroke="#ff9f2e" stroke-width="6" stroke-dasharray="12 88" stroke-dashoffset="90"/>
+    <circle cx="21" cy="21" r="15.9" fill="none" stroke="#4cd964" stroke-width="6" stroke-dasharray="5 95" stroke-dashoffset="78"/>
+    <circle cx="21" cy="21" r="15.9" fill="none" stroke="#f5c542" stroke-width="6" stroke-dasharray="4 96" stroke-dashoffset="73"/>
+    <circle cx="21" cy="21" r="15.9" fill="none" stroke="#5a5a5a" stroke-width="6" stroke-dasharray="26 74" stroke-dashoffset="69"/>
+    <text x="21" y="20.5" text-anchor="middle" fill="#fff" font-size="5" font-weight="600">19,8</text>
+    <text x="21" y="26" text-anchor="middle" fill="#8a8a8a" font-size="3">з 24 ГБ</text>
+   </svg>
+   <div class="legend">
+    <div><i style="background:#3d8bff"></i><span>node</span><em>5,3 ГБ</em><span class="chev">›</span></div>
+    <div><i style="background:#a78bfa"></i><span>Google Chrome</span><em>3,1 ГБ</em><span class="chev">›</span></div>
+    <div><i style="background:#ff9f2e"></i><span>Claude</span><em>2,8 ГБ</em><span class="chev">›</span></div>
+    <div><i style="background:#4cd964"></i><span>ChatGPT</span><em>1,2 ГБ</em><span class="chev">›</span></div>
+    <div><i style="background:#f5c542"></i><span>Claude Code</span><em>0,9 ГБ</em><span class="chev">›</span></div>
+    <div><i style="background:#5a5a5a"></i><span>Інші й система</span><em>6,5 ГБ</em></div>
+    <div><i style="background:#262626"></i><span>Вільно</span><em>4,2 ГБ</em></div>
+   </div>
+  </div>
+ </div>
+ <p class="note">Те саме місце, інший вигляд: коло і коротка легенда замість списку. Легенда теж відкривається (›). Вибір вигляду памʼятає клієнт.</p>
+</div>
+
+<!-- ===== 3. Програма · node ===== -->
+<div>
+ <h1 style="font-size:15px;font-weight:500;color:var(--mut)">Памʼять › Огляд › <b style="color:#fff">node</b> <span class="new">нове</span></h1>
+ <div class="tabs"><span class="on">Огляд</span><span style="color:#555">Історія — пізніше</span></div>
+ <h2>Зараз</h2>
+
+ <div class="card isnew">
+  <div class="row"><div class="t">Разом<div class="s">49 процесів · стабільно</div></div><span class="pill"><i style="background:#3d8bff"></i>5,3 ГБ</span></div>
+  <div class="row"><div class="t">Найбільший процес<div class="s">next-server · macontrol</div></div><span class="v">0,8 ГБ</span></div>
+ </div>
+
+ <h2>Процеси <span class="seg"><span>Список</span><span class="on">Коло</span></span></h2>
+ <div class="card isnew">
+  <div class="donut">
+   <svg width="150" height="150" viewBox="0 0 42 42">
+    <circle cx="21" cy="21" r="15.9" fill="none" stroke="#3d8bff" stroke-width="6" stroke-dasharray="36 64" stroke-dashoffset="25"/>
+    <circle cx="21" cy="21" r="15.9" fill="none" stroke="#a78bfa" stroke-width="6" stroke-dasharray="30 70" stroke-dashoffset="89"/>
+    <circle cx="21" cy="21" r="15.9" fill="none" stroke="#4cd964" stroke-width="6" stroke-dasharray="13 87" stroke-dashoffset="59"/>
+    <circle cx="21" cy="21" r="15.9" fill="none" stroke="#f5c542" stroke-width="6" stroke-dasharray="11 89" stroke-dashoffset="46"/>
+    <circle cx="21" cy="21" r="15.9" fill="none" stroke="#5a5a5a" stroke-width="6" stroke-dasharray="10 90" stroke-dashoffset="35"/>
+    <text x="21" y="22.5" text-anchor="middle" fill="#fff" font-size="5" font-weight="600">5,3 ГБ</text>
+   </svg>
+   <div class="legend">
+    <div><i style="background:#3d8bff"></i><span>macontrol <b>· 9</b></span><em>1,9 ГБ</em><span class="chev">›</span></div>
+    <div><i style="background:#a78bfa"></i><span>mia <b>· 14</b></span><em>1,6 ГБ</em><span class="chev">›</span></div>
+    <div><i style="background:#4cd964"></i><span>webhooxy <b>· 6</b></span><em>0,7 ГБ</em><span class="chev">›</span></div>
+    <div><i style="background:#f5c542"></i><span>MCP-сервери <span class="chip">без проєкту</span> <b>· 11</b></span><em>0,6 ГБ</em><span class="chev">›</span></div>
+    <div><i style="background:#5a5a5a"></i><span>Інші <b>· 9</b></span><em>0,5 ГБ</em><span class="chev">›</span></div>
+   </div>
+  </div>
+ </div>
+ <p class="note">Вкладена сторінка програми: /memory/node, /memory/claude, /memory/chrome — однакова для всіх. Свій огляд і процеси списком або колом. node сам групується за проєктами, решта — за назвою процесу, без налаштувань. Кнопки «Закрити…» тут немає: node закривати цілком не можна, процесами керуватиме раннер.</p>
+
+ <h2 style="margin-top:26px">/memory/chrome · Процеси <span class="seg"><span class="on">Список</span><span>Коло</span></span></h2>
+ <div class="card">
+  <div class="row"><div class="t">Google Chrome Helper (Renderer)<div class="s">32 процеси</div></div><span class="v">2,2 ГБ</span></div>
+  <div class="row"><div class="t">Google Chrome Helper (GPU)<div class="s">1 процес</div></div><span class="v">0,4 ГБ</span></div>
+  <div class="row"><div class="t">Google Chrome<div class="s">1 процес</div></div><span class="v">0,3 ГБ</span></div>
+ </div>
+ <p class="note">Chrome групується за назвою процесу: видно, що їсть — вкладки, GPU, сам браузер. «Закрити…» — в огляді сторінки програми (не показано).</p>
+</div>
+
+<!-- ===== Панель ===== -->
+<div>
+ <h2>Легенда</h2>
+ <div class="panel">
+  <span class="new">нове</span> синя рамка — нова картка або сторінка; синя смуга зліва — рядок, що змінюється (зʼявляється ›, переїжджає «Закрити…»). Нічого не прибирається.
+ </div>
+
+ <h2>Правило</h2>
+ <div class="panel">
+  Одна схема на двох рівнях: усі програми — Список | Коло; програма відкривається вкладеною сторінкою /memory/&lt;програма&gt; зі своїм оглядом і процесами — Список | Коло. Додаткових налаштувань немає.
+ </div>
+
+ <h2>Хто що робить</h2>
+ <div class="panel">
+  <b>Воркер</b> знімає процеси з робочою папкою й назвою.<br>
+  <b>Сервер</b> групує (node — за проєктом, решта — за назвою процесу), складає «Інші», будує вкладену сторінку програми.<br>
+  <b>Клієнти</b> малюють коло новим компонентом бібліотеки (веб і Mac) і памʼятають вибраний вигляд, як тему.<br>
+  Процесор зараз — той самий шаблон на «Сервер · Огляд»: секція «Хто вантажить процесор» зі «Список | Коло» і тією ж сторінкою програми.
+ </div>
+
+ <h2>Не впевнений</h2>
+ <div class="panel">
+  <ul>
+   <li>«Закрити…» лише на сторінці програми — ок, чи лишити й у рядку списку?</li>
+   <li>Вигляд «Список | Коло» памʼятає кожен клієнт сам (як тему) — чи один на всіх, на сервері?</li>
+   <li>Група node (проєкт) відкривається ще глибше, до окремих процесів, — чи досить груп?</li>
+   <li>Цифри й назви — заглушки.</li>
+  </ul>
+ </div>
+</div>
+
+</div></body></html>

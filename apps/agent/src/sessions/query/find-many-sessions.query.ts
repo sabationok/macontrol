@@ -1,4 +1,4 @@
-import { FindManyQueryBase } from '@nest-kit/sqlite';
+import { FindManyQueryBase } from '@my-nestjs-kit/sqlite';
 
 export class FindManySessionsQuery extends FindManyQueryBase {
   ended?: boolean;

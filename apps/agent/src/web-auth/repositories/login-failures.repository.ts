@@ -1,4 +1,4 @@
-import { EntityRepository, LessThan, MoreThan, SqliteRepository, type SqliteWhereBuilder, type SqliteWhereQuery } from '@nest-kit/sqlite';
+import { EntityRepository, LessThan, MoreThan, SqliteRepository, type SqliteWhereBuilder, type SqliteWhereQuery } from '@my-nestjs-kit/sqlite';
 import { LoginFailureEntity } from '../entities/login-failure.entity';
 import { FindManyLoginFailuresQuery } from '../query/find-many-login-failures.query';
 import { FindOneLoginFailureQuery } from '../query/find-one-login-failure.query';

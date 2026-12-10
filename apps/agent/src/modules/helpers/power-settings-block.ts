@@ -51,7 +51,7 @@ export function sessionSettingsSection(ctx: ModuleContext, module: string, keys:
     id: 'session-settings',
     type: 'section',
     title: 'Розширені налаштування',
-    collapsible: {},
+    modal: { open: 'Відкрити' },
     locked: {
       when: branch === 'sessions.awake' ? showWhen('sessions.awake.phase', 'running') : showWhen('sessions.sleeper.phase', 'running'),
       hint: 'Постав на паузу, щоб змінити',

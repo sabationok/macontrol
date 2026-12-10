@@ -1,4 +1,4 @@
-import { EntityRepository, IdQuery, SqliteRepository } from '@nest-kit/sqlite';
+import { EntityRepository, IdQuery, SqliteRepository } from '@my-nestjs-kit/sqlite';
 import { LogEntity } from '../entities/log.entity';
 import { FindManyLogsQuery } from '../query/find-many-logs.query';
 

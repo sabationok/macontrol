@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><title>Памʼять — процеси групи, макет</title>
+<style>
+:root{--bg:#000;--card:#161616;--line:#262626;--tx:#f2f2f2;--mut:#8a8a8a;--acc:#ff9f2e;--yel:#f5c542;--red:#ff5a4e;--grn:#4cd964;--new:#3d8bff;--vio:#a78bfa}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;width:1500px}
+.wrap{display:grid;grid-template-columns:420px 420px 440px 1fr;gap:26px;padding:28px}
+h1{font-size:19px;margin:0 0 14px}h2{font-size:11px;letter-spacing:.12em;color:var(--mut);margin:22px 0 8px;text-transform:uppercase;display:flex;align-items:center;gap:8px}
+.card{background:var(--card);border-radius:12px;overflow:hidden}.row{display:flex;align-items:center;gap:10px;padding:12px 16px;border-top:1px solid var(--line)}.row:first-child{border-top:0}
+.row .t{flex:1}.row .s{color:var(--mut);font-size:12px;margin-top:2px}.v{color:#ddd}
+.tabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin-bottom:6px}.tabs>span{padding:8px 0;color:var(--mut)}.tabs>.on{color:#fff;border-bottom:2px solid var(--acc)}
+.crumb{color:var(--mut);font-size:13px;margin:-6px 0 12px}.crumb b{color:#fff;font-weight:500}
+.pill{font-size:12px;padding:4px 10px;border-radius:20px;background:#262626;color:#ddd;white-space:nowrap}
+.pill i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#888;margin-right:6px;vertical-align:middle}
+.btn{background:#2a2a2a;border-radius:7px;padding:5px 11px;font-size:13px}.btn.dang{color:var(--red)}
+.new{font-size:10px;background:var(--new);color:#fff;border-radius:4px;padding:1px 5px;vertical-align:middle;font-weight:600;letter-spacing:0;text-transform:none}
+.isnew{outline:2px solid var(--new);outline-offset:-2px;border-radius:12px}
+.rownew{box-shadow:inset 3px 0 0 var(--new)}
+.note{color:var(--mut);font-size:12px;margin:8px 2px;line-height:1.5}
+.panel{background:#0d0d0d;border-radius:12px;padding:14px 18px;line-height:1.55}.panel ul{margin:4px 0 10px;padding-left:18px}.panel b{color:#fff}
+.seg{display:inline-flex;background:#0b0b0b;border-radius:8px;padding:3px;margin-left:auto;text-transform:none;letter-spacing:0}.seg span{padding:3px 10px;border-radius:6px;color:#bbb;font-size:12px;font-weight:500}.seg .on{background:#2a2a2a;color:#fff}
+.segwrap{outline:2px solid var(--new);border-radius:9px}
+.donut{display:flex;flex-direction:column;align-items:center;gap:12px;padding:18px 16px}
+.legend{width:100%;font-size:13px}.legend div{display:flex;align-items:center;gap:8px;padding:6px 2px;border-top:1px solid var(--line)}.legend div:first-child{border-top:0}.legend i{width:10px;height:10px;border-radius:3px;flex:none}.legend span{flex:1;color:#ddd}.legend em{font-style:normal;color:var(--mut)}.legend b{color:var(--mut);font-weight:400}
+.chev{color:var(--mut);font-size:16px}
+.chip{font-size:11px;color:var(--mut);background:#202020;border-radius:5px;padding:2px 6px;margin-left:6px}
+.sw{width:34px;height:20px;border-radius:10px;background:var(--grn);position:relative;flex:none}.sw:after{content:"";position:absolute;right:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff}
+.sw.off{background:#3a3a3a}.sw.off:after{right:auto;left:2px}
+.sel{background:#2a2a2a;border-radius:7px;padding:4px 10px;font-size:12px;color:#ddd;white-space:nowrap}
+</style></head><body>
+<style>
+.wrap{grid-template-columns:420px 440px 1fr}
+.fill{position:relative;isolation:isolate}.fill:before{content:"";position:absolute;inset:0 auto 0 0;width:var(--w);background:color-mix(in srgb,var(--c) 16%,transparent);z-index:-1}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--c);flex:none}
+.kind{font-size:11px;color:var(--mut);background:#202020;border-radius:5px;padding:1px 6px;margin-left:6px}
+.full{display:flex;margin:0;width:100%}.full span{flex:1;text-align:center}
+</style></head><body>
+<div class="wrap">
+
+<div>
+ <h1>Памʼять · Огляд › node</h1>
+ <h2>Процеси</h2>
+ <div class="card">
+  <div style="padding:12px"><span class="seg full"><span class="on">Список</span><span>Коло</span></span></div>
+  <div class="row fill rownew" style="--w:30%;--c:#ff9f2e"><span class="dot"></span><div class="t">fintrack<div class="s">16 процесів · найбільший nest 0,5 ГБ</div></div><span class="v">1,8 ГБ</span><span class="chev">›</span></div>
+  <div class="row fill rownew" style="--w:22%;--c:#a78bfa"><span class="dot"></span><div class="t">macontrol<div class="s">9 процесів · найбільший node 0,5 ГБ</div></div><span class="v">1,3 ГБ</span><span class="chev">›</span></div>
+  <div class="row fill rownew" style="--w:17%;--c:#4cd964"><span class="dot"></span><div class="t">tasker<div class="s">7 процесів · найбільший nest 0,4 ГБ</div></div><span class="v">1,0 ГБ</span><span class="chev">›</span></div>
+  <div class="row fill" style="--w:6%;--c:#5a5a5a"><span class="dot"></span><div class="t">Без проєкту<div class="s">5 процесів</div></div><span class="v">0,3 ГБ</span><span class="chev">›</span></div>
+ </div>
+ <p class="note">Рядки груп стають відкривними (›), як шматки в колі. Решта сторінки без змін.</p>
+</div>
+
+<div>
+ <h1>Памʼять › Огляд › node › <b>fintrack</b> <span class="new">нове</span></h1>
+ <h2>Зараз</h2>
+ <div class="card isnew">
+  <div class="row"><div class="t">Разом<div class="s">16 процесів</div></div><span class="v">1,8 ГБ</span></div>
+  <div class="row"><div class="t">Сам застосунок<div class="s">api, ui</div></div><span class="v">0,15 ГБ</span></div>
+  <div class="row"><div class="t">Обгортки й вочери<div class="s">pnpm, dev-dashboard, nest --watch, tsc --watch</div></div><span class="v">0,6 ГБ</span></div>
+ </div>
+ <h2>Процеси</h2>
+ <div class="card isnew">
+  <div style="padding:12px"><span class="seg full"><span class="on">Список</span><span>Коло</span></span></div>
+  <div class="row fill" style="--w:22%;--c:#a78bfa"><span class="dot"></span><div class="t">pnpm<span class="kind">обгортка</span><div class="s">8 процесів: dev:api, ui dev, shared build:watch</div></div><span class="v">0,4 ГБ</span></div>
+  <div class="row fill" style="--w:8%;--c:#a78bfa"><span class="dot"></span><div class="t">dev-dashboard run<span class="kind">обгортка</span><div class="s">2 процеси · 2 год</div></div><span class="v">136 МБ</span></div>
+  <div class="row fill" style="--w:5%;--c:#3d8bff"><span class="dot"></span><div class="t">vite<span class="kind">UI</span><div class="s">apps/ui · 2 год</div></div><span class="v">77 МБ</span></div>
+  <div class="row fill" style="--w:4%;--c:#3d8bff"><span class="dot"></span><div class="t">dist/main<span class="kind">API</span><div class="s">apps/api · 2 год</div></div><span class="v">68 МБ</span></div>
+  <div class="row fill" style="--w:3%;--c:#ff9f2e"><span class="dot"></span><div class="t">nest start --watch<span class="kind">вочер</span><div class="s">apps/api · 2 год</div></div><span class="v">55 МБ</span></div>
+  <div class="row fill" style="--w:3%;--c:#5a5a5a"><span class="dot"></span><div class="t">lmstudio-mcp<span class="kind">MCP</span><div class="s">2 процеси · найстаріший 3 дні</div></div><span class="v">55 МБ</span></div>
+  <div class="row fill" style="--w:3%;--c:#ff9f2e"><span class="dot"></span><div class="t">tsc -b --watch<span class="kind">вочер</span><div class="s">packages/shared · 2 год</div></div><span class="v">46 МБ</span></div>
+ </div>
+ <p class="note">Нова третя сторінка: процеси однієї групи. Назва — коротка команда, мітка — що це (UI, API, вочер, обгортка, MCP), під нею — папка і скільки працює. Однакові обгортки злиті в один рядок з лічильником. Заливка — частка від усієї групи. Значення — зі сьогоднішнього заміру, округлені; сума не збігається з «Разом», бо воркер рахує ширше за список процесів.</p>
+</div>
+
+<div>
+ <h2>Легенда</h2>
+ <div class="panel"><span class="new">нове</span> синя рамка — нова сторінка; синя смуга зліва — рядок став відкривним (›). Нічого не прибирається.</div>
+ <h2>Правило</h2>
+ <div class="panel">Та сама схема ще на рівень глибше: програма › група › процеси. Хто що робить: воркер шле склад групи (команда, папка, памʼять, вік), сервер вирішує мітку і зливає обгортки, вебі лише малює.</div>
+ <h2>Не впевнений</h2>
+ <div class="panel"><ul>
+  <li>Мітки «обгортка / вочер / MCP» — за назвою команди. Чи вистачить такого правила?</li>
+  <li>Картка «Сам застосунок / Обгортки й вочери» в «Зараз» — корисна, чи досить списку?</li>
+  <li>Показувати вік процесу? Він підсвічує забуті (як lmstudio-mcp на 3 дні).</li>
+  <li>«Закрити процес» тут немає — це раннер, пізніше. Ок?</li>
+  <li>MCP-сервери (lmstudio-mcp тощо) запускає кожна сесія Claude, а не проєкт. Пропоную окрему групу «MCP-сервери» у node замість приписувати їх проєкту за папкою.</li>
+  <li>Тільки для node чи й для Chrome (групи вкладок) теж?</li>
+ </ul></div>
+</div>
+
+</div></body></html>

@@ -25,7 +25,7 @@ struct UiConfirm: Decodable, Hashable {
 struct UiFormField: Decodable, Hashable, Identifiable {
     var name: String
     var label: String
-    /// text | password | url | select; невідомий вид малюється як text.
+    /// text | password | url | number | select; невідомий вид малюється як text.
     var kind: String
     var value: String?
     var placeholder: String?
@@ -35,6 +35,11 @@ struct UiFormField: Decodable, Hashable, Identifiable {
     /// Ім'я поля, з яким значення має збігтися («Повторіть пароль»).
     var sameAs: String?
     var options: [UiOption]?
+    /// Лише для `number`: межі, крок і одиниця праворуч від поля.
+    var min: Double?
+    var max: Double?
+    var step: Double?
+    var unit: String?
 
     var id: String { name }
 }
@@ -71,7 +76,6 @@ struct UiTag: Decodable, Hashable {
 struct UiStatusBadge: Decodable, Hashable {
     var label: String
     var tone: UiTone
-    var pulse: Bool?
 }
 
 /// Картка елемента: заголовок (назва; праворуч статус, керування, дії), теги, значення для копіювання, коментар.

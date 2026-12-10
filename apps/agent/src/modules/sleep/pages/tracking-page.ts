@@ -5,10 +5,13 @@ import { SLEEP_TRACKING_PAGE } from '../constants/sleep-pages';
 import { SLEEP_OUTCOME, sleepTimerOutcome } from '../helpers/sleep-timer-outcome';
 import { sleepTimerPoints } from '../helpers/sleep-timer-points';
 
-/** «Трекінг» Sleeper: той самий лейаут, що в Awake — вкладки періоду, підсумок і графік таймерів за наслідком. */
-export function buildSleepTrackingPage(ctx: ModuleContext, timers: SleepTimerRecord[]): UiPage {
+/**
+ * «Трекінг» Sleeper: той самий лейаут, що в Awake — вкладки періоду, підсумок і графік таймерів за наслідком.
+ * `timers` читає історію щоразу, коли рахуються точки й підсумок (щотіку), а не раз на старті.
+ */
+export function buildSleepTrackingPage(ctx: ModuleContext, timers: () => SleepTimerRecord[]): UiPage {
   const inWindow = (window: { from: Date; to: Date }) =>
-    timers.filter((timer) => new Date(timer.startedAt) >= window.from && new Date(timer.startedAt) < window.to);
+    timers().filter((timer) => new Date(timer.startedAt) >= window.from && new Date(timer.startedAt) < window.to);
   return buildStatsPage(ctx, {
     id: SLEEP_TRACKING_PAGE,
     module: 'sleep',
@@ -26,7 +29,7 @@ export function buildSleepTrackingPage(ctx: ModuleContext, timers: SleepTimerRec
             tones: { [SLEEP_OUTCOME.slept]: 'indigo', [SLEEP_OUTCOME.cancelled]: 'gray', [SLEEP_OUTCOME.running]: 'green' },
             format: 'count',
             total: true,
-            points: (window) => sleepTimerPoints(timers, window),
+            points: (window) => sleepTimerPoints(timers(), window),
           },
         ],
       },

@@ -108,7 +108,7 @@ export class RelayHostService implements OnModuleInit, OnModuleDestroy {
       this.syncEnabled();
     }
     // Статус міг не змінитись (off → off), а «Підключення» змінилось.
-    this._modules.treeChanged$.next();
+    this._modules.dataChanged$.next();
   }
 
   /** DEST, workspace і room — з увімкненого вебхука `relay`; токен воркспейсу й ключ JWT — глобальні секрети. */
@@ -177,7 +177,7 @@ export class RelayHostService implements OnModuleInit, OnModuleDestroy {
     this._logger.warn(`Relay limits rejected: ${error}`);
     this._track(RELAY_METRICS.errors);
     this._state.setLimits({ error });
-    this._modules.treeChanged$.next();
+    this._modules.dataChanged$.next();
     this._notifications.notify({ source: 'relay', type: 'limits', title: '⚠️ webhooxy не прийняв ліміти', fields: { error } });
   }
 
@@ -292,7 +292,7 @@ export class RelayHostService implements OnModuleInit, OnModuleDestroy {
       proxy: RELAY_PROXY_ID,
       authorizedAt: new Date().toISOString(),
     });
-    this._modules.treeChanged$.next();
+    this._modules.dataChanged$.next();
     return { allow: true, sub: check.claims.sub };
   }
 
@@ -318,7 +318,7 @@ export class RelayHostService implements OnModuleInit, OnModuleDestroy {
   private _setStatus(...args: Parameters<RelayStateService['setStatus']>) {
     const before = this._state.state;
     this._state.setStatus(...args);
-    if (this._state.state !== before) this._modules.treeChanged$.next();
+    if (this._state.state !== before) this._modules.dataChanged$.next();
   }
 
   /** Поля override з select-ів Webhooxy; handshake і `relay:limits` беруть одне й те саме. */
@@ -333,7 +333,7 @@ export class RelayHostService implements OnModuleInit, OnModuleDestroy {
     const maxPayloadBytes = effective.maxPayloadBytes;
     this._maxPayloadBytes = typeof maxPayloadBytes === 'number' ? maxPayloadBytes : RELAY_MAX_PAYLOAD_BYTES;
     this._state.setLimits({ effective, override: envelope.meta?.source?.override ?? false, error: null });
-    this._modules.treeChanged$.next();
+    this._modules.dataChanged$.next();
   }
 
   private _deny(viewerId: string, reason: string) {

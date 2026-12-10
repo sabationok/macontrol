@@ -88,6 +88,10 @@ export const TOUCH_SCRIPT =
 /** Поріг «свого» TTL: коротший за добу (або за половину TTL префікса, якщо той малий) — клієнтів, його не чіпаємо. */
 export const ownTtlLimit = (ttlSeconds: number) => Math.min(24 * 3600, Math.floor(ttlSeconds / 2));
 
+export function touchKey(key: string, ttlSeconds: number): Arg[] {
+  return ['EVAL', TOUCH_SCRIPT, 1, key, ttlSeconds, ownTtlLimit(ttlSeconds)];
+}
+
 export const STORE_MAX_COMMANDS = 100;
 const MAX_KEY_LENGTH = 512;
 const MAX_SCAN_COUNT = 1000;
@@ -148,7 +152,7 @@ function planScan(args: Arg[], root: string, at: string): Arg[] {
  * Перевіряє і переписує команди клієнта. `root` — повний префікс ключів (`macontrol:store:data:<prefix>:`), він
  * не містить символів шаблону, тож і MATCH лишається в його межах.
  */
-export function planCommands(commands: unknown, root: string, ttlSeconds: number): StorePlan {
+export function planCommands(commands: unknown, root: string, ttlSeconds: number, skipTouchKey?: string): StorePlan {
   if (!Array.isArray(commands) || commands.length === 0 || commands.length > STORE_MAX_COMMANDS) {
     throw new StoreRuleError('BAD_REQUEST', `commands: від 1 до ${STORE_MAX_COMMANDS} команд`);
   }
@@ -179,8 +183,9 @@ export function planCommands(commands: unknown, root: string, ttlSeconds: number
     slots.push({ index: pipeline.length, scan: false });
     pipeline.push([name, ...full]);
     if (touch) {
-      const limit = ownTtlLimit(ttlSeconds);
-      for (const key of full.slice(0, keyCount)) pipeline.push(['EVAL', TOUCH_SCRIPT, 1, key, ttlSeconds, limit]);
+      for (const key of full.slice(0, keyCount)) {
+        if (key !== skipTouchKey) pipeline.push(touchKey(String(key), ttlSeconds));
+      }
     }
   });
   return { pipeline, slots };

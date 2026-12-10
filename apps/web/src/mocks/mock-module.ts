@@ -1,5 +1,5 @@
 // TODO(cleanup): прибрати разом з усією папкою `mocks/`, коли нові екрани прийдуть із сервера.
-import { readStatePath, type AppState, type StatePatchOp, type UiModuleInfo, type UiNode, type UiNotify, type UiPage } from '@macontrol/contracts';
+import { readStatePath, type AppState, type StateSetOp, type UiModuleInfo, type UiNode, type UiNotify, type UiPage } from '@macontrol/contracts';
 
 /**
  * Фабрика мок-сторінок одного модуля в режимі прев'ю. Лише сторінки, яких сервер ще не віддає (або віддає старою
@@ -22,7 +22,18 @@ export interface MockModule {
    * Початковий стейт модуля в прев'ю (як його віддав би сервер): рядки списків, підписи. Сторінки читають його через
    * `show` / `bind`, маршрути міняють патчами. Лягає лише туди, де справжній сервер нічого не має.
    */
-  state?: StatePatchOp[];
+  state?: StateSetOp[];
+  /**
+   * Статистика модуля з мок-API Vercel (`/api/mock/stats/<name>`): там вона генерується на перший запит і живе в
+   * сховищі з TTL. Інтерцептор кладе відповідь у стейт за `path`, вузол бере її через `bind: { props: … }`.
+   */
+  stats?: MockStat[];
+}
+
+export interface MockStat {
+  /** Ім'я на мок-API (`src/server/mock/mock-stats.vercel.ts`). */
+  name: string;
+  path: string;
 }
 
 export type MockRoute = (params: Record<string, string | number | boolean>, state: AppState) => MockReply;
@@ -30,7 +41,7 @@ export type MockRoute = (params: Record<string, string | number | boolean>, stat
 /** Відповідь мок-API: статус як у HTTP, зміни стейту і повідомлення. */
 export interface MockReply {
   status: 200 | 201 | 202;
-  ops?: StatePatchOp[];
+  ops?: StateSetOp[];
   notify?: UiNotify;
 }
 

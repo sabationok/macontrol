@@ -1,4 +1,4 @@
-import { EntityRepository, LessThan, SqliteRepository, type SqliteWhereBuilder, type SqliteWhereQuery } from '@nest-kit/sqlite';
+import { EntityRepository, LessThan, SqliteRepository, type SqliteWhereBuilder, type SqliteWhereQuery } from '@my-nestjs-kit/sqlite';
 import { WebSessionEntity } from '../entities/web-session.entity';
 import { FindManyWebSessionsQuery } from '../query/find-many-web-sessions.query';
 import { FindOneWebSessionQuery } from '../query/find-one-web-session.query';

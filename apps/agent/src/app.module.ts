@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
+import { NodesModule } from '@my-nestjs-kit/nodes';
 import { AuthModule } from './auth/auth.module';
 import { GlobalExceptionFilter } from './common/global-exception.filter';
 import { ConfigModule } from './config/config.module';
@@ -11,8 +12,11 @@ import { SecretsModule } from './secrets';
 import { WebhooksModule } from './webhooks';
 import { TailscaleModule } from './tailscale';
 import { ServerInfoModule } from './server-info';
-import { TrustedNetworksModule } from './trusted-networks';
 import { ProximityModule } from './proximity';
+import { TrafficModule } from './traffic';
+import { NetworksModule } from './networks';
+import { MemoryModule } from './memory';
+import { KeepersModule } from './modules/keepers/keepers.module';
 import { LogsModule } from './logs/logs.module';
 import { MacBridgeModule } from './mac-bridge/mac-bridge.module';
 import { MacSessionsModule } from './mac-sessions/mac-sessions.module';
@@ -35,6 +39,7 @@ import { WebStoreModule } from './web-store';
 
 @Module({
   imports: [
+    NodesModule.forRoot(),
     ConfigModule,
     DatabaseModule,
     MacBridgeModule,
@@ -45,8 +50,11 @@ import { WebStoreModule } from './web-store';
     WebhooksModule,
     TailscaleModule,
     ServerInfoModule,
-    TrustedNetworksModule,
     ProximityModule,
+    NetworksModule,
+    TrafficModule,
+    MemoryModule,
+    KeepersModule,
     DevicesModule,
     AuthModule,
     SessionsModule,

@@ -1,7 +1,7 @@
 'use client';
 import { Power } from 'lucide-react';
 import type { ReactNode } from 'react';
-import { Panel, Row, Section } from '@/ui/primitives';
+import { Panel, Row, Section } from '@sabationok/umbra-ui';
 
 /**
  * Сторінка без інтерфейсу сервера (вхід, сполучення, «сервер недоступний»): назва аппки і вузька колонка по центру,

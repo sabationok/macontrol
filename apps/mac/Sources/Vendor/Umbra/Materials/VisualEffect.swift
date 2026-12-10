@@ -11,14 +11,15 @@ import SwiftUI
 public struct VisualEffect: View {
     public var material: NSVisualEffectView.Material
     public var blending: NSVisualEffectView.BlendingMode
-    /// `.active` keeps the window translucent when it is not key; `.followsWindowActiveState` greys it out.
+    /// `.followsWindowActiveState` (default, as the system does) greys the glass when the window is not key;
+    /// `.active` keeps it translucent.
     public var state: NSVisualEffectView.State
     @Environment(\.umbraVibrancyPreview) private var preview
     @Environment(\.colorScheme) private var scheme
 
     public init(_ material: NSVisualEffectView.Material,
                 blending: NSVisualEffectView.BlendingMode = .behindWindow,
-                state: NSVisualEffectView.State = .active) {
+                state: NSVisualEffectView.State = .followsWindowActiveState) {
         self.material = material
         self.blending = blending
         self.state = state

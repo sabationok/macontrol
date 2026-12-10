@@ -13,9 +13,9 @@ export interface UiIcon {
 
 /**
  * Де показувати вузол або сторінку: all — і на Mac, і на Vercel/WebApp; local — лише на Mac і в локальному Web UI;
- * mac — лише в SwiftUI Mac-аппки.
+ * mac — лише в SwiftUI Mac-аппки; web — лише у Web UI (локальному й Vercel), поки Mac-аппка не вміє (сервер їй такого не шле).
  */
-export type UiScope = 'all' | 'local' | 'mac';
+export type UiScope = 'all' | 'local' | 'mac' | 'web';
 
 /** Дія модуля, яку викликає кнопка. Рендерер шле її як є і нічого не знає про її зміст. */
 export interface UiAction {
@@ -90,6 +90,12 @@ interface UiNodeBase {
    * видно сірим через `bind`. Клієнт без стейту або без шляху — показує. Секцію, всі діти якої сховані, не малюють.
    */
   show?: import('./state').UiShow;
+  /**
+   * Варіанти й дії з довідників AppState (`dicts`), а не з розмітки: селект знає ID довідника варіантів, меню — ID
+   * довідника дій і шлях до списку доступних зараз ID. Сторінка від цих даних не залежить. Значення в розмітці —
+   * запасні для клієнта, що довідників ще не знає.
+   */
+  dict?: import('./state').UiDictRef;
 }
 
 /** Група рядків з заголовком і підписом, як у «Системних параметрах». */
@@ -111,6 +117,11 @@ export interface UiSection extends UiNodeBase {
    * стан рендерера, серверу не потрібен.
    */
   collapsible?: { expanded?: boolean };
+  /**
+   * Модалка: на сторінці лишається шапка з `title` і кнопкою `open`, вміст відкривається глобальним діалогом над
+   * усім вікном (не в рамці картки). `locked` діє і там. Разом із `collapsible` не ставиться: модалка важливіша.
+   */
+  modal?: { open: string };
   /**
    * Коли вміст секції видно, але змінити не можна (сірий, контроли вимкнені), за значенням у AppState — як `show`.
    * `hint` — чому і що зробити («Постав сесію на паузу, щоб змінити»); рендерер показує його під шапкою.
@@ -184,9 +195,23 @@ export interface UiRow extends UiNodeBase {
   countdownTo?: string | null;
   /** Елемент праворуч замість value. */
   control?: UiControl;
+  /** Де показати очікування після кліку по контролу (default `control`). */
+  pending?: UiPendingView;
   /** Порівняння з минулим періодом; опційне. */
   compare?: UiCompare;
+  /**
+   * Одиниця значення («МБ», «год»). Плитка підсумку ставить її дрібно поруч із назвою зверху, а `value` — саме число
+   * внизу. Рядок без плитки малює `value` і одиницю разом.
+   */
+  unit?: string;
 }
+
+/**
+ * Де клієнт показує очікування після кліку, поки не прийде відповідь (owner, 2026-12-09): значення не міняється
+ * наперед, контрол вимкнений. `control` — лоадер у самому контролі; `row` — на всьому рядку чи картці; `toast` —
+ * тост-лоадер.
+ */
+export type UiPendingView = 'control' | 'row' | 'toast';
 
 /** Головний рядок стану: крапка, підпис, великий текст або зворотний відлік. */
 export interface UiStatus extends UiNodeBase {
@@ -241,8 +266,14 @@ export interface UiButtons extends UiNodeBase {
 /** Список записів (історія, журнал). */
 export interface UiList extends UiNodeBase {
   type: 'list';
-  items: { id: string; label: string; hint?: string; value?: string }[];
+  /**
+   * `tone` — кольорова крапка перед назвою; `share` (0…1) — заливка рядка зліва направо цим кольором; `chip` — коротка
+   * мітка біля назви; `open` — id сторінки, яку відкриває рядок (з ›).
+   */
+  items: { id: string; label: string; hint?: string; value?: string; tone?: UiTone; share?: number; chip?: string; open?: string; data?: Record<string, string | number> }[];
   empty?: string;
+  /** Порядки на вибір, як в `items`: сегмент над списком; `by` — шлях від рядка (`label`, `data.total`). */
+  sorts?: UiItemsSortOption[];
 }
 
 export interface UiText extends UiNodeBase {
@@ -305,6 +336,40 @@ export interface UiChartPoint {
   value: number;
   /** Серія stacked-графіка; точки з тим самим start складаються в один стовпчик. */
   series?: string;
+  /** Позначка на стовпчику (стрибок): червона крапка над ним. */
+  mark?: boolean;
+}
+
+/** Метрика графіка за його період (середнє, пік): назва і вже відформатоване значення. Не метрика сторінки. */
+export interface UiChartMetric {
+  label: string;
+  value: string;
+}
+
+/** Інсайт графіка: подія за його період (стрибок), рядок під метриками. */
+export interface UiChartInsight {
+  id: string;
+  title: string;
+  text?: string;
+  tone?: UiTone;
+}
+
+/** Що змінюється з періодом графіка: точки, середнє, метрики, інсайти. */
+export interface UiChartView {
+  unit: UiChart['unit'];
+  points: UiChartPoint[];
+  /** Пунктир середнього з підписом («середнє»). */
+  average?: { value: number; label: string };
+  metrics?: UiChartMetric[];
+  insights?: UiChartInsight[];
+  /** Текст, коли за період немає жодної точки. */
+  empty?: string;
+}
+
+/** Період графіка: сегмент над ним; вибраний — стан графіка на клієнті, дані всіх періодів уже прийшли. */
+export interface UiChartPeriod extends UiChartView {
+  id: string;
+  label: string;
 }
 
 /** Стовпчиковий графік по часу: Mac-аппка — як «Акумулятор» у Системних параметрах, веб — простіші стовпчики. */
@@ -322,6 +387,16 @@ export interface UiChart extends UiNodeBase {
   format?: 'count' | 'duration' | 'bytes' | 'percent' | 'number';
   /** Пунктирна лінія ліміту. */
   limit?: number;
+  /** Пунктир середнього з підписом. */
+  average?: UiChartView['average'];
+  /** Метрики графіка за період: рядок клітинок під ним (не плитки сторінки). */
+  metrics?: UiChartMetric[];
+  /** Інсайти графіка за період: рядки під метриками. */
+  insights?: UiChartInsight[];
+  /** Періоди: сегмент над графіком; вибраний період замінює `unit`, `points`, `average`, `metrics`, `insights`. */
+  periods?: UiChartPeriod[];
+  /** З якого періоду почати; без нього — перший. */
+  period?: string;
 }
 
 /**
@@ -343,6 +418,8 @@ export interface UiFormField {
   label: string;
   kind: 'text' | 'password' | 'url' | 'select' | 'number';
   value?: string;
+  /** Шлях у AppState, звідки взяти `value` (поточна назва): форма не несе даних, сторінка від них не залежить. */
+  bind?: string;
   placeholder?: string;
   /** Лише для `number`: межі, крок і одиниця праворуч від поля («МБ», «%»). Значення все одно йде рядком. */
   min?: number;
@@ -417,6 +494,117 @@ export interface UiItem extends UiNodeBase {
   /** Керування праворуч у заголовку (напр. перемикач «публікувати» топіка). */
   control?: UiControl;
   actions?: UiMenuItem[];
+  /** Де показати очікування після кліку по контролу чи дії (default `control`). */
+  pending?: UiPendingView;
+  /** Сирі значення запису для сортування, груп і пошуку списку `items`; не малюються. */
+  data?: Record<string, string | number | boolean | null>;
+  /** Натиск на картку відкриває цю сторінку (детальну, `UiPage.detail`); праворуч шеврон. */
+  open?: string;
+}
+
+/** Запис списку `items`: картка `item`, уже готова до показу, без `type` і посилань на стейт. */
+export type UiItemEntry = Omit<UiItem, 'type' | 'scope' | 'bind' | 'show' | 'dict'>;
+
+/**
+ * Картки з даних, яких наперед не знати скільки (запити, пристрої, правила): записи — масив у стейті через
+ * `bind: { props: { items: 'live.<модуль>.<список>' } }`, у розмітці лише сам вузол і `empty`. Кожен запис має `id`.
+ * Сервер шле зміну одного запису операцією за `id` (`item.set` / `item.add` / `item.remove`), не весь масив. Клієнт
+ * пише свіжі поля в індекс `id → поля` поруч зі списком і малює `{ ...запис, ...індекс[id] }`; новий масив цілком
+ * скидає індекс. Сортування, групи й пошук рахуються від злитих записів (owner, 2026-12-09).
+ */
+export interface UiItems extends UiNodeBase {
+  type: 'items';
+  /** Запасне значення з розмітки (зазвичай порожнє): справжні записи приходять зі стейту. */
+  items: UiItemEntry[];
+  /** Текст, коли записів немає. */
+  empty?: string;
+  /**
+   * Список ще не прийшов або сервер його не дав (за шляхом `bind.props.items` у стейті нічого або null): текст з іконкою замість
+   * порожнього місця і, за бажання, кнопка `reload` («Перезавантажити»), що просить сервер зібрати дані знову.
+   */
+  missing?: { text: string; reload?: UiActionButton };
+  /** Порядок: шлях від запису (`title`, `data.lastSeen`). Без нього — як прийшло. */
+  sort?: UiItemsSort;
+  /** Групи: шлях від запису; над списком сегменти (до 5) чи дропдаун. Вибрана група — стан списку на клієнті. */
+  groupBy?: UiItemsGroupBy;
+  /** Пошук: поле над списком, шукає підрядок у цих полях запису. */
+  search?: UiItemsSearch;
+  /**
+   * Порядки на вибір користувача: сегмент «Сортувати» над списком (до 5) чи дропдаун. Вибраний — стан списку на
+   * клієнті; спершу перший. Поруч із `sort` не ставиться.
+   */
+  sorts?: UiItemsSortOption[];
+}
+
+export interface UiItemsSortOption extends UiItemsSort {
+  id: string;
+  label: string;
+}
+
+export interface UiItemsSort {
+  by: string;
+  order?: 'asc' | 'desc';
+}
+
+export interface UiItemsGroupBy {
+  by: string;
+  /** Підпис групи за значенням поля; немає — саме значення. */
+  labels?: Record<string, string>;
+  /** Перша група «Усі» (усі записи); без неї — перша група за порядком. */
+  all?: string;
+  /** Групи в цьому порядку навіть порожні (вкладка з нулем); без нього — лише ті, що є в записах. */
+  values?: string[];
+  /** Кількість записів у підписі групи («Proxy · 2»). */
+  counts?: boolean;
+  /** Другий рівень вкладок у вибраній групі; ряд є, лише коли в ній більше однієї підгрупи. */
+  then?: UiItemsGroupBy;
+  /**
+   * Перемикач вигляду: групи вкладками або весь список без груп. Підписи — від сервера; вибір — стан клієнта, він
+   * його памʼятає. Обидва вигляди з тих самих записів.
+   */
+  views?: {
+    tabs: string;
+    list: string;
+    /**
+     * Шлях від запису до підпису, що в «Списку» стає сірим тегом картки («Proxy › Vercel»): у «Вкладках» його каже
+     * сама вкладка, тож картка його не повторює.
+     */
+    tag?: string;
+  };
+}
+
+export interface UiItemsSearch {
+  by: string[];
+  placeholder?: string;
+}
+
+/** Шматок кола: частка цілого зараз. */
+export interface UiDonutSlice {
+  id: string;
+  label: string;
+  value: number;
+  /** Значення словом у легенді («5,3 ГБ»). */
+  valueLabel: string;
+  /** Без кольору — сірий (решта, «Інші»). */
+  tone?: UiTone;
+  /** Рядок легенди відкриває цю сторінку. */
+  open?: string;
+  /** Підпис після назви дрібно («· 9»). */
+  hint?: string;
+}
+
+/** Кругова діаграма з легендою під нею. Сума `slices` — частина `total`; решта кола порожня («Вільно»). */
+export interface UiDonut extends UiNodeBase {
+  type: 'donut';
+  slices: UiDonutSlice[];
+  /** Ціле; без нього — сума шматків. */
+  total?: number;
+  /** Великий підпис у центрі й маленький під ним. */
+  center?: string;
+  caption?: string;
+  /** Підпис порожньої частини в легенді («Вільно»), коли є `total`. */
+  restLabel?: string;
+  restValueLabel?: string;
 }
 
 /**
@@ -507,11 +695,13 @@ export type UiNode =
   | UiTimer
   | UiChart
   | UiItem
+  | UiItems
   | UiNotice
   | UiSeparator
   | UiQr
   | UiInput
-  | UiProgress;
+  | UiProgress
+  | UiDonut;
 
 /**
  * Сторінка так, як її пише модуль на сервері: вкладені вузли. Лише джерело для нормалізації, по дроту не йде
@@ -530,12 +720,33 @@ export interface UiPage {
    * клієнт будує з індексу — сторінки цього вікна в порядку індексу, вкладеність через `parent`.
    */
   window?: string;
-  /** Батьківська сторінка в навігації вікна; без неї — корінь. */
+  /**
+   * Батьківська сторінка: у навігації вікна, а для системної сторінки без вікна — у меню (дочірня стає вкладкою
+   * батька, як сторінки модуля). Без неї — корінь.
+   */
   parent?: string;
+  /**
+   * Детальна сторінка (програма в «Памʼяті»): ні в меню, ні у вкладках; відкривається з `UiItem.open`, у крихтах —
+   * після `parent`. Потребує `parent`.
+   */
+  detail?: boolean;
+  /** Назва сторінки як вкладки свого рівня, коли інша, ніж `title` («Налаштування» → вкладка «Загальні»). */
+  tab?: string;
   /** Стан праворуч від назви в навігації вікна («1 своє»). */
   status?: UiStatusBadge;
   /** Видно сірим (напр. канал ще не підключено), але відкрити можна. */
   muted?: boolean;
+  /**
+   * Шаблон сторінки запису (мережа, програма): імена параметрів роуту по порядку. Адреса — `<id>/<p1>/<p2>`
+   * (`pageRoute`), клієнт підставляє значення в `{ключ}` усіх рядків сторінки (`instantiatePage`). Сторінка одна на
+   * всі записи і збирається раз; значення запису — у стейті за шляхами з `{ключ}`. Потребує `detail`.
+   */
+  params?: string[];
+  /**
+   * Пропи сторінки зі стейту (назва, `status`, `muted`): шлях може мати `{ключ}` параметрів. Індекс збирається раз на
+   * старті, тож усе, що залежить від даних, — лише так.
+   */
+  bind?: import('./state').UiPropsBind;
   children: UiNode[];
 }
 
@@ -613,6 +824,8 @@ export interface UiModuleInfo {
   permissions: MacPermission[];
   /** Модуль вимкнений: пункт меню видно сірим, він не розгортається і не відкривається. Текст — чому. */
   disabled?: string;
+  /** `disabled` зі стейту (рядок — чому, null — увімкнений), коли вимкнення залежить від даних чи налаштувань. */
+  bind?: import('./state').UiPropsBind;
   /**
    * Модуль-провайдер, під яким сторінки цього модуля стоять у меню (Групи → Telegram). Логіка модуля від нього не
    * залежить; без поля — модуль верхнього рівня.

@@ -4,6 +4,10 @@
  * і пускає лише команди зі списку. Доступ — токен префікса, який видає OAuth-подібний флоу з PKCE.
  */
 
+import type { UiAlive } from './index';
+import type { StateFull } from './state';
+import type { UiPageLayout, UiShell } from './ui';
+
 /** Одна команда Redis: ім'я і аргументи; ключі — відносно префікса. */
 export type StoreCommand = [string, ...(string | number)[]];
 
@@ -71,6 +75,7 @@ export interface StoreAuthorizeQuery {
 /** Помилки стору — `{ code, message }`, як у агента. */
 export type StoreErrorCode =
   | 'BAD_REQUEST'
+  | 'PAYLOAD_TOO_LARGE'
   | 'UNAUTHORIZED'
   | 'INVALID_PASSWORD'
   | 'TOO_MANY_ATTEMPTS'
@@ -136,6 +141,22 @@ export const STORE_STAGE_PREFIX: Record<StoreStage, string> = {
 };
 
 /**
+ * TTL даних префікса stage, у днях (owner, 2026-12-05): задає stage, а не той, хто створив префікс. Кожне читання сайтом
+ * свого stage і кожен запис сервера продовжують ключ на цей строк, тож живий stage свої дані не губить; покинутий —
+ * вичищається сам. Dev коротший: там лише перевірки.
+ */
+export const STORE_STAGE_TTL_DAYS: Record<StoreStage, number> = {
+  dev: 14,
+  production: 90,
+};
+
+/** TTL префікса stage в секундах; для звичайного префікса — `null` (свій TTL з налаштувань префікса). */
+export function storeStageTtlSeconds(name: string): number | null {
+  const stage = (Object.keys(STORE_STAGE_PREFIX) as StoreStage[]).find((s) => STORE_STAGE_PREFIX[s] === name);
+  return stage ? STORE_STAGE_TTL_DAYS[stage] * 24 * 3600 : null;
+}
+
+/**
  * Префікси stage зарезервовані: їх читає сайт, тож хто створив префікс, той і малює інтерфейс. Створити такий
  * префікс можна лише з ключем резерву сайту (сервер MaControl свого stage), не зі сторінки «Сховище» чи Connect.
  */
@@ -149,10 +170,39 @@ export const isReservedStorePrefix = (name: string): boolean =>
 /**
  * Ключі UI всередині префікса (сховище саме дописує `macontrol:store:data:<префікс>:`). `shell` — індекс роутів,
  * `page(id)` — одна сторінка (`UiPageLayout`), `alive` — пульс агента зі своїм коротким TTL, `state` — AppState.
+ * `revs` — хеш ревізій опублікованих документів.
  */
 export const STORE_UI_KEYS = {
   shell: 'ui:shell',
   page: (pageId: string) => `ui:page:${pageId}`,
   alive: 'ui:alive',
   state: 'ui:state',
+  revs: 'ui:revs',
 } as const;
+
+/** Пакет змін Web UI для публікації у сховищі. */
+export interface StoreUiPublishBody {
+  shell?: UiShell;
+  /** Значення `null` видаляє сторінку зі сховища. */
+  pages?: Record<string, UiPageLayout | null>;
+  state?: StateFull;
+  alive?: UiAlive;
+}
+
+/** Ревізії опублікованих документів із хешу `ui:revs`. */
+export interface StoreUiRevs {
+  shell: string | null;
+  state: number | null;
+  pages: Record<string, string>;
+}
+
+/** Ревізії у сховищі після публікації пакета. */
+export interface StoreUiPublishResponse {
+  revs: StoreUiRevs;
+}
+
+/** Ліміт тіла запиту в байтах із запасом до обмеження Vercel у 4,5 МБ. */
+export const STORE_UI_MAX_BODY_BYTES = 3_500_000;
+
+/** Максимальна кількість сторінок в одному пакеті. */
+export const STORE_UI_MAX_PAGES = 200;

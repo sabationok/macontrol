@@ -28,7 +28,16 @@ export const PROXIMITY_WHEN_OPTIONS: UiOption[] = [
 
 export const NO_DEVICE = '';
 
-/** Пристрій вибирають зі списку того, що Mac бачить зараз, тому варіанти будуються з поточного звіту. */
+/** Довідник варіантів «Пристрою» в AppState (`dicts.options['proximity.device']`): що Mac бачить зараз. */
+export const PROXIMITY_DEVICE_DICT = 'device';
+
+/** «Пристрій» без вибору: перший варіант і в описі, і в довіднику. */
+export const NO_DEVICE_OPTION: UiOption = { value: NO_DEVICE, label: 'Не вибрано' };
+
+/**
+ * Пристрій вибирають зі списку того, що Mac бачить зараз, тому варіанти будуються з поточного звіту: опис — для
+ * перевірки значення, вузол бере свіжі варіанти з довідника `proximity.device` (розмітка збирається раз).
+ */
 export function buildProximitySettings(deviceOptions: UiOption[]): SettingDefinition[] {
   return [
     {
@@ -49,7 +58,8 @@ export function buildProximitySettings(deviceOptions: UiOption[]): SettingDefini
       scope: 'local',
       page: PROXIMITY_PAGE,
       default: NO_DEVICE,
-      options: [{ value: NO_DEVICE, label: 'Не вибрано' }, ...deviceOptions],
+      options: [NO_DEVICE_OPTION, ...deviceOptions],
+      dict: `${PROXIMITY_MODULE}.${PROXIMITY_DEVICE_DICT}`,
     },
     {
       type: 'select',

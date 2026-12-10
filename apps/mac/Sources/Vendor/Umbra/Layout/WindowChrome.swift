@@ -24,7 +24,7 @@ public enum WindowChrome: String, CaseIterable, Identifiable {
 
 public extension View {
     /// Configures the hosting `NSWindow` for the chosen chrome: transparent title bar, full-size content,
-    /// hidden title, and for `.unifiedToolbar` an empty unified toolbar that makes the title bar tall.
+    /// hidden title (the window stays opaque), and for `.unifiedToolbar` an empty unified toolbar that makes the title bar tall.
     func umbraWindowChrome(_ chrome: WindowChrome) -> some View {
         background(WindowAccessor { window in WindowChromeApplier.apply(chrome, to: window) })
     }
@@ -37,8 +37,8 @@ enum WindowChromeApplier {
         window.titleVisibility = .hidden
         window.styleMask.insert(.fullSizeContentView)
         window.isMovableByWindowBackground = false
-        window.backgroundColor = .clear
-        window.isOpaque = false
+        // The window stays opaque: behind-window blending works in an opaque window, while a non-opaque one makes
+        // the window server recompute its shadow and backdrop on activation (the glass blinks grey for two frames).
         window.titlebarSeparatorStyle = .none
         switch chrome {
         case .transparentTitlebar:

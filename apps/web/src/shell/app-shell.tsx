@@ -1,15 +1,17 @@
 'use client';
 import type { UiPageInfo, UiShell } from '@macontrol/contracts';
 import { ChevronRight, CircleAlert, CircleCheck, DatabaseZap, Info, Menu, Power, TriangleAlert, X, type LucideIcon } from 'lucide-react';
-import { Fragment, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { levelOf, pathTo, sidebarPages, sidebarSections, type SidebarNode } from '@/lib/sidebar-sections';
+import { Fragment, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { levelOf, pathToPage, sidebarPages, sidebarSections, type SidebarNode } from '@/lib/sidebar-sections';
 import { PageNodes } from '@/sdui/node-view';
-import { layoutNodes, type PageStore } from '@/sdui/page-layout';
-import { useAppState, useAppStateStore } from '@/sdui/app-state-store';
+import type { PageStore } from '@/sdui/page-layout';
+import { DialogHost } from '@/sdui/dialogs';
+import { useAppStateStore, useStateSelector } from '@/sdui/app-state-store';
+import { instantiateInfo, instantiatePage, pageRoute, parseRoute, resolveNodeProps } from '@macontrol/contracts';
+import { usePageNodes } from '@/sdui/use-page-nodes';
 import { useRuntime, type LogType } from '@/sdui/runtime';
-import { AppearanceSection } from './appearance';
-import { TimerSection } from './timer-section';
-import { IconButton, SectionHint, SymbolIcon } from '@/ui/primitives';
+import { ClientPageContent, isClientPage } from './client-pages';
+import { IconButton, SectionHint, Skeleton, Spinner, SymbolIcon, withViewTransition } from '@sabationok/umbra-ui';
 
 /** Де сторінку видно, якщо не всюди: тихий рядок у самому низу сторінки, не в шапці. */
 const SCOPE_NOTE: Partial<Record<NonNullable<UiPageInfo['scope']>, string>> = {
@@ -31,12 +33,21 @@ function useHash(): [string, (id: string) => void] {
       const rest = search.toString();
       history.replaceState(null, '', `${window.location.pathname}${rest ? `?${rest}` : ''}#${encodeURIComponent(legacy)}`);
     }
-    const read = () => setHash(decodeURIComponent(window.location.hash.slice(1)));
+    // Без декодування цілого hash: роут сторінки-шаблону (`memory-app/<key>`) кодує кожен параметр окремо, і `/` у
+    // значенні не має ламати сегменти. Декодує `parseRoute`.
+    const read = () => setHash(window.location.hash.slice(1));
     read();
     window.addEventListener('hashchange', read);
     return () => window.removeEventListener('hashchange', read);
   }, []);
-  return [hash, (id) => (window.location.hash = id)];
+  // Стан міняємо одразу (не чекаючи hashchange), щоб перехід сторінки встиг зняти новий кадр.
+  return [
+    hash,
+    (id) => {
+      window.location.hash = id;
+      setHash(id);
+    },
+  ];
 }
 
 export interface ShellProps {
@@ -64,24 +75,69 @@ function useServerToasts() {
   }, [store, toast]);
 }
 
+const NO_PARAMS: Readonly<Record<string, string>> = {};
+
 /** Каркас Web UI: бічне меню з індексу роутів, шапка з назвою модуля, крихти (з третього рівня), вкладки рівня і вузли сторінки. Потрібен рантайм вище. */
 export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) {
   const sections = useMemo(() => sidebarSections(shell), [shell]);
   const all = useMemo(() => sidebarPages(sections), [sections]);
   const [hash, go] = useHash();
   const [drawer, setDrawer] = useState(false);
-  const page = all.find((p) => p.id === hash) ?? all[0];
-  const path = useMemo(() => pathTo(sections, page?.id), [sections, page?.id]);
+  const mainRef = useRef<HTMLElement>(null);
+  const headRef = useRef<HTMLDivElement>(null);
+  // Липкі елементи сторінки (перемикачі режимів) стають під смугу шапки, якої б висоти вона не була.
+  useEffect(() => {
+    const head = headRef.current;
+    const main = mainRef.current;
+    if (!head || !main) return;
+    const observer = new ResizeObserver(() => main.style.setProperty('--page-sticky-top', `${head.offsetHeight}px`));
+    observer.observe(head);
+    return () => observer.disconnect();
+  }, []);
+  // Hash — роут: id сторінки і, для сторінки-шаблону (`UiPage.params`), значення параметрів (`memory-app/<key>`).
+  const route = useMemo(() => parseRoute(hash, (id) => shell.pages.find((p) => p.id === id)?.params), [hash, shell.pages]);
+  // Детальна сторінка (картка «Памʼяті» → програма) не в меню: шукаємо її в індексі окремо.
+  const page = all.find((p) => p.id === route.pageId) ?? shell.pages.find((p) => p.id === route.pageId && p.detail) ?? all[0];
+  const params = page?.id === route.pageId ? route.params : NO_PARAMS;
+  /** Адреса сторінки з параметрами поточного роуту: предок-шаблон у крихтах бере свої з них (група → програма). */
+  const routeOf = (p: UiPageInfo) => (p.params?.length ? pageRoute(p.id, p.params, params) : p.id);
+  const current = page ? routeOf(page) : '';
+  const detail = page?.detail ? page : null;
+  const path = useMemo(() => pathToPage(sections, page, shell.pages), [sections, page, shell.pages]);
   const [open, setOpen] = useState<Set<string>>(() => new Set(path.slice(0, -1).map((n) => n.page.id)));
-  const disabledOf = (p: UiPageInfo) => shell.modules.find((m) => m.id === p.module)?.disabled;
+  // `disabled` модуля може йти зі стейту (`bind`): тоді меню сіріє і оживає без перебудови каркаса. Селектор вертає
+  // рядок, тож каркас перемальовується лише коли змінилось саме це.
+  const boundDisabled = useStateSelector((state) =>
+    JSON.stringify(shell.modules.filter((m) => m.bind).map((m) => [m.id, (resolveNodeProps(m as never, state) as { disabled?: string | null }).disabled ?? null])),
+  );
+  const disabledOf = (p: UiPageInfo) => {
+    const m = shell.modules.find((x) => x.id === p.module);
+    if (!m) return undefined;
+    if (!m.bind) return m.disabled;
+    const hit = (JSON.parse(boundDisabled) as [string, string | null][]).find(([id]) => id === m.id);
+    return hit?.[1] ?? undefined;
+  };
+  // Назви сторінок-шаблонів — зі стейту (`bind` з `{ключ}`): індекс один на всі записи. Селектор вертає рядок, тож
+  // каркас перемальовується лише коли змінилась сама назва.
+  const boundTitles = useStateSelector((state) =>
+    JSON.stringify(
+      path.filter((n) => n.page.bind).map((n) => [n.page.id, (resolveNodeProps(instantiateInfo(n.page, params) as never, state) as { title?: string }).title ?? n.page.title]),
+    ),
+  );
+  const titleOf = useMemo(() => new Map(JSON.parse(boundTitles) as [string, string][]), [boundTitles]);
+  const titled = (p: UiPageInfo): UiPageInfo => (titleOf.has(p.id) ? { ...p, title: titleOf.get(p.id)! } : p);
   const labelOf = useMemo(() => moduleLabels(shell, sections), [shell, sections]);
   const pathKey = path.map((n) => n.page.id).join('/');
   const pageId = page?.id;
-  const layout = pageId ? pages.get(pageId) : undefined;
-  const state = useAppState();
-  // Прев'ю без Mac дає стейт лише зі своїми гілками (налаштування моків), без `system`.
-  const online = state?.system?.online === true;
-  const nodes = useMemo(() => (layout ? layoutNodes(layout, state) : []), [layout, state]);
+  const template = pageId ? pages.get(pageId) : undefined;
+  // Шаблон приходить і кешується один на всі записи; значення роуту підставляємо тут, у клієнті.
+  const layout = useMemo(() => (template ? instantiatePage(template, params) : undefined), [template, params]);
+  // Каркас читає зі стейту лише хост і «онлайн» (примітиви): патч інших значень його не перемальовує. Прев'ю без Mac дає стейт лише зі своїми
+  // гілками (налаштування моків), без `system`.
+  const hasSystem = useStateSelector((state) => state?.system !== undefined);
+  const online = useStateSelector((state) => state?.system?.online === true);
+  const host = useStateSelector((state) => state?.system?.host);
+  const nodes = usePageNodes(layout);
   useServerToasts();
 
   // Сторінка на екрані: клієнт тягне лише її і тримає свіжою; інших сторінок не просить.
@@ -96,8 +152,11 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
   }, [pathKey]);
 
   const navigate = (id: string) => {
-    go(id);
-    setDrawer(false);
+    if (id === current) return setDrawer(false);
+    withViewTransition(() => {
+      go(id);
+      setDrawer(false);
+    });
   };
   const toggle = (id: string) =>
     setOpen((prev) => {
@@ -106,12 +165,25 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
       else next.add(id);
       return next;
     });
-  const { level, tabs } = levelOf(path);
+  const { level, tabs: pageTabs } = detail ? { level: null, tabs: [] } : levelOf(path);
+  // Назва вкладки — `tab`, якщо сервер дав окрему від назви в меню («Налаштування» → «Загальні»).
+  const tabs = pageTabs.map((t) => ({ key: t.id, title: t.tab ?? t.title, selected: t.id === page?.id }));
   // Шапка завжди називає верхній пункт меню (модуль або системну сторінку); вкладки під нею — навігація всередині.
   // Крихти лише глибше другого рівня: окремим рядком між шапкою і вкладками, від модуля до рівня вкладок.
   const top = path[0];
   const levelAt = level ? path.findIndex((n) => n.page.id === level.page.id) : -1;
   const crumbs = levelAt > 0 ? path.slice(0, levelAt + 1) : [];
+  // Детальна сторінка: один рядок крихт замість назви («Памʼять › Огляд › node»). Перша сторінка модуля в шляху
+  // дає дві крихти — модуль і саму сторінку («Огляд»), обидві ведуть на неї.
+  const detailCrumbs = detail
+    ? path.flatMap((n, i) => {
+        const info = titled(n.page);
+        const id = routeOf(n.page);
+        const label = info.detail ? info.title : labelOf(info);
+        const own = info.tab ?? info.title;
+        return i === 0 && i < path.length - 1 && label !== own ? [{ id, label }, { id, label: own }] : [{ id, label: i === path.length - 1 ? info.title : label }];
+      })
+    : [];
 
   return (
     <div className="s-app" data-drawer={drawer ? 'open' : undefined}>
@@ -123,8 +195,8 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
           <div>
             <b>{shell.app.title}</b>
             <small>
-              {state?.system?.host ?? 'Mac'}
-              {state?.system ? ` · ${online ? 'онлайн' : 'офлайн'}` : null}
+              {host ?? 'Mac'}
+              {hasSystem ? ` · ${online ? 'онлайн' : 'офлайн'}` : null}
             </small>
           </div>
           <IconButton className="u-icon-btn s-close" icon={X} label="Закрити меню" onClick={() => setDrawer(false)} />
@@ -144,10 +216,31 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
         ) : null}
       </aside>
       <div className="s-scrim" onClick={() => setDrawer(false)} />
-      <main className="s-main">
+      <main className="s-main" ref={mainRef}>
+        {/* Шапка, крихти й вкладки — одна липка смуга з одним розмиттям: вкладки не їдуть під шапку (owner, 2026-12-07). */}
+        <div className="s-head" ref={headRef}>
         <header className="s-top">
           <IconButton className="u-icon-btn s-burger" icon={Menu} label="Меню" onClick={() => setDrawer(true)} />
-          <h1>{top ? labelOf(top.page) : null}</h1>
+          {detail ? (
+            <nav className="s-crumbs s-crumbs-title" aria-label="Шлях">
+              {detailCrumbs.map((c, i) =>
+                i < detailCrumbs.length - 1 ? (
+                  <span key={`${c.id}-${i}`} className="s-crumb">
+                    <button type="button" onClick={() => navigate(c.id)}>
+                      {c.label}
+                    </button>
+                    <ChevronRight />
+                  </span>
+                ) : (
+                  <h1 key={`${c.id}-${i}`} className="s-crumb u-reveal" aria-current="page">
+                    {c.label}
+                  </h1>
+                ),
+              )}
+            </nav>
+          ) : (
+            <h1 className="u-reveal" key={top?.page.id}>{top ? labelOf(top.page) : null}</h1>
+          )}
           {trailing ? <div className="s-trailing">{trailing}</div> : null}
         </header>
         {crumbs.length ? (
@@ -171,25 +264,23 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
         {tabs.length ? (
           <div className="s-tabs" role="tablist">
             {tabs.map((t) => (
-              <button key={t.id} type="button" role="tab" aria-selected={t.id === page?.id} onClick={() => navigate(t.id)}>
+              <button key={t.key} type="button" role="tab" aria-selected={t.selected} onClick={() => navigate(t.key)}>
+                {t.selected ? <span className="u-tab-bar" /> : null}
                 {t.title}
               </button>
             ))}
           </div>
         ) : null}
+        </div>
         {banner}
-        <div className="s-content" key={page?.id}>
-          {page?.id === 'settings' ? (
-            <>
-              <AppearanceSection />
-              <TimerSection />
-            </>
-          ) : null}
-          <PageNodes nodes={nodes} />
+        <div className="s-content u-vt-page" data-stagger key={current}>
+          <ClientPageContent pageId={page?.id} />
+          {layout === undefined && !isClientPage(page?.id) ? <Skeleton label="Завантаження сторінки" /> : <PageNodes nodes={nodes} />}
           {page?.scope && SCOPE_NOTE[page.scope] ? <SectionHint>{SCOPE_NOTE[page.scope]}</SectionHint> : null}
         </div>
       </main>
       <Toasts />
+      <DialogHost />
     </div>
   );
 }
@@ -215,6 +306,7 @@ function NavNode({ node, ...props }: NavProps) {
   return (
     <Fragment>
       <div className="s-item" data-active={active ? 'true' : undefined} data-inside={inside ? 'true' : undefined} data-disabled={disabled ? 'true' : undefined} title={disabled}>
+        {active ? <span className="u-pill" /> : null}
         <button type="button" className="s-item-main" disabled={Boolean(disabled)} onClick={() => onNavigate(node.page.id)}>
           <SymbolIcon symbol={node.page.icon.symbol} className="s-item-icon" />
           <span>{labelOf(node.page)}</span>
@@ -277,10 +369,14 @@ function Toasts() {
     <div className="u-toasts" aria-live="polite">
       {toasts.map((t) => (
         <div key={t.id} className="u-toast" data-type={t.type} role={t.type === 'error' ? 'alert' : undefined}>
-          {(() => {
-            const Icon = LOG_ICON[t.type];
-            return <Icon />;
-          })()}
+          {t.busy ? (
+            <Spinner label={t.title} />
+          ) : (
+            (() => {
+              const Icon = LOG_ICON[t.type];
+              return <Icon />;
+            })()
+          )}
           <div>
             <b>{t.title}</b>
             <small>{t.detail}</small>

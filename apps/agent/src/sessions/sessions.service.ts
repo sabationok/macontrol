@@ -1,4 +1,5 @@
 import { Injectable, Logger, OnModuleInit } from '@nestjs/common';
+import { Subject } from 'rxjs';
 import { StatGranularity, type MacToAgentMessage, type SessionRecord, type UiChartPoint } from '@macontrol/contracts';
 import { StatsService, totalChartPoints, type StatsPeriodWindow } from '../stats';
 import { AWAKE_SESSIONS_STAT_NS, AWAKE_TIME_STAT_NS, SESSION_STAT_GRANULARITIES } from './constants/session-stats';
@@ -15,6 +16,8 @@ const GRANULARITIES = SESSION_STAT_GRANULARITIES.map((g) => g as StatGranularity
 @Injectable()
 export class SessionsService implements OnModuleInit {
   private readonly _logger = new Logger(SessionsService.name);
+  /** Сесію відкрито чи закрито: історія сесій у `live.awake.history` застаріла. */
+  readonly changed$ = new Subject<void>();
 
   constructor(
     private readonly _sessions: SessionsRepository,
@@ -29,7 +32,7 @@ export class SessionsService implements OnModuleInit {
       this._countStart(session.startedAt, session.source);
       if (session.endedAt) this._trackTime(session, session.endedAt);
     }
-    this._stats.flush();
+    void this._stats.flush();
     if (sessions.length) this._logger.log(`sessions history moved into stats: ${sessions.length}`);
   }
 
@@ -41,15 +44,16 @@ export class SessionsService implements OnModuleInit {
         // Незакрита сесія перед новим стартом означає збій: аппку вбили під час сесії.
         this._closeOpen({ endedAt: event.at, endReason: 'перервано', batteryEnd: null });
         this._open(event, battery);
-        return;
+        break;
       case 'restart':
         this._closeOpen({ endedAt: event.at, endReason: 'перезапуск', batteryEnd: battery });
         this._open(event, battery);
-        return;
+        break;
       case 'stop':
         this._closeOpen({ endedAt: event.at, endReason: event.reason ?? null, batteryEnd: battery });
-        return;
+        break;
     }
+    this.changed$.next();
   }
 
   /** Від найновішої. */

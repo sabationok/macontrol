@@ -56,7 +56,7 @@ struct AppShell: View {
                 }
                 if !tabs.isEmpty, let id = page?.id {
                     NavTabs(selection: Binding(get: { id }, set: { hash = $0 }),
-                                 options: tabs.map { Option($0.id, $0.title) })
+                                 options: tabs.map { Option($0.id, $0.tab ?? $0.title) })
                 }
             }
         } content: { _ in
@@ -69,7 +69,8 @@ struct AppShell: View {
                         Button("Оновити") { server.reload(id) }.buttonStyle(.umbra(.accent, size: .small))
                     }
                 }
-                if page?.id == "settings" {
+                // «Вигляд» of «Налаштування»: the server gives the tab and its label, this client draws what it owns.
+                if page?.id == Self.appearancePageId {
                     AppearanceSection(theme: Binding(get: { theme }, set: { storedTheme = $0.rawValue }))
                     TimerSection()
                 }
@@ -95,6 +96,9 @@ struct AppShell: View {
         .umbraVibrancyPreview(options.wallpaper.flatMap { NSImage(contentsOfFile: $0) })
         .devIndicator(build: devBuild, preview: AppInfo.devPreview(options))
     }
+
+    /// Port of `client-pages.tsx`: the server's page whose content is this client's own (theme, timer).
+    private static let appearancePageId = "settings-appearance"
 
     /// Port of `SCOPE_NOTE` in `web/src/shell/app-shell.tsx`.
     private func scopeNote(_ scope: UiPageInfo.Scope?) -> String? {

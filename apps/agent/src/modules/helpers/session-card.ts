@@ -1,5 +1,5 @@
 import { defineProps, showUnless, showWhen } from '@macontrol/contracts';
-import type { SessionCardState, SessionPlan, StatePath, UiButton, UiButtons, UiTimer, UiTone } from '@macontrol/contracts';
+import type { SessionCardState, SessionPlan, SessionStartState, StatePath, UiButton, UiButtons, UiRow, UiTimer, UiTone } from '@macontrol/contracts';
 import type { ModuleContext } from '../types/mac-module';
 
 /**
@@ -46,8 +46,6 @@ export interface SessionCard {
   tone: UiTone;
   timerId: string;
   buttonsId: string;
-  /** Чому сесію зараз не почати (бракує дозволу): «Старт» тоді неактивний. Зупинити можна завжди. */
-  blocked?: string | null;
   texts: {
     running: string;
     /** Перед часом кінця під відліком: «Не спить до» → «Не спить до 14:30». */
@@ -59,7 +57,7 @@ export interface SessionCard {
 }
 
 /** Шлях `live.<module>.<key>` картки сесії. */
-function livePath(module: string, key: 'card' | 'plan'): StatePath {
+function livePath(module: string, key: 'card' | 'plan' | 'start' | 'blocked'): StatePath {
   return `live.${module}.${key}`;
 }
 
@@ -69,11 +67,30 @@ function cardShow(module: string, state: SessionCardState) {
 }
 
 /**
- * Живі значення картки сесії (`live.<module>.card` і `.plan`): яку картку показати і що запустить «Старт». Час кінця
- * плану рахує таймер клієнта, тож щохвилини тут нічого не міняється.
+ * Живі значення картки сесії (`live.<module>.card`, `.plan`, `.start`, `.blocked`): яку картку показати, що запустить
+ * «Старт», чи його можна натиснути і чому ні. Дозвіл рахується тут, а не в layout: layout збирається раз, а воркер
+ * звітує дозволи вже після старту сервера. Час кінця плану рахує таймер клієнта, тож щохвилини тут нічого не міняється.
  */
-export function sessionCardLive(online: boolean, hasSession: boolean, plan: SessionPlan): { card: SessionCardState; plan: SessionPlan } {
-  return { card: hasSession ? 'session' : online ? 'idle' : 'offline', plan };
+export function sessionCardLive(
+  online: boolean,
+  hasSession: boolean,
+  plan: SessionPlan,
+  blocked: string | null = null,
+): { card: SessionCardState; plan: SessionPlan; start: SessionStartState; blocked: string | null } {
+  const start: SessionStartState = hasSession ? 'none' : online && !blocked ? 'enabled' : 'disabled';
+  return { card: hasSession ? 'session' : online ? 'idle' : 'offline', plan, start, blocked };
+}
+
+/** Рядок «Сесію не запустити» з причиною (`live.<module>.blocked`); без причини його не видно. */
+export function sessionBlockedRow(module: string): UiRow {
+  return {
+    id: 'no-permission',
+    type: 'row',
+    label: 'Сесію не запустити',
+    dot: { tone: 'red' },
+    show: showUnless(livePath(module, 'blocked'), 'null'),
+    bind: defineProps<UiRow>({ hint: livePath(module, 'blocked') }),
+  };
 }
 
 /** План «Старту»: вкладка «Час» — кінець о `until`, інакше — тривалість. */
@@ -111,15 +128,13 @@ export function sessionTimerNodes(card: SessionCard): UiTimer[] {
   ];
 }
 
-/**
- * «Старт» без сесії і сірий «Старт», поки Mac офлайн (недоступне видно сірим, не ховається). `blocked` — бракує
- * дозволу: тоді обидва сірі.
- */
-export function sessionStartButtons(module: string, id: string, blocked?: string | null): UiButtons[] {
+/** «Старт» без сесії і сірий «Старт», поки Mac офлайн або бракує дозволу (недоступне видно сірим, не ховається). */
+export function sessionStartButtons(module: string, id: string): UiButtons[] {
   const start = (disabled: boolean): UiButton => ({ id: 'start', label: 'Старт', variant: 'filled', disabled, action: { module, name: 'start' } });
+  const startShow = (state: SessionStartState) => showWhen(livePath(module, 'start'), state);
   return [
-    { id, type: 'buttons', buttons: [start(Boolean(blocked))], show: cardShow(module, 'idle') },
-    { id: `${id}-offline`, type: 'buttons', buttons: [start(true)], show: cardShow(module, 'offline') },
+    { id, type: 'buttons', buttons: [start(false)], show: startShow('enabled') },
+    { id: `${id}-disabled`, type: 'buttons', buttons: [start(true)], show: startShow('disabled') },
   ];
 }
 
@@ -130,13 +145,13 @@ export function sessionStartButtons(module: string, id: string, blocked?: string
 export function sessionButtons(card: SessionCard): UiButtons[] {
   const { module, paths } = card;
   return [
-    ...sessionStartButtons(module, card.buttonsId, card.blocked),
-    ...sessionRunButtons({ module, session: paths.session, id: `${card.buttonsId}-run`, stop: card.texts.stop }, card.blocked),
+    ...sessionStartButtons(module, card.buttonsId),
+    ...sessionRunButtons({ module, session: paths.session, id: `${card.buttonsId}-run`, stop: card.texts.stop }),
   ];
 }
 
 /** «Стоп | Пауза» поки сесія йде і «Стоп | Продовжити» на паузі: картка сесії і меню Dock. */
-export function sessionRunButtons(spec: SessionRunButtons, blocked?: string | null): UiButtons[] {
+export function sessionRunButtons(spec: SessionRunButtons): UiButtons[] {
   const { module, session } = spec;
   const phase = sessionPhasePaths(session);
   const stop: UiButton = { id: 'stop', label: spec.stop, variant: 'destructive', action: { module, name: 'stop' } };
@@ -145,7 +160,6 @@ export function sessionRunButtons(spec: SessionRunButtons, blocked?: string | nu
     id: 'resume',
     label: 'Продовжити',
     variant: 'filled',
-    disabled: Boolean(blocked),
     action: { module, name: 'resume' },
   };
   return [

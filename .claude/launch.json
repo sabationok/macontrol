@@ -10,6 +10,12 @@
         "dev"
       ],
       "port": 3218
+    },
+    {
+      "name": "web-preview",
+      "runtimeExecutable": "scripts/web-preview.sh",
+      "runtimeArgs": [],
+      "port": 3219
     }
   ]
 }

@@ -40,25 +40,26 @@ export async function readLines(res: Response, onLine: (line: string) => boolean
 
 /**
  * Web UI на Mac: `GET /api/ui/shell`, `GET /api/ui/pages/:pageId` і `POST /api/ui/events`. LAN — з токеном
- * пристрою (Bearer), Tailscale — null: браузер сам шле HttpOnly-кукі `mc_*`.
+ * пристрою (Bearer), Tailscale — null: браузер сам шле HttpOnly-кукі `mc_*`. `base` — проксі перед сервером
+ * (Web UI прев'ю: `/api/server`, ключ додає сервер Next), порожній — сам сервер.
  */
-export function localSource(token: string | null): UiSource {
+export function localSource(token: string | null, base = ''): UiSource {
   return {
-    shell: (tag) => callAgentTagged<UiShell>('/api/ui/shell', token, tag),
+    shell: (tag) => callAgentTagged<UiShell>('/api/ui/shell', token, tag, base),
     async page(pageId, tag) {
       try {
-        return await callAgentTagged<UiPageLayout>(`/api/ui/pages/${encodeURIComponent(pageId)}`, token, tag);
+        return await callAgentTagged<UiPageLayout>(`/api/ui/pages/${encodeURIComponent(pageId)}`, token, tag, base);
       } catch (error) {
         if ((error as AgentError).status === 404) return undefined;
         throw error;
       }
     },
     async send(event) {
-      await callAgent<unknown>('/api/ui/events', token, { method: 'POST', body: JSON.stringify(event) });
+      await callAgent<unknown>('/api/ui/events', token, { method: 'POST', body: JSON.stringify(event) }, base);
     },
     /** `GET /api/ui/live`: першим рядком `state.full`, далі патчі й тости. */
     async live(onMessage, signal) {
-      const res = await streamAgent('/api/ui/live', token, signal);
+      const res = await streamAgent('/api/ui/live', token, signal, base);
       await readLines(res, (line) => onMessage(JSON.parse(line) as LiveMessage));
     },
   };

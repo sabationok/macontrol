@@ -1,4 +1,4 @@
-import { defineMigration } from '@nest-kit/sqlite';
+import { defineMigration } from '@my-nestjs-kit/sqlite';
 
 /**
  * Старі денні лічильники вебхуків (таблиця metrics, scope `webhook:<id>`) → денні бакети metric_snapshots,

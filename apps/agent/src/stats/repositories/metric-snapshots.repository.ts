@@ -1,4 +1,4 @@
-import { EntityRepository, LessThan, MoreThanOrEqual, SqliteRepository, type SqliteWhereBuilder, type SqliteWhereQuery } from '@nest-kit/sqlite';
+import { EntityRepository, LessThan, MoreThanOrEqual, SqliteRepository, type SqliteWhereBuilder, type SqliteWhereQuery } from '@my-nestjs-kit/sqlite';
 import { MetricSnapshotEntity } from '../entities/metric-snapshot.entity';
 import type { UpsertMetricSnapshotDto } from '../dto/upsert-metric-snapshot.dto';
 import { addStatMetrics } from '../helpers/add-stat-metrics';

@@ -2,6 +2,10 @@ packages:
   - apps/app
   - apps/agent
   - apps/web
+  - apps/worker
   - packages/contracts
 allowBuilds:
   esbuild: true
+minimumReleaseAgeExclude:
+  - '@sabationok/umbra-ui'
+  - '@my-nestjs-kit/sqlite@0.1.0'

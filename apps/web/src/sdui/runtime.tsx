@@ -13,6 +13,8 @@ export interface Toast {
   title: string;
   /** Коментар під заголовком, людською мовою (без JSON і технічних ключів). */
   detail: string;
+  /** Тост-лоадер: дія ще летить; зникає сам, коли прийшла відповідь. */
+  busy?: boolean;
 }
 
 /**
@@ -51,6 +53,8 @@ export interface SduiRuntime {
   dismissed(id: string): boolean;
   dismiss(id: string): void;
   toast(type: LogType, title: string, detail: string): void;
+  /** Тост-лоадер на час дії; повертає, як його прибрати. */
+  busyToast(title: string): () => void;
   toasts: Toast[];
 }
 
@@ -73,7 +77,12 @@ export function useToastQueue() {
     setToasts((list) => [...list.slice(-2), { id, type, title, detail }]);
     setTimeout(() => setToasts((list) => list.filter((item) => item.id !== id)), type === 'error' ? 6000 : 3200);
   }, []);
-  return { toasts, toast };
+  const busyToast = useCallback((title: string) => {
+    const id = ++seq.current;
+    setToasts((list) => [...list.slice(-2), { id, type: 'info', title, detail: 'Чекаю відповіді…', busy: true }]);
+    return () => setToasts((list) => list.filter((item) => item.id !== id));
+  }, []);
+  return { toasts, toast, busyToast };
 }
 
 const keep = <T,>(_id: string, fallback: T) => fallback;
@@ -93,7 +102,7 @@ export function ServerRuntimeProvider({
   notifyError?: ErrorNotifier;
   children: ReactNode;
 }) {
-  const { toasts, toast } = useToastQueue();
+  const { toasts, toast, busyToast } = useToastQueue();
   const runtime = useMemo<SduiRuntime>(
     () => ({
       mode,
@@ -108,9 +117,10 @@ export function ServerRuntimeProvider({
       dismissed: () => false,
       dismiss: noop,
       toast,
+      busyToast,
       toasts,
     }),
-    [mode, send, notifyError, toast, toasts],
+    [mode, send, notifyError, toast, busyToast, toasts],
   );
   return <RuntimeProvider value={runtime}>{children}</RuntimeProvider>;
 }

@@ -1,0 +1,10 @@
+# Awake app
+
+> Moved from Claude memory on 2026-12-01. Dates and wording are as recorded then.
+
+User wanted a free closed-lid keep-awake tool (Clamshell is paid, removed 2026-11-14). Built ~/projects/awake: SwiftUI app (Sources/{App,Core,UI,MenuBar,Features/*}, built via scripts/build.sh with swiftc, no Xcode; deploy = cp -R build/Awake.app /Applications/) that runs Resources/awake bash script as child process. Script uses `pmset -a disablesleep`, battery via pmset, thermal via powermetrics; alerts to Telegram from ~/.config/awake/telegram.env; auto-restores sleep at 10% battery or critical thermal. Since 2026-11-14 the bot is two-way: app long-polls getUpdates (TelegramCommandListener) and accepts /status, /start <preset>, /stop, /screen, /quit from the configured Chat ID only; messages are HTML title + JSON in <pre>. Verified working by user. App restores sleep on launch if SleepDisabled=1 and session.pid is dead (crash/kill -9). Battery checked every 30s, thermal every 5 min. bash 3.2 runs the EXIT trap on SIGPIPE/TERM, only SIGKILL skips it.
+
+Since 2026-11-20 the agent (NestJS, agent/) is module-driven: modules awake + system (id `system`, was `mac`) + telegram; the bot's commands come from modules (/awake menu, /awake_start…, /status = merged status object); Telegram events named `<domain>.<type>` (awake.start, system.power…). Deferred by user («Пізніше», 2026-11-20): iOS-alarm-style wheel pickers for «Не спати до» and the period on the session page.
+
+**Why:** privilege model — script runs as user; /etc/sudoers.d/awake (from scripts/install.sh) allows only exact pmset/powermetrics args NOPASSWD, never the user-writable script as root.
+**How to apply:** before redeploying (quit app + cp), check for a live session (`~/.config/awake/session.pid` alive or SleepDisabled 1) — quitting the app ends the user's session; on 2026-11-15 a redeploy killed a 2h session started from the phone. If one runs, ask or restart it after deploy. User runs install/uninstall scripts themselves (sudo password). Window screenshot can't be taken (no screen-recording permission).

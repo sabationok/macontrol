@@ -7,10 +7,11 @@ const KIND_LABEL: Record<Keeper['kind'], string> = { system: 'система', d
 
 /**
  * `live.keepers.*`: усе, що на сторінці «Keepers» міняється під час роботи (хто тримає, статуси сесій, список
- * сторонніх). Сторінка лише підписана на ці шляхи, тож новий процес у списку не перебудовує її.
+ * сторонніх). `keepers` — усі сторонні для списку, `counted` — ті, на кого MaControl зважає (без «Заборонити»).
+ * Сторінка лише підписана на ці шляхи, тож новий процес у списку не перебудовує її.
  */
-export function keepersLive(mac: MacState | null, keepers: Keeper[]): Record<string, LiveValue> {
-  const names = keepersSummary(mac, keepers);
+export function keepersLive(mac: MacState | null, keepers: Keeper[], counted: Keeper[]): Record<string, LiveValue> {
+  const names = keepersSummary(mac, counted);
   const awake = mac?.active === true;
   const sleeper = mac?.sleepAt ?? null;
   const items: UiList['items'] = keepers.map((keeper) => ({

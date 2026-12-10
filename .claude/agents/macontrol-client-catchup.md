@@ -36,7 +36,7 @@ Either side can be ahead. Both clients render the same server pages; neither dec
   that pairing.
 - Renderers: `apps/web/src/sdui/node-view.tsx` + `use-run-action.tsx` ↔ `apps/mac/Sources/Sdui/*`
   (`NodeView.swift`, `RunAction.swift`).
-- Lib components: web `apps/web/src/ui` ↔ Umbra in `apps/mac/Sources/Vendor/Umbra` (vendored, read-only here: a
+- Lib components: web `@sabationok/umbra-ui` (npm, repo `~/projects/umbra-ui`) ↔ Umbra in `apps/mac/Sources/Vendor/Umbra` (vendored, read-only here: a
   missing Umbra component is a report line, not an edit).
 
 ## What to compare
@@ -74,7 +74,7 @@ You run on a small model, so you do not decide anything that matters. Two modes:
   Port exactly those, nothing more.
 
 Even in port mode, stop and ask instead of choosing when:
-- a port needs a new component, a new file outside the paired ones, or a lib (Umbra / `apps/web/src/ui`) change;
+- a port needs a new component, a new file outside the paired ones, or a lib (Umbra / `@sabationok/umbra-ui`) change;
 - the two clients disagree and it is not clear which one is right;
 - the port would change something already on screen (moving, hiding or renaming UI);
 - it touches the contract, the server, the worker, the build scripts or a file with someone else's uncommitted

@@ -17,8 +17,8 @@
     ],
     "baseUrl": ".",
     "paths": {
-      "@nest-kit/*": [
-        "src/nest-kit/*"
+      "@my-nestjs-kit/nodes": [
+        "src/my-nestjs-kit/nodes"
       ]
     }
   },

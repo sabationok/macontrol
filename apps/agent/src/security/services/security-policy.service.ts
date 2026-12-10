@@ -1,11 +1,12 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { Subject } from 'rxjs';
 import type { UiEvent } from '@macontrol/contracts';
 import type { BotViaInfo } from '../../bot';
 import { API_ERROR_CODES, AppException } from '../../common/app-exception';
+import { AGENT_CONFIG, type AgentConfig } from '../../config/agent-config';
 import type { ModuleSource } from '../../modules/types/module-source';
 import { SettingsService } from '../../settings/settings.service';
-import { COMMAND_GROUPS, DEFAULT_POLICIES, SECURITY_CHANNELS, SECURITY_MODULE } from '../constants/security';
+import { COMMAND_GROUPS, DEFAULT_POLICIES, PREVIEW_DEFAULT_POLICIES, SECURITY_CHANNELS, SECURITY_MODULE } from '../constants/security';
 import { channelOf } from '../helpers/channel-of';
 import { commandGroupOf } from '../helpers/command-group-of';
 import type { ChannelPolicy, ResolvedPolicy } from '../types/security.types';
@@ -23,14 +24,21 @@ const CHANNELS = new Map(SECURITY_CHANNELS.map((channel) => [channel.id, channel
 export class SecurityPolicyService {
   readonly changed$ = new Subject<void>();
 
-  constructor(private readonly _settings: SettingsService) {}
+  private readonly _defaults: typeof DEFAULT_POLICIES;
+
+  constructor(
+    private readonly _settings: SettingsService,
+    @Inject(AGENT_CONFIG) config: AgentConfig,
+  ) {
+    this._defaults = config.stage === 'preview' ? PREVIEW_DEFAULT_POLICIES : DEFAULT_POLICIES;
+  }
 
   /** Своє значення вузла; null — успадковує. */
   own(channel: string, group: string): ChannelPolicy | null {
     const stored = this._settings.get(SECURITY_MODULE, `${channel}:${group}`);
     if (stored === 'allow' || stored === 'deny') return stored;
     if (stored === INHERIT) return null;
-    return DEFAULT_POLICIES[channel]?.[group] ?? null;
+    return this._defaults[channel]?.[group] ?? null;
   }
 
   resolve(channel: string, group: string): ResolvedPolicy {

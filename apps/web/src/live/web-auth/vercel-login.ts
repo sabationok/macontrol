@@ -16,8 +16,6 @@ export const VERCEL_LOGIN: LoginTarget = {
   home: '/',
   footer: 'Той самий пароль дашборду, що в Envify. Вхід діє 12 годин.',
   errors: { PASSWORD_NOT_SET: 'Пароль ще не задано: потрібен DASHBOARD_PASSWORD у налаштуваннях проєкту на Vercel.' },
-  // Кука `mc_preview` уже стоїть (перемикач), middleware пустить читання без сесії.
-  openPreview: (next) => location.replace(next),
 };
 
 export const vercelLogout = () => post('/api/auth/logout', {});

@@ -1,6 +1,7 @@
 import 'server-only';
 import { createHash } from 'node:crypto';
 import { isIPv4, isIPv6 } from 'node:net';
+import { STORE_UI_MAX_BODY_BYTES } from '@macontrol/contracts';
 import { NextResponse, type NextRequest } from 'next/server';
 import { StoreRuleError } from './store-commands';
 import { StoreUnavailableError } from './store-redis.vercel';
@@ -26,8 +27,20 @@ export async function handle(run: () => Promise<NextResponse | object>): Promise
 export async function readBody(request: NextRequest): Promise<Record<string, unknown>> {
   const text = await request.text();
   if (text.length > MAX_BODY_BYTES) throw new StoreHttpError(413, 'BAD_REQUEST', 'Завеликий запит');
+  return parseBody(text || '{}');
+}
+
+export async function readUiBody(request: NextRequest): Promise<Record<string, unknown>> {
+  const tooLarge = () => new StoreHttpError(413, 'PAYLOAD_TOO_LARGE', 'Завеликий запит');
+  if (Number(request.headers.get('content-length')) > STORE_UI_MAX_BODY_BYTES) throw tooLarge();
+  const text = await request.text();
+  if (Buffer.byteLength(text, 'utf8') > STORE_UI_MAX_BODY_BYTES) throw tooLarge();
+  return parseBody(text);
+}
+
+function parseBody(text: string): Record<string, unknown> {
   try {
-    const body = JSON.parse(text || '{}') as unknown;
+    const body = JSON.parse(text) as unknown;
     if (body && typeof body === 'object' && !Array.isArray(body)) return body as Record<string, unknown>;
   } catch {
     // нижче

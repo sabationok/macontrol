@@ -3,7 +3,7 @@ import { STORE_MIN_PASSWORD, STORE_PREFIX_PATTERN, type StorePrefixList } from '
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
 import { SoloPage, StatusPage } from '@/shell/solo-page';
-import { Button, Field, Panel, Row, Section, TextInput } from '@/ui/primitives';
+import { Button, Field, Panel, Row, Section, TextInput } from '@sabationok/umbra-ui';
 import { storeApi, StoreApiError } from './store-api';
 
 const DEFAULT_TTL_DAYS = 90;

@@ -1,138 +1,237 @@
-import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { STORE_UI_KEYS } from '@macontrol/contracts';
-import type { StoreCommand, UiAlive } from '@macontrol/contracts';
-import { auditTime, type Subscription } from 'rxjs';
+import { Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { STORE_UI_MAX_BODY_BYTES, STORE_UI_MAX_PAGES } from '@macontrol/contracts';
+import type { StoreUiPublishBody, StoreUiRevs } from '@macontrol/contracts';
+import { auditTime, Subscription } from 'rxjs';
 import { AppStateService } from '../../app-state/services/app-state.service';
 import { ModulesService } from '../../modules/modules.service';
 import { WEB_UI_MODULE } from '../../web-ui/constants/web-ui';
 import { HEARTBEAT_OFF } from '../../web-ui/constants/web-ui-settings';
-import { WebStoreService } from '../../web-store';
+import { describeWebStoreError, UI_PUBLISHER, WebStoreError, WebStoreService, type UiPublisher } from '../../web-store';
+import { UI_PUBLISH_RETRY_MS, UI_STATE_EVERY_MS } from '../constants/ui-sync';
+import type { UiPageChange, UiSyncPart } from '../types/ui-sync.types';
 
-/** Стейт на сайт не частіше, ніж раз на стільки: сплеск патчів — один запис. */
-const STATE_EVERY_MS = 1_000;
-/** Ключ пульсу живе 2,5 інтервалу: один пропущений пульс ще не офлайн. */
-const ALIVE_TTL_FACTOR = 2.5;
-
-/**
- * Публікація для Web UI на Vercel (scope all) у префікс цього сервера в сховищі сайту (`WebStoreService`,
- * `STORE_UI_KEYS`): індекс роутів, кожна сторінка під своїм ключем, AppState і окремо пульс агента. TTL записів —
- * префікса (сховище ставить його саме і продовжує при кожному зверненні); пульс має свій короткий. Пишеться лише те,
- * чий `rev` змінився (і все після кожного підключення); сторінка, якої більше немає, стирається. Без опитування:
- * індекс і сторінки — після зміни структури (`structureChanged$`), стейт — після патчів, пульс — таймером з
- * налаштування Web UI «Пульс для Vercel». Дій з Vercel немає: керування йде у Web UI самого агента.
- */
 @Injectable()
 export class UiSyncService implements OnModuleInit, OnModuleDestroy {
   private readonly _logger = new Logger(UiSyncService.name);
-  private _shellRev = '';
-  /** `rev` AppState, уже записаний на сайт. */
-  private _stateRev = 0;
-  /** Сторінка → `rev`, уже записаний на сайт. */
-  private readonly _pageRevs = new Map<string, string>();
+  private readonly _subs = new Subscription();
+  private readonly _dirty = new Set<UiSyncPart>();
+  private readonly _oversized = new Map<UiSyncPart, string>();
+  private _revs: StoreUiRevs | null = null;
+  private _lastEvery: number | null | undefined;
   private _lastBeatAt = 0;
-  /** Інтервал, з яким писали пульс востаннє: зміна налаштування пише пульс одразу. undefined — ще не писали. */
-  private _lastEvery: number | null | undefined = undefined;
-  private _timer: NodeJS.Timeout | null = null;
-  private _failing = false;
-  private _wasConnected = false;
-  private readonly _subs: Subscription[] = [];
+  private _heartbeat: NodeJS.Timeout | null = null;
+  private _retry: NodeJS.Timeout | null = null;
+  private _retryIndex = 0;
+  private _connected = false;
+  private _generation = 0;
+  private _running: Promise<void> | null = null;
+  private _destroyed = false;
+  private _lastError: string | null = null;
 
   constructor(
+    @Inject(UI_PUBLISHER) private readonly _publisher: UiPublisher,
     private readonly _store: WebStoreService,
     private readonly _modules: ModulesService,
     private readonly _state: AppStateService,
   ) {}
 
-  /** Публікує, лише поки сховище підключене. Нове підключення — публікується все наново. */
   onModuleInit() {
-    this._subs.push(
-      this._store.changed$.subscribe(() => {
-        const connected = this._store.state.status === 'connected';
-        if (connected && !this._wasConnected) {
-          this._forget();
-          void this.sync();
-        }
-        this._wasConnected = connected;
-      }),
-      this._modules.structureChanged$.subscribe(() => void this._whenConnected(() => this._publishLayout())),
-      this._state.patches$.pipe(auditTime(STATE_EVERY_MS)).subscribe(() => void this._whenConnected(() => this._publishState())),
-      this._modules.settingChanged$.subscribe((change) => change.module === WEB_UI_MODULE && void this._whenConnected(() => this._beat())),
-    );
-    void this.sync();
+    this._subs.add(this._store.changed$.subscribe(() => this._updateConnection()));
+    this._subs.add(this._modules.layoutChanged$.subscribe(() => this._markDirty('layout')));
+    this._subs.add(this._state.patches$.pipe(auditTime(UI_STATE_EVERY_MS)).subscribe(() => this._markDirty('state')));
+    this._subs.add(this._modules.settingChanged$.subscribe((change) => {
+      if (change.module === WEB_UI_MODULE) this._markDirty('alive');
+    }));
+    this._updateConnection();
   }
 
   async onModuleDestroy() {
-    if (this._timer) clearTimeout(this._timer);
-    this._subs.forEach((sub) => sub.unsubscribe());
-    if (!this._connected) return;
-    // Сервер зупиняється сам: Vercel одразу бачить офлайн, а не чекає, поки ключ протухне.
-    await this._run([['DEL', STORE_UI_KEYS.alive]]);
+    this._destroyed = true;
+    this._subs.unsubscribe();
+    this._clearTimers();
+    // Дочікуємося активного запису, щоб він не відновив пульс після DELETE.
+    await this._running;
+    try {
+      await this._publisher.dropAlive();
+    } catch (error) {
+      this._logger.warn(`Не вдалося видалити пульс Web UI: ${describeWebStoreError(error)}`);
+    }
   }
 
-  private get _connected(): boolean {
-    return this._store.state.status === 'connected';
-  }
-
-  /** Після нового підключення префікс міг бути іншим чи порожнім: усе опубліковане вважається невідомим. */
-  private _forget() {
-    this._shellRev = '';
-    this._stateRev = 0;
-    this._pageRevs.clear();
+  private _updateConnection(): void {
+    const connected = this._store.state.status === 'connected';
+    if (connected === this._connected) return;
+    this._connected = connected;
+    this._generation++;
+    this._clearTimers();
+    this._retryIndex = 0;
+    this._revs = null;
     this._lastEvery = undefined;
+    this._oversized.clear();
+    if (connected) this._markDirty('layout', 'state', 'alive');
   }
 
-  async sync() {
-    await this._whenConnected(async () => {
-      await this._publishLayout();
-      await this._publishState();
-      await this._beat();
+  private _markDirty(...parts: UiSyncPart[]): void {
+    for (const part of parts) this._dirty.add(part);
+    this._start();
+  }
+
+  private _start(): void {
+    if (this._destroyed || !this._connected || this._running || this._retry || !this._dirty.size) return;
+    const generation = this._generation;
+    this._running = Promise.resolve().then(() => this._flush(generation)).finally(() => {
+      this._running = null;
+      this._start();
     });
   }
 
-  private async _whenConnected(run: () => Promise<void>) {
-    if (this._connected) await run();
+  private async _flush(generation: number): Promise<void> {
+    let part: UiSyncPart | null = null;
+    try {
+      if (!this._current(generation)) return;
+      if (!this._revs) {
+        const revs = await this._publisher.revs();
+        if (!this._current(generation)) return;
+        this._revs = revs;
+      }
+      for (const next of ['layout', 'state', 'alive'] as const) {
+        if (!this._current(generation)) return;
+        if (!this._dirty.delete(next)) continue;
+        part = next;
+        this._oversized.delete(part);
+        if (part === 'layout') await this._publishLayout(generation, this._revs);
+        if (part === 'state' && this._state.rev !== this._revs.state) {
+          await this._publishDocument(generation, 'state', { state: this._state.full('all') }, 'Стан Web UI');
+        }
+        if (part === 'alive') await this._beat(generation);
+      }
+      if (!this._current(generation)) return;
+      this._retryIndex = 0;
+      const oversized = [...this._oversized.values()].join('. ');
+      if (oversized) this._reportError(oversized);
+      else {
+        this._publisher.reportError(null);
+        this._lastError = null;
+      }
+    } catch (error) {
+      if (!this._current(generation)) return;
+      if (part) this._dirty.add(part);
+      // Запит міг записати дані до втрати відповіді. На повторі звіряємо сайт з актуальними документами.
+      this._revs = null;
+      this._reportError(describeWebStoreError(error));
+      const delay = UI_PUBLISH_RETRY_MS[this._retryIndex];
+      this._retryIndex = Math.min(this._retryIndex + 1, UI_PUBLISH_RETRY_MS.length - 1);
+      this._retry = setTimeout(() => {
+        this._retry = null;
+        this._start();
+      }, delay);
+    }
   }
 
-  private async _publishLayout() {
+  private async _publishLayout(generation: number, revs: StoreUiRevs): Promise<void> {
     const { shell, pages } = await this._modules.buildAll('all');
+    const target = this._store.target;
+    if (!target || !this._current(generation)) return;
     const ids = new Set(pages.map((page) => page.id));
+    const changes: UiPageChange[] = [];
     for (const page of pages) {
-      if (this._pageRevs.get(page.id) === page.rev) continue;
-      if (await this._run([['SET', STORE_UI_KEYS.page(page.id), JSON.stringify(page)]])) this._pageRevs.set(page.id, page.rev);
+      if (revs.pages[page.id] !== page.rev) changes.push([page.id, page]);
     }
-    for (const id of [...this._pageRevs.keys()].filter((known) => !ids.has(known))) {
-      if (await this._run([['DEL', STORE_UI_KEYS.page(id)]])) this._pageRevs.delete(id);
+    for (const id of Object.keys(revs.pages)) {
+      if (!ids.has(id)) changes.push([id, null]);
     }
-    // Індекс — після сторінок: Vercel не побачить у меню сторінку, якої ще немає на сайті.
-    if (shell.rev === this._shellRev) return;
-    if (await this._run([['SET', STORE_UI_KEYS.shell, JSON.stringify(shell)]])) this._shellRev = shell.rev;
+
+    const { limits } = target.store;
+    const bodyBytes = Math.min(limits.bodyBytes, STORE_UI_MAX_BODY_BYTES);
+    const pageLimit = Math.min(Math.floor(limits.pages), STORE_UI_MAX_PAGES);
+    const emptyBodyBytes = Buffer.byteLength(JSON.stringify({ pages: {} }));
+    let batch: UiPageChange[] = [];
+    let batchBytes = emptyBodyBytes;
+    for (const change of changes) {
+      if (!this._current(generation)) return;
+      const [id, page] = change;
+      // Розмір однієї JSON-властивості без фігурних дужок. Між властивостями додається кома.
+      const bytes = Buffer.byteLength(JSON.stringify({ [id]: page })) - 2;
+      if (emptyBodyBytes + bytes > bodyBytes || pageLimit < 1) {
+        this._recordOversized('layout', `Сторінка «${id}»`);
+        continue;
+      }
+      if (batch.length >= pageLimit || batchBytes + bytes + (batch.length ? 1 : 0) > bodyBytes) {
+        await this._publishPages(generation, batch);
+        batch = [];
+        batchBytes = emptyBodyBytes;
+      }
+      batchBytes += bytes + (batch.length ? 1 : 0);
+      batch.push(change);
+    }
+    await this._publishPages(generation, batch);
+    // Індекс має посилатися лише на сторінки, запис яких підтвердив сайт.
+    const published = this._revs;
+    if (this._current(generation) && published && published.shell !== shell.rev &&
+      pages.every((page) => Object.hasOwn(published.pages, page.id))) {
+      await this._publishDocument(generation, 'layout', { shell }, 'Індекс Web UI');
+    }
   }
 
-  /** AppState (scope all) для `show` / `bind` на Vercel: один ключ, лише коли змінився `rev`. */
-  private async _publishState() {
-    if (this._state.rev === this._stateRev) return;
-    const full = this._state.full('all');
-    if (await this._run([['SET', STORE_UI_KEYS.state, JSON.stringify(full)]])) this._stateRev = full.rev;
+  private async _publishPages(generation: number, pages: UiPageChange[]): Promise<void> {
+    if (!pages.length || !this._current(generation)) return;
+    try {
+      await this._publish(generation, { pages: Object.fromEntries(pages) });
+    } catch (error) {
+      if (!(error instanceof WebStoreError && error.status === 413)) throw error;
+      if (!this._current(generation)) return;
+      if (pages.length === 1) {
+        this._recordOversized('layout', `Сторінка «${pages[0][0]}»`);
+        return;
+      }
+      const middle = Math.floor(pages.length / 2);
+      await this._publishPages(generation, pages.slice(0, middle));
+      await this._publishPages(generation, pages.slice(middle));
+    }
   }
 
-  /** Пише пульс і ставить наступний через інтервал з налаштування; вимкнений пульс пишеться раз. */
-  private async _beat() {
-    if (this._timer) clearTimeout(this._timer);
-    this._timer = null;
-    const every = this._heartbeatSeconds();
-    const now = Date.now();
-    const changed = every !== this._lastEvery;
-    const due = every !== null && now - this._lastBeatAt >= every * 1000;
-    if (changed || due) {
-      const alive: UiAlive = { at: new Date(now).toISOString(), every };
-      // Вимкнений пульс пишеться один раз з TTL префікса: Vercel знає, що стан невідомий, а не що агент упав.
-      const command: StoreCommand = every === null ? ['SET', STORE_UI_KEYS.alive, JSON.stringify(alive)] : ['SET', STORE_UI_KEYS.alive, JSON.stringify(alive), 'EX', Math.ceil(every * ALIVE_TTL_FACTOR)];
-      if (await this._run([command])) {
-        this._lastBeatAt = now;
-        this._lastEvery = every;
+  private async _publishDocument(
+    generation: number, part: UiSyncPart, body: StoreUiPublishBody, label: string,
+  ): Promise<boolean> {
+    const target = this._store.target;
+    if (!target || !this._current(generation)) return false;
+    const maxBytes = Math.min(target.store.limits.bodyBytes, STORE_UI_MAX_BODY_BYTES);
+    if (Buffer.byteLength(JSON.stringify(body)) <= maxBytes) {
+      try {
+        await this._publish(generation, body);
+        return this._current(generation);
+      } catch (error) {
+        if (!(error instanceof WebStoreError && error.status === 413)) throw error;
       }
     }
-    if (every !== null) this._timer = setTimeout(() => void this._whenConnected(() => this._beat()), every * 1000);
+    if (this._current(generation)) this._recordOversized(part, label);
+    return false;
+  }
+
+  private async _publish(generation: number, body: StoreUiPublishBody): Promise<void> {
+    const revs = await this._publisher.publish(body);
+    if (this._current(generation)) this._revs = revs;
+  }
+
+  private async _beat(generation: number): Promise<void> {
+    if (this._heartbeat) clearTimeout(this._heartbeat);
+    this._heartbeat = null;
+    const every = this._heartbeatSeconds();
+    const now = Date.now();
+    const nextAt = every === null ? now : this._lastBeatAt + every * 1000;
+    const due = every !== this._lastEvery || (every !== null && now >= nextAt);
+    if (due) {
+      const sent = await this._publishDocument(generation, 'alive', { alive: { at: new Date(now).toISOString(), every } }, 'Пульс Web UI');
+      if (!this._current(generation)) return;
+      if (sent) {
+        this._lastEvery = every;
+        this._lastBeatAt = now;
+      }
+    }
+    if (every !== null) {
+      const delay = Math.max(0, (due ? now + every * 1000 : nextAt) - Date.now());
+      this._heartbeat = setTimeout(() => this._markDirty('alive'), delay);
+    }
   }
 
   private _heartbeatSeconds(): number | null {
@@ -141,19 +240,24 @@ export class UiSyncService implements OnModuleInit, OnModuleDestroy {
     return value === HEARTBEAT_OFF || !Number.isFinite(seconds) || seconds <= 0 ? null : seconds;
   }
 
-  /** Команди на сайт; `true` — усі пройшли. Помилка пишеться в лог раз, до відновлення. */
-  private async _run(commands: StoreCommand[]): Promise<boolean> {
-    try {
-      const { results } = await this._store.exec(commands);
-      const failed = results.find((item) => 'error' in item);
-      if (failed && 'error' in failed) throw new Error(failed.error);
-      if (this._failing) this._logger.log('Публікація для Web UI відновилась');
-      this._failing = false;
-      return true;
-    } catch (error) {
-      if (!this._failing) this._logger.warn(`Публікація для Web UI не вдалась: ${(error as Error).message}`);
-      this._failing = true;
-      return false;
-    }
+  private _current(generation: number): boolean {
+    return !this._destroyed && this._connected && this._generation === generation;
+  }
+
+  private _recordOversized(part: UiSyncPart, label: string): void {
+    this._oversized.set(part, this._oversized.get(part) ?? `${label} перевищує ліміт публікації сайту (413)`);
+  }
+
+  private _reportError(error: string): void {
+    this._publisher.reportError(error);
+    if (error !== this._lastError) this._logger.warn(`Публікація для Web UI не вдалася: ${error}`);
+    this._lastError = error;
+  }
+
+  private _clearTimers(): void {
+    if (this._heartbeat) clearTimeout(this._heartbeat);
+    if (this._retry) clearTimeout(this._retry);
+    this._heartbeat = null;
+    this._retry = null;
   }
 }

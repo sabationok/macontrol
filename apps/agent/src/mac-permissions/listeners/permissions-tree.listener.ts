@@ -14,7 +14,7 @@ export class PermissionsTreeListener implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   onModuleInit() {
-    this._subscription = this._permissions.changed$.subscribe(() => this._modules.treeChanged$.next());
+    this._subscription = this._permissions.changed$.subscribe(() => this._modules.dataChanged$.next());
   }
 
   onModuleDestroy() {

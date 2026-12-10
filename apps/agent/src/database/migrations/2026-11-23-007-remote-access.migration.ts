@@ -1,4 +1,4 @@
-import { defineMigration } from '@nest-kit/sqlite';
+import { defineMigration } from '@my-nestjs-kit/sqlite';
 
 /**
  * «Віддалений доступ» тепер перемикачі на шлях (кілька паралельно) замість select `bot.remote`.

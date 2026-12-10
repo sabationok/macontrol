@@ -1,4 +1,4 @@
-import { HttpStatus, Injectable, Logger } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable, Logger, OnApplicationShutdown, OnModuleInit } from '@nestjs/common';
 import { Subject } from 'rxjs';
 import { STAT_SUBJECT_NONE, StatGranularity, type StatMetrics, type StatSeriesRef, type StatTimeline, type StatTotals } from '@macontrol/contracts';
 import { API_ERROR_CODES, AppException } from '../../../common/app-exception';
@@ -7,25 +7,39 @@ import { addStatMetrics } from '../../helpers/add-stat-metrics';
 import { normalizeStatKey } from '../../helpers/normalize-stat-key';
 import { statBucketKey } from '../../helpers/stat-bucket-key';
 import { statNextPeriodStart, statPeriodRange, statPeriodStart } from '../../helpers/stat-period';
-import { MetricSnapshotsRepository, type StatCellRow, type StatSeriesCellRow } from '../../repositories/metric-snapshots.repository';
+import { STATS_HOT_BUFFER, STATS_SNAPSHOT_STORE, type StatsHotBuffer, type StatsSnapshotStore } from '../../ports/stats-ports';
+import type { StatCellRow, StatSeriesCellRow } from '../../types/stat-cell.types';
 import type { StatBucket, StatDurationIncrement, StatFilter, StatGaugeSample, StatIncrement, StatLocalDay } from '../../types/stat-bucket.types';
 import { splitStatSpan } from '../../helpers/split-stat-span';
 
 const ALL_GRANULARITIES = Object.values(StatGranularity);
 
 /**
- * Статистика за скілом nestjs-stats, для одного процесу без Redis: гарячий шлях — дельти в пам'яті по бакетах,
- * flush раз на хвилину (і при зупинці) додає їх у metric_snapshots, timeline — проєкція в SQL з gap-fill у коді.
+ * Статистика за скілом nestjs-stats (варіант без Redis-пам'яті скіла): гарячий шлях — дельти в буфері по бакетах,
+ * flush раз на хвилину (і при зупинці) додає їх у сховище підсумків; timeline — проєкція в SQL з gap-fill у коді.
+ * Буфер і сховище — порти (`StatsHotBuffer`, `StatsSnapshotStore`); адаптер обирає модуль за конфігом.
  */
 @Injectable()
-export class StatsService {
+export class StatsService implements OnModuleInit, OnApplicationShutdown {
   private readonly _logger = new Logger(StatsService.name);
   /** Серія змінилась (namespace): аппці новий знімок. */
   readonly changed$ = new Subject<string>();
-  /** Ще не записані дельти: ключ бакета → бакет. */
-  private _pending = new Map<string, StatBucket>();
 
-  /** Гарячий шлях (правило 1): лише пам'ять. Ніколи не кидає (правило 14). */
+  constructor(
+    @Inject(STATS_SNAPSHOT_STORE) private readonly _snapshots: StatsSnapshotStore,
+    @Inject(STATS_HOT_BUFFER) private readonly _buffer: StatsHotBuffer,
+  ) {}
+
+  /** Підіймає незаписане з журналу буфера (лише адаптери з журналом; у пам'яті — no-op). */
+  async onModuleInit() {
+    try {
+      await this._buffer.recover();
+    } catch (error) {
+      this._logger.warn(`stats recovery skipped: ${(error as Error).message}`);
+    }
+  }
+
+  /** Гарячий шлях (правило 1): лише буфер. Ніколи не кидає (правило 14). */
   increment(params: StatIncrement) {
     try {
       const series = this._seriesOf(params);
@@ -43,10 +57,7 @@ export class StatsService {
       const at = params.at ?? new Date();
       for (const granularity of params.granularities ?? ALL_GRANULARITIES) {
         const periodStart = statPeriodStart(at, granularity);
-        const key = statBucketKey(series, granularity, periodStart);
-        const bucket = this._pending.get(key) ?? { ...series, granularity, periodStart, metrics: {} };
-        addStatMetrics(bucket.metrics, delta);
-        this._pending.set(key, bucket);
+        this._buffer.add(statBucketKey(series, granularity, periodStart), { ...series, granularity, periodStart }, delta);
       }
       this.changed$.next(series.namespace);
     } catch (error) {
@@ -93,23 +104,26 @@ export class StatsService {
     return out;
   }
 
-  /** Дельти в SQLite. Збій — дельти повертаються в пам'ять до наступної спроби (правило 3). */
-  flush(): number {
-    if (!this._pending.size) return 0;
-    const taken = this._pending;
-    this._pending = new Map();
+  /**
+   * Дельти в сховище підсумків. Збій запису — дельти повертаються в буфер до наступної спроби (правило 3).
+   * Після успішного запису буфер прибирає записане з журналу; збій тут не відкочує запис (інакше було б подвоєння).
+   */
+  async flush(): Promise<number> {
+    if (!this._buffer.pending.size) return 0;
+    const taken = this._buffer.take();
     try {
       this._snapshots.addBatch([...taken.values()], new Date().toISOString());
-      return taken.size;
     } catch (error) {
-      for (const [key, bucket] of taken) {
-        const current = this._pending.get(key);
-        if (current) addStatMetrics(bucket.metrics, current.metrics);
-        this._pending.set(key, bucket);
-      }
+      this._buffer.restore(taken);
       this._logger.warn(`stats flush failed, kept ${taken.size} buckets: ${(error as Error).message}`);
       return 0;
     }
+    try {
+      await this._buffer.settle(taken);
+    } catch (error) {
+      this._logger.warn(`stats journal not settled for ${taken.size} buckets: ${(error as Error).message}`);
+    }
+    return taken.size;
   }
 
   /** Сьогодні (UTC-день) і за весь час з денних бакетів, разом з ще не записаними дельтами. */
@@ -144,7 +158,9 @@ export class StatsService {
       throw new AppException(API_ERROR_CODES.invalidCommand, 'Timeline is too long: narrow the range or use a coarser granularity', HttpStatus.BAD_REQUEST);
     }
     const from = buckets[0] ?? filter.from;
-    const rows = this._cells({ ...filter, from });
+    // `limit` — top-N значень після суми, не поле запиту до знімків.
+    const { limit, ...cells } = filter;
+    const rows = this._cells({ ...cells, from });
     const totals: StatMetrics = {};
     const byValue = new Map<string, number>();
     const statuses = new Set<string>();
@@ -154,7 +170,7 @@ export class StatsService {
       statuses.add(row.status);
     }
     const ranked = [...byValue.entries()].sort((a, b) => b[1] - a[1]).map(([value]) => value);
-    const values = ranked.slice(0, filter.limit ?? STAT_DEFAULT_VALUE_LIMIT);
+    const values = ranked.slice(0, limit ?? STAT_DEFAULT_VALUE_LIMIT);
     const kept = new Set(values);
     const byPeriod = new Map<number, StatMetrics>();
     for (const row of rows) {
@@ -177,9 +193,9 @@ export class StatsService {
     };
   }
 
-  /** Чи є в серії хоч щось (у базі чи ще в пам'яті): для одноразового перенесення історії. */
+  /** Чи є в серії хоч щось (у базі чи ще в буфері): для одноразового перенесення історії. */
   hasNamespace(namespace: string): boolean {
-    return [...this._pending.values()].some((bucket) => bucket.namespace === namespace) || this._snapshots.exists({ namespace });
+    return [...this._buffer.pending.values()].some((bucket) => bucket.namespace === namespace) || this._snapshots.exists({ namespace });
   }
 
   /** Правило 12: старі min / hour геть. */
@@ -189,7 +205,10 @@ export class StatsService {
     }
   }
 
-  constructor(private readonly _snapshots: MetricSnapshotsRepository) {}
+  /** Після останнього flush (scheduler) — закрити журнал буфера. */
+  async onApplicationShutdown() {
+    await this._buffer.close();
+  }
 
   private _sum(filter: StatFilter): StatMetrics {
     const metrics: StatMetrics = {};
@@ -197,10 +216,10 @@ export class StatsService {
     return metrics;
   }
 
-  /** Клітинки з SQLite плюс ще не записані дельти тих самих серій. */
+  /** Клітинки з підсумків плюс ще не записані дельти тих самих серій. */
   private _cells(filter: StatFilter): StatCellRow[] {
     const rows = this._snapshots.sumCells(filter);
-    for (const bucket of this._pending.values()) {
+    for (const bucket of this._buffer.pending.values()) {
       if (!this._matches(bucket, filter)) continue;
       const periodStart = bucket.periodStart.toISOString();
       for (const [value, statuses] of Object.entries(bucket.metrics)) {
@@ -212,7 +231,7 @@ export class StatsService {
 
   private _seriesCells(filter: StatFilter): StatSeriesCellRow[] {
     const rows = this._snapshots.sumSeries(filter);
-    for (const bucket of this._pending.values()) {
+    for (const bucket of this._buffer.pending.values()) {
       if (!this._matches(bucket, filter)) continue;
       for (const [value, statuses] of Object.entries(bucket.metrics)) {
         for (const [status, count] of Object.entries(statuses)) {

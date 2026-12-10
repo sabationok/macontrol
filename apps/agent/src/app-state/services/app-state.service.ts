@@ -1,9 +1,11 @@
 import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { Subject, merge, type Subscription } from 'rxjs';
-import type { AppState, GrantState, MacPermission, MacState, StateFull, StatePatch, SudoersState, SettingValue, UiScope } from '@macontrol/contracts';
+import { isSetOp, readStatePath } from '@macontrol/contracts';
+import type { AppState, GrantState, MacPermission, MacState, StateFull, StatePatch, StatePatchOp, SudoersState, SettingValue, UiScope } from '@macontrol/contracts';
 import { MacBridgeService } from '../../mac-bridge/services/mac-bridge.service';
 import { MacPermissionsService } from '../../mac-permissions/mac-permissions.service';
 import { findSettingKey } from '../../modules/helpers/setting-power';
+import { LiveChartsService } from '../../modules/live-charts.service';
 import { ModulesService } from '../../modules/modules.service';
 import { ServerInfoService } from '../../server-info/services/server-info';
 import type { ModuleSessionView } from '../../modules/types/module-sessions-port';
@@ -29,7 +31,8 @@ export class AppStateService implements OnModuleInit, OnModuleDestroy {
   /** Патч з усіма гілками; канал фільтрує його `patchFor`. */
   readonly patches$ = new Subject<StatePatch>();
   private readonly _subscriptions: Subscription[] = [];
-  private _state: AppState;
+  /** Збирається при першому читанні, не в конструкторі: `live()` модулів читає сервіси, яких ще може не бути. */
+  private _built: AppState | null = null;
   private _rev = 1;
   /** Коли востаннє бачили сесію Awake (для SLEEP_OUTSIDE_GRACE_MS). */
   private _awakeSeenAt = 0;
@@ -39,13 +42,16 @@ export class AppStateService implements OnModuleInit, OnModuleDestroy {
     private readonly _modules: ModulesService,
     private readonly _permissions: MacPermissionsService,
     private readonly _server: ServerInfoService,
-  ) {
-    this._state = this._build();
+    private readonly _charts: LiveChartsService,
+  ) {}
+
+  private get _state(): AppState {
+    return (this._built ??= this._build());
   }
 
   onModuleInit() {
     this._subscriptions.push(
-      merge(this._bridge.state$, this._modules.settingChanged$, this._modules.treeChanged$, this._modules.overrideChanged$, this._modules.liveChanged$, this._permissions.changed$, this._server.changed$).subscribe(() =>
+      merge(this._bridge.state$, this._modules.settingChanged$, this._modules.dataChanged$, this._modules.overrideChanged$, this._modules.liveChanged$, this._permissions.changed$, this._server.changed$, this._charts.changed$).subscribe(() =>
         this.refresh(),
       ),
     );
@@ -64,11 +70,24 @@ export class AppStateService implements OnModuleInit, OnModuleDestroy {
     return { rev: this._rev, state: filterStateAt('', this._state, scope, this._settingScope) as AppState };
   }
 
-  /** Той самий патч для `scope`: операції чужих гілок відкинуто, `rev` той самий (порожній патч теж іде — без пропуску). */
+  /**
+   * Той самий патч для `scope`: операції чужих гілок відкинуто, `rev` той самий (порожній патч теж іде — без пропуску).
+   * Mac-аппка ще не знає операцій `item.*`: їй масив іде цілком, одним `set` на шлях.
+   */
   patchFor(patch: StatePatch, scope: UiScope): StatePatch {
-    const ops = patch.ops.flatMap((op) => {
-      const value = filterStateAt(op.path, op.value, scope, this._settingScope);
-      return value === undefined ? [] : [{ path: op.path, value }];
+    const whole = new Set<string>();
+    const ops = patch.ops.flatMap((op): StatePatchOp[] => {
+      if (isSetOp(op)) {
+        const value = filterStateAt(op.path, op.value, scope, this._settingScope);
+        return value === undefined ? [] : [{ path: op.path, value }];
+      }
+      if (filterStateAt(op.path, null, scope, this._settingScope) === undefined) return [];
+      if (scope === 'mac') {
+        if (whole.has(op.path)) return [];
+        whole.add(op.path);
+        return [{ path: op.path, value: readStatePath(this._state, op.path) }];
+      }
+      return [op];
     });
     return { rev: patch.rev, ops };
   }
@@ -78,7 +97,7 @@ export class AppStateService implements OnModuleInit, OnModuleDestroy {
     const next = this._build();
     const ops = diffState(this._state, next);
     if (ops.length === 0) return;
-    this._state = next;
+    this._built = next;
     this._rev += 1;
     this.patches$.next({ rev: this._rev, ops });
   }
@@ -103,6 +122,8 @@ export class AppStateService implements OnModuleInit, OnModuleDestroy {
       modules: this._modulesState(),
       ...this._modules.sessionSettingsState(),
       live: this._modules.liveState(),
+      dicts: this._modules.dictsState(),
+      charts: this._charts.state(),
     };
   }
 

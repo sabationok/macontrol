@@ -1,4 +1,4 @@
-import { defineMigration } from '@nest-kit/sqlite';
+import { defineMigration } from '@my-nestjs-kit/sqlite';
 
 /**
  * Модуль «Групи»: прив'язана група чату і топіки сповіщень. Топік унікальний за джерелом і за thread id лише серед

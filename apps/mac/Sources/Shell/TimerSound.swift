@@ -1,6 +1,6 @@
 import AVFoundation
 
-/// Port of `web/src/ui/timer-sound.ts`: the timer's tick, rendered once into PCM buffers (filtered noise bursts and
+/// Port of `web/src/shell/timer-sound.ts`: the timer's tick, rendered once into PCM buffers (filtered noise bursts and
 /// sine pings with an exponential decay) and played by one `AVAudioEngine`. No files, no permissions.
 @MainActor
 final class TimerSound {

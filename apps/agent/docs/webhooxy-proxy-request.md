@@ -1,7 +1,7 @@
 # Запит у webhooxy: роут `/proxy` (http | ws)
 
-Від MaControl, 2026-11-23. Пов'язане: [connection-channels-spec.md](connection-channels-spec.md),
-[relay-contract.md](relay-contract.md), [auth-proxy-spec.md](auth-proxy-spec.md) («Потім: relay через Vercel»).
+Від MaControl, 2026-11-23. Пов'язане: [connection-channels-spec.md](../../../docs/connection-channels-spec.md),
+[relay-contract.md](../../../docs/relay-contract.md), [auth-proxy-spec.md](./auth-proxy-spec.md) («Потім: relay через Vercel»).
 
 ## Навіщо
 

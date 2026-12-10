@@ -3,7 +3,7 @@ name: macontrol-pattern-guard
 description: |
   Read-only reviewer of the NestJS server (`agent/src`) in this repo; project overlay of the global
   `nestjs-pattern-guard` (rules from the `nestjs` skill): named DTO / query classes instead of inline types, state columns as nullable timestamps, no raw SQL
-  outside the ORM shim and migrations, nest-kit shim rules, repository / service / controller boundaries. Use it on
+  outside the ORM package and migrations, kit shim rules, repository / service / controller boundaries. Use it on
   a diff or a folder before a commit, after a refactor, or when a session added a repository, entity, migration or
   service. It reports findings; it does not edit. Not for the module manifest (module-manifest-developer), not for
   Swift or the web.
@@ -25,14 +25,15 @@ changed file in full.
 ## Commands
 
 - `pnpm --filter @macontrol/agent typecheck`
-- `pnpm --filter @macontrol/agent check:sql` (SQL text allowed only in `agent/src/nest-kit/` and
-  `agent/src/database/migrations/`), then look for what its regex misses.
+- `pnpm --filter @macontrol/agent check:sql` (SQL text allowed only in the npm package
+  `@my-nestjs-kit/sqlite` and `agent/src/database/migrations/`), then look for what its regex misses.
 
 ## MaControl specifics
 
-1. **SQLite, not Postgres.** The DB is local SQLite through the vendored mini-ORM shim `agent/src/nest-kit/sqlite/`
-   (`vendor.json`, source `~/projects/nest-sqlite-lib`). Nobody edits the shim here: an ORM gap is a finding for
-   nest-sqlite-lib-maintainer; `agent/src/nest-kit/README.md` lists what the folder holds.
+1. **SQLite, not Postgres.** The DB is local SQLite through the mini-ORM npm package `@my-nestjs-kit/sqlite`
+   (source `~/projects/my-nestjs-kit/packages/sqlite`, spec `docs/spec.md` there). Nobody patches it here: an ORM
+   gap is a finding for my-nestjs-kit-maintainer. Kit shims that remain live in `agent/src/my-nestjs-kit/` (its
+   `README.md` lists them).
 2. **Entities and migrations.** Migrations live in `agent/src/database/migrations/` as
    `YYYY-MM-DD-NNN-<name>.migration.ts` and are registered in its `index.ts`; a new file missing there is a finding.
 3. **Reference module.** `agent/src/groups/` (`dto/`, `query/`, `entities/`, `repositories/`) is the model of named

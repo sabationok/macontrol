@@ -1,4 +1,4 @@
-import { defineMigration } from '@nest-kit/sqlite';
+import { defineMigration } from '@my-nestjs-kit/sqlite';
 
 /** Проксі тепер `<protocol>:<provider>`: старий `webhooxy` — це сокет relay, `ws:webhooxy`. Ідемпотентна. */
 export const proxyIdsMigration = defineMigration({

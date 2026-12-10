@@ -1,3 +1,4 @@
+import type { Observable } from 'rxjs';
 import { Injectable } from '@nestjs/common';
 import type { LiveValue, UiNode, UiPage } from '@macontrol/contracts';
 import { SleepTimersService } from '../../sleep-timers/sleep-timers.service';
@@ -7,7 +8,7 @@ import { SLEEP_SETTINGS } from './constants/sleep-settings';
 import { sleepDockMenu } from './helpers/sleep-dock-menu';
 import { sleepStatus } from './helpers/sleep-status';
 import { sessionCardLive, sessionPlan } from '../helpers/session-card';
-import { buildHistoryPage } from './pages/history-page';
+import { buildHistoryPage, sleepHistoryLive } from './pages/history-page';
 import { buildSleepSettingsPage } from './pages/settings-page';
 import { buildSleepTrackingPage } from './pages/tracking-page';
 import { buildTimerPage } from './pages/timer-page';
@@ -31,14 +32,25 @@ export class SleepMacModule implements MacModule {
   }
 
   pages(ctx: ModuleContext): UiPage[] {
-    const timers = this._timers.findMany({ pagination: { limit: SLEEP_QUERY_LIMIT } });
-    return [buildTimerPage(ctx), buildSleepSettingsPage(ctx), buildSleepTrackingPage(ctx, timers), buildHistoryPage(timers)];
+    return [buildTimerPage(ctx), buildSleepSettingsPage(ctx), buildSleepTrackingPage(ctx, () => this._recent()), buildHistoryPage()];
   }
 
-  /** Картка таймера: яку показати і що запустить «Старт» (`live.sleep.card` / `.plan`). */
+  /** Новий чи закритий таймер перезбирає `live.sleep` (історію). */
+  get liveChanged$(): Observable<void> {
+    return this._timers.changed$;
+  }
+
+  private _recent() {
+    return this._timers.findMany({ pagination: { limit: SLEEP_QUERY_LIMIT } });
+  }
+
+  /** Картка таймера: яку показати і що запустить «Старт» (`live.sleep.card` / `.plan`), історія таймерів. */
   live(ctx: ModuleContext): Record<string, LiveValue> {
     const plan = sessionPlan(ctx, () => Number(ctx.sessionSetting<string>('minutes')) * 60);
-    return sessionCardLive(ctx.mac !== null, ctx.session() !== null || Boolean(ctx.mac?.sleepAt), plan);
+    return {
+      ...sessionCardLive(ctx.mac !== null, ctx.session() !== null || Boolean(ctx.mac?.sleepAt), plan),
+      history: sleepHistoryLive(this._recent()),
+    };
   }
 
   dockMenu(ctx: ModuleContext): UiNode[] {

@@ -1,5 +1,5 @@
 import type { DevicePairingMode } from '@macontrol/contracts';
-import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from '@nest-kit/sqlite';
+import { Column, Entity, OneToMany, PrimaryGeneratedColumn } from '@my-nestjs-kit/sqlite';
 import { WebSessionEntity } from '../../web-auth/entities/web-session.entity';
 
 @Entity('devices')

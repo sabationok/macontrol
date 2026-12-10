@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><title>Довідники і стейт замість перебудови сторінок — макет</title>
+<style>
+:root{--card:#161616;--line:#262626;--mut:#8a8a8a;--acc:#ff9f2e;--new:#3d8bff;--mov:#b46bff;--del:#ff5a4e;--st:#3ccf7a}
+*{box-sizing:border-box}body{margin:0;background:#000;color:#f2f2f2;font:14px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;width:2200px}
+.wrap{display:grid;grid-template-columns:repeat(4,520px);gap:28px;padding:28px}
+h1{font-size:19px;margin:0 0 10px}h1 small{color:var(--mut);font-size:12px;font-weight:400;margin-left:8px}
+h2{font-size:11px;letter-spacing:.12em;color:var(--mut);margin:18px 0 8px;text-transform:uppercase}
+.crumbs{color:var(--mut);font-size:12px;margin:-4px 0 8px}
+.tabs{display:flex;gap:18px;border-bottom:1px solid var(--line);margin-bottom:4px}.tabs span{padding:7px 0;color:var(--mut)}.tabs .on{color:#fff;border-bottom:2px solid var(--acc)}
+.card{background:var(--card);border-radius:12px;overflow:hidden}.row{display:flex;align-items:center;gap:10px;padding:11px 14px;border-top:1px solid var(--line)}.row:first-child{border-top:0}
+.t{flex:1}.s{color:var(--mut);font-size:12px;margin-top:2px}.v{color:#ddd}
+.sel{background:#2a2a2a;border-radius:7px;padding:4px 10px;font-size:13px}
+.btn{background:#2a2a2a;border-radius:7px;padding:4px 10px;font-size:13px}.btn.go{background:#8a5a2a}
+.b{font-size:10px;border-radius:4px;padding:1px 5px;margin-left:6px;color:#fff;vertical-align:middle;white-space:nowrap}.new{background:var(--new)}.mov{background:var(--mov)}
+.st{font:11px ui-monospace,monospace;color:var(--st);border:1px solid #1f5a3a;border-radius:4px;padding:0 5px;margin-left:6px;white-space:nowrap}
+.dc{font:11px ui-monospace,monospace;color:#9ad;border:1px solid #2a4a6a;border-radius:4px;padding:0 5px;margin-left:6px;white-space:nowrap}
+.hl-new{outline:2px solid var(--new);outline-offset:-2px;border-radius:12px}.hl-mov{outline:2px dashed var(--mov);outline-offset:-2px;border-radius:10px}
+.note{color:var(--mut);font-size:12px;margin:8px 2px;line-height:1.5}
+.panel{background:#0d0d0d;border-radius:12px;padding:14px 16px;line-height:1.55}.panel ul{margin:4px 0 10px;padding-left:18px}.panel b{color:#fff}
+.gone{opacity:.45;text-decoration:line-through}
+.ev{font-weight:600}.wire{font:12px ui-monospace,monospace;color:#cfc;background:#0b140e;border-radius:6px;padding:6px 8px;margin-top:6px;line-height:1.45}
+.wire.bad{color:#f99;background:#160b0b}
+.dict{font:12px ui-monospace,monospace;line-height:1.55;color:#ccd}.dict b{color:#9ad}
+</style></head><body>
+<div class="wrap">
+
+<!-- 1. СТОРІНКА МЕРЕЖІ -->
+<div class="col">
+ <h1>Трафік · Мережа <small>одна розмітка для будь-якої мережі</small></h1>
+ <div class="crumbs">Трафік › Мережі › <span class="v">Дім Ірпінь</span> <span class="st">стейт: назва</span> <span class="b new">нове</span></div>
+ <div class="tabs"><span>Огляд</span><span>Ліміти</span><span class="on">Мережі</span></div>
+
+ <h2>Що це за мережа</h2>
+ <div class="card">
+  <div class="row"><div class="t">Назва<div class="s">як Wi-Fi <span class="st">стейт</span></div></div><span class="v">Дім Ірпінь</span><span class="st">стейт</span></div>
+  <div class="row hl-mov"><div class="t">Вид <span class="b mov">варіанти з довідника</span></div><span class="sel">Домашня ▾</span><span class="dc">види мережі</span><span class="st">вибране</span></div>
+  <div class="row hl-mov"><div class="t">Вартість <span class="b mov">варіанти з довідника</span><div class="s">за видом — низька · macOS: не дорога <span class="st">стейт</span></div></div><span class="sel">За видом ▾</span><span class="dc">рівні вартості</span><span class="st">вибране</span></div>
+ </div>
+ <p class="note">Варіанти селектів більше не лежать у розмітці: селект знає лише ID довідника і де в стейті вибране значення. Заголовок і крихти теж беруть назву зі стейту, тож перейменування не чіпає сторінку.</p>
+
+ <h2>Доступ</h2>
+ <div class="card hl-new">
+  <div class="row"><div class="t">Довірена<div class="s">Web UI відкривається з телефона й ноута</div></div><span class="v">ні</span><span class="st">стейт</span></div>
+  <div class="row"><div class="t">Дії <span class="b new">нове</span><div class="s">з довідника «дії мережі», доступні ID — зі стейту</div></div><span class="btn go">Довірити</span><span class="btn gone">Не довіряти</span></div>
+ </div>
+ <p class="note">Зараз сервер сам вставляє в розмітку одну з двох кнопок. Буде так: меню знає довідник дій і шлях у стейті до списку доступних ID («довірити» або «не довіряти»). Довірив мережу — прийшов новий список ID, і кнопка змінилась сама.</p>
+
+ <h2>Як я її впізнаю</h2>
+ <div class="card">
+  <div class="row"><div class="t">MAC роутера</div><span class="v">a4:2b:b0:••:••:1c</span><span class="st">стейт</span></div>
+  <div class="row"><div class="t">Назви Wi-Fi</div><span class="v">Ірпінь_5G, Ірпінь</span><span class="st">стейт</span></div>
+  <div class="row"><div class="t">Вперше · востаннє</div><span class="v">3 грудня · зараз</span><span class="st">стейт</span></div>
+ </div>
+ <p class="note">Ці рядки вже беруть значення зі стейту. Розмітка однакова для кожної мережі: різниться лише ID у шляху до стейту.</p>
+</div>
+
+<!-- 2. ДОВІДНИКИ -->
+<div class="col">
+ <h1>Довідники <small>що це і звідки</small></h1>
+ <h2>Статичні — сервер знає наперед</h2>
+ <div class="card">
+  <div class="row"><div class="dict"><b>види мережі</b><br>не позначена · домашня · робоча · хотспот · публічна · інша</div></div>
+  <div class="row"><div class="dict"><b>рівні вартості</b><br>за видом · низька · середня · висока</div></div>
+  <div class="row"><div class="dict"><b>дії мережі</b><br>перейменувати (з формою) · довірити · не довіряти<br><span style="color:var(--mut)">у кожної: назва, вигляд, «лише на Mac», підтвердження</span></div></div>
+ </div>
+ <p class="note">Лежать на сервері або збираються зі списку модулів. Клієнт отримує їх один раз і кешує, поки сервер не скаже, що довідник змінився.</p>
+
+ <h2>Динамічні — з даних</h2>
+ <div class="card hl-new">
+  <div class="row"><div class="dict"><b>довірені мережі</b><br>Дім Ірпінь · Офіс · Батьки <span class="b new">нове</span><br><span style="color:var(--mut)">міняється, коли довірив чи прибрав мережу</span></div></div>
+  <div class="row"><div class="dict"><b>свої поля</b> (на майбутнє)<br>те, що ввів користувач: свої види, теги, групи</div></div>
+ </div>
+ <p class="note">Для розмітки різниці немає: вона знає лише ID довідника. Змінився динамічний довідник — приходить патч тільки цього довідника.</p>
+
+ <h2>Ліниві шматки</h2>
+ <div class="card hl-new">
+  <div class="row"><div class="t">Форма «Перейменувати» <span class="b new">нове</span><div class="s">у сторінці — лише посилання; сама форма довантажується при першому відкритті і кешується</div></div></div>
+  <div class="row"><div class="t">Інші вкладки сторінки<div class="s">перша приходить одразу, решта позначені як ліниві</div></div></div>
+ </div>
+ <p class="note">Сервер шле розмітку тільки того, чого в клієнта ще немає, і рівно один раз.</p>
+</div>
+
+<!-- 3. ЩО ЛЕТИТЬ ПО ДРОТУ + WEB UI МЕРЕЖІ -->
+<div class="col">
+ <h1>Що шле сервер <small>було → буде</small></h1>
+ <div class="card">
+  <div class="row"><div class="t"><span class="ev">Перейменував мережу</span>
+   <div class="wire bad gone">усі сторінки модуля збираються наново + клієнт перекачує сторінку</div>
+   <div class="wire">стейт: назва мережі = «Дім Ірпінь»</div></div></div>
+  <div class="row"><div class="t"><span class="ev">Довірив мережу</span>
+   <div class="wire bad gone">усі сторінки збираються наново, у розмітці інша кнопка</div>
+   <div class="wire">стейт: довірена = так · доступні дії = [не довіряти]<br>довідник «довірені мережі»: + Дім Ірпінь</div></div></div>
+  <div class="row"><div class="t"><span class="ev">Змінив вид чи вартість</span>
+   <div class="wire">стейт: вид = хотспот · підказка вартості = «за видом — висока»</div>
+   <div class="s">так уже зроблено сьогодні</div></div></div>
+  <div class="row"><div class="t"><span class="ev">Mac перейшов в іншу мережу</span>
+   <div class="wire bad gone">сторінка «Web UI · Мережі» збирається наново</div>
+   <div class="wire">стейт: поточна мережа = Офіс · доступні дії = [додати]</div></div></div>
+  <div class="row"><div class="t"><span class="ev">З'явилась нова мережа</span>
+   <div class="wire">індекс маршрутів: + одна сторінка (шаблон той самий)<br>стейт: її значення</div>
+   <div class="s">єдиний випадок, коли щось додається до структури, і то лише рядок в індексі</div></div></div>
+ </div>
+
+ <h1 style="margin-top:26px">Web UI · Мережі <small>той самий підхід</small></h1>
+ <div class="card hl-mov">
+  <div class="row"><div class="t">Зараз<div class="s">Ірпінь_5G <span class="st">стейт</span></div></div><span class="v">Дім Ірпінь</span><span class="st">стейт</span><span class="btn go">Додати</span></div>
+  <div class="row"><div class="t">Довірені <span class="b mov">список з довідника</span></div><span class="dc">довірені мережі</span></div>
+ </div>
+ <p class="note">Зараз сторінку збирають з даних, і при переході Mac в іншу мережу вона будується наново. Буде один шаблон, а поточна мережа, кнопка «Додати» і список довірених прийдуть зі стейту й довідника.</p>
+</div>
+
+<!-- 4. ПАНЕЛЬ -->
+<div class="col">
+ <h1>Пояснення</h1>
+ <div class="panel">
+  <span class="b new">нове</span> — зʼявляється · <span class="b mov">переїжджає з розмітки</span> — те саме, але дані беруться з довідника чи стейту · закреслене — зникає (перебудова сторінки).<br>
+  <span class="st">стейт</span> — значення приходить патчем стейту · <span class="dc">довідник</span> — варіанти чи дії за ID довідника.
+  <br><br><b>Правило:</b> розмітка сторінки — шаблон, який не залежить від даних. Значення — у стейті, варіанти й дії — у довідниках за ID. Сервер шле розмітку лише того, чого клієнт ще не має.
+  <br><br><b>Визначення:</b>
+  <ul>
+   <li><b>Довідник</b> — список варіантів або дій з ID і назвами; статичний (сервер, модулі) або динамічний (з даних).</li>
+   <li><b>Доступні дії</b> — список ID у стейті; вузол показує з довідника лише їх. Недоступна, але видима дія — сіра з підказкою, як зараз «лише на Mac».</li>
+   <li><b>Лінивий шматок</b> — форма чи вкладка, яку клієнт просить окремо при першій потребі.</li>
+   <li>Назви в довідниках дає сервер, клієнт нічого не перейменовує.</li>
+  </ul>
+  <b>Порядок:</b> контракт і веб, перевірка на прев'ю, далі dev. Mac-аппка — окремо і лише з твого дозволу.
+  <br><br><b>Не впевнений:</b>
+  <ul>
+   <li>Де жити довідникам: у тому ж стейті (простіше, один канал) чи окремим запитом з кешем (менше трафіку, коли довідники великі). Схиляюсь до стейту, поки вони маленькі.</li>
+   <li>Нова мережа додає рядок в індекс маршрутів — це прийнятно, чи і сторінки мереж робимо однією сторінкою з вибором мережі?</li>
+   <li>Назви мереж і дати — заглушки.</li>
+  </ul>
+ </div>
+</div>
+
+</div></body></html>

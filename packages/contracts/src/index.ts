@@ -7,7 +7,9 @@ export * from './stats';
 export * from './groups';
 export * from './worker';
 export * from './state';
+export * from './route';
 export * from './store';
+export * from './portal';
 
 export type PowerSource = 'AC' | 'BAT' | 'unknown';
 export type ThermalLevel = 'nominal' | 'fair' | 'serious' | 'critical';

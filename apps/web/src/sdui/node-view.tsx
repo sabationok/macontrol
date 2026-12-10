@@ -1,14 +1,17 @@
 'use client';
 import qrcode from 'qrcode-generator';
-import { isLinkHref, isShown, readStatePath, sessionPlanEnd } from '@macontrol/contracts';
+import { isLinkHref, isShown, mergeItem, readStatePath, sessionPlanEnd } from '@macontrol/contracts';
 import type {
   SessionPlan,
   UiButton,
   UiButtons,
   UiChart,
   UiControl,
+  UiDonut,
   UiInput,
   UiItem,
+  UiItems,
+  UiItemEntry,
   UiList,
   UiMenuItem,
   UiNode,
@@ -22,17 +25,21 @@ import type {
   UiTabs,
   UiTimer,
 } from '@macontrol/contracts';
-import { Check, Copy, Inbox, Info, TriangleAlert, X, CircleX } from 'lucide-react';
-import { useEffect, useState, useMemo } from 'react';
+import { Check, ChevronRight, CloudOff, Copy, Inbox, Info, TriangleAlert, X, CircleX } from 'lucide-react';
+import { Donut } from '@/ui-shim/Donut';
+import { Toolbar } from '@/ui-shim/Toolbar';
+import { EmptyState } from '@/ui-shim/EmptyState';
+import { memo, useEffect, useState, useMemo, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { findSymbolIcon } from '@/lib/icons';
-import { Accordion, Badge, Button, Chip, Dialog, Dot, DotMenu, EmptyState, FlipText, IconButton, LinkButton, RollingText, Segmented, Select, Slider, Lockable, SectionHint, Spinner, Switch, SymbolIcon, toneStyle, toneVar } from '@/ui/primitives';
-import { EventScope, useBusySend, useEventScope } from './event-scope';
+import { Accordion, Badge, Button, Chip, Dialog, Dot, DotMenu, FlipText, IconButton, LinkButton, RollingText, Segmented, Select, Slider, Lockable, SectionHint, Spinner, Switch, SymbolIcon, TextInput, toneStyle, toneVar } from '@sabationok/umbra-ui';
+import { EventScope, PendingProvider, useBusySend, useEventScope, useRowPending } from './event-scope';
 import { useRuntime } from './runtime';
-import { useAppState } from './app-state-store';
+import { useFreshIndex, useStateSelector } from './app-state-store';
 import { useTimerPrefs } from '@/shell/timer-prefs';
-import { armTimerAudio, playTimerSound, unlockTimerAudio } from '@/ui/timer-sound';
+import { armTimerAudio, playTimerSound, unlockTimerAudio } from '@/shell/timer-sound';
 import { fieldError } from './field-error';
+import { dialogs } from './dialogs';
 import { buttonVariant, fromButton, fromMenuItem, useRunAction, type RunnableAction } from './use-run-action';
 
 /* ---------- time ---------- */
@@ -62,7 +69,11 @@ function clockSpan(s: number): string {
 /* ---------- dispatcher ---------- */
 
 /** Вузли, які малюються як блок панелі (з роздільником), а не як окремий рядок поза нею. */
-export function NodeView({ node }: { node: UiNode }) {
+/**
+ * Вузол за типом. `memo`: дерево сторінки після патча стейту лишає обʼєкти незмінених рядків тими самими
+ * (`usePageNodes`), тож перемальовуються лише рядки, чиє значення змінилось.
+ */
+export const NodeView = memo(function NodeView({ node }: { node: UiNode }) {
   switch (node.type) {
     case 'section': return <SectionNode node={node} />;
     case 'row': return <RowNode node={node} />;
@@ -76,13 +87,18 @@ export function NodeView({ node }: { node: UiNode }) {
     case 'timer': return <TimerNode node={node} />;
     case 'chart': return <ChartNode node={node} />;
     case 'item': return <ItemNode node={node} />;
+    case 'items': return <ItemsNode node={node} />;
     case 'notice': return <NoticeNode node={node} />;
     case 'separator': return <div className="u-sep" data-word={node.word ? 'true' : undefined} style={{ padding: '10px 14px' }}>{node.word}</div>;
     case 'qr': return <QrNode node={node} />;
     case 'input': return <InputNode node={node} />;
     case 'progress': return <ProgressNode node={node} />;
+    case 'donut': return <DonutNode node={node} />;
   }
-}
+});
+
+/** Вкладки верхнього рівня теж пропускаються, коли їхній вузол не змінився. */
+const PageTabsNode = memo(TabsNode);
 
 /** Вузли верхнього рівня сторінки: секції — як є, решта — у власній панелі. */
 export function PageNodes({ nodes }: { nodes: UiNode[] }) {
@@ -93,7 +109,7 @@ export function PageNodes({ nodes }: { nodes: UiNode[] }) {
           <NodeView key={node.id} node={node} />
         ) : node.type === 'tabs' ? (
           // Вкладки верхнього рівня (період статистики): кожна секція вкладки — окремий блок із проміжком, не одна панель.
-          <TabsNode key={node.id} node={node} page />
+          <PageTabsNode key={node.id} node={node} page />
         ) : (
           <div key={node.id} className="u-panel">
             <NodeView node={node} />
@@ -157,9 +173,8 @@ function SectionNode({ node }: { node: UiSection }) {
  * блокує, хоч `show` за такого стейту вузол показав би.
  */
 function useSectionLocked(node: UiSection): boolean {
-  const state = useAppState();
-  if (!node.locked) return false;
-  return readStatePath(state, node.locked.when.path) !== undefined && isShown(state, node.locked.when);
+  const when = node.locked?.when;
+  return useStateSelector((state) => (when ? readStatePath(state, when.path) !== undefined && isShown(state, when) : false));
 }
 
 function SectionChildren({ nodes }: { nodes: UiNode[] }) {
@@ -198,6 +213,28 @@ function SectionBody({ node, error }: { node: UiSection; error: string | null })
       ) : null}
     </>
   );
+  if (node.modal) {
+    const inner: UiSection = { ...node, modal: undefined, collapsible: undefined, title: undefined, actions: undefined, status: undefined };
+    const open = () =>
+      dialogs.open((close) => (
+        <Dialog title={node.title ?? ''} onClose={close} actions={<Button variant="accent" onClick={close}>Готово</Button>}>
+          <SectionNode node={inner} />
+        </Dialog>
+      ));
+    return (
+      <section className="u-section">
+        <div className="u-section-head">
+          <h3>{node.title}</h3>
+          {trailing}
+          <Button size="sm" onClick={open}>
+            {node.modal.open}
+          </Button>
+        </div>
+        {hint ? <SectionHint>{hint}</SectionHint> : null}
+        {foot}
+      </section>
+    );
+  }
   if (node.collapsible) {
     return (
       <div className="u-section">
@@ -236,7 +273,10 @@ function SectionBody({ node, error }: { node: UiSection; error: string | null })
   );
 }
 
-/** Плитка підсумку: назва, велике число і, якщо агент дав, зміна відносно минулого періоду. */
+/**
+ * Плитка підсумку: зверху назва з одиницею дрібно праворуч, посередині необовʼязкове порівняння з минулим періодом,
+ * внизу саме число без одиниці (owner, 2026-12-09).
+ */
 function TileNode({ node }: { node: UiRow }) {
   const compare = node.compare;
   const delta = compare?.deltaPct;
@@ -244,14 +284,17 @@ function TileNode({ node }: { node: UiRow }) {
     delta == null || delta === 0 || !compare?.goodWhen ? 'flat' : (delta > 0) === (compare.goodWhen === 'up') ? 'good' : 'bad';
   return (
     <div className="u-tile">
-      <b className="u-tile-value tnum">{node.value ?? '—'}</b>
+      <span className="u-tile-head">
+        <span className="u-tile-label" title={node.label}>{node.label}</span>
+        {node.unit ? <small className="u-tile-unit">{node.unit}</small> : null}
+      </span>
       {compare ? (
         <span className="u-tile-compare tnum" data-tone={tone}>
           {delta == null ? 'нове' : `${delta > 0 ? '↑' : delta < 0 ? '↓' : ''}${Math.abs(Math.round(delta))}%`}
           <small>минулий: {compare.previous}</small>
         </span>
       ) : null}
-      <span className="u-tile-label" title={node.label}>{node.label}</span>
+      <b className="u-tile-value tnum">{node.value ?? '—'}</b>
     </div>
   );
 }
@@ -367,14 +410,16 @@ function RowNode({ node }: { node: UiRow }) {
   const now = useNow(Boolean(node.countdownTo));
   const left = remaining(node.countdownTo, now);
   const hint = [node.hint, left].filter(Boolean).join(' · ');
-  return (
-    <div className="u-row" data-prominent={node.prominent ? 'true' : undefined}>
+  const pending = useRowPending(node.pending, node.label);
+  const rowBusy = pending.busy && node.pending === 'row';
+  const row = (
+    <div className="u-row" data-prominent={node.prominent ? 'true' : undefined} aria-busy={rowBusy || undefined}>
       {node.icon ? <SymbolIcon symbol={node.icon.symbol} tone={node.icon.tone} /> : null}
       <div className="u-row-text">
         <span className="u-row-label">{node.label}</span>
-        {hint || node.dot ? (
+        {hint || node.dot || rowBusy ? (
           <span className="u-row-hint">
-            {node.dot ? <Dot tone={node.dot.tone} pulse={node.dot.pulse} /> : null}
+            {rowBusy ? <Spinner label={node.label} /> : node.dot ? <Dot tone={node.dot.tone} pulse={node.dot.pulse} /> : null}
             <span className="tnum">{hint}</span>
           </span>
         ) : null}
@@ -384,9 +429,16 @@ function RowNode({ node }: { node: UiRow }) {
           <ControlView id={node.id} control={node.control} label={node.label} />
         </div>
       ) : node.value ? (
-        <span className="u-row-value">{node.value}</span>
+        <span className="u-row-value">{node.unit ? `${node.value} ${node.unit}` : node.value}</span>
       ) : null}
     </div>
+  );
+  if (!pending.scope) return row;
+  // Рядок-лоадер: увесь рядок сірий і вимкнений, поки дія летить; тост-лоадер — лише провайдер.
+  return (
+    <PendingProvider value={pending.scope}>
+      {node.pending === 'row' ? <Lockable locked={pending.busy}>{row}</Lockable> : row}
+    </PendingProvider>
   );
 }
 
@@ -529,19 +581,48 @@ function ButtonsNode({ node }: { node: UiButtons }) {
 }
 
 function ListNode({ node }: { node: UiList }) {
+  const sorts = node.sorts ?? [];
+  const [sortId, setSortId] = useState(sorts[0]?.id ?? '');
   if (node.items.length === 0) return <EmptyState icon={Inbox} text={node.empty ?? 'Поки порожньо'} />;
-  return (
-    <div>
-      {node.items.map((item, index) => (
-        <div key={item.id} className="u-list-row" style={index ? { borderTop: '1px solid var(--line)' } : undefined}>
+  const sort = sorts.find((option) => option.id === sortId) ?? sorts[0];
+  const items = sort ? (sortItems(node.items as unknown as UiItemEntry[], sort) as unknown as UiList['items']) : node.items;
+  const list = (
+    <div className="u-list">
+      {items.map((item, index) => (
+        <div
+          key={item.id}
+          className="u-list-row"
+          data-share={item.share !== undefined ? '' : undefined}
+          data-open={item.open ? 'true' : undefined}
+          onClick={item.open ? () => openPage(item.open as string) : undefined}
+          style={{
+            ...(index ? { borderTop: '1px solid var(--line)' } : {}),
+            ...(item.share !== undefined ? { '--share': `${Math.min(100, Math.max(1, item.share * 100))}%`, ...toneStyle(item.tone ?? 'gray') } : {}),
+          }}
+        >
+          {item.tone ? <Dot tone={item.tone} /> : null}
           <div className="u-row-text">
-            <span className="u-row-label" style={{ fontWeight: 400 }}>{item.label}</span>
+            <span className="u-row-label" style={{ fontWeight: 400 }}>
+              {item.label}
+              {item.chip ? <span className="u-list-chip">{item.chip}</span> : null}
+            </span>
             {item.hint ? <span className="u-row-hint">{item.hint}</span> : null}
           </div>
           {item.value ? <span className="u-row-value">{item.value}</span> : null}
+          {item.open ? <ChevronRight className="u-item-chevron" aria-hidden /> : null}
         </div>
       ))}
     </div>
+  );
+  if (sorts.length < 2) return list;
+  // Порядок — лише вигляд: сервер дав рядки (уже відфільтровані), клієнт їх переставляє.
+  return (
+    <>
+      <Toolbar>
+        <Segmented value={sort?.id ?? ''} options={sorts.map((o) => ({ value: o.id, label: o.label }))} onChange={setSortId} />
+      </Toolbar>
+      {list}
+    </>
   );
 }
 
@@ -567,20 +648,31 @@ function TabsNode({ node, page }: { node: UiTabs; page?: boolean }) {
         <div className="u-page-tabs" data-sticky={node.sticky ? 'true' : undefined}>
           <Segmented value={active?.id ?? ''} options={node.tabs.map((tab) => ({ value: tab.id, label: tab.label }))} onChange={onChange} />
         </div>
-        <PageNodes nodes={active?.children ?? []} />
+        {/* Ключ на табі: при перемиканні вміст заходить анімацією ліби (`data-stagger`); `contents` лишає сітку сторінки. */}
+        <div key={active?.id} data-stagger="" style={{ display: 'contents' }}>
+          <PageNodes nodes={active?.children ?? []} />
+        </div>
       </>
     );
   }
   return (
-    <div>
-      <div style={{ padding: 12, display: 'flex', justifyContent: 'center', position: node.sticky ? 'sticky' : undefined, top: 0, zIndex: 2, background: 'var(--surface-1)', backdropFilter: 'var(--glass-blur)' }}>
+    <div className="u-tabs-node">
+      <div className="u-tabs-node-head" style={{ position: node.sticky ? 'sticky' : undefined }}>
         <Segmented value={active?.id ?? ''} options={node.tabs.map((tab) => ({ value: tab.id, label: tab.label }))} onChange={onChange} />
       </div>
-      {active?.children.map((child) => (
-        <div key={child.id} style={{ borderTop: '1px solid var(--line)' }}>
-          <NodeView node={child} />
-        </div>
-      ))}
+      {/* Усі панелі в одній клітинці сітки, видно лише активну: висота — найбільша з панелей, тож перемикач режиму
+          не зсуває нічого нижче, і вміст не заходить анімацією (вона розмиває текст). */}
+      <div className="u-tabs-node-body">
+        {node.tabs.map((tab) => (
+          <div key={tab.id} className="u-tabs-node-panel" data-active={tab.id === active?.id ? 'true' : undefined} inert={tab.id !== active?.id} aria-hidden={tab.id !== active?.id}>
+            {tab.children.map((child) => (
+              <div key={child.id} className="u-tabs-node-cell">
+                <NodeView node={child} />
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
@@ -692,15 +784,27 @@ function formatBucket(iso: string, unit: UiChart['unit']): string {
 
 const SERIES_FALLBACK = ['accent', 'indigo', 'green', 'yellow', 'red'] as const;
 
+/**
+ * Графік: стовпчики за часом. З `periods` над ним сегмент; вибраний період — стан графіка на клієнті, дані всіх
+ * періодів уже в вузлі. Метрики й інсайти — графіка, за його період, під ним; плитки сторінки — окремо.
+ */
 function ChartNode({ node }: { node: UiChart }) {
-  const starts = [...new Set(node.points.map((p) => p.start))].sort();
-  const series = [...new Set(node.points.map((p) => p.series ?? ''))];
+  const periods = node.periods ?? [];
+  const [periodId, setPeriodId] = useState(node.period ?? periods[0]?.id ?? '');
+  const period = periods.find((p) => p.id === periodId) ?? periods[0];
+  const view = period ?? node;
+  const points = view.points;
+  const starts = [...new Set(points.map((p) => p.start))].sort();
+  const series = [...new Set(points.map((p) => p.series ?? ''))];
   const colorOf = (s: string, i: number) => toneVar(node.tones?.[s] ?? (s ? SERIES_FALLBACK[i % SERIES_FALLBACK.length] : (node.tone ?? 'accent')));
-  const totals = starts.map((start) => node.points.filter((p) => p.start === start).reduce((sum, p) => sum + p.value, 0));
-  const max = Math.max(1, node.limit ?? 0, ...totals);
+  const totals = starts.map((start) => points.filter((p) => p.start === start).reduce((sum, p) => sum + p.value, 0));
+  const marked = starts.map((start) => points.some((p) => p.start === start && p.mark));
+  const average = view.average;
+  const max = Math.max(1, node.limit ?? 0, average?.value ?? 0, ...totals);
   const total = totals.reduce((a, b) => a + b, 0);
   const W = 100;
   const H = 100;
+  const yOf = (value: number) => H - (value / max) * (H - 8);
   const slot = W / Math.max(1, starts.length);
   const bar = Math.max(0.6, slot * 0.62);
   const [hover, setHover] = useState<number | null>(null);
@@ -710,36 +814,53 @@ function ChartNode({ node }: { node: UiChart }) {
     <div className="u-chart">
       <div className="u-chart-head">
         <b>{node.title}</b>
-        <span>
-          {starts[shown] ? `${formatBucket(starts[shown], node.unit)} · ${formatValue(totals[shown] ?? 0, node.format)}` : formatValue(total, node.format)}
-        </span>
+        {periods.length > 1 ? (
+          <Segmented value={period?.id ?? ''} options={periods.map((p) => ({ value: p.id, label: p.label }))} onChange={(id) => { setPeriodId(id); setHover(null); }} />
+        ) : (
+          <RollingText value={starts[shown] ? `${formatBucket(starts[shown], view.unit)} · ${formatValue(totals[shown] ?? 0, node.format)}` : formatValue(total, node.format)} />
+        )}
       </div>
-      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={node.title} onPointerLeave={() => setHover(null)}>
-        {[0.25, 0.5, 0.75].map((f) => (
-          <line key={f} x1="0" x2={W} y1={H * f} y2={H * f} stroke="var(--line)" strokeWidth="0.4" vectorEffect="non-scaling-stroke" />
-        ))}
-        {starts.map((start, i) => {
-          let y = H;
-          return (
-            <g key={start} onPointerEnter={() => setHover(i)} opacity={hover === null || hover === i ? 1 : 0.45}>
-              <rect x={i * slot} y="0" width={slot} height={H} fill="transparent" />
-              {series.map((s, si) => {
-                const value = node.points.find((p) => p.start === start && (p.series ?? '') === s)?.value ?? 0;
-                const h = (value / max) * (H - 4);
-                y -= h;
-                return h > 0 ? <rect key={s} x={i * slot + (slot - bar) / 2} y={y} width={bar} height={h} rx="0.6" fill={colorOf(s, si)} /> : null;
-              })}
-            </g>
-          );
-        })}
-        {node.limit ? (
-          <line x1="0" x2={W} y1={H - (node.limit / max) * (H - 4)} y2={H - (node.limit / max) * (H - 4)} stroke="var(--danger)" strokeWidth="1" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
-        ) : null}
-      </svg>
-      <div className="u-chart-axis">
-        <span>{starts[0] ? formatBucket(starts[0], node.unit) : ''}</span>
-        <span>{starts.at(-1) ? formatBucket(starts.at(-1) as string, node.unit) : ''}</span>
-      </div>
+      {periods.length > 1 && starts[shown] ? (
+        <small className="u-chart-pick tnum">{`${formatBucket(starts[shown], view.unit)} · ${formatValue(totals[shown] ?? 0, node.format)}`}</small>
+      ) : null}
+      {starts.length === 0 && period?.empty ? (
+        <EmptyState icon={Inbox} text={period.empty} />
+      ) : (
+        <>
+          <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" role="img" aria-label={node.title} onPointerLeave={() => setHover(null)}>
+            {[0.25, 0.5, 0.75].map((f) => (
+              <line key={f} x1="0" x2={W} y1={H * f} y2={H * f} stroke="var(--line)" strokeWidth="0.4" vectorEffect="non-scaling-stroke" />
+            ))}
+            {starts.map((start, i) => {
+              let y = H;
+              return (
+                <g key={start} className="u-chart-col" onPointerEnter={() => setHover(i)} data-dim={hover !== null && hover !== i ? 'true' : undefined} style={{ ['--i' as string]: i }}>
+                  <rect x={i * slot} y="0" width={slot} height={H} fill="transparent" />
+                  {series.map((s, si) => {
+                    const value = points.find((p) => p.start === start && (p.series ?? '') === s)?.value ?? 0;
+                    const h = (value / max) * (H - 8);
+                    y -= h;
+                    const fill = marked[i] && series.length === 1 ? 'var(--danger)' : colorOf(s, si);
+                    // Висота й y ще й стилем: так їх зміну підхоплює CSS-перехід (umbra-ui), атрибути лишаються запасом.
+                    return h > 0 ? <rect key={s} className="u-chart-bar" x={i * slot + (slot - bar) / 2} y={y} width={bar} height={h} rx="0.6" fill={fill} style={{ y, height: h }} /> : null;
+                  })}
+                </g>
+              );
+            })}
+            {average ? (
+              <line x1="0" x2={W} y1={yOf(average.value)} y2={yOf(average.value)} stroke="var(--fg-3)" strokeWidth="1" strokeDasharray="4 3" vectorEffect="non-scaling-stroke" />
+            ) : null}
+            {node.limit ? (
+              <line x1="0" x2={W} y1={yOf(node.limit)} y2={yOf(node.limit)} stroke="var(--danger)" strokeWidth="1" strokeDasharray="3 3" vectorEffect="non-scaling-stroke" />
+            ) : null}
+          </svg>
+          <div className="u-chart-axis">
+            <span>{starts[0] ? formatBucket(starts[0], view.unit) : ''}</span>
+            {average ? <span className="u-chart-avg">┄ {average.label}</span> : null}
+            <span>{starts.at(-1) ? formatBucket(starts.at(-1) as string, view.unit) : ''}</span>
+          </div>
+        </>
+      )}
       {series.length > 1 ? (
         <div className="u-legend">
           {series.map((s, i) => (
@@ -747,6 +868,27 @@ function ChartNode({ node }: { node: UiChart }) {
               <span className="u-dot" style={{ background: colorOf(s, i) }} />
               {s}
             </span>
+          ))}
+        </div>
+      ) : null}
+      {view.metrics?.length ? (
+        <div className="u-chart-metrics">
+          {view.metrics.map((m) => (
+            <div key={m.label}>
+              <small>{m.label}</small>
+              <b className="tnum">{m.value}</b>
+            </div>
+          ))}
+        </div>
+      ) : null}
+      {view.insights?.length ? (
+        <div className="u-chart-insights">
+          {view.insights.map((insight) => (
+            <div key={insight.id} style={toneStyle(insight.tone ?? 'red')}>
+              <span className="u-dot" />
+              <b>{insight.title}</b>
+              {insight.text ? <span>{insight.text}</span> : null}
+            </div>
           ))}
         </div>
       ) : null}
@@ -777,15 +919,199 @@ function CopyValue({ value, label }: { value: string; label?: string }) {
   );
 }
 
+/** Перехід на сторінку індексу (`open` картки чи шматка кола): та сама адреса `#id`, що й у меню. */
+function openPage(id: string) {
+  window.location.hash = id;
+}
+
+function DonutNode({ node }: { node: UiDonut }) {
+  const slices = node.slices.map((slice) => ({ ...slice, onOpen: slice.open ? () => openPage(slice.open as string) : undefined }));
+  return <Donut slices={slices} total={node.total} center={node.center} caption={node.caption} restLabel={node.restLabel} restValueLabel={node.restValueLabel} />;
+}
+
+/**
+ * Список карток: записи зі стейту, злиті зі свіжими полями з патчів (`{ ...запис, ...індекс[id] }`). Пошук, групи й
+ * порядок рахуються від злитих записів, тож патч одразу ставить запис на нове місце (owner, 2026-12-09). Що вибрано
+ * в групах, вигляді, порядку й пошуку — стан цього списку на клієнті, нічого не вирішує; вигляд він памʼятає.
+ */
+function ItemsNode({ node }: { node: UiItems }) {
+  const path = node.bind && 'props' in node.bind ? (node.bind.props as Record<string, string>).items : undefined;
+  const fresh = useFreshIndex(path);
+  const loaded = useStateSelector((state) => !path || readStatePath(state, path) != null);
+  const [group, setGroup] = useState<string>('');
+  const [subgroup, setSubgroup] = useState<string>('');
+  const [query, setQuery] = useState('');
+  const [sortId, setSortId] = useState(node.sorts?.[0]?.id ?? '');
+  const [view, setView] = useItemsView(node);
+  const merged = useMemo(() => {
+    const items = Array.isArray(node.items) ? node.items : [];
+    return fresh.size === 0 ? items : items.map((item) => mergeItem(item, fresh.get(item.id)));
+  }, [node.items, fresh]);
+  const groupBy = view === 'list' ? undefined : node.groupBy;
+  const groups = useMemo(() => (groupBy ? itemGroups(merged, groupBy) : []), [merged, groupBy]);
+  const current = pickGroup(groups, group, groupBy);
+  const inGroup = useMemo(
+    () => (groupBy && current ? merged.filter((item) => String(readItemPath(item, groupBy.by) ?? '') === current) : merged),
+    [merged, groupBy, current],
+  );
+  const subgroups = useMemo(() => (groupBy?.then ? itemGroups(inGroup, groupBy.then) : []), [inGroup, groupBy]);
+  const currentSub = subgroups.filter((g) => !g.disabled).length > 1 ? pickGroup(subgroups, subgroup, groupBy?.then) : '';
+  const sort = node.sorts?.find((option) => option.id === sortId) ?? node.sorts?.[0] ?? node.sort;
+  const shown = useMemo(() => {
+    let list = inGroup;
+    if (groupBy?.then && currentSub) list = list.filter((item) => String(readItemPath(item, groupBy.then!.by) ?? '') === currentSub);
+    const needle = query.trim().toLocaleLowerCase('uk');
+    if (node.search && needle) list = list.filter((item) => node.search!.by.some((by) => String(readItemPath(item, by) ?? '').toLocaleLowerCase('uk').includes(needle)));
+    if (sort) list = sortItems(list, sort);
+    return list;
+  }, [inGroup, groupBy, currentSub, node.search, sort, query]);
+  const groupPicker = (options: ItemGroup[], value: string, onChange: (v: string) => void, label: string) =>
+    options.length <= 5 ? <Segmented value={value} options={options} onChange={onChange} /> : <Select id={`items-${node.id}-${label}`} label={label} value={value} options={options} onChange={onChange} />;
+  const views = node.groupBy?.views;
+  const sorts = node.sorts ?? [];
+  const tools =
+    views || sorts.length > 1 || node.search ? (
+      <Toolbar>
+        {views ? (
+          <Segmented value={view} options={[{ value: 'tabs', label: views.tabs }, { value: 'list', label: views.list }]} onChange={(v) => setView(v as ItemsView)} />
+        ) : null}
+        {sorts.length > 1 ? (
+          sorts.length <= 5 ? (
+            <Segmented value={node.sorts?.some((o) => o.id === sortId) ? sortId : (sorts[0]?.id ?? '')} options={sorts.map((o) => ({ value: o.id, label: o.label }))} onChange={setSortId} />
+          ) : (
+            <Select id={`items-${node.id}-sort`} label="Порядок" value={sortId} options={sorts.map((o) => ({ value: o.id, label: o.label }))} onChange={setSortId} />
+          )
+        ) : null}
+        {node.search ? <TextInput type="search" value={query} placeholder={node.search.placeholder ?? 'Пошук'} aria-label={node.search.placeholder ?? 'Пошук'} onChange={(e) => setQuery(e.target.value)} /> : null}
+      </Toolbar>
+    ) : null;
+  const tabs =
+    groups.length > 1 ? (
+      <div className="u-items-tabs">
+        {groupPicker(groups, current, (v) => { setGroup(v); setSubgroup(''); }, groupBy?.all ?? 'Група')}
+        {currentSub ? groupPicker(subgroups, currentSub, setSubgroup, groupBy?.then?.all ?? 'Підгрупа') : null}
+      </div>
+    ) : null;
+  if (!loaded && node.missing) {
+    const reload = node.missing.reload;
+    return <EmptyState icon={CloudOff} text={node.missing.text} action={reload ? <ActionButton item={fromButton(reload)} size="sm" /> : undefined} />;
+  }
+  if (merged.length === 0 && !node.groupBy?.values) return node.empty ? <EmptyState icon={Inbox} text={node.empty} /> : null;
+  return (
+    <>
+      {tools}
+      {tabs}
+      {shown.length === 0 ? (
+        <EmptyState icon={Inbox} text={query ? 'Нічого не знайдено' : (node.empty ?? 'Нічого не знайдено')} />
+      ) : (
+        shown.map((entry) => <ItemEntryNode key={entry.id} entry={view === 'list' && views?.tag ? withViewTag(entry, views.tag) : entry} />)
+      )}
+    </>
+  );
+}
+
+type ItemsView = 'tabs' | 'list';
+
+/** Вигляд списку (вкладки чи весь список): вибір клієнта, памʼятає його за id вузла. */
+function useItemsView(node: UiItems): [ItemsView, (view: ItemsView) => void] {
+  const key = `macontrol:items-view:${node.id}`;
+  const [view, setView] = useState<ItemsView>('tabs');
+  useEffect(() => {
+    if (!node.groupBy?.views) return;
+    const saved = localStorage.getItem(key);
+    if (saved === 'tabs' || saved === 'list') setView(saved);
+  }, [key, node.groupBy?.views]);
+  return [
+    node.groupBy?.views ? view : 'tabs',
+    (next) => {
+      setView(next);
+      localStorage.setItem(key, next);
+    },
+  ];
+}
+
+type ItemGroup = { value: string; label: string; disabled?: boolean };
+
+/** Вибрана група: та, що вибрав користувач, якщо вона ще є й не порожня; інакше перша непорожня. */
+function pickGroup(groups: ItemGroup[], chosen: string, groupBy: UiItems['groupBy'] | undefined): string {
+  if (!groupBy) return '';
+  if (groupBy.all && chosen === '') return '';
+  if (groups.some((g) => g.value === chosen && !g.disabled)) return chosen;
+  return groupBy.all ? '' : (groups.find((g) => !g.disabled)?.value ?? groups[0]?.value ?? '');
+}
+
+/** Рядок списку: той самий запис — той самий обʼєкт після патча, тож перемальовується лише змінений. */
+/** У вигляді «Список» запис отримує тег з `views.tag` (у вкладках це казала вкладка). */
+function withViewTag(entry: UiItemEntry, path: string): UiItemEntry {
+  const label = readItemPath(entry, path);
+  return label == null || label === '' ? entry : { ...entry, tags: [...(entry.tags ?? []), { label: String(label), tone: 'gray' }] };
+}
+
+const ItemEntryNode = memo(function ItemEntryNode({ entry }: { entry: UiItemEntry }) {
+  return <ItemNode node={{ ...entry, type: 'item' } as UiItem} />;
+});
+
+function readItemPath(item: object, path: string): unknown {
+  return readStatePath(item, path);
+}
+
+/** Групи записів: у порядку `values` (і порожні — сірі), далі ті, яких там нема; з кількістю, якщо `counts`. */
+function itemGroups(items: readonly UiItemEntry[], groupBy: NonNullable<UiItems['groupBy']>): ItemGroup[] {
+  const counts = new Map<string, number>((groupBy.values ?? []).map((value) => [value, 0]));
+  for (const item of items) {
+    const value = String(readItemPath(item, groupBy.by) ?? '');
+    counts.set(value, (counts.get(value) ?? 0) + 1);
+  }
+  const label = (value: string, count: number) => {
+    const name = groupBy.labels?.[value] ?? (value || '—');
+    return groupBy.counts ? `${name} · ${count}` : name;
+  };
+  const groups = [...counts].map(([value, count]) => ({ value, label: label(value, count), disabled: count === 0 }));
+  return groupBy.all ? [{ value: '', label: groupBy.counts ? `${groupBy.all} · ${items.length}` : groupBy.all }, ...groups] : groups;
+}
+
+function sortItems(items: readonly UiItemEntry[], sort: NonNullable<UiItems['sort']>): UiItemEntry[] {
+  const sign = sort.order === 'desc' ? -1 : 1;
+  return [...items].sort((a, b) => {
+    const x = readItemPath(a, sort.by);
+    const y = readItemPath(b, sort.by);
+    if (x === y) return 0;
+    if (x === undefined || x === null) return 1;
+    if (y === undefined || y === null) return -1;
+    return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'uk')) * sign;
+  });
+}
+
+/** Картка з `pending: 'row' | 'toast'`: її дії й контрол повідомляють картці, і вона показує очікування цілою. */
 function ItemNode({ node }: { node: UiItem }) {
+  const pending = useRowPending(node.pending, node.title);
+  if (!pending.scope) return <ItemCard node={node} />;
+  return (
+    <PendingProvider value={pending.scope}>
+      {node.pending === 'row' ? (
+        <Lockable locked={pending.busy}>
+          <ItemCard node={node} busy={pending.busy} />
+        </Lockable>
+      ) : (
+        <ItemCard node={node} />
+      )}
+    </PendingProvider>
+  );
+}
+
+function ItemCard({ node, busy: cardBusy }: { node: UiItem; busy?: boolean }) {
   const [run, dialog, busy] = useRunAction();
   const actions = node.actions ?? [];
   const [single] = actions;
+  const open = node.open;
+  // Уся картка веде на сторінку; кнопки й меню всередині лишаються своїми.
+  const onClick = open ? (event: MouseEvent) => !(event.target as HTMLElement).closest('button, a, [role=menu]') && openPage(open) : undefined;
   return (
-    <div className="u-item">
+    <div className="u-item" data-open={open ? 'true' : undefined} onClick={onClick}>
       <div className="u-item-head">
         {node.icon ? <SymbolIcon symbol={node.icon.symbol} tone={node.icon.tone} /> : null}
         <span className="u-item-title">{node.title}</span>
+        {cardBusy ? <Spinner label={node.title} /> : null}
         {node.status ? <Badge {...node.status} /> : null}
         {node.control ? <ControlView id={node.id} control={node.control} label={node.title} /> : null}
         {actions.length === 1 && single ? (
@@ -795,6 +1121,7 @@ function ItemNode({ node }: { node: UiItem }) {
         ) : actions.length > 1 ? (
           <MenuOf items={actions} busy={busy} run={(item) => run(fromMenuItem(item))} />
         ) : null}
+        {open ? <ChevronRight className="u-item-chevron" aria-hidden /> : null}
       </div>
       {node.tags?.length ? (
         <div className="u-item-tags">

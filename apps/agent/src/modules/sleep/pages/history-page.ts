@@ -1,9 +1,15 @@
-import type { SleepTimerRecord, UiPage } from '@macontrol/contracts';
+import { defineProps } from '@macontrol/contracts';
+import type { SleepTimerRecord, UiList, UiPage } from '@macontrol/contracts';
 import { SLEEP_HISTORY_LIMIT } from '../constants/sleep-limits';
 import { sleepTimerListItem } from '../helpers/sleep-timer-list-item';
 
-/** «Історія таймерів»: лише список; підсумки й графіки — на «Трекінгу». */
-export function buildHistoryPage(timers: SleepTimerRecord[]): UiPage {
+/** `live.sleep.history`: останні таймери рядками списку. */
+export function sleepHistoryLive(timers: SleepTimerRecord[]): UiList['items'] {
+  return timers.slice(0, SLEEP_HISTORY_LIMIT).map(sleepTimerListItem);
+}
+
+/** «Історія таймерів»: лише список; підсумки й графіки — на «Трекінгу». Рядки — з `live.sleep.history`. */
+export function buildHistoryPage(): UiPage {
   return {
     id: 'sleep-history',
     module: 'sleep',
@@ -19,7 +25,8 @@ export function buildHistoryPage(timers: SleepTimerRecord[]): UiPage {
           {
             id: 'timers',
             type: 'list',
-            items: timers.slice(0, SLEEP_HISTORY_LIMIT).map(sleepTimerListItem),
+            items: [],
+            bind: defineProps<UiList>({ items: 'live.sleep.history' }),
             empty: 'Ще не було жодного таймера',
           },
         ],

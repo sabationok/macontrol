@@ -29,10 +29,11 @@ public struct RowIcon: View {
 }
 
 /// Row (`.u-row`): icon, label with hint, value and/or a trailing control. `prominent` is the large first row
-/// of a module page.
+/// of a module page. `error` replaces the hint and is drawn in danger.
 public struct Row<Control: View>: View {
     private let label: String
     private let hint: String?
+    private let error: String?
     private let value: String?
     private let symbol: String?
     private let tone: Tone?
@@ -40,10 +41,12 @@ public struct Row<Control: View>: View {
     private let control: Control
     @Environment(\.umbra) private var theme
 
-    public init(_ label: String, hint: String? = nil, value: String? = nil, symbol: String? = nil,
-                tone: Tone? = nil, prominent: Bool = false, @ViewBuilder control: () -> Control) {
+    public init(_ label: String, hint: String? = nil, error: String? = nil, value: String? = nil,
+                symbol: String? = nil, tone: Tone? = nil, prominent: Bool = false,
+                @ViewBuilder control: () -> Control) {
         self.label = label
         self.hint = hint
+        self.error = error
         self.value = value
         self.symbol = symbol
         self.tone = tone
@@ -61,8 +64,8 @@ public struct Row<Control: View>: View {
                 Text(label)
                     .font(.system(size: prominent ? 15 : 12, weight: prominent ? .semibold : .regular))
                     .foregroundStyle(p.fg)
-                if let hint {
-                    Text(hint).font(Font.xs).foregroundStyle(p.fg3).lineSpacing(2)
+                if let note = error ?? hint {
+                    Text(note).font(Font.xs).foregroundStyle(error != nil ? p.danger : p.fg3).lineSpacing(2)
                 }
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -82,9 +85,10 @@ public struct Row<Control: View>: View {
 }
 
 public extension Row where Control == EmptyView {
-    init(_ label: String, hint: String? = nil, value: String? = nil, symbol: String? = nil,
+    init(_ label: String, hint: String? = nil, error: String? = nil, value: String? = nil, symbol: String? = nil,
          tone: Tone? = nil, prominent: Bool = false) {
-        self.init(label, hint: hint, value: value, symbol: symbol, tone: tone, prominent: prominent) { EmptyView() }
+        self.init(label, hint: hint, error: error, value: value, symbol: symbol, tone: tone,
+                  prominent: prominent) { EmptyView() }
     }
 }
 
@@ -117,15 +121,20 @@ public struct ListRow<Trailing: View>: View {
     private let title: String
     private let subtitle: String?
     private let dot: Tone?
+    /// 0…1: заливка рядка зліва направо кольором `dot` (частка від цілого), росте при появі.
+    private let share: Double?
     private let trailing: Trailing
     @State private var hovering = false
+    @State private var grown = false
     @Environment(\.umbra) private var theme
 
-    public init(_ title: String, subtitle: String? = nil, dot: Tone? = nil,
+    // TODO(cleanup): share-заливка — локальний шим, віддати в swift-umbra-lib разом з наступним батчем.
+    public init(_ title: String, subtitle: String? = nil, dot: Tone? = nil, share: Double? = nil,
                 @ViewBuilder trailing: () -> Trailing) {
         self.title = title
         self.subtitle = subtitle
         self.dot = dot
+        self.share = share
         self.trailing = trailing()
     }
 
@@ -142,14 +151,24 @@ public struct ListRow<Trailing: View>: View {
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 10)
+        .background(alignment: .leading) {
+            if let share {
+                GeometryReader { geo in
+                    (dot ?? .gray).color(p).opacity(0.14)
+                        .frame(width: geo.size.width * min(1, max(0.01, grown ? share : 0)))
+                }
+            }
+        }
         .background(hovering ? p.surface2.opacity(0.6) : .clear)
         .onHover { hovering = $0 }
+        .onAppear { withAnimation(.easeOut(duration: 0.6)) { grown = true } }
+        .animation(.easeOut(duration: 0.45), value: share)
     }
 }
 
 public extension ListRow where Trailing == Text {
-    init(_ title: String, subtitle: String? = nil, dot: Tone? = nil, trailing: String) {
-        self.init(title, subtitle: subtitle, dot: dot) {
+    init(_ title: String, subtitle: String? = nil, dot: Tone? = nil, share: Double? = nil, trailing: String) {
+        self.init(title, subtitle: subtitle, dot: dot, share: share) {
             Text(trailing).font(.system(size: 11).monospacedDigit()).foregroundStyle(.secondary)
         }
     }

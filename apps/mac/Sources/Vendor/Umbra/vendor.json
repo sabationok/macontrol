@@ -1,9 +1,9 @@
 {
-  "name": "swift-umbra-lib",
-  "source": "~/projects/swift-umbra-lib",
-  "path": "Sources/Umbra",
-  "version": "2.6.0",
-  "sourceCommit": "3d639b0",
+  "name": "umbra-ui (swift)",
+  "source": "~/projects/umbra-ui",
+  "path": "packages/swift/Sources/Umbra",
+  "version": "2.9.0",
+  "sourceCommit": "25a1d90",
   "note": "Re-sync with rsync -a --delete --exclude vendor.json and update version / sourceCommit.",
-  "syncedAt": "2026-12-05"
+  "syncedAt": "2026-12-07"
 }

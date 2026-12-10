@@ -3,7 +3,7 @@
 // компонента з його `bind`, тож layout сторінок більше не несе значень і не перезбирається на кожну зміну.
 import type { PowerSource, ServerInfo, ThermalLevel } from './index';
 import type { SettingValue } from './modules';
-import type { MacPermission } from './ui';
+import type { MacPermission, UiMenuItem, UiOption } from './ui';
 
 /** Стан процесу сервера в AppState: без вебу й лічильників (вони для сторінок і графіків). */
 export type ServerState = Pick<ServerInfo, 'pid' | 'node' | 'stage' | 'startedAt' | 'usage' | 'ports'>;
@@ -61,6 +61,34 @@ export interface AppState {
    * не залежить і не перезбирається (owner, 2026-12-05: сервер не шле сторінки, лише стан).
    */
   live: Record<string, Record<string, LiveValue>>;
+  /** Довідники варіантів і дій за ID (`UiDictRef`): статичні (сервер, модулі) чи з даних. Без них — запасні з розмітки. */
+  dicts?: AppDicts;
+  /**
+   * Точки графіків сторінок (`charts.<module>.<вузол>`): вузол `chart` бере їх через `bind`, layout точок не несе.
+   * Рахує сервер раз на тік і на зміну даних модуля.
+   */
+  charts?: Record<string, Record<string, import('./ui').UiChartPoint[]>>;
+}
+
+/** Довідники AppState: `options.<id>` — варіанти селектів і вкладок, `actions.<id>` — дії меню. */
+export interface AppDicts {
+  options: Record<string, UiOption[]>;
+  actions: Record<string, UiMenuItem[]>;
+}
+
+/**
+ * Посилання вузла на довідники: `options` — ID довідника варіантів (у контрол рядка чи сам select), `actions` — ID
+ * довідника дій, `available` — шлях у AppState до масиву ID дій, доступних зараз (немає — усі дії довідника).
+ */
+export interface UiDictRef {
+  options?: string;
+  actions?: string;
+  available?: string;
+  /**
+   * Параметри дій саме цього вузла (`{ id: 7 }`): довідник один на всі мережі, тож дія бере їх звідси. Вони ж
+   * підставляються в `{ключ}` шляху `bind` поля форми (`live.traffic.network{id}Own`).
+   */
+  params?: Record<string, string | number>;
 }
 
 /** Значення налаштування для сесії і підпис значення модуля під ним. */
@@ -80,6 +108,12 @@ export type SessionPlan = { seconds: number } | { clock: string };
 
 /** Яку картку сесії показати (`live.<module>.card`): Mac офлайн, без сесії, сесія йде або на паузі. */
 export type SessionCardState = 'offline' | 'idle' | 'session';
+
+/**
+ * Чи можна натиснути «Старт» (`live.<module>.start`): `enabled`; `disabled` — Mac офлайн або бракує дозволу (причина
+ * в `live.<module>.blocked`); `none` — сесія йде, кнопки «Старт» немає.
+ */
+export type SessionStartState = 'enabled' | 'disabled' | 'none';
 
 // ── Шляхи ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
@@ -132,7 +166,10 @@ export interface UiBind<C extends UiComponentKind = UiComponentKind> {
   fallback: UiComponentStates[C];
 }
 
-/** Число чи рядок за шляхом без мапи (гучність, назва мережі): компонент бере значення як є. */
+/**
+ * Число чи рядок за шляхом без мапи (гучність, назва мережі): компонент бере значення як є. У рядка чи пункту з
+ * `control` значення йде в контрол (вибраний пункт select з дією); так само ключ `value` у `defineProps`.
+ */
 export interface UiValueBind {
   value: string;
 }
@@ -202,10 +239,51 @@ export function showUnless<P extends StatePath>(path: P, ...keys: BindKey<StateA
 
 // ── Дріт ───────────────────────────────────────────────────────────────────────────────────────────────────────
 
-/** Патч: лише `set` за шляхом; масиви замінюються цілком. */
-export interface StatePatchOp {
-  path: string;
-  value: unknown;
+/**
+ * Операція патча. `set` (без `op`) — значення за шляхом; масив цілком. Для масиву записів з `id` — операції над одним
+ * записом: `item.set` (поля, `null` — прибрати поле), `item.add` (на позицію `index`, без неї — в кінець),
+ * `item.remove`.
+ */
+export type StatePatchOp =
+  | { op?: 'set'; path: string; value: unknown }
+  | { op: 'item.set'; path: string; id: string; set: Record<string, unknown> }
+  | { op: 'item.add'; path: string; item: StateItem; index?: number }
+  | { op: 'item.remove'; path: string; id: string };
+
+export type StateSetOp = Extract<StatePatchOp, { value: unknown }>;
+export type StateItemOp = Exclude<StatePatchOp, StateSetOp>;
+
+/** `set` за шляхом (поле `op` відсутнє або `set`). */
+export function isSetOp(op: StatePatchOp): op is StateSetOp {
+  return op.op === undefined || op.op === 'set';
+}
+
+/** Запис масиву в стейті, з яким працюють операції `item.*`. */
+export type StateItem = { id: string } & Record<string, unknown>;
+
+/** Масив записів, кожен з рядковим унікальним `id`: такий масив патчиться операціями `item.*`. */
+export function isItemArray(value: unknown): value is StateItem[] {
+  if (!Array.isArray(value)) return false;
+  const ids = new Set<string>();
+  for (const entry of value) {
+    if (entry === null || typeof entry !== 'object' || Array.isArray(entry)) return false;
+    const id = (entry as { id?: unknown }).id;
+    if (typeof id !== 'string' || ids.has(id)) return false;
+    ids.add(id);
+  }
+  return true;
+}
+
+/** Злиття запису зі свіжими полями: `null` прибирає поле. */
+export function mergeItem<T extends object>(item: T, fresh: Record<string, unknown> | undefined): T {
+  if (!fresh) return item;
+  const next = { ...item } as Record<string, unknown>;
+  for (const [key, value] of Object.entries(fresh)) {
+    if (FORBIDDEN_KEYS.has(key)) continue;
+    if (value === null) delete next[key];
+    else next[key] = value;
+  }
+  return next as T;
 }
 
 /** `rev` росте на 1. Клієнт, що побачив пропуск, просить `state.full`. */
@@ -289,6 +367,7 @@ export function isShown(state: unknown, show: UiShow | undefined): boolean {
 export function resolveNodeProps<T extends object>(props: T, state: unknown): T {
   if (state === undefined || state === null) return props;
   props = resolveSettingProps(props, state);
+  props = resolveDictProps(props, state);
   const bind = (props as { bind?: UiNodeBind }).bind;
   if (!bind) return props;
   if ('props' in bind || 'value' in bind) {
@@ -297,7 +376,9 @@ export function resolveNodeProps<T extends object>(props: T, state: unknown): T 
     for (const [prop, path] of entries) {
       if (FORBIDDEN_KEYS.has(prop)) continue;
       const value = readStatePath(state, path);
-      if (value !== undefined) next = { ...next, [prop]: value };
+      if (value === undefined) continue;
+      // Рядок чи пункт з контролом: `value` — у контрол (select з дією), як стан перемикача нижче.
+      next = prop === 'value' && hasControl(next) ? { ...next, control: { ...next.control, value } } : { ...next, [prop]: value };
     }
     return next;
   }
@@ -319,6 +400,68 @@ export function resolveNodeProps<T extends object>(props: T, state: unknown): T 
 
 const FORBIDDEN_KEYS = new Set(['__proto__', 'prototype', 'constructor']);
 
+function dictEntry<V>(dicts: unknown, kind: 'options' | 'actions', id: string | undefined): V[] | undefined {
+  if (!id || FORBIDDEN_KEYS.has(id) || typeof dicts !== 'object' || dicts === null) return undefined;
+  const table = (dicts as Record<string, unknown>)[kind];
+  if (typeof table !== 'object' || table === null || !Object.hasOwn(table, id)) return undefined;
+  const entry = (table as Record<string, unknown>)[id];
+  return Array.isArray(entry) ? (entry as V[]) : undefined;
+}
+
+/** `{ключ}` у шляху → значення з `params` вузла. */
+function fillPath(path: string, params: UiDictRef['params']): string {
+  return params ? path.replace(/\{(\w+)\}/g, (all, key: string) => (Object.hasOwn(params, key) ? String(params[key]) : all)) : path;
+}
+
+/** Дії довідника з параметрами вузла: параметри вузла поверх параметрів дії. */
+function withParams(items: UiMenuItem[], params: UiDictRef['params']): UiMenuItem[] {
+  if (!params) return items;
+  return items.map((item) => ({ ...item, action: { ...item.action, params: { ...item.action.params, ...params } } }));
+}
+
+/** Поля форм дій зі `bind`: значення зі стейту (поточна назва), розмітка його не несе. */
+function resolveFormValues(items: UiMenuItem[], state: unknown, params?: UiDictRef['params']): UiMenuItem[] {
+  return items.map((item) => {
+    if (!item.form?.fields.some((field) => field.bind)) return item;
+    const fields = item.form.fields.map((field) => {
+      if (!field.bind) return field;
+      const value = readStatePath(state, fillPath(field.bind, params));
+      return typeof value === 'string' ? { ...field, value } : field;
+    });
+    return { ...item, form: { ...item.form, fields } };
+  });
+}
+
+/**
+ * Варіанти й дії з довідників (`dict`): варіанти — у контрол рядка чи пункту або в сам select, дії — у `actions`,
+ * лише ті, чиї ID у списку `available`. Довідника чи списку в стейті немає — запасні значення з розмітки.
+ */
+function resolveDictProps<T extends object>(props: T, state: unknown): T {
+  const node = props as { type?: unknown; dict?: UiDictRef; actions?: UiMenuItem[]; control?: object };
+  const ref = node.dict;
+  let next = props;
+  if (ref) {
+    const dicts = (state as { dicts?: unknown }).dicts;
+    const options = dictEntry<UiOption>(dicts, 'options', ref.options);
+    if (options) {
+      next = hasControl(next) ? { ...next, control: { ...next.control, options } } : node.type === 'select' ? { ...next, options } : next;
+    }
+    const all = dictEntry<UiMenuItem>(dicts, 'actions', ref.actions);
+    if (all) {
+      const available = ref.available ? readStatePath(state, ref.available) : undefined;
+      const ids = Array.isArray(available) ? new Set(available) : null;
+      next = { ...next, actions: withParams(ids ? all.filter((item) => ids.has(item.id)) : all, ref.params) };
+    }
+  }
+  const actions = (next as { actions?: unknown }).actions;
+  return Array.isArray(actions) ? { ...next, actions: resolveFormValues(actions as UiMenuItem[], state, ref?.params) } : next;
+}
+
+function hasControl<T extends object>(props: T): props is T & { control: object } {
+  const node = props as { type?: unknown; control?: unknown };
+  return (node.type === 'row' || node.type === 'item') && typeof node.control === 'object' && node.control !== null;
+}
+
 /** Що пише контрол налаштування: модуль, ключ, сесія, поточне джерело живлення. */
 export interface SettingRef {
   module: string;
@@ -338,7 +481,10 @@ export function settingStatePath(ref: SettingRef): string {
 
 /** Значення (і для сесії — підпис) налаштування зі стейту; undefined — у стейті ще немає. */
 export function readSetting(state: unknown, ref: SettingRef): { value: unknown; hint?: string } | undefined {
-  const found = readStatePath(state, settingStatePath(ref));
+  // Ключ — один рядок у гілці модуля, навіть з крапкою (`close.wait`): гілку читаємо шляхом, ключ — як є.
+  const branch = ref.target !== 'session' ? 'modules' : ref.power === 'current' ? 'sessionSettingsNow' : 'sessionSettings';
+  const values = readStatePath(state, `${branch}.${ref.module}`);
+  const found = values !== null && typeof values === 'object' && Object.hasOwn(values, ref.key) ? (values as Record<string, unknown>)[ref.key] : undefined;
   if (found === undefined || found === null) return undefined;
   if (ref.target !== 'session') return { value: found };
   const { value, hint } = found as { value?: unknown; hint?: unknown };
@@ -372,8 +518,28 @@ function resolveSettingProps<T extends object>(props: T, state: unknown): T {
 /** Новий стейт з патчем (без мутацій). Відсутні проміжні вузли створюються; заборонені ключі — помилка. */
 export function applyStatePatch<T>(state: T, ops: readonly StatePatchOp[]): T {
   let next = state as unknown;
-  for (const op of ops) next = setPath(next, op.path.split('.'), op.value);
+  for (const op of ops) {
+    const keys = op.path.split('.');
+    if (isSetOp(op)) next = setPath(next, keys, op.value);
+    else next = setPath(next, keys, applyItemOp(readStatePath(next, op.path), op));
+  }
   return next as T;
+}
+
+/** Операція `item.*` над масивом записів; не масив — порожній масив. */
+export function applyItemOp(list: unknown, op: StateItemOp): StateItem[] {
+  const items = Array.isArray(list) ? (list as StateItem[]) : [];
+  switch (op.op) {
+    case 'item.set':
+      return items.map((item) => (item.id === op.id ? mergeItem(item, op.set) : item));
+    case 'item.remove':
+      return items.filter((item) => item.id !== op.id);
+    case 'item.add': {
+      const rest = items.filter((item) => item.id !== op.item.id);
+      const at = op.index === undefined ? rest.length : Math.max(0, Math.min(op.index, rest.length));
+      return [...rest.slice(0, at), op.item, ...rest.slice(at)];
+    }
+  }
 }
 
 function setPath(node: unknown, keys: string[], value: unknown): unknown {

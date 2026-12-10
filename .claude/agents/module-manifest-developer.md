@@ -50,7 +50,7 @@ code and this file disagree, report it in your result.
 | Permissions (server-owned) | `agent/src/mac-permissions/` (`MacPermissionsService.allowed()`, `constants/permissions.ts` `PERMISSION_INFO`, page «Дозволи») |
 | Bot router | `agent/src/bot/` (`@Bot`, `@BotAction`, `@BotScreen`, `BotRouterService`); bot name `agent/src/modules/constants/macontrol-bot.ts` |
 | Worker (the only process that calls macOS) | `Worker/` (`Worker/System/AppPermission.swift`, `Worker/SudoersRules.swift`), protocol `contracts/src/worker.ts` |
-| Web renderer | `web/src/sdui/` (`node-view.tsx`), components only from `web/src/ui` |
+| Web renderer | `web/src/sdui/` (`node-view.tsx`), components only from `@sabationok/umbra-ui` |
 | Mac renderer | `mac/Sources/Contract/UiLayout.swift`, `mac/Sources/Sdui/NodeView.swift`, components from Umbra (`mac/Sources/Vendor/Umbra`) |
 
 A module lives in `agent/src/modules/<id>/`, or in its own feature folder when it has services (`telegram`, `relay`,
@@ -328,7 +328,7 @@ Go contract-first, then every consumer, in one change. Clients render and click;
   notifications module; each channel owns its own per-event switches and format. A module's manifest never names a
   channel, except a per-event list of allowed channels if the owner asks for it.
 - **New setting type or UI node**: the union in `contracts/src/` → `isValidSettingValue` / `buildSettingNode` in the
-  agent → a component in the web lib `web/src/ui` and its case in `web/src/sdui/` → a component in Umbra (the
+  agent → a component in the web lib `@sabationok/umbra-ui` (repo `~/projects/umbra-ui`) and its case in `web/src/sdui/` → a component in Umbra (the
   swift-umbra-lib session) and the decoder in `mac/Sources/Contract/UiLayout.swift` + `mac/Sources/Sdui/NodeView.swift`.
   Screens are composed only from lib components. An unknown node must degrade (skip or plain text), never crash a
   renderer: an old client meets a new server.
@@ -374,8 +374,8 @@ validation, and rename with the IDE refactoring, never by search and replace.
   keys must survive a split (a carved-out submodule keeps the old prefix). Telegram (bot / commands, notifications,
   stats) and webhooxy (webhooks intake, request proxy) are the model cases.
 - **Registration by nodes.** The kit's nodes pattern (`@my-nestjs-kit/nodes`, source
-  `~/projects/mia-erp-server/packages/nest-kit/src/nodes`) as a shim `agent/src/nest-kit/nodes/` (`@nest-kit/nodes`,
-  header `// TEMP nest-kit shim — target: @my-nestjs-kit/nodes`, row in `agent/src/nest-kit/README.md`, copied
+  `~/projects/mia-erp-server/packages/nest-kit/src/nodes`) as a shim `agent/src/my-nestjs-kit/nodes/` (`@my-nestjs-kit/nodes`,
+  header `// TEMP my-nestjs-kit shim — target: @my-nestjs-kit/nodes`, row in `agent/src/my-nestjs-kit/README.md`, copied
   as is). Hosts `ui-modules` (key = module id), `ui-groups`, `notifications` (channel id). Replaces the
   `MAC_MODULES` inject; order stays with `ModuleOrderService`; the registry is read lazily, never in a constructor; a
   key taken twice fails the start. The webhooks dispatcher (kit `NodesModule` + `WebhooksModule`, spec §2) would

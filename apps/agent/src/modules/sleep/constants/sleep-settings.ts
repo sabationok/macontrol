@@ -36,6 +36,17 @@ export const SLEEP_SETTINGS: SettingDefinition[] = [
     page: 'sleep-timer',
     options: UNTIL_OPTIONS,
   },
+  // Стишує сервер (примітив volume воркера) і повертає гучність, коли таймер скінчився, скасований чи на паузі.
+  {
+    type: 'switch',
+    key: 'fadeSound',
+    label: 'Стишувати звук наприкінці',
+    hint: 'Останні 5 хв',
+    icon: { symbol: 'speaker.wave.1.fill', tone: 'indigo' },
+    page: SLEEP_SETTINGS_PAGE,
+    power: 'both',
+    default: true,
+  },
   // Переїхали з системних «Налаштувань» у вкладку «Налаштування» Sleeper (owner, 2026-12-04).
   {
     type: 'select',
@@ -52,6 +63,9 @@ export const SLEEP_SETTINGS: SettingDefinition[] = [
       { value: '10', label: '10%' },
       { value: '15', label: '15%' },
       { value: '20', label: '20%' },
+      { value: '25', label: '25%' },
+      { value: '30', label: '30%' },
+      { value: '40', label: '40%' },
     ],
   },
   {

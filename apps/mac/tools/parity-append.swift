@@ -1,5 +1,5 @@
 // Stitches PNGs side by side (like `magick +append`) with a 24 px gap and a label strip on top.
-// Usage: swift scripts/parity-append.swift <out.png> <label:in.png>...
+// Usage: swift apps/mac/tools/parity-append.swift <out.png> <label:in.png>...
 // Both inputs are scaled to the height of the first one, so a 2x Mac snapshot and a 2x Chrome screenshot line up.
 import AppKit
 

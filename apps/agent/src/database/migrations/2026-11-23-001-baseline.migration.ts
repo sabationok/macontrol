@@ -1,4 +1,4 @@
-import { defineMigration } from '@nest-kit/sqlite';
+import { defineMigration } from '@my-nestjs-kit/sqlite';
 
 /**
  * Схема на момент переходу на міграції. `IF NOT EXISTS`, тож на БД, створеній старим `DatabaseService`, нічого не змінює,

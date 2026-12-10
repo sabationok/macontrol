@@ -1,7 +1,9 @@
 'use client';
 import type { UiAction, UiActionButton, UiButton, UiConfirm, UiEvent, UiForm, UiMenuItem } from '@macontrol/contracts';
 import { useState, type ReactNode } from 'react';
-import { Button, Dialog, Select, type ButtonVariant } from '@/ui/primitives';
+import { createPortal } from 'react-dom';
+import { Button, Dialog, Select, type ButtonVariant } from '@sabationok/umbra-ui';
+import { dialogs } from './dialogs';
 import { useBusySend } from './event-scope';
 import { fieldError } from './field-error';
 
@@ -58,31 +60,20 @@ export function useRunAction(): [(item: RunnableAction) => void, ReactNode, bool
   const run = (item: RunnableAction) => {
     if (busy) return;
     setFormError(null);
-    if (item.confirm || item.form) setPending(item);
-    else fire(item);
+    if (item.form) setPending(item);
+    else if (item.confirm) {
+      const { title, text, ok } = item.confirm;
+      void dialogs.confirm({ title, text, ok, variant: item.variant === 'default' ? 'accent' : item.variant }).then((yes) => yes && fire(item));
+    } else fire(item);
   };
 
   let dialog: ReactNode = null;
   if (pending?.form) {
     dialog = <FormDialog item={pending} form={pending.form} busy={busy} error={formError} onClose={close} onSubmit={(values) => void submit(pending, values)} />;
-  } else if (pending?.confirm) {
-    const { title, text, ok } = pending.confirm;
-    dialog = (
-      <Dialog
-        title={title}
-        onClose={close}
-        actions={
-          <>
-            <Button variant="ghost" onClick={close}>Скасувати</Button>
-            <Button variant={pending.variant === 'default' ? 'accent' : pending.variant} onClick={() => fire(pending)}>{ok}</Button>
-          </>
-        }
-      >
-        <p>{text}</p>
-      </Dialog>
-    );
   }
-  return [run, dialog, busy];
+  // Форма теж глобальна (owner, 2026-12-09): над усім вікном, не в рамці картки, яка (через backdrop-filter) стала б
+  // контейнером для fixed-оверлею. Підтвердження йде пресетом `dialogs.confirm`.
+  return [run, dialog ? createPortal(dialog, document.body) : null, busy];
 }
 
 function FormDialog({ item, form, busy, error: serverError, onClose, onSubmit }: { item: RunnableAction; form: UiForm; busy: boolean; error: string | null; onClose: () => void; onSubmit: (values: Record<string, string>) => void }) {

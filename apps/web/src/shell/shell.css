@@ -9,7 +9,7 @@
 /* ---------- sidebar ---------- */
 .s-side {
   position: sticky; top: var(--dvi-inset-top, 0px); height: var(--s-vh); display: flex; flex-direction: column;
-  background: var(--bg-app); border-right: 1px solid var(--line); overflow-y: auto; backdrop-filter: var(--glass-blur);
+  background: var(--sidebar-tint); border-right: 1px solid var(--line); overflow-y: auto;
 }
 /* Картка Mac угорі сайдбару, як у Mac-аппці: окрема підкладка під назвою й хостом. */
 .s-host {
@@ -31,9 +31,10 @@
 .s-group + .s-group { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 .s-group-title { display: block; padding: 0 8px 6px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--fg-3); }
 
-.s-item { display: flex; align-items: center; border-radius: 8px; color: var(--fg-2); }
-.s-item:hover { background: var(--surface-1); color: var(--fg); }
-.s-item[data-active] { background: var(--surface-2); color: var(--fg); }
+.s-item { display: flex; align-items: center; border-radius: 8px; color: color-mix(in oklab, var(--fg) 82%, transparent); transition: background .15s, color .15s; }
+/* Hover and active tint the item with the text colour, so they show on any sidebar background, even near-black (owner, 2026-12-09). */
+.s-item:hover { background: color-mix(in oklab, var(--fg) 7%, transparent); color: var(--fg); }
+.s-item[data-active] { background: color-mix(in oklab, var(--fg) 11%, transparent); color: var(--fg); }
 .s-item[data-active] .s-item-icon, .s-item[data-inside] .s-item-icon { color: var(--accent); }
 .s-item[data-inside] { color: var(--fg); }
 .s-item[data-disabled] { opacity: .45; }
@@ -43,13 +44,13 @@
 }
 .s-item-main span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .s-item-main:disabled { cursor: not-allowed; }
-.s-item-icon { display: grid; place-items: center; color: var(--fg-3); }
-.s-item-icon svg { width: 16px; height: 16px; }
+.s-item-icon { display: grid; place-items: center; color: var(--fg-2); }
+.s-item-icon svg { width: 14px; height: 14px; }
 .s-chevron {
   width: 26px; height: 26px; margin-right: 4px; display: grid; place-items: center; border: 0; border-radius: 6px;
   background: none; color: var(--fg-3); cursor: pointer;
 }
-.s-chevron:hover { color: var(--fg); background: var(--surface-3); }
+.s-chevron:hover { color: var(--fg); background: color-mix(in oklab, var(--fg) 10%, transparent); }
 .s-chevron svg { width: 14px; height: 14px; transition: transform .15s; }
 .s-chevron[aria-expanded='true'] svg { transform: rotate(90deg); }
 .s-sub-row { display: flex; align-items: center; }
@@ -64,7 +65,7 @@
   border-radius: 50%; background: var(--accent);
 }
 
-.s-side-note { margin: 0 10px 12px; }
+.s-side-note { margin: 0 10px calc(12px + env(safe-area-inset-bottom, 0px)); }
 /* Стан сервера, як плашка «Сервер активний» у Mac-аппці: колір за станом, без дій. */
 .s-server {
   --tone: var(--fg-3);
@@ -78,12 +79,18 @@
 .s-server small { font-size: 11px; color: var(--fg-2); }
 
 /* ---------- main ---------- */
-.s-main { min-width: 0; display: flex; flex-direction: column; background: var(--bg-main, transparent); }
+/* Одне скло на вікно: шпалери розмиває лише body::before (umbra-ui), основа й сайдбар тільки затемнюють його. */
+.s-main { position: relative; min-width: 0; display: flex; flex-direction: column; }
+.s-main::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--window-tint); pointer-events: none; }
 .s-top {
   /* Однакова висота на кожному рівні: «назад», крихти й бейдж не роздувають хедер. */
-  position: sticky; top: var(--dvi-inset-top, 0px); z-index: 5; display: flex; align-items: center; gap: 10px; box-sizing: border-box; min-height: 58px;
-  /* Своєї смуги фону немає: у спокої шапка зливається з основою, розмиття видно лише під прокрученим вмістом. */
-  padding: 14px 28px; background: transparent; backdrop-filter: blur(16px);
+  display: flex; align-items: center; gap: 10px; box-sizing: border-box; min-height: 58px; padding: 14px 28px;
+}
+/* Шапка + крихти + вкладки — одна липка смуга. Своєї смуги фону немає: у спокої зливається з основою, власне розмиття
+   видно лише під прокрученим вмістом (owner, 2026-12-07). */
+.s-head {
+  position: sticky; top: var(--dvi-inset-top, 0px); z-index: 5;
+  background: transparent; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
 }
 .s-top h1 { margin: 0; line-height: 30px; font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
 .s-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 2px 28px 6px; }
@@ -92,6 +99,10 @@
 .s-crumb button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .s-crumb button:hover { color: var(--fg); }
 .s-crumb[aria-current] { color: var(--fg-2, var(--fg)); }
+/* Детальна сторінка: крихти замість назви в шапці, остання — сама назва. */
+.s-top .s-crumbs-title { padding: 0; flex: 1; min-width: 0; flex-wrap: nowrap; overflow: hidden; }
+.s-crumbs-title .s-crumb { font-size: 15px; white-space: nowrap; }
+.s-crumbs-title h1.s-crumb { margin: 0; color: var(--fg); font-size: 18px; font-weight: 600; letter-spacing: -.01em; line-height: 30px; overflow: hidden; text-overflow: ellipsis; }
 .s-demo-badge { margin-left: auto; }
 .s-trailing { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 .s-burger { display: none; }
@@ -100,21 +111,20 @@
   display: flex; gap: 22px; padding: 0 28px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none;
 }
 .s-tabs button {
-  position: relative; padding: 10px 0 12px; border: 0; background: none; color: var(--fg-3);
+  position: relative; padding: 10px 2px 12px; border: 0; background: none; color: var(--fg-3);
   font: inherit; font-size: 13.5px; white-space: nowrap; cursor: pointer;
 }
 .s-tabs button:hover { color: var(--fg); }
 .s-tabs button[aria-selected='true'] { color: var(--fg); }
 .s-tabs button[aria-selected='true']::after {
-  content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 2px; background: var(--accent);
+  content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 1px; background: var(--accent);
 }
 
-.s-content { --page-sticky-top: 58px; display: grid; gap: 18px; width: 100%; max-width: 760px; margin-inline: auto; padding: 22px 28px 64px; }
+.s-content { display: grid; gap: 18px; width: 100%; max-width: 760px; margin-inline: auto; padding: 22px 28px 64px; }
 .s-scrim { display: none; }
 
 /* ---------- встановлений PWA: кнопки вікна поверх сторінки (Window Controls Overlay) і статус-бар iOS ---------- */
 .s-top { padding-top: calc(14px + env(safe-area-inset-top, 0px)); }
-.s-content { --page-sticky-top: calc(58px + env(safe-area-inset-top, 0px) + var(--dvi-inset-top, 0px)); }
 .s-side { padding-top: env(safe-area-inset-top, 0px); }
 @media (display-mode: window-controls-overlay) {
   /* Смуга заголовка тепер наша: шапка й верх сайдбара тягнуть вікно, кнопки в них — ні. */
@@ -130,8 +140,13 @@
   .s-app { grid-template-columns: minmax(0, 1fr); }
   .s-side {
     position: fixed; inset: var(--dvi-inset-top, 0px) auto var(--dvi-inset-bottom, 0px) 0; z-index: 30; width: min(300px, 86vw);
-    transform: translateX(-100%); transition: transform .2s ease; backdrop-filter: var(--glass-blur);
+    /* Висота — від обох прибитих країв, не з dvh: у мобільному браузері dvh і видима область розходяться, коли він
+       ховає свої панелі, і тоді картка Mac угорі й банер статусу внизу ховались за ними. */
+    height: auto; overscroll-behavior: contain;
+    transform: translateX(-100%); transition: transform .2s ease; background: var(--bg-solid);
   }
+  /* Відкрите меню: сторінка під ним не скролиться (і браузер не смикає свої панелі). */
+  html:has(.s-app[data-drawer]), html:has(.s-app[data-drawer]) body { overflow: hidden; overscroll-behavior: none; }
   .s-app[data-drawer] .s-side { transform: none; }
   .s-app[data-drawer] .s-scrim { display: block; position: fixed; inset: 0; z-index: 20; background: var(--scrim); }
   .s-close, .s-burger { display: grid; }
@@ -164,27 +179,11 @@
 /* Форми міні-стору («Сховище», «Підключення»): поля стовпцем усередині Panel. */
 .store-form { display: grid; gap: 14px; padding: 14px; }
 
-/* ---------- «Вигляд»: шпалера й акцент (theme-boot.ts) ---------- */
-.s-wp-row { flex-direction: column; align-items: stretch; gap: 10px; padding-bottom: 14px; }
-.s-wp-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 10px; }
-.s-wp { display: grid; gap: 6px; padding: 0; border: 0; background: none; cursor: pointer; text-align: left; color: var(--fg-2); }
-.s-wp-img {
-  display: flex; align-items: center; justify-content: center; gap: 6px; aspect-ratio: 16 / 10; border-radius: 9px;
-  background: #000 center / cover no-repeat; border: 1px solid var(--line-strong); color: var(--fg-3); font-size: var(--fs-xs);
-  transition: box-shadow .15s var(--ease);
-}
-.s-wp[data-kind='own'] .s-wp-img:not([style]) { background: var(--surface-3); border-style: dashed; }
-.s-wp:hover .s-wp-img { box-shadow: 0 0 0 2px var(--line-strong); }
-.s-wp[aria-pressed='true'] .s-wp-img { box-shadow: 0 0 0 2px var(--accent); }
-.s-wp-cap { display: flex; align-items: center; gap: 5px; font-size: var(--fs-xs); }
-.s-wp[aria-pressed='true'] .s-wp-cap { color: var(--fg); }
-.s-wp-cap svg { color: var(--accent); }
-.s-wp-link { display: flex; align-items: center; gap: 8px; color: var(--fg-3); }
-.s-wp-link .u-input { flex: 1; }
-.s-wp-error { color: var(--danger); font-size: var(--fs-xs); }
-.s-swatches { display: flex; gap: 10px; }
-.s-swatch {
-  width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: var(--sw); cursor: pointer;
-  transition: box-shadow .15s var(--ease);
-}
-.s-swatch[aria-checked='true'] { box-shadow: 0 0 0 2px var(--bg-main, var(--bg-solid)), 0 0 0 4px var(--sw); }
+/* Рух оболонки на класах umbra-ui (u-pill, u-tab-bar, u-vt-page, data-stagger): тут лише те, що належить самій
+   оболонці — плашка лягає під вміст пункту, стара смужка вкладки вимкнена, натискання пунктів меню. */
+.s-item { position: relative; }
+.s-item > :not(.u-pill) { position: relative; }
+.s-item[data-active] { background: none; }
+.s-tabs button[aria-selected='true']::after { content: none; }
+.s-item-main, .s-sub { transition-property: background, border-color, color, transform; }
+.s-item-main:active:not(:disabled), .s-sub:active { transform: scale(.97); }

@@ -1,8 +1,25 @@
 import type { SettingDefinition } from '@macontrol/contracts';
+import { INTERFACE_SETTINGS_SECTION } from '../../constants/settings-sections';
 
-/** Коли сервер пише заміри (CPU, пам'ять, навантаження, нагрів) у статистику. */
-export const METRICS_TRACKING_KEY = 'metricsTracking';
-export const METRICS_TRACKING = { session: 'session', always: 'always' } as const;
+/** Коли сервер пише замір у статистику: ніколи, поки йде сесія Awake чи таймер Sleeper, або завжди. */
+export const METRICS_TRACKING = { off: 'off', session: 'session', always: 'always' } as const;
+export type MetricsTracking = (typeof METRICS_TRACKING)[keyof typeof METRICS_TRACKING];
+
+/** Окремий ключ на кожен замір (owner, 2026-12-07); старий спільний `metricsTracking` розніс міграція 015. */
+export const METRIC_KEYS = { cpu: 'metricsCpu', memory: 'metricsMemory', load: 'metricsLoad', thermal: 'metricsThermal' } as const;
+export type MetricKind = keyof typeof METRIC_KEYS;
+const METRIC_KEY_SET = new Set<string>(Object.values(METRIC_KEYS));
+export const isMetricKey = (key: string) => METRIC_KEY_SET.has(key);
+
+const METRIC_OPTIONS = [
+  { value: METRICS_TRACKING.off, label: 'Вимкнено' },
+  { value: METRICS_TRACKING.session, label: 'Лише під час сесії' },
+  { value: METRICS_TRACKING.always, label: 'Завжди' },
+];
+
+function metricSetting(kind: MetricKind, label: string, hint: string, symbol: string): SettingDefinition {
+  return { type: 'select', key: METRIC_KEYS[kind], label, hint, icon: { symbol, tone: 'orange' }, default: METRICS_TRACKING.session, options: METRIC_OPTIONS };
+}
 
 /** Чи клієнти самі підтягують сторінку після події `layout.updated`, чи показують «Сторінка оновилась · Оновити». */
 export const AUTO_REFRESH_PAGES_KEY = 'autoRefreshPages';
@@ -22,24 +39,18 @@ export const MAC_SETTINGS: SettingDefinition[] = [
       { value: '30', label: '30%' },
     ],
   },
-  {
-    type: 'select',
-    key: METRICS_TRACKING_KEY,
-    label: 'Заміри сервера і Mac',
-    hint: "CPU, пам'ять, навантаження і нагрів раз на 10 с. Поза сесією графіки «Сервера» не поповнюються.",
-    icon: { symbol: 'chart.xyaxis.line', tone: 'orange' },
-    default: METRICS_TRACKING.session,
-    options: [
-      { value: METRICS_TRACKING.session, label: 'Лише під час сесії' },
-      { value: METRICS_TRACKING.always, label: 'Завжди' },
-    ],
-  },
+  metricSetting('cpu', 'Заміри процесора', 'Процесор усього Mac і частин MaControl (сервер, воркер, аппка) раз на 10 с, від воркера.', 'cpu.fill'),
+  metricSetting('memory', "Заміри пам'яті", "Пам'ять сервера раз на 10 с.", 'memorychip'),
+  metricSetting('load', 'Заміри навантаження', 'Середнє навантаження Mac раз на 10 с.', 'gauge.with.dots.needle.67percent'),
+  metricSetting('thermal', 'Заміри нагріву', 'Тепловий стан Mac раз на 10 с.', 'thermometer.medium'),
   {
     type: 'switch',
     key: AUTO_REFRESH_PAGES_KEY,
     label: 'Автооновлення UI',
     hint: 'Коли сервер змінив сторінку, аппка і Web UI підтягують її самі. Вимкнено — над сторінкою з’являється «Оновити».',
     icon: { symbol: 'arrow.clockwise', tone: 'accent' },
+    // Стосується всіх клієнтів, не Mac: секція «Інтерфейс», ключ лишається `system.autoRefreshPages` (owner, 2026-12-07).
+    section: INTERFACE_SETTINGS_SECTION,
     default: true,
   },
 ];

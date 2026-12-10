@@ -5,7 +5,10 @@ import {
   STORE_MAX_PREFIXES,
   STORE_MIN_PASSWORD,
   STORE_PREFIX_PATTERN,
+  STORE_UI_KEYS,
+  STORE_UI_MAX_PAGES,
   isReservedStorePrefix,
+  storeStageTtlSeconds,
   type StoreErrorCode,
   type StoreExecResponse,
   type StoreKeysPage,
@@ -13,8 +16,11 @@ import {
   type StorePrefixList,
   type StoreTokenInfo,
   type StoreTokenResponse,
+  type StoreUiPublishBody,
+  type StoreUiPublishResponse,
+  type StoreUiRevs,
 } from '@macontrol/contracts';
-import { mapResults, planCommands } from './store-commands';
+import { mapResults, planCommands, touchKey } from './store-commands';
 import { hashPassword, isLoopbackRedirect, pkceMatches, randomToken, sameSecret, sha256, signAdmin, verifyPassword, isAdminValid } from './store-crypto';
 import { upstashStore, type StoreRedis } from './store-redis.vercel';
 
@@ -120,16 +126,60 @@ function checkNewPassword(password: unknown): string {
   return password;
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function checkUiBody(body: unknown): asserts body is StoreUiPublishBody {
+  if (!isRecord(body)) throw fail(400, 'BAD_REQUEST', 'Тіло — JSON-об’єкт');
+  const { pages, shell, state, alive } = body;
+  if (pages !== undefined) {
+    if (!isRecord(pages)) throw fail(400, 'BAD_REQUEST', 'pages має бути об’єктом');
+    const entries = Object.entries(pages);
+    if (entries.length > STORE_UI_MAX_PAGES) {
+      throw fail(413, 'PAYLOAD_TOO_LARGE', `Не більше ${STORE_UI_MAX_PAGES} сторінок у пакеті`);
+    }
+    for (const [id, page] of entries) {
+      if (!/^[A-Za-z0-9._-]+$/.test(id) || id === '.' || id === '..' ||
+          (page !== null && (!isRecord(page) || page.id !== id || typeof page.rev !== 'string'))) {
+        throw fail(400, 'BAD_REQUEST', 'Некоректний id або rev сторінки');
+      }
+    }
+  }
+  if (shell !== undefined && (!isRecord(shell) || typeof shell.rev !== 'string')) {
+    throw fail(400, 'BAD_REQUEST', 'shell.rev має бути рядком');
+  }
+  if (state !== undefined && (!isRecord(state) || typeof state.rev !== 'number' || !Number.isFinite(state.rev))) {
+    throw fail(400, 'BAD_REQUEST', 'state.rev має бути числом');
+  }
+  if (alive !== undefined) {
+    if (!isRecord(alive) || typeof alive.at !== 'string') {
+      throw fail(400, 'BAD_REQUEST', 'alive.at має бути рядком');
+    }
+    const { every } = alive;
+    if (every !== null && (typeof every !== 'number' || every <= 0 || !Number.isSafeInteger(Math.ceil(every * 2.5)))) {
+      throw fail(400, 'BAD_REQUEST', 'alive.every має бути додатним числом або null');
+    }
+  }
+}
+
 export class StoreService {
   constructor(private readonly _redis: StoreRedis = upstashStore) {}
 
+  isConfigured(): boolean {
+    return this._redis.isConfigured;
+  }
+
   private _ready() {
-    if (!this._redis.isConfigured) throw fail(503, 'STORE_UNAVAILABLE', 'Upstash не налаштовано в проєкті');
+    if (!this.isConfigured()) throw fail(503, 'STORE_UNAVAILABLE', 'Upstash не налаштовано в проєкті');
   }
 
   private async _meta(name: string): Promise<PrefixMeta | null> {
     const raw = await this._redis.command<string | null>(['GET', K.prefix(name)]);
-    return raw ? (JSON.parse(raw) as PrefixMeta) : null;
+    if (!raw) return null;
+    const meta = JSON.parse(raw) as PrefixMeta;
+    // Префікс stage: TTL з карти stage, а не той, що записали при створенні.
+    return { ...meta, ttlSeconds: storeStageTtlSeconds(meta.name) ?? meta.ttlSeconds };
   }
 
   async requireMeta(name: unknown): Promise<PrefixMeta> {
@@ -156,7 +206,7 @@ export class StoreService {
     const name = checkName(nameInput);
     checkReserve(name, reserveKey);
     const password = checkNewPassword(passwordInput);
-    const ttlSeconds = checkTtlDays(ttlDays);
+    const ttlSeconds = storeStageTtlSeconds(name) ?? checkTtlDays(ttlDays);
     if ((await this._redis.command<number>(['SCARD', K.prefixes])) >= STORE_MAX_PREFIXES) {
       throw fail(409, 'PREFIX_LIMIT', `Уже є ${STORE_MAX_PREFIXES} префікси: нових не створити`);
     }
@@ -220,7 +270,10 @@ export class StoreService {
   /** Зміна TTL чи пароля. Новий пароль гасить куки керування (ключ підпису — хеш пароля); токени лишаються. */
   async update(meta: PrefixMeta, patch: { ttlDays?: unknown; password?: unknown }): Promise<PrefixMeta> {
     const next: PrefixMeta = { ...meta };
-    if (patch.ttlDays !== undefined) next.ttlSeconds = checkTtlDays(patch.ttlDays);
+    if (patch.ttlDays !== undefined) {
+      if (storeStageTtlSeconds(meta.name) !== null) throw fail(400, 'BAD_REQUEST', 'TTL префікса stage задає сам stage');
+      next.ttlSeconds = checkTtlDays(patch.ttlDays);
+    }
     if (patch.password !== undefined) next.passwordHash = await hashPassword(checkNewPassword(patch.password));
     await this._redis.command(['SET', K.prefix(meta.name), JSON.stringify(next)]);
     return next;
@@ -363,9 +416,74 @@ export class StoreService {
 
   async exec(meta: PrefixMeta, body: { commands?: unknown; atomic?: unknown }): Promise<StoreExecResponse> {
     const root = K.data(meta.name);
-    const plan = planCommands(body.commands, root, meta.ttlSeconds);
+    // Читачі UI також йдуть через exec. Пульс зберігає строк життя, заданий при публікації.
+    const plan = planCommands(body.commands, root, meta.ttlSeconds, root + STORE_UI_KEYS.alive);
     const raw = await this._redis.pipeline(plan.pipeline, body.atomic === true);
     return { results: mapResults(raw, plan, root) };
+  }
+
+  async publishUi(meta: PrefixMeta, body: unknown): Promise<StoreUiPublishResponse> {
+    checkUiBody(body);
+    const root = K.data(meta.name);
+    const revsKey = root + STORE_UI_KEYS.revs;
+    const commands: (string | number)[][] = [];
+    for (const [id, page] of Object.entries(body.pages ?? {})) {
+      const key = root + STORE_UI_KEYS.page(id);
+      if (page === null) {
+        commands.push(['DEL', key], ['HDEL', revsKey, `page:${id}`]);
+      } else {
+        commands.push(
+          ['SET', key, JSON.stringify(page), 'EX', meta.ttlSeconds],
+          ['HSET', revsKey, `page:${id}`, page.rev],
+        );
+      }
+    }
+    if (body.shell !== undefined) {
+      commands.push(
+        ['SET', root + STORE_UI_KEYS.shell, JSON.stringify(body.shell), 'EX', meta.ttlSeconds],
+        ['HSET', revsKey, 'shell', body.shell.rev],
+      );
+    }
+    if (body.state !== undefined) {
+      commands.push(
+        ['SET', root + STORE_UI_KEYS.state, JSON.stringify(body.state), 'EX', meta.ttlSeconds],
+        ['HSET', revsKey, 'state', body.state.rev],
+      );
+    }
+    if (body.alive !== undefined) {
+      const { every } = body.alive;
+      const expiry = every === null ? [] : ['EX', Math.ceil(every * 2.5)];
+      commands.push(['SET', root + STORE_UI_KEYS.alive, JSON.stringify(body.alive), ...expiry]);
+    }
+    return { revs: await this._readUiRevs(meta, commands) };
+  }
+
+  async uiRevs(meta: PrefixMeta): Promise<StoreUiRevs> {
+    return this._readUiRevs(meta, []);
+  }
+
+  async dropAlive(meta: PrefixMeta): Promise<void> {
+    await this._redis.command(['DEL', K.data(meta.name) + STORE_UI_KEYS.alive]);
+  }
+
+  private async _readUiRevs(meta: PrefixMeta, commands: (string | number)[][]): Promise<StoreUiRevs> {
+    const key = K.data(meta.name) + STORE_UI_KEYS.revs;
+    commands.push(touchKey(key, meta.ttlSeconds), ['HGETALL', key]);
+    const results = await this._redis.pipeline(commands);
+    const last = results.at(-1);
+    if (results.length !== commands.length || results.some((item) => 'error' in item) ||
+        !last || !('result' in last) || !Array.isArray(last.result)) {
+      throw fail(503, 'STORE_UNAVAILABLE', 'Не вдалося отримати ревізії Web UI');
+    }
+    const fields = new Map<string, string>();
+    for (let i = 0; i + 1 < last.result.length; i += 2) {
+      fields.set(String(last.result[i]), String(last.result[i + 1]));
+    }
+    const state = Number(fields.get('state'));
+    const pages = Object.fromEntries([...fields]
+      .filter(([field]) => field.startsWith('page:'))
+      .map(([field, rev]) => [field.slice('page:'.length), rev]));
+    return { shell: fields.get('shell') ?? null, state: Number.isFinite(state) ? state : null, pages };
   }
 
   /**

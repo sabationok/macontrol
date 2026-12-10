@@ -10,9 +10,12 @@
     "agent:dev:off": "scripts/agent-dev.sh off",
     "worker:build": "scripts/build-worker.sh",
     "server:dev": "scripts/server-dev.sh",
+    "server:preview": "scripts/server-preview.sh",
+    "dev:web:preview": "scripts/web-preview.sh",
     "build:web:local": "pnpm --filter @macontrol/web build:local",
     "dev:web": "pnpm --filter @macontrol/web dev",
     "deploy:web": "scripts/deploy-web.sh dev",
+    "deploy:web:preview": "scripts/deploy-web.sh preview",
     "changeset": "changeset",
     "release:version": "changeset version"
   },

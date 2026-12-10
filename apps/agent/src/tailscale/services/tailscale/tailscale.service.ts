@@ -7,7 +7,7 @@ import { parseTailscaleStatus } from '../../helpers/parse-tailscale-status';
 import { findTailscaleCli, runTailscale } from '../../helpers/run-tailscale';
 import type { TailscaleState } from '../../types/tailscale-state.types';
 
-const INITIAL: TailscaleState = { installed: false, running: false, dnsName: null, login: null, serving: false, error: null };
+const INITIAL: TailscaleState = { installed: false, running: false, dnsName: null, url: null, login: null, serving: false, error: null };
 
 /**
  * Tailscale як проксі до вебу: `tailscale serve` веде https://<mac>.ts.net на tailnet-порт агента (TLS — у Tailscale).
@@ -32,7 +32,7 @@ export class TailscaleService {
         const state = this.state;
         if (!state.installed) return { online: false, hint: 'Tailscale не встановлено' };
         if (!state.running) return { online: false, hint: state.error ?? 'Mac не в tailnet' };
-        return { online: state.serving, hint: state.serving ? `https://${state.dnsName}` : 'serve вимкнено' };
+        return { online: state.serving, hint: state.serving && state.url ? state.url : 'serve вимкнено' };
       },
     });
   }
@@ -52,33 +52,47 @@ export class TailscaleService {
   }
 
   async refresh() {
-    const cli = findTailscaleCli();
+    const cli = this._config.tailscale ? findTailscaleCli() : null;
     if (!cli) return this._set({ ...INITIAL });
     try {
       const status = parseTailscaleStatus(await runTailscale(cli, ['status', '--json']));
-      const serving = status.running ? isServingPort(await runTailscale(cli, ['serve', 'status', '--json']), this._config.tailnetPort) : false;
-      this._set({ installed: true, ...status, serving, error: null });
+      const { tailnetPort, tailnetHttpsPort } = this._config;
+      let serveStatus = status.running ? await runTailscale(cli, ['serve', 'status', '--json']) : '';
+      // Раніше MaControl тримав корінь https:443; тепер він на своєму порту, а 443 вільний для інших програм.
+      if (tailnetHttpsPort !== 443 && isServingPort(serveStatus, tailnetPort, 443)) {
+        await runTailscale(cli, ['serve', '--https=443', '--set-path=/', 'off']);
+        await runTailscale(cli, ['serve', '--bg', `--https=${tailnetHttpsPort}`, `http://127.0.0.1:${tailnetPort}`]);
+        this._logger.log(`tailscale serve moved from https:443 to https:${tailnetHttpsPort}`);
+        serveStatus = await runTailscale(cli, ['serve', 'status', '--json']);
+      }
+      const serving = status.running ? isServingPort(serveStatus, tailnetPort, tailnetHttpsPort) : false;
+      const url = status.dnsName ? `https://${status.dnsName}${tailnetHttpsPort === 443 ? '' : `:${tailnetHttpsPort}`}` : null;
+      this._set({ installed: true, ...status, url, serving, error: null });
     } catch (error) {
-      this._set({ ...INITIAL, installed: true, error: (error as Error).message });
+      const { message, cause } = error as Error;
+      // Повний рядок CLI — лише в журнал і лише при зміні, щоб опитування не засмічувало його.
+      if (message !== this.state.error) this._logger.warn(`tailscale status: ${cause ?? message}`);
+      this._set({ ...INITIAL, installed: true, error: message });
     }
   }
 
   /**
    * Перемикач «Через Tailscale»: вмикає serve на tailnet-порт агента або прибирає його. Чужий serve не чіпаємо:
    * корінь, який уже веде на іншу програму, не перезаписуємо, а вимикаємо лише свій handler `/`
-   * (`--https=443 off` без `--set-path` знімає весь 443 разом із чужими шляхами).
+   * (`--https=<порт> off` без `--set-path` знімає весь порт разом із чужими шляхами).
    */
   async apply(enabled: boolean) {
     await this.refresh();
-    const cli = findTailscaleCli();
+    const cli = this._config.tailscale ? findTailscaleCli() : null;
     const { running, serving } = this.state;
     if (!cli || !running || enabled === serving) return;
+    const httpsPort = this._config.tailnetHttpsPort;
     try {
       if (enabled) {
-        const taken = rootProxyTarget(await runTailscale(cli, ['serve', 'status', '--json']));
-        if (taken) throw new Error(`https:443 / уже веде на ${taken}: це інша програма, не перезаписую`);
-        await runTailscale(cli, ['serve', '--bg', '--https=443', `http://127.0.0.1:${this._config.tailnetPort}`]);
-      } else await runTailscale(cli, ['serve', '--https=443', '--set-path=/', 'off']);
+        const taken = rootProxyTarget(await runTailscale(cli, ['serve', 'status', '--json']), httpsPort);
+        if (taken) throw new Error(`https:${httpsPort} / уже веде на ${taken}: це інша програма, не перезаписую`);
+        await runTailscale(cli, ['serve', '--bg', `--https=${httpsPort}`, `http://127.0.0.1:${this._config.tailnetPort}`]);
+      } else await runTailscale(cli, ['serve', `--https=${httpsPort}`, '--set-path=/', 'off']);
       this._logger.log(`tailscale serve ${enabled ? 'on' : 'off'}`);
     } catch (error) {
       this._logger.warn(`tailscale serve failed: ${(error as Error).message}`);

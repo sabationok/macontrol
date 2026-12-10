@@ -1,4 +1,4 @@
-import { Column, Entity, Index, PrimaryGeneratedColumn } from '@nest-kit/sqlite';
+import { Column, Entity, Index, PrimaryGeneratedColumn } from '@my-nestjs-kit/sqlite';
 
 /** Одне блокування Mac модулем «Поруч»: пристрій був далеко довше за затримку. */
 @Entity('proximity_locks')

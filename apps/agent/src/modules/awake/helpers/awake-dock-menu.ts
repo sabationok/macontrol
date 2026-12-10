@@ -12,7 +12,6 @@ const SESSION = 'sessions.awake';
  * Mac», а «Повернути сон» — лише коли сон вимкнено поза сесією (`system.sleepBlockedOutside`).
  */
 export function awakeDockMenu(ctx: ModuleContext): UiNode[] {
-  const blocked = ctx.missingPermission('sleepControl');
   return [
     {
       id: 'status',
@@ -22,8 +21,8 @@ export function awakeDockMenu(ctx: ModuleContext): UiNode[] {
       show: showUnless(SESSION, 'null'),
       bind: defineProps<UiTimer>({ until: 'sessions.awake.until', remainingSeconds: 'sessions.awake.remainingSeconds' }),
     },
-    ...sessionRunButtons({ module: 'awake', session: SESSION, id: 'run', stop: 'Стоп' }, blocked),
-    ...sessionStartButtons('awake', 'idle', blocked),
+    ...sessionRunButtons({ module: 'awake', session: SESSION, id: 'run', stop: 'Стоп' }),
+    ...sessionStartButtons('awake', 'idle'),
     nowButtons(true),
     nowButtons(false),
     {

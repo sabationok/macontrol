@@ -22,7 +22,8 @@ export interface SidebarSection {
 export function sidebarSections(shell: UiShell | null): SidebarSection[] {
   const pages = shell?.pages ?? [];
   const modules = shell?.modules ?? [];
-  const pagesOf = (id: string) => pages.filter((item) => item.module === id && item.group === 'modules');
+  // Детальні сторінки (програма в «Памʼяті») не мають пункту меню й вкладки: на них ведуть картки сторінки-батька.
+  const pagesOf = (id: string) => pages.filter((item) => item.module === id && item.group === 'modules' && !item.detail);
   // Модуль з `parent` (Групи → Telegram) не має свого пункту: його сторінки — діти провайдера, після його власних.
   const moduleNode = (id: string): SidebarNode[] => {
     const [page, ...rest] = pagesOf(id);
@@ -30,7 +31,11 @@ export function sidebarSections(shell: UiShell | null): SidebarSection[] {
     return page ? [{ page, children: [...rest.map((p) => ({ page: p, children: [] })), ...nested] }] : [];
   };
   const nodes = modules.filter((module) => !module.parent).flatMap((module) => moduleNode(module.id));
-  const system = pages.filter((item) => item.group === 'system').map((page) => ({ page, children: [] }));
+  // Системна сторінка з `parent` (не вікна) — дочірня свого батька, як сторінки модуля: «Налаштування» → «Вигляд».
+  const systemPages = pages.filter((item) => item.group === 'system' && !item.window);
+  const system = systemPages
+    .filter((page) => !page.parent)
+    .map((page) => ({ page, children: systemPages.filter((child) => child.parent === page.id).map((child) => ({ page: child, children: [] })) }));
   return [
     { key: 'modules', nodes },
     { key: 'system', nodes: system },
@@ -41,6 +46,19 @@ export function sidebarSections(shell: UiShell | null): SidebarSection[] {
 export function sidebarPages(sections: SidebarSection[]): UiPageInfo[] {
   const walk = (node: SidebarNode): UiPageInfo[] => [node.page, ...node.children.flatMap(walk)];
   return sections.flatMap((section) => section.nodes.flatMap(walk));
+}
+
+/**
+ * Шлях до сторінки з індексу. Детальна сторінка (`detail`) іде після шляху свого `parent` і не має вкладок.
+ */
+export function pathToPage(sections: SidebarSection[], page: UiPageInfo | undefined, pages: UiPageInfo[] = []): SidebarNode[] {
+  if (page?.detail && page.parent) {
+    // Батько теж може бути детальним (група → програма → «Огляд»): тоді йдемо вгору через індекс.
+    const parentPage = pages.find((item) => item.id === page.parent && item.detail);
+    const parent = parentPage && parentPage.id !== page.id ? pathToPage(sections, parentPage, pages) : pathTo(sections, page.parent);
+    return parent.length ? [...parent, { page, children: [] }] : [];
+  }
+  return pathTo(sections, page?.id);
 }
 
 /** Шлях від кореня до сторінки `id`: [модуль, …, сама сторінка]; порожній, якщо сторінки немає. */

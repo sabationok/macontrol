@@ -3,6 +3,7 @@ import { SecurityPolicyService } from '../security/services/security-policy.serv
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { type Observable, Subject, debounceTime, distinctUntilChanged, map, merge, skip } from 'rxjs';
 import type {
+  AppDicts,
   AppState,
   LiveValue,
   SettingDefinition,
@@ -34,14 +35,19 @@ import { DOCK_PAGE_ID } from './constants/dock-page';
 import { MACONTROL_BOT } from './constants/macontrol-bot';
 import { AGENT_ENABLED_KEY, AGENT_MODULE } from './bot/constants/agent-enabled';
 import { LiveChartsService } from './live-charts.service';
-import type { LiveChartRegistry } from './types/live-chart.types';
 import { MAC_MODULES, type MacModule, type ModuleContext, type ModulesStatus, type StatusFields } from './types/mac-module';
 import type { ModuleSessionView, ModuleSessionsPort } from './types/module-sessions-port';
 import type { ModuleSource } from './types/module-source';
 import { ModuleOrderService } from './services/module-order.service';
+import { settingDictId } from './helpers/build-setting-node';
 
 /** Системна сторінка «Налаштування»: її будує сам реєстр, не модуль. */
 const SETTINGS_PAGE_ID = 'settings';
+/**
+ * Вкладка «Вигляд» «Налаштувань»: назву дає сервер, а вміст (тема, таймер) малює кожен клієнт сам за id сторінки —
+ * погоджений виняток про тему (CLAUDE.md, «Who owns what»). Вузлів у сторінки немає.
+ */
+const SETTINGS_APPEARANCE_PAGE_ID = 'settings-appearance';
 
 /**
  * Реєстр модулів MaControl: з них будуються індекс роутів і сторінки (по одній, таблицею вузлів), сюди приходять дії
@@ -51,15 +57,27 @@ const SETTINGS_PAGE_ID = 'settings';
 export class ModulesService {
   readonly settingChanged$ = new Subject<{ module: string; key: string; value: SettingValue }>();
   /**
-   * Стан модуля змінився поза Mac і налаштуваннями (напр. viewer relay): індекс і відкриті сторінки треба перебудувати.
-   * TODO(cleanup): перейменувати в `layoutChanged$`, коли сесія web-ui / tailscale закомітить свої правки.
+   * Дані модуля змінились поза Mac і налаштуваннями (мережі, viewer relay, журнал): AppState перераховує `live`.
+   * Layout від даних не залежить і не перезбирається (docs/sdui.md «Статичне збирання»).
    */
-  readonly treeChanged$ = new Subject<void>();
+  readonly dataChanged$ = new Subject<void>();
+  /**
+   * Індекс роутів змінив власник (порядок меню): єдина подія, після якої layout збирається заново. Від даних не
+   * приходить ніколи.
+   */
+  readonly layoutChanged$ = new Subject<void>();
   /** Перевизначення сесії змінилось: лише стейт (`sessionSettings*`), сторінки не перебудовуються. */
   readonly overrideChanged$ = new Subject<void>();
   private readonly _byId: Map<string, MacModule>;
   /** Сторінка → модуль з останнього збирання індексу: `buildPage` будує спершу його. */
   private readonly _pageOwner = new Map<string, string>();
+  /**
+   * Сторінки, зібрані раз (як OpenAPI на старті): від даних не залежать, тож живуть до зміни порядку меню.
+   * Індекс і таблиці по scope — з них же, теж раз.
+   */
+  private _built: Promise<UiPage[]> | null = null;
+  private readonly _shells = new Map<UiScope, UiShell>();
+  private readonly _layouts = new Map<string, UiPageLayout | null>();
   /** Сесії Awake і Sleeper (MacSessionsService, лише standalone): пауза і перевизначення для сесії. */
   private _sessions: ModuleSessionsPort | null = null;
 
@@ -83,23 +101,6 @@ export class ModulesService {
     }
   }
 
-  /**
-   * Структура сторінок могла змінитись: дерево модулів, налаштування, журнал і історія сесій (списки сторінок), дозволи,
-   * Mac з'явився чи зник. Стан Mac сам по собі (батарея, сон) сюди не входить: він іде в AppState, а не в layout.
-   * Сплеск змін — одна подія.
-   */
-  get structureChanged$(): Observable<void> {
-    const online$ = this._bridge.state$.pipe(
-      map(() => this._bridge.state !== null),
-      distinctUntilChanged(),
-      skip(1),
-    );
-    return merge(this.treeChanged$, this.settingChanged$, this._bridge.logs$, this._bridge.sessions$, this._permissions.changed$, online$).pipe(
-      debounceTime(150),
-      map(() => undefined),
-    );
-  }
-
   /** Власні джерела живих значень усіх модулів (`MacModule.liveChanged$`): AppState перезбирається. */
   get liveChanged$(): Observable<void> {
     return merge(...[...this._byId.values()].flatMap((module) => (module.liveChanged$ ? [module.liveChanged$] : [])));
@@ -109,12 +110,31 @@ export class ModulesService {
   liveState(): Record<string, Record<string, LiveValue>> {
     const live: Record<string, Record<string, LiveValue>> = {};
     for (const module of this._byId.values()) {
-      if (!module.live) continue;
+      const summary = this._liveCharts.summaries(module.id);
+      if (!module.live && !summary) continue;
       const ctx = this.context(module.id);
       if (module.disabled?.(ctx)) continue;
-      live[module.id] = module.live(ctx);
+      live[module.id] = { ...(module.live?.(ctx) ?? {}), ...(summary ? { summary } : {}) };
     }
     return live;
+  }
+
+  /** `dicts` AppState: довідники кожного увімкненого модуля під ID `<модуль>.<назва>`. */
+  dictsState(): AppDicts {
+    const dicts: AppDicts = { options: {}, actions: {} };
+    for (const module of this._byId.values()) {
+      // Статичні варіанти селектів налаштувань: на них посилається кожен вузол (`buildSettingNode`).
+      for (const definition of module.settings) {
+        if (definition.type === 'select' && !definition.dict && definition.options?.length) dicts.options[settingDictId(module.id, definition.key)] = definition.options;
+      }
+      if (!module.dicts) continue;
+      const ctx = this.context(module.id);
+      if (module.disabled?.(ctx)) continue;
+      const own = module.dicts(ctx);
+      for (const [name, options] of Object.entries(own.options ?? {})) dicts.options[`${module.id}.${name}`] = options;
+      for (const [name, actions] of Object.entries(own.actions ?? {})) dicts.actions[`${module.id}.${name}`] = actions;
+    }
+    return dicts;
   }
 
   /** Модулі в порядку меню (ModuleOrderService): від нього — порядок сторінок і модулів в індексі роутів. */
@@ -125,7 +145,10 @@ export class ModulesService {
   /** Новий порядок меню: лише відомі модулі; індекс роутів перебудовується. */
   reorder(ids: string[]) {
     this._order.set(ids.filter((id) => this._byId.has(id)));
-    this.treeChanged$.next();
+    this._built = null;
+    this._shells.clear();
+    this._layouts.clear();
+    this.layoutChanged$.next();
   }
 
   /** MacSessionsService реєструє себе на старті: він сам залежить від реєстру, тож не через конструктор. */
@@ -134,7 +157,7 @@ export class ModulesService {
   }
 
   /** `charts` — реєстр графіків збирання сторінки; без нього графіки будуються, але тіків не отримують. */
-  context(moduleId: string, charts?: LiveChartRegistry): ModuleContext {
+  context(moduleId: string): ModuleContext {
     const module = this._find(moduleId);
     // Звичайний get-аксесор у літералі бачить сам літерал, тож сервіс беремо в змінну.
     const bridge = this._bridge;
@@ -158,7 +181,8 @@ export class ModulesService {
         const owner = ofModule ? this._find(ofModule) : module;
         return buildSettingNode(owner.id, this._definition(owner, key).definition, { key });
       },
-      liveChart: (spec) => this._liveCharts.build(spec, charts),
+      liveChart: (spec) => this._liveCharts.register(module.id, spec),
+      liveSummary: (id, compute) => this._liveCharts.registerSummary(module.id, id, compute),
       missingPermission: (permission) => this._permissions.missing(module.id, permission),
       sendToMac: (command, source) => {
         bridge.sendCommand(command, source);
@@ -201,39 +225,43 @@ export class ModulesService {
     return status;
   }
 
-  /** Індекс роутів для scope: модулі (вимкнені теж, сірими), сторінки без вузлів, назви. */
+  /** Індекс роутів для scope: модулі (вимкнені теж, сірими), сторінки без вузлів, назви. Збирається раз. */
   async buildShell(scope: UiScope): Promise<UiShell> {
-    return this._shell(await this._collect(), scope);
+    const pages = await this._pages();
+    const cached = this._shells.get(scope);
+    if (cached) return cached;
+    const shell = this._shell(pages, scope);
+    this._shells.set(scope, shell);
+    return shell;
   }
 
-  /**
-   * Одна сторінка таблицею вузлів; null — такої немає або вона поза scope. Будуються лише сторінки модуля-власника.
-   * `charts` отримує графіки саме цієї сторінки за id рядка (live-тіки Mac).
-   */
-  async buildPage(pageId: string, scope: UiScope, charts?: LiveChartRegistry): Promise<UiPageLayout | null> {
-    if (pageId === SETTINGS_PAGE_ID) return this._layout(this._settingsPage(), scope);
-    if (pageId === DOCK_PAGE_ID) return this._layout(this._dockPage(), scope);
-    // Спершу модуль, якому сторінка належала в останньому індексі: зазвичай будується лише він.
-    const owner = this._pageOwner.get(pageId);
-    const modules = this.list();
-    for (const module of owner ? [...modules.filter((m) => m.id === owner), ...modules.filter((m) => m.id !== owner)] : modules) {
-      const registry: LiveChartRegistry = new Map();
-      const ctx = this.context(module.id, registry);
-      if (module.disabled?.(ctx)) continue;
-      const page = (await module.pages(ctx)).find((item) => item.id === pageId);
-      if (page) return this._layout(page, scope, registry, charts);
-    }
-    return null;
+  /** Одна сторінка таблицею вузлів з кешу статичного збирання; null — такої немає або вона поза scope. */
+  async buildPage(pageId: string, scope: UiScope): Promise<UiPageLayout | null> {
+    const pages = await this._pages();
+    const key = `${scope}:${pageId}`;
+    if (this._layouts.has(key)) return this._layouts.get(key) ?? null;
+    const page = pages.find((item) => item.id === pageId) ?? (pageId === DOCK_PAGE_ID ? this._dockPage() : undefined);
+    // Невідомий id не кешується: id приходить від клієнта, кеш мають лише справжні сторінки.
+    if (!page) return null;
+    const layout = this._layout(page, scope);
+    this._layouts.set(key, layout);
+    return layout;
   }
 
-  /** Індекс і всі сторінки scope таблицями за одне збирання (Upstash, relay): кожна сторінка зі своїм `rev`. */
+  /** Індекс і всі сторінки scope таблицями (Upstash, relay) з того самого кешу. */
   async buildAll(scope: UiScope): Promise<{ shell: UiShell; pages: UiPageLayout[] }> {
-    const pages = await this._collect();
-    return { shell: this._shell(pages, scope), pages: pages.flatMap((page) => this._layout(page, scope) ?? []) };
+    const pages = await this._pages();
+    const layouts = await Promise.all(pages.map((page) => this.buildPage(page.id, scope)));
+    return { shell: await this.buildShell(scope), pages: layouts.flatMap((layout) => layout ?? []) };
+  }
+
+  /** Статичне збирання: усі сторінки раз; повторний виклик чекає те саме. */
+  private _pages(): Promise<UiPage[]> {
+    this._built ??= this._collect();
+    return this._built;
   }
 
   private _shell(all: UiPage[], scope: UiScope): UiShell {
-    const mac = this._bridge.state;
     const pages = all.filter((page) => isVisibleInScope(page, scope)).map(({ children: _children, ...info }) => info);
     const shell: Omit<UiShell, 'rev'> = {
       app: { title: 'MaControl' },
@@ -245,6 +273,7 @@ export class ModulesService {
           icon: module.icon,
           permissions: module.permissions,
           ...(disabled ? { disabled } : {}),
+          ...(module.disabledBind ? { bind: module.disabledBind } : {}),
           ...(module.parent ? { parent: module.parent } : {}),
         };
       }),
@@ -263,18 +292,14 @@ export class ModulesService {
       for (const page of own) this._pageOwner.set(page.id, module.id);
       pages.push(...own);
     }
-    pages.push(this._settingsPage());
+    pages.push(this._settingsPage(), this._settingsAppearancePage());
     return pages;
   }
 
-  /** Scope-фільтр і нормалізація. `registry` — графіки збирання модуля; у `charts` ідуть ті, що лишились на сторінці. */
-  private _layout(page: UiPage, scope: UiScope, registry?: LiveChartRegistry, charts?: LiveChartRegistry): UiPageLayout | null {
+  /** Scope-фільтр і нормалізація. */
+  private _layout(page: UiPage, scope: UiScope): UiPageLayout | null {
     if (!isVisibleInScope(page, scope)) return null;
-    const visible = { ...page, children: filterNodesByScope(page.children, scope) };
-    return normalizePage(visible, (rowId, node) => {
-      const spec = node.type === 'chart' ? registry?.get(node.id) : undefined;
-      if (spec) charts?.set(rowId, spec);
-    });
+    return normalizePage({ ...page, children: filterNodesByScope(page.children, scope) });
   }
 
   /** Namespace-и бота MaControl (модулі з `@Bot`): команди й стартовий екран Telegram. */
@@ -484,30 +509,54 @@ export class ModulesService {
     };
   }
 
-  /** Налаштування з полем page показує сама сторінка модуля, тому на «Налаштуваннях» їх немає. */
+  /**
+   * Налаштування з полем page показує сама сторінка модуля, тому на «Налаштуваннях» їх немає. Налаштування з полем
+   * section ідуть у спільну секцію (напр. «Інтерфейс»), вона стоїть перед секціями модулів.
+   */
   private _settingsPage(): UiPage {
+    const shared = new Map<string, UiSection>();
     const sections: UiSection[] = [];
     for (const module of this._byId.values()) {
-      const definitions = module.settings.filter((definition) => definition.page === undefined);
-      if (definitions.length === 0) continue;
-      sections.push({
-        id: `settings-${module.id}`,
-        type: 'section',
-        title: module.title,
-        children: definitions.map((definition) =>
-          buildSettingNode(module.id, definition),
-        ),
-      });
+      const own: UiNode[] = [];
+      for (const definition of module.settings) {
+        if (definition.page !== undefined) continue;
+        const node = buildSettingNode(module.id, definition);
+        if (!definition.section) {
+          own.push(node);
+          continue;
+        }
+        const { id, title } = definition.section;
+        const section = shared.get(id) ?? { id: `settings-${id}`, type: 'section', title, children: [] };
+        section.children.push(node);
+        shared.set(id, section);
+      }
+      if (own.length === 0) continue;
+      sections.push({ id: `settings-${module.id}`, type: 'section', title: module.title, children: own });
     }
+    sections.unshift(...shared.values());
     const children: UiNode[] =
       sections.length > 0 ? sections : [{ id: 'settings-empty', type: 'text', text: 'Загальних налаштувань поки немає' }];
     return {
       id: SETTINGS_PAGE_ID,
       module: 'host',
       title: 'Налаштування',
+      tab: 'Загальні',
       icon: { symbol: 'gearshape.fill', tone: 'gray' },
       group: 'system',
       children,
+    };
+  }
+
+  /** Вкладка «Вигляд» «Налаштувань»: лише назва, вміст клієнтський (див. SETTINGS_APPEARANCE_PAGE_ID). */
+  private _settingsAppearancePage(): UiPage {
+    return {
+      id: SETTINGS_APPEARANCE_PAGE_ID,
+      module: 'host',
+      title: 'Вигляд',
+      icon: { symbol: 'paintbrush', tone: 'gray' },
+      group: 'system',
+      parent: SETTINGS_PAGE_ID,
+      children: [],
     };
   }
 }

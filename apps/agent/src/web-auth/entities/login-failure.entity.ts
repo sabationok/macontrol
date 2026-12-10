@@ -1,4 +1,4 @@
-import { Column, Entity, Index, ManyToOne, PrimaryGeneratedColumn } from '@nest-kit/sqlite';
+import { Column, Entity, Index, ManyToOne, PrimaryGeneratedColumn } from '@my-nestjs-kit/sqlite';
 import { DeviceEntity } from '../../devices/entities/device.entity';
 
 /** Хибна спроба пароля Web UI з пристрою. Ліміт спроб рахується за ними, тож переживає рестарт агента. */

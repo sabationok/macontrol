@@ -1,7 +1,7 @@
 # Пульт і дашборд
 
 ```
-Mac-аппка ──stdin/stdout──▶ агент (Nest, Node 22) ──▶ SQLite ~/.config/awake/awake.db
+Mac-аппка ──stdin/stdout──▶ агент (Nest, Node 26) ──▶ SQLite ~/.config/awake/awake.db
                               │  HTTP :47800, лише в довіреній Wi-Fi
                               └─SET awake:presence (TTL 45 с)──▶ Upstash ◀── дашборд на Vercel
 ```

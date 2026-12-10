@@ -20,14 +20,22 @@ func clock(_ seconds: Int) -> String? {
     return String(format: "%d:%02d:%02d", seconds / 3600, seconds / 60 % 60, seconds % 60)
 }
 
-/// `useNow`: redraws every second while `active`, like the web hook's interval.
+/// `useNow`: redraws every second while `active` and the window is on screen, like the web hook's interval. A hidden,
+/// minimized or covered window stops the clock (swiftui skill, rule 8); it catches up on the next tick when shown.
 struct Ticking<Content: View>: View {
     let active: Bool
     @ViewBuilder let content: (Date) -> Content
+    @State private var visible = true
 
     var body: some View {
+        // One TimelineView whose schedule pauses, not an `if` between a TimelineView and a plain view: a branch swap
+        // gives the content a new identity, so every return to the window (occlusion → visible) rebuilt it and the
+        // page blinked once.
+        // Rows without a countdown get no timeline and no probe: a page is mostly such rows, and each probe's state
+        // flipped on every return to the window.
         if active {
-            TimelineView(.periodic(from: .now, by: 1)) { ctx in content(ctx.date) }
+            TimelineView(.animation(minimumInterval: 1, paused: !visible)) { ctx in content(ctx.date) }
+                .onWindowVisibility { visible = $0 }
         } else {
             content(.now)
         }
@@ -66,6 +74,8 @@ struct NodeView: View {
         // `.u-sep`, padding 10 14
         case .separator(_, let word): Separator(word)
         case .qr(_, let value, _): QrNode(value: value)
+        case .input(let i): InputNode(node: i, send: send)
+        case .progress(let p): ProgressNode(node: p)
         case .unknown: EmptyView()
         }
     }
@@ -368,7 +378,10 @@ struct ListNode: View {
             EmptyState(empty ?? "Поки порожньо", symbol: "tray")
         } else {
             Divided {
-                ForEach(items) { ListRow($0.label, subtitle: $0.hint, trailing: $0.value ?? "") }
+                ForEach(items) { item in
+                    ListRow(item.chip.map { "\(item.label) · \($0)" } ?? item.label, subtitle: item.hint,
+                            dot: item.tone.flatMap(Tone.init(rawValue:)), share: item.share, trailing: item.value ?? "")
+                }
             }
         }
     }
@@ -447,6 +460,7 @@ struct TabsNode: View {
 struct TimerNode: View {
     let node: UiTimer
     @Environment(\.umbra) private var theme
+    @Environment(\.controlActiveState) private var activeState
     @AppStorage(TimerPrefs.styleKey) private var style = TimerPrefs.initialStyle
     @AppStorage(TimerPrefs.soundKey) private var sound = TimerSoundKind.off
     @AppStorage(TimerPrefs.secondsKey) private var seconds = 30
@@ -482,6 +496,8 @@ struct TimerNode: View {
                 if let until = listenUntil, Date() < until { TimerSound.shared.play(sound, volume: volume / 100) }
             }
         }
+        // The window lost focus: stop now instead of after `seconds`.
+        .onChange(of: activeState) { if activeState == .inactive { listenUntil = nil } }
     }
 
     private func listening(_ now: Date) -> Bool {

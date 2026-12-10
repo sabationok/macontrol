@@ -1,5 +1,6 @@
 import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { LessThan } from '@nest-kit/sqlite';
+import { LessThan } from '@my-nestjs-kit/sqlite';
+import { Subject } from 'rxjs';
 import { CreateLogDto } from './dto/create-log.dto';
 import type { LogEntity } from './entities/log.entity';
 import { FindManyLogsQuery } from './query/find-many-logs.query';
@@ -11,6 +12,8 @@ const RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 @Injectable()
 export class LogsService implements OnModuleInit, OnModuleDestroy {
   private _pruneTimer?: NodeJS.Timeout;
+  /** Новий запис: «Журнал» (`live.awake.log`) застарів. */
+  readonly changed$ = new Subject<void>();
 
   constructor(private readonly _logs: LogsRepository) {}
 
@@ -25,6 +28,7 @@ export class LogsService implements OnModuleInit, OnModuleDestroy {
 
   create(dto: CreateLogDto) {
     this._logs.create(dto);
+    this.changed$.next();
   }
 
   /** Від найновішого. */
