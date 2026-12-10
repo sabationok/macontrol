@@ -12,6 +12,7 @@
     "deploy": "../scripts/deploy-web.sh"
   },
   "dependencies": {
+    "@macontrol/channel": "workspace:*",
     "@macontrol/contracts": "workspace:*",
     "@sabationok/umbra-ui": "0.2.0-dev.20261207234015",
     "clsx": "2.1.1",

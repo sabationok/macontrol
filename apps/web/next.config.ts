@@ -20,7 +20,7 @@ const config: NextConfig = {
   distDir: local ? 'out' : '.next',
   // Корінь монорепо: трейс бере залежності з кореневого node_modules, а Vercel рахує від нього шлях до apps/web.
   outputFileTracingRoot: join(__dirname, '..', '..'),
-  transpilePackages: ['@macontrol/contracts'],
+  transpilePackages: ['@macontrol/contracts', '@macontrol/channel'],
   env: { NEXT_PUBLIC_BUILD_TARGET: local ? 'local' : 'vercel', NEXT_PUBLIC_STAGE: process.env.STAGE ?? '' },
   // Лівий нижній кут займає наш dev-індикатор (src/shell/dev-build-indicator.tsx); значок Next — праворуч.
   devIndicators: { position: 'bottom-right' },
@@ -29,6 +29,8 @@ const config: NextConfig = {
   webpack: (cfg) => {
     const ext: string[] = cfg.resolve.extensions ?? [];
     cfg.resolve.extensions = ['.tsx', '.ts', ...ext.filter((e) => e !== '.tsx' && e !== '.ts')];
+    // `@macontrol/channel` — сирий TS з ESM-імпортами `./x.js` (так його бере й Node): `.js` шукаємо спершу як `.ts`.
+    cfg.resolve.extensionAlias = { ...cfg.resolve.extensionAlias, '.js': ['.ts', '.tsx', '.js'] };
     return cfg;
   },
 };

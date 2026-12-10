@@ -1,5 +1,6 @@
 import { HttpStatus } from '@nestjs/common';
 import type { AppNextStep } from '@macontrol/contracts';
+import { CHANNEL_ERROR_CODES } from '@macontrol/channel';
 
 export const API_ERROR_CODES = {
   unauthorized: 'UNAUTHORIZED',
@@ -13,6 +14,7 @@ export const API_ERROR_CODES = {
   tooManyAttempts: 'TOO_MANY_ATTEMPTS',
   /** Запит із чужого сайту (Origin не наш) на роут із кукі. */
   forbiddenOrigin: 'FORBIDDEN_ORIGIN',
+  /** Tailscale: запит не від власника tailnet. */
   untrustedNetwork: 'UNTRUSTED_NETWORK',
   invalidCommand: 'INVALID_COMMAND',
   /** Немає такої сторінки UI (модуль вимкнено, стара адреса). */
@@ -24,6 +26,10 @@ export const API_ERROR_CODES = {
   channelForbidden: 'CHANNEL_FORBIDDEN',
   /** Запис із Web UI в режимі прев'ю (заголовок `x-macontrol-preview`): сервер лише читає. */
   previewReadonly: 'PREVIEW_READONLY',
+  /** Шифрований канал (`docs/lan-channel-spec.md`): коди спільні з клієнтом, тому з пакета каналу. */
+  channelBadFrame: CHANNEL_ERROR_CODES.badFrame,
+  /** Підпис `hello` не пройшов або пристрій відкликали: сполучити знову. */
+  channelDeviceUnknown: CHANNEL_ERROR_CODES.deviceUnknown,
   internal: 'INTERNAL',
 } as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[keyof typeof API_ERROR_CODES];

@@ -46,7 +46,8 @@ export class AppStateController {
       this._layouts.updated$.subscribe((updated) => write({ type: 'layout.updated', updated })),
     ];
     const keepalive = setInterval(() => res.write('\n'), KEEPALIVE_MS);
-    req.on('close', () => {
+    // Відповідь, а не запит: у шифрованому каналі тіло запиту вже прочитане, і `close` запиту приходить одразу.
+    res.on('close', () => {
       clearInterval(keepalive);
       subscriptions.forEach((subscription) => subscription.unsubscribe());
     });

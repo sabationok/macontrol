@@ -42,7 +42,7 @@ export class AuthGuard implements CanActivate {
     const allowed = this._reflector.getAllAndOverride<PrincipalKind[]>(PRINCIPALS, targets) ?? DEFAULT_PRINCIPALS;
     if (principal && allowed.includes(principal.kind)) return true;
 
-    if (strategy.usesCookies && (!principal || principal.kind === 'web-device')) {
+    if (strategy.signsIn(req) && (!principal || principal.kind === 'web-device')) {
       // Пристрій уже сполучений → вхід паролем; ще ні → сканувати QR на Mac.
       const next = principal ? ({ type: 'auth', action: 'login' } as const) : ({ type: 'pair', action: 'scan' } as const);
       throw new AppException(API_ERROR_CODES.authRequired, 'Sign in required', HttpStatus.UNAUTHORIZED, next);

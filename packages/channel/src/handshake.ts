@@ -15,6 +15,9 @@ export interface KeyPair {
 export interface ChannelHelloBody {
   /** Одноразовий X25519 клієнта. */
   e: string;
+  /** Сполучений пристрій: його id і підпис `signHello` ключем пристрою. Без них канал анонімний (лише сполучення). */
+  d?: number;
+  sig?: string;
 }
 
 export interface ChannelHelloReply {

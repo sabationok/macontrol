@@ -1,5 +1,6 @@
 'use client';
-import { WEB_SESSION_IDLE_OPTIONS, type WebLoginBody, type WebSessionIdleMinutes } from '@macontrol/contracts';
+import { WEB_SESSION_IDLE_OPTIONS, type WebSessionIdleMinutes } from '@macontrol/contracts';
+import { signChallenge } from '@macontrol/channel';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useState, type FormEvent } from 'react';
 import type { AgentError } from '@/live/pairing/agent-api';
@@ -7,6 +8,8 @@ import { pathForNext } from '@/live/redirects/next-step';
 import { safeNextPath } from '@/live/redirects/safe-next';
 import { SoloPage } from '@/shell/solo-page';
 import { Button, Field, Panel, Section, Select, TextInput } from '@sabationok/umbra-ui';
+import { channelKeys } from '@/live/channel/channel-keys';
+import { isTailnetHost } from '@/live/tailnet-host';
 import { webAuthApi } from './web-auth-api';
 
 const DEFAULT_IDLE: WebSessionIdleMinutes = 5;
@@ -17,9 +20,15 @@ const ERROR_TEXT: Record<string, string> = {
   PASSWORD_NOT_SET: 'Пароль ще не задано. Задай його на Mac: MaControl → Підключення → «Ключі аппки» → «Пароль Web UI».',
 };
 
-/** Де живе вхід: агент на Mac (tailnet) чи сервер Vercel-збірки. Форма та сама, різні API, тексти й куди вести після. */
+/** Що ввела людина. Куди і як це піде (підпис чи сам пароль), вирішує `LoginTarget`. */
+export interface LoginInput {
+  password: string;
+  idleMinutes: WebSessionIdleMinutes;
+}
+
+/** Де живе вхід: агент на Mac чи сервер Vercel-збірки. Форма та сама, різні API, тексти й куди вести після. */
 export interface LoginTarget {
-  login: (body: WebLoginBody) => Promise<unknown>;
+  login: (input: LoginInput) => Promise<unknown>;
   /** Вибір «вийти після бездіяльності»: лише там, де сервер веде бездіяльність сесії. */
   idle: boolean;
   /** Куди вести після входу, коли `next` немає або він чужий. */
@@ -28,8 +37,22 @@ export interface LoginTarget {
   errors?: Record<string, string>;
 }
 
+/**
+ * Агент: challenge → підпис паролем у браузері (auth-by-sign) → лише підпис. Пароль у мережу не йде; challenge
+ * одноразовий і прив'язаний до цього пристрою.
+ */
 const AGENT_TARGET: LoginTarget = {
-  login: (body) => webAuthApi.login(body),
+  login: async ({ password, idleMinutes }) => {
+    const challenge = await webAuthApi.challenge();
+    // LAN: канал уже звірений з ключем сервера з QR, тож і підпис лише для цього Mac.
+    const serverKey = isTailnetHost() ? null : channelKeys.serverKey();
+    const proof = await signChallenge(password, challenge, {
+      expectPurpose: 'signin',
+      expectSubject: 'owner',
+      ...(serverKey ? { expectServer: `macontrol:${serverKey}` } : {}),
+    });
+    return webAuthApi.login({ proof, idleMinutes });
+  },
   idle: true,
   home: '/app',
   footer: 'Пароль задається на Mac у «Ключах аппки», щонайменше 12 символів.',
@@ -38,8 +61,8 @@ const AGENT_TARGET: LoginTarget = {
 const IDLE_OPTIONS = WEB_SESSION_IDLE_OPTIONS.map((minutes) => ({ value: String(minutes), label: `Вийти після ${minutes} хв` }));
 
 /**
- * `/app/login/`: вхід паролем. За замовчуванням — сполучений пристрій (tailnet): пароль перевіряє агент на Mac, він же
- * ставить `mc_session`. Vercel-збірка передає свій `target`.
+ * `/app/login/`: вхід паролем. За замовчуванням — сполучений пристрій (LAN чи tailnet): агент перевіряє підпис і
+ * відкриває сесію. Vercel-збірка передає свій `target`.
  */
 export function LoginFormPage({ target = AGENT_TARGET }: { target?: LoginTarget }) {
   const router = useRouter();
@@ -60,7 +83,7 @@ export function LoginFormPage({ target = AGENT_TARGET }: { target?: LoginTarget 
       router.replace(next);
     } catch (e) {
       const err = e as AgentError;
-      // Пристрій не сполучений (немає mc_device): вхід паролем нічого не дасть, потрібен QR.
+      // Пристрій не сполучений: вхід паролем нічого не дасть, потрібен QR.
       if (err.next?.type === 'pair') return router.replace(pathForNext(err.next, next));
       setError(err.code ? (errorText[err.code] ?? err.message) : 'Сервер недоступний.');
       setPending(false);

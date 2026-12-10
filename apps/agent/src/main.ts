@@ -9,6 +9,7 @@ import { AppModule } from './app.module';
 import { AGENT_CONFIG, AgentConfig, readAgentConfig } from './config/agent-config';
 import { StderrLogger } from './common/stderr-logger';
 import { MacBridgeService } from './mac-bridge/services/mac-bridge.service';
+import { channelMiddleware, SecureChannelService } from './channel';
 import { findLanAddresses } from './presence/helpers/find-lan-addresses';
 import { ensureTls } from './tls/helpers/ensure-tls';
 
@@ -40,9 +41,11 @@ async function bootstrap() {
     }
     next();
   });
+  // Шифрований канал: до body-parser, бо тіло — шифротекст. LAN без каналу бачить лише статику і `hello`.
+  app.use(channelMiddleware(app.get(SecureChannelService), config.tailnetPort));
   app.enableCors({
     origin: allowedOrigins,
-    allowedHeaders: ['Authorization', 'Content-Type'],
+    allowedHeaders: ['Authorization', 'Content-Type', 'X-Mc-Channel'],
     methods: ['GET', 'POST'],
     maxAge: 600,
   });
@@ -54,8 +57,8 @@ async function bootstrap() {
   app.enableShutdownHooks();
 
   await app.listen(config.port, '0.0.0.0');
-  // Той самий express-застосунок ще й на простому http: локальне сполучення в довіреній Wi-Fi без попереджень про сертифікат.
-  // Гард пускає не-loopback запити лише в довіреній мережі, тож поза нею цей порт нічого не віддає, крім статики.
+  // Той самий express-застосунок ще й на простому http: Web UI у LAN без попереджень про сертифікат. Сторінка (html, js)
+  // іде як є, а кожен виклик API — лише шифрованим каналом (`channelMiddleware`): пароль, сесія і дані в мережі не видно.
   createServer(app.getHttpAdapter().getInstance())
     .on('error', (error) => process.stderr.write(`[agent] http :${config.httpPort} failed: ${error.message}\n`))
     .listen(config.httpPort, '0.0.0.0');

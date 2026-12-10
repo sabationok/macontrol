@@ -17,6 +17,7 @@ import { splitMetricsTrackingMigration } from './2026-12-07-015-split-metrics-tr
 import { networksMigration } from './2026-12-08-016-networks.migration';
 import { networkTrustMigration } from './2026-12-08-017-network-trust.migration';
 import { networkCostMigration } from './2026-12-08-018-network-cost.migration';
+import { devicePublicKeyMigration } from './2026-12-10-019-device-public-key.migration';
 
 /**
  * Усі міграції агента. Нова зміна схеми — новий файл `<yyyy-mm-dd>-<nnn>-<what>.migration.ts` тут і рядок у списку;
@@ -41,4 +42,5 @@ export const DATABASE_MIGRATIONS: MigrationEntry[] = [
   networksMigration,
   networkTrustMigration,
   networkCostMigration,
+  devicePublicKeyMigration,
 ];

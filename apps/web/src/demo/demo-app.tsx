@@ -139,7 +139,7 @@ function PreviewApp() {
 }
 
 function PreviewView({ server }: { server: boolean }) {
-  const source = useMemo(() => withPreview(server ? localSource(null, PREVIEW_SERVER_BASE) : snapshotSource(), fetchMockStat), [server]);
+  const source = useMemo(() => withPreview(server ? localSource(PREVIEW_SERVER_BASE) : snapshotSource(), fetchMockStat), [server]);
   const { shell, pages, loaded, send } = useUiLayout(source, POLL_MS);
   const state = useLiveState(source);
   if (!loaded || !shell) return <div className="s-loading">MaControl…</div>;

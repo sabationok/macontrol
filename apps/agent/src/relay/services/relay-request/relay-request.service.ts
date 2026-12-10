@@ -42,7 +42,7 @@ export class RelayRequestService {
   private _pair(request: RelayHttpRequest): RelayHttpResponse {
     const code = (request.body as { code?: unknown } | null)?.code;
     if (typeof code !== 'string' || code.length > 64) return fail(400, 'BAD_REQUEST');
-    const requestId = this._pairing.request(code, header(request, 'user-agent'), 'remote');
+    const requestId = this._pairing.request({ code, userAgent: header(request, 'user-agent'), via: 'remote', publicKey: null });
     if (!requestId) return fail(401, 'UNAUTHORIZED', 'Pairing code expired or invalid');
     return ok({ requestId });
   }

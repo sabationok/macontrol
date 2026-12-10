@@ -1,74 +1,57 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import { requestPairing, takePairingCode } from './request-pairing';
-
-const TOKEN_KEY = 'macontrol:deviceToken';
-/** TODO(cutover): ключ до перейменування проєкту; прибрати, коли всі браузери вже перечитали токен (після 2026-12). */
-const LEGACY_TOKEN_KEY = 'awake.deviceToken';
+import { generateDeviceKey } from '@macontrol/channel';
+import { channelKeys } from '@/live/channel/channel-keys';
+import { resetChannel } from '@/live/channel/channel-fetch';
+import { requestPairing, takePairingLink } from './request-pairing';
 
 /** waiting: код прийнято, чекаємо «Дозволити» на Mac; denied: на Mac відхилили. */
 export type PairingStatus = 'checking' | 'paired' | 'unpaired' | 'failed' | 'waiting' | 'denied';
 
-function readToken(): string | null {
-  try {
-    const token = localStorage.getItem(TOKEN_KEY);
-    if (token) return token;
-    // Один раз переносимо токен зі старого ключа, щоб браузер не довелося сполучати заново.
-    const legacy = localStorage.getItem(LEGACY_TOKEN_KEY);
-    if (legacy) {
-      localStorage.setItem(TOKEN_KEY, legacy);
-      localStorage.removeItem(LEGACY_TOKEN_KEY);
-    }
-    return legacy;
-  } catch {
-    return null;
-  }
-}
+const isPaired = () => channelKeys.device() !== null;
 
-function saveToken(token: string | null) {
-  try {
-    if (token) localStorage.setItem(TOKEN_KEY, token);
-    else localStorage.removeItem(TOKEN_KEY);
-  } catch {
-    /* приватний режим: токен житиме лише до перезавантаження */
-  }
-}
-
-/** Сполучення з агентом: код із #p= міняємо на запит, а після підтвердження на Mac — на токен пристрою. */
+/**
+ * Сполучення в LAN: код із QR і ключ сервера (`#k=`) → новий ключ пристрою, його публічна частина йде з кодом →
+ * «Дозволити» на Mac → id пристрою і перша сесія. Далі кожен канал пристрій підписує цим ключем.
+ */
 export function useDevicePairing() {
-  const [token, setToken] = useState<string | null>(null);
   const [status, setStatus] = useState<PairingStatus>('checking');
 
   useEffect(() => {
-    const code = takePairingCode();
-    const saved = readToken();
+    const { code, serverKey } = takePairingLink();
     if (!code) {
-      setToken(saved);
-      setStatus(saved ? 'paired' : 'unpaired');
+      setStatus(isPaired() ? 'paired' : 'unpaired');
       return;
     }
     let cancelled = false;
-    // Код міняємо на запит, а далі чекаємо, поки на Mac натиснуть «Дозволити», як у месенджерах.
     (async () => {
+      // QR іншого Mac (інший ключ сервера): старе сполучення і сесія тут нічого не дають.
+      if (serverKey && serverKey !== channelKeys.serverKey()) {
+        channelKeys.setServerKey(serverKey);
+        channelKeys.forgetDevice();
+        channelKeys.setSession(null);
+        resetChannel();
+      }
+      // Новий ключ живе лише тут, поки Mac не скаже «Дозволити»: невдала спроба не ламає старе сполучення.
+      const device = generateDeviceKey();
       try {
-        const poll = await requestPairing(code, '/api/devices/pair', {
+        const poll = await requestPairing({ code, key: device.publicKey }, '/api/devices/pair', {
           onWaiting: () => setStatus('waiting'),
           isCancelled: () => cancelled,
         });
         if (!poll) return;
-        if (poll.status === 'approved' && poll.token) {
-          saveToken(poll.token);
-          setToken(poll.token);
+        if (poll.status === 'approved' && poll.deviceId != null) {
+          channelKeys.saveDevice({ ...device, deviceId: poll.deviceId });
+          // Далі — канал, підписаний ключем пристрою; сесію з відповіді він уже зберіг.
+          resetChannel();
           setStatus('paired');
         } else {
-          setToken(saved);
-          setStatus(saved ? 'paired' : poll.status === 'denied' ? 'denied' : 'failed');
+          setStatus(isPaired() ? 'paired' : poll.status === 'denied' ? 'denied' : 'failed');
         }
       } catch {
         if (cancelled) return;
-        // Код протух, але старий токен пристрою ще може працювати.
-        setToken(saved);
-        setStatus(saved ? 'paired' : 'failed');
+        // Код протух, але старе сполучення ще може працювати.
+        setStatus(isPaired() ? 'paired' : 'failed');
       }
     })();
     return () => {
@@ -76,11 +59,13 @@ export function useDevicePairing() {
     };
   }, []);
 
+  /** Забути пристрій у цьому браузері: ключ, сесія, канал. На Mac його відкликають окремо. */
   const forget = useCallback(() => {
-    saveToken(null);
-    setToken(null);
+    channelKeys.forgetDevice();
+    channelKeys.setSession(null);
+    resetChannel();
     setStatus('unpaired');
   }, []);
 
-  return { status, token, forget };
+  return { status, forget };
 }

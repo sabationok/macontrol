@@ -11,6 +11,11 @@ export class DeviceEntity {
   @Column({ type: 'text' }) createdAt!: string;
   @Column({ type: 'text', nullable: true }) lastSeenAt!: string | null;
   @Column({ type: 'text' }) via!: DevicePairingMode;
+  /**
+   * Публічний Ed25519-ключ пристрою (base64url), сполученого локально: ним підписано кожен шифрований канал.
+   * null — пристрій з Tailscale або сполучений до шифрованого каналу (такий у LAN уже не відкриється).
+   */
+  @Column({ type: 'text', nullable: true }) publicKey!: string | null;
 
   @OneToMany(() => WebSessionEntity, (session) => session.device)
   webSessions?: WebSessionEntity[];

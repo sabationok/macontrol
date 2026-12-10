@@ -89,3 +89,15 @@ test('вікно повтору: кожен лічильник раз, стар�
   assert.equal(window.accept(6), false);
   assert.equal(window.accept(7), true);
 });
+
+test('ключ пристрою: підпис hello проходить лише для того самого ключа каналу й сервера', async () => {
+  const { generateDeviceKey, signHello, verifyHello, isDevicePublicKey } = await import('../src/index.ts');
+  const device = generateDeviceKey();
+  assert.ok(isDevicePublicKey(device.publicKey));
+  const sig = signHello(device.privateKey, 'eph', 'srv');
+  assert.equal(verifyHello(device.publicKey, 'eph', 'srv', sig), true);
+  assert.equal(verifyHello(device.publicKey, 'eph2', 'srv', sig), false);
+  assert.equal(verifyHello(device.publicKey, 'eph', 'srv2', sig), false);
+  assert.equal(verifyHello(generateDeviceKey().publicKey, 'eph', 'srv', sig), false);
+  assert.equal(verifyHello(device.publicKey, 'eph', 'srv', 'garbage'), false);
+});

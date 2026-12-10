@@ -9,9 +9,14 @@ import { AGENT_CONFIG, type AgentConfig } from '../config/agent-config';
 import { DEFAULT_IDLE_MINUTES } from '../web-auth/constants/web-auth';
 import { setDeviceCookie, setSessionCookie } from '../web-auth/helpers/web-auth-cookies';
 import { WebSessionsService } from '../web-auth/services/web-sessions.service';
+import { isDevicePublicKey } from '@macontrol/channel';
+import { PairDeviceDto } from './dto/pair-device.dto';
 import { PairingService } from './services/pairing.service';
 
-/** Без токена, але гард усе одно пускає лише з довіреної мережі або від власника tailnet. */
+/**
+ * Без токена. Tailscale пускає лише власника tailnet; LAN — лише шифрованим каналом (`channelMiddleware`), тож код,
+ * ключ пристрою і перша сесія в мережі не видно.
+ */
 @Controller('api/devices')
 export class DevicesController {
   constructor(
@@ -20,30 +25,36 @@ export class DevicesController {
     private readonly _sessions: WebSessionsService,
   ) {}
 
-  /** Код з QR міняється на запит, який чекає «Дозволити» на Mac. */
+  /**
+   * Код з QR міняється на запит, який чекає «Дозволити» на Mac. Локально пристрій шле ще й свій публічний ключ:
+   * без нього він не відкриє підписаний канал, тож без ключа локальне сполучення не приймається.
+   */
   @PublicRoute()
   @Post('pair')
-  pair(@Req() req: Request, @Body() body: { code?: string }, @Headers('user-agent') userAgent?: string): AppResponse<{ requestId: string }> {
+  pair(@Req() req: Request, @Body() body: PairDeviceDto, @Headers('user-agent') userAgent?: string): AppResponse<{ requestId: string }> {
     // Код приймається лише тим шляхом, яким прийшов запит: локальний QR не діє через tailnet.
     const via = requestPath(req, this._config.tailnetPort).type === 'tailnet' ? 'tailnet' : 'local';
-    const requestId = body?.code ? this._pairing.request(body.code, userAgent ?? null, via) : null;
+    const publicKey = via === 'local' ? (isDevicePublicKey(body?.key) ? body.key : null) : null;
+    if (via === 'local' && !publicKey) throw new AppException(API_ERROR_CODES.invalidCommand, 'Device key required', HttpStatus.BAD_REQUEST);
+    const code = typeof body?.code === 'string' ? body.code : null;
+    const requestId = code ? this._pairing.request({ code, userAgent: userAgent ?? null, via, publicKey }) : null;
     if (!requestId) throw new AppException(API_ERROR_CODES.unauthorized, 'Pairing code expired or invalid', HttpStatus.UNAUTHORIZED);
     return AppResponse.ok({ requestId });
   }
 
   /**
-   * Пристрій питає, чи його вже дозволили. id запиту випадковий і відомий лише йому.
-   * LAN: токен пристрою в тілі (Bearer). Tailscale: токен не в тілі, а в HttpOnly `mc_device` плюс перша
-   * сесія `mc_session`, тож одразу після «Дозволити» Web UI відкривається без пароля.
+   * Пристрій питає, чи його вже дозволили. id запиту випадковий і відомий лише йому. Перша сесія `mc_session`
+   * приходить одразу, тож після «Дозволити» Web UI відкривається без пароля. Tailscale: ще й HttpOnly `mc_device`.
+   * LAN: замість токена — id пристрою, яким браузер підписує новий канал; кука сесії в каналі стає `x-mc-session`.
    */
   @PublicRoute()
   @Get('pair/:requestId')
   poll(@Param('requestId') requestId: string, @Res({ passthrough: true }) res: Response): AppResponse<DevicePairingPoll> {
     const result = this._pairing.poll(requestId);
     if (result.status !== 'approved') return AppResponse.ok({ status: result.status });
-    if (result.via !== 'tailnet') return AppResponse.ok({ status: 'approved', token: result.token });
-    setDeviceCookie(res, result.token);
     setSessionCookie(res, this._sessions.create(result.deviceId, DEFAULT_IDLE_MINUTES).token);
+    if (result.via !== 'tailnet') return AppResponse.ok({ status: 'approved', deviceId: result.deviceId });
+    setDeviceCookie(res, result.token);
     return AppResponse.ok({ status: 'approved' });
   }
 }

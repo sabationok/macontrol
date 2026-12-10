@@ -3,14 +3,14 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { STEP_PATH } from '@/live/redirects/redirect-flows';
 import { SoloPage, StatusPage } from '@/shell/solo-page';
-import { requestPairing, takePairingCode } from './request-pairing';
+import { requestPairing, takePairingLink } from './request-pairing';
 
 type Status = 'checking' | 'scan' | 'waiting' | 'denied' | 'failed';
 
 const TEXT: Record<Exclude<Status, 'checking'>, { label: string; footer: string }> = {
   scan: {
     label: 'Потрібне сполучення',
-    footer: 'Цей пристрій ще не сполучений з Mac. Відскануй QR у MaControl на Mac → «Пристрої» → Tailscale.',
+    footer: 'Цей пристрій ще не сполучений з Mac. Відскануй QR у MaControl на Mac → «Пристрої».',
   },
   waiting: { label: 'Підтверди на Mac', footer: 'На Mac з’явилось питання «Це ви?». Натисни «Дозволити», і Web UI відкриється тут сам.' },
   denied: { label: 'Сполучення відхилено', footer: 'На Mac натиснули «Відхилити». Щоб спробувати знову, відскануй QR ще раз.' },
@@ -26,10 +26,10 @@ export function TailnetPairingPage() {
   const [status, setStatus] = useState<Status>('checking');
 
   useEffect(() => {
-    const code = takePairingCode();
+    const { code } = takePairingLink();
     if (!code) return setStatus('scan');
     let cancelled = false;
-    requestPairing(code, '/api/devices/pair', { onWaiting: () => setStatus('waiting'), isCancelled: () => cancelled })
+    requestPairing({ code }, '/api/devices/pair', { onWaiting: () => setStatus('waiting'), isCancelled: () => cancelled })
       .then((poll) => {
         if (!poll || cancelled) return;
         if (poll.status === 'approved') router.replace(STEP_PATH.dashboard);

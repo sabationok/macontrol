@@ -9,6 +9,7 @@ import { findLanAddress } from '../../presence/helpers/find-lan-address';
 import { describeUserAgent } from '../helpers/describe-user-agent';
 import { DEVICE_PUBLIC_FIELDS } from '../constants/device-public-fields';
 import { DevicesRepository } from '../repositories/devices.repository';
+import { SecureChannelService } from '../../channel';
 import { PairingService } from './pairing.service';
 
 /**
@@ -27,6 +28,7 @@ export class DevicesBridgeService implements OnModuleInit, OnModuleDestroy {
     private readonly _pairing: PairingService,
     private readonly _relay: RelayStateService,
     private readonly _tailscale: TailscaleService,
+    private readonly _channel: SecureChannelService,
   ) {}
 
   onModuleInit() {
@@ -72,11 +74,14 @@ export class DevicesBridgeService implements OnModuleInit, OnModuleDestroy {
     return { devices, requests, pairing: { local: this._localLink(), tailnet: this._tailnetLink(), remote: this._remoteLink() } };
   }
 
-  /** Локальне посилання на LAN-адресі, у будь-якій мережі. */
+  /**
+   * Локальне посилання на LAN-адресі, у будь-якій мережі. `k` — постійний ключ каналу сервера: з ним браузер
+   * відкриває шифрований канал, і підмінити сервер у мережі вже не вийде (`docs/lan-channel-spec.md`).
+   */
   private _localLink(): DevicePairing {
     const address = findLanAddress();
     if (!address) return { url: null, reason: 'noNetwork' };
-    return this._link('local', `http://${address}:${this._config.httpPort}/`);
+    return this._link('local', `http://${address}:${this._config.httpPort}/`, { k: this._channel.publicKey });
   }
 
   /**
@@ -99,8 +104,9 @@ export class DevicesBridgeService implements OnModuleInit, OnModuleDestroy {
     return this._link('remote', `${dashboard}/app/pair`);
   }
 
-  private _link(mode: DevicePairingMode, base: string): DevicePairing {
+  private _link(mode: DevicePairingMode, base: string, extra: Record<string, string> = {}): DevicePairing {
     const code = this._pairing.currentCodeInfo(mode);
-    return { url: `${base}#p=${code.value}`, expiresAt: new Date(code.expiresAt).toISOString() };
+    const fragment = new URLSearchParams({ p: code.value, ...extra });
+    return { url: `${base}#${fragment}`, expiresAt: new Date(code.expiresAt).toISOString() };
   }
 }

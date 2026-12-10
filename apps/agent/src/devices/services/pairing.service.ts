@@ -5,7 +5,9 @@ import type { DevicePairingMode } from '@macontrol/contracts';
 import { API_ERROR_CODES, AppException } from '../../common/app-exception';
 import type { CreateDeviceDto } from '../dto/create-device.dto';
 import { describeUserAgent } from '../helpers/describe-user-agent';
+import type { PairingRequestDto } from '../dto/pairing-request.dto';
 import { DEVICE_PUBLIC_FIELDS } from '../constants/device-public-fields';
+import type { DeviceEntity } from '../entities/device.entity';
 import { DevicesRepository } from '../repositories/devices.repository';
 import type { PairingEvent } from '../types/pairing-event.types';
 
@@ -57,6 +59,7 @@ interface PairingRequest {
   token?: string;
   /** Пристрій, заведений при «Дозволити»: для першої вебсесії. */
   deviceId?: number;
+  publicKey: string | null;
 }
 
 /**
@@ -113,7 +116,7 @@ export class PairingService {
   }
 
   /** Міняє код на запит, що чекає підтвердження на Mac. Код після цього недійсний; чужого шляху код не приймається. */
-  request(code: string, userAgent: string | null, via: DevicePairingMode): string | null {
+  request({ code, userAgent, via, publicKey }: PairingRequestDto): string | null {
     const now = Date.now();
     const given = Buffer.from(code);
     const match = this._codes.find(
@@ -125,7 +128,7 @@ export class PairingService {
     );
     if (!match) return null;
     this._codes = this._codes.filter((candidate) => candidate !== match);
-    const request: PairingRequest = { id: randomBytes(16).toString('base64url'), via, userAgent, createdAt: now, status: 'pending' };
+    const request: PairingRequest = { id: randomBytes(16).toString('base64url'), via, userAgent, createdAt: now, status: 'pending', publicKey };
     this._requests.push(request);
     this.changed$.next();
     this.events$.next({ type: 'requested', via, userAgent });
@@ -206,8 +209,15 @@ export class PairingService {
     if (!request) return;
     request.answeredAt = Date.now();
     if (approve) {
+      // Локальному пристрою токен не видається (він входить ключем), але колонка NOT NULL: хеш випадкового токена.
       const token = randomBytes(32).toString('base64url');
-      const dto: CreateDeviceDto = { tokenHash: sha256(token), userAgent: request.userAgent, createdAt: new Date().toISOString(), via: request.via };
+      const dto: CreateDeviceDto = {
+        tokenHash: sha256(token),
+        userAgent: request.userAgent,
+        createdAt: new Date().toISOString(),
+        via: request.via,
+        publicKey: request.publicKey,
+      };
       request.deviceId = this._devices.create(dto).id;
       request.status = 'approved';
       request.token = token;
@@ -242,23 +252,33 @@ export class PairingService {
     return removed;
   }
 
-  /** Токен пристрою, сполученого саме цим шляхом: локальний не відкриває API через tailnet, і навпаки. */
-  isDeviceToken(token: string, via: DevicePairingMode): boolean {
-    return this.findDeviceId(token, via) !== null;
-  }
-
   /**
    * id пристрою за його токеном і шляхом сполучення (і позначка «щойно бачений»); null — токена немає, його відкликали
    * або він з іншого шляху: локальний токен, перехоплений у LAN по HTTP, не стає квитком через relay, і навпаки.
    */
   findDeviceId(token: string, via: DevicePairingMode): number | null {
-    const now = new Date();
     const device = this._devices.findOne({ tokenHash: sha256(token), via }, { select: ['id', 'userAgent', 'lastSeenAt'] });
     if (!device) return null;
+    this._touch(device, via);
+    return device.id;
+  }
+
+  /** Ключ локально сполученого пристрою, яким він підписує канал; null — пристрою немає або він без ключа. */
+  localDeviceKey(id: number): string | null {
+    return this._devices.findOne({ id, via: 'local' }, { select: ['publicKey'] })?.publicKey ?? null;
+  }
+
+  /** Пристрій відкрив підписаний канал: «щойно бачений», після перерви — подія `connected`. */
+  touchLocalDevice(id: number): void {
+    const device = this._devices.findOne({ id, via: 'local' }, { select: ['id', 'userAgent', 'lastSeenAt'] });
+    if (device) this._touch(device, 'local');
+  }
+
+  private _touch(device: Pick<DeviceEntity, 'id' | 'userAgent' | 'lastSeenAt'>, via: DevicePairingMode): void {
+    const now = new Date();
     this._devices.update({ id: device.id }, { lastSeenAt: now.toISOString() });
     const away = device.lastSeenAt ? now.getTime() - Date.parse(device.lastSeenAt) : Infinity;
     if (away > RECONNECT_GAP_MS) this.events$.next({ type: 'connected', via, userAgent: device.userAgent });
-    return device.id;
   }
 
   deviceExists(id: number): boolean {

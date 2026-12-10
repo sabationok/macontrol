@@ -1,30 +1,33 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import type { Request } from 'express';
-import { API_ERROR_CODES, AppException } from '../../common/app-exception';
+import { WEB_SESSION_COOKIE } from '@macontrol/contracts';
+import type { ChannelRequest } from '../../channel/helpers/channel-middleware';
+import { readCookie } from '../../common/read-cookie';
 import { AGENT_CONFIG, AgentConfig } from '../../config/agent-config';
 import { PairingService } from '../../devices/services/pairing.service';
-import { NetworksService } from '../../networks';
+import { WebSessionsService } from '../../web-auth/services/web-sessions.service';
 import { requestPath } from '../helpers/request-path';
 import type { Principal } from '../types/principal.types';
 import { AgentToken } from './agent-token';
 import { readBearer, type AuthStrategy } from './auth-strategy.types';
 
 /**
- * Цей Mac і LAN на основних портах. LAN — лише поки Mac у довіреній Wi-Fi. Bearer: головний токен агента
- * або токен пристрою, сполученого локально. Кукі тут не діють: LAN іде звичайним http, Secure-кука не ставиться.
+ * Цей Mac і LAN на основних портах, у будь-якій мережі (власник, 2026-12-09: довіреної мережі для входу немає).
+ * Відкритим запитом — лише головний токен агента (Mac-аппка, розробка; на LAN відкритий `/api/*` закриває
+ * `channelMiddleware`). Браузер — лише шифрованим каналом: канал, підписаний ключем сполученого пристрою, плюс
+ * сесія `mc_session` (у кадрі вона `x-mc-session`) — `web`; без сесії — `web-device`, лише на вхід підписом.
  * Тунель (ngrok тощо) сюди не підключати: він прийшов би як loopback з правами Mac-аппки.
  */
 @Injectable()
 export class LocalStrategy implements AuthStrategy {
   readonly id = 'local' as const;
-  readonly usesCookies = false;
   private readonly _tailnetPort: number;
 
   constructor(
     @Inject(AGENT_CONFIG) config: AgentConfig,
     private readonly _agentToken: AgentToken,
-    private readonly _networks: NetworksService,
     private readonly _pairing: PairingService,
+    private readonly _sessions: WebSessionsService,
   ) {
     this._tailnetPort = config.tailnetPort;
   }
@@ -33,14 +36,21 @@ export class LocalStrategy implements AuthStrategy {
     return requestPath(req, this._tailnetPort).type !== 'tailnet';
   }
 
+  /** Вхід через сесію лише в каналі: відкритий http не несе ні пароля, ні сесії. */
+  signsIn(req: Request): boolean {
+    return Boolean((req as ChannelRequest).channel);
+  }
+
   authenticate(req: Request): Principal | null {
-    if (requestPath(req, this._tailnetPort).type === 'lan' && !this._networks.isCurrentTrusted) {
-      throw new AppException(API_ERROR_CODES.untrustedNetwork, 'Mac is not on a trusted network', HttpStatus.FORBIDDEN);
+    const channel = (req as ChannelRequest).channel;
+    if (!channel) {
+      const token = readBearer(req);
+      return token && this._agentToken.matches(token) ? { kind: 'agent' } : null;
     }
-    const token = readBearer(req);
-    if (!token) return null;
-    if (this._agentToken.matches(token)) return { kind: 'agent' };
-    const deviceId = this._pairing.findDeviceId(token, 'local');
-    return deviceId === null ? null : { kind: 'device', deviceId };
+    const { deviceId } = channel;
+    if (deviceId === null || !this._pairing.deviceExists(deviceId)) return null;
+    const sessionToken = readCookie(req.headers.cookie, WEB_SESSION_COOKIE);
+    const session = sessionToken ? this._sessions.validate(sessionToken, deviceId) : null;
+    return session ? { kind: 'web', deviceId, sessionId: session.id } : { kind: 'web-device', deviceId };
   }
 }

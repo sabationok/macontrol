@@ -10,7 +10,7 @@ export interface PairingChannel {
 }
 
 export const PAIRING_CHANNELS: PairingChannel[] = [
-  { mode: 'local', tab: 'Local', provider: 'Довірена Wi-Fi', icon: { symbol: 'wifi', tone: 'accent' }, hint: 'Відкрий на телефоні або ноуті в тій самій Wi-Fi.' },
+  { mode: 'local', tab: 'Local', provider: 'Wi-Fi', icon: { symbol: 'wifi', tone: 'accent' }, hint: 'Відкрий на телефоні або ноуті в тій самій Wi-Fi.' },
   {
     mode: 'tailnet',
     tab: 'Private Networks',
@@ -29,7 +29,6 @@ export const PAIRING_CHANNELS: PairingChannel[] = [
 
 /** Чому в каналу зараз немає посилання — словом для статусу і реченням для коментаря. */
 export const PAIRING_UNAVAILABLE: Record<string, { status: string; text: string }> = {
-  untrusted: { status: 'Недоступно', text: 'Mac не в довіреній Wi-Fi. Додай мережу на сторінці «Мережі» або обери Private Networks.' },
   noNetwork: { status: 'Недоступно', text: 'Mac не в мережі: немає адреси, за якою пристрій міг би його знайти.' },
   tailnetOff: { status: 'Вимкнено', text: 'Tailscale не запущений на Mac або вимкнений: увімкни модуль Tailscale.' },
   disabled: { status: 'Вимкнено', text: 'Webhooxy вимкнено на сервері.' },
