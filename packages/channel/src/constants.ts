@@ -3,6 +3,8 @@ export const CHANNEL_HELLO_PATH = '/api/channel/hello';
 /** Усі виклики API в каналі: один шлях, справжні метод і шлях — усередині кадру. */
 export const CHANNEL_PATH = '/api/channel';
 export const CHANNEL_HEADER = 'x-mc-channel';
+/** Лише ці заголовки з кадру доходять до маршрутів сервера; заголовки ідентифікації, проксі та Host беруться лише із зовнішнього запиту. */
+export const CHANNEL_INNER_HEADERS = ['accept', 'accept-language', 'if-none-match', 'last-event-id', 'x-macontrol-preview'] as const;
 /**
  * Токен вебсесії всередині кадру: на LAN кук немає. Сервер перекладає його в куку `mc_session` запиту і назад —
  * `Set-Cookie` відповіді в цей заголовок кадру (порожній — сесію закрито).

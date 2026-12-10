@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import type { OutgoingHttpHeader, OutgoingHttpHeaders } from 'node:http';
 import { WEB_SESSION_COOKIE, type AppResponse } from '@macontrol/contracts';
-import { CHANNEL_ERROR_CODES, CHANNEL_HEADER, CHANNEL_HELLO_PATH, CHANNEL_PATH, SESSION_HEADER, sealResponse, type ResponseFrame } from '@macontrol/channel';
+import { CHANNEL_ERROR_CODES, CHANNEL_HEADER, CHANNEL_HELLO_PATH, CHANNEL_PATH, SESSION_HEADER, pickInnerHeaders, sealResponse, type ResponseFrame } from '@macontrol/channel';
 import { requestPath } from '../../auth/helpers/request-path';
 import type { SecureChannelService } from '../services/secure-channel.service';
 import type { ChannelContext } from '../types/channel.types';
@@ -59,11 +59,7 @@ async function openChannelRequest(channels: SecureChannelService, req: ChannelRe
     return;
   }
   const { channel, counter, request } = opened;
-  const inner = Object.fromEntries(Object.entries(request.h ?? {}).map(([name, value]) => [name.toLowerCase(), String(value)]));
-  const session = inner[SESSION_HEADER];
-  delete inner[SESSION_HEADER];
-  delete inner.cookie;
-  delete inner.authorization;
+  const { headers: inner, session } = pickInnerHeaders(request.h);
   req.headers = {
     ...inner,
     host: req.headers.host,

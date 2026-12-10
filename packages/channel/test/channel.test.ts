@@ -11,6 +11,7 @@ import {
   generateKeyPair,
   openRequest,
   openResponse,
+  pickInnerHeaders,
   publicKeyOfSeed,
   ReplayWindow,
   sealRequest,
@@ -55,6 +56,21 @@ test('рукостискання дає однакові ключі; без пр
   const forged = generateKeyPair();
   const mitm = clientChannelKeys(client.privateKey, { id, e: serverEphemeral.publicKey, s: forged.publicKey });
   assert.notDeepEqual(mitm.c2s, serverKeys.c2s);
+});
+
+test('заголовки кадру проходять за списком дозволених, токен сесії повертається окремо', () => {
+  assert.deepEqual(pickInnerHeaders({
+    'Tailscale-User-Login': 'user@example.com',
+    'X-Forwarded-For': '192.0.2.1',
+    Host: 'example.com',
+    Cookie: 'mc_session=other',
+    Authorization: 'Bearer other',
+    'If-None-Match': '"etag"',
+    'x-mc-session': 'session-token',
+  }), {
+    headers: { 'if-none-match': '"etag"' },
+    session: 'session-token',
+  });
 });
 
 test('кадри: запит і відповідь туди й назад; підміна, чужий канал і чужий номер не проходять', () => {

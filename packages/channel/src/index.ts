@@ -3,6 +3,7 @@ export * from './bytes.js';
 export * from './constants.js';
 export * from './handshake.js';
 export * from './frame.js';
+export * from './inner-headers.js';
 export * from './replay-window.js';
 export * from './sign.js';
 export * from './device-key.js';
