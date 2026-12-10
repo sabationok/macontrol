@@ -3,7 +3,7 @@ export type WebStoreStatus = 'off' | 'connecting' | 'connected' | 'error';
 
 export interface WebStoreState {
   status: WebStoreStatus;
-  /** Адреса сайту для цього stage; null — сховища для stage немає. */
+  /** Поточна адреса сайту; null — адресу не задано. */
   site: string | null;
   prefix: string;
   /** Одна зрозуміла причина, чому не підключено. */

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><title>Web UI · Мережі — сховище, макет</title>
+<style>
+:root{--card:rgba(40,40,42,.78);--line:rgba(255,255,255,.08);--mut:#8a8a8a;--acc:#ff9f2e;--new:#3d8bff;--mov:#b46bff}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#2b2a28,#1d2326 60%,#262220);color:#f2f2f2;font:14px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;width:2000px}
+.wrap{display:grid;grid-template-columns:repeat(4,470px);gap:24px;padding:28px}
+h1{font-size:19px;margin:0 0 10px}h1 small{color:var(--mut);font-size:12px;font-weight:400;margin-left:8px}
+h2{font-size:11px;letter-spacing:.12em;color:var(--mut);margin:18px 0 8px;text-transform:uppercase}
+.tabs{display:flex;gap:18px;border-bottom:1px solid var(--line);margin-bottom:4px}.tabs span{padding:7px 0;color:var(--mut)}.tabs .on{color:#fff;border-bottom:2px solid var(--acc)}
+.card{background:var(--card);border-radius:12px;overflow:hidden}.row{display:flex;align-items:center;gap:10px;padding:11px 14px;border-top:1px solid var(--line)}.row:first-child{border-top:0}
+.t{flex:1}.s{color:var(--mut);font-size:12px;margin-top:2px}
+.ic{width:30px;height:30px;border-radius:8px;background:rgba(120,100,255,.18);color:#9d8cff;display:grid;place-items:center;font-size:15px}
+.seg{display:flex;background:#0b0b0b;border-radius:8px;padding:3px}.seg span{padding:4px 12px;border-radius:6px;color:#bbb;font-size:13px}.seg .on{background:#3a3a3a;color:#fff}
+.btn{border:1px solid #444;border-radius:7px;padding:4px 10px;font-size:13px;white-space:nowrap}.btn.acc{background:#7a5326;border-color:#7a5326}
+.st{font-size:12px;border-radius:10px;padding:3px 9px;background:#2c2c2c;white-space:nowrap}.st.g{color:#5fd38a}.st.r{color:#ff6b6b}.st.gr{color:#aaa}
+.tag{font-size:12px;background:#2c2c2c;border-radius:6px;padding:2px 7px;color:#ccc}
+.b{font-size:10px;border-radius:4px;padding:1px 5px;margin-left:6px;color:#fff;vertical-align:middle;letter-spacing:0;text-transform:none}.new{background:var(--new)}.mov{background:var(--mov)}
+.hl-new{outline:2px solid var(--new);outline-offset:-2px}.hl-mov{outline:2px dashed var(--mov);outline-offset:-2px}
+.gone{opacity:.4;text-decoration:line-through}
+.note{color:var(--mut);font-size:12px;margin:8px 2px;line-height:1.5}
+.panel{background:rgba(0,0,0,.45);border-radius:12px;padding:14px 16px;line-height:1.55}.panel ul{margin:4px 0 10px;padding-left:18px}.panel b{color:#fff}
+</style></head><body>
+<div class="wrap">
+
+<div class="col">
+ <h1>Web UI · Мережі <small>зараз</small></h1>
+ <div class="tabs"><span>Web UI</span><span>Вхід</span><span class="on">Мережі</span><span>Пристрої</span></div>
+ <h2>Довірені мережі</h2>
+ <div class="card"><div class="row"><div class="t s">Довірених мереж немає.</div></div></div>
+ <h2>Сховище Web UI</h2>
+ <div class="card"><div class="row"><div class="ic">◯</div><div class="t">macontrol-dev<div class="s">macontrol-dev.vercel.app · Префікс на сайті.</div></div><span class="st gr">● Немає для stage</span></div></div>
+ <h2 class="gone">Remote KV store</h2>
+ <div class="card gone"><div class="row"><div class="ic">⛁</div><div class="t">Upstash<div class="s">REST URL і токен з консолі Upstash.</div></div><span class="st gr">● Не підключено</span><span class="btn acc">Підключити</span></div></div>
+ <p class="note">Два розділи про одне: куди сервер кладе стан для сайту. Ключі Upstash з форми сервер уже не читає.</p>
+</div>
+
+<div class="col">
+ <h1>Web UI · Мережі <small>сайт зі сховищем HTTP</small></h1>
+ <div class="tabs"><span>Web UI</span><span>Вхід</span><span class="on">Мережі</span><span>Пристрої</span></div>
+ <h2>Довірені мережі</h2>
+ <div class="card"><div class="row"><div class="t s">Довірених мереж немає.</div></div></div>
+ <h2>Сайт Web UI</h2>
+ <div class="card">
+  <div class="row hl-new"><div class="ic">◎</div><div class="t">Адреса <span class="b new">нове</span><div class="s"><span class="tag">macontrol-dev.vercel.app</span> · маніфест прочитано 23:10</div></div><span class="st g">● На зв'язку</span><span class="btn">Змінити</span></div>
+  <div class="row hl-new"><div class="t">Що каже сайт <span class="b new">нове</span><div class="s">MaControl (Dev) · stage dev</div></div><span class="tag">Сховище HTTP</span><span class="tag">relay · вимк.</span></div>
+  <div class="row"><div class="ic">◯</div><div class="t">macontrol-dev<div class="s">Префікс на сайті · остання публікація 23:14</div></div><span class="st g">● Підключено</span><span class="btn">Змінити пароль</span></div>
+ </div>
+ <p class="note">На Mac задають лише адресу. Тип сховища, шляхи і транспорти сайт віддає сам у /api/manifest. Ключів Upstash на Mac не треба.</p>
+</div>
+
+<div class="col">
+ <h1>Web UI · Мережі <small>сайт зі сховищем Redis</small></h1>
+ <div class="tabs"><span>Web UI</span><span>Вхід</span><span class="on">Мережі</span><span>Пристрої</span></div>
+ <h2>Довірені мережі</h2>
+ <div class="card"><div class="row"><div class="t s">Довірених мереж немає.</div></div></div>
+ <h2>Сайт Web UI</h2>
+ <div class="card">
+  <div class="row"><div class="ic">◎</div><div class="t">Адреса<div class="s"><span class="tag">example.vercel.app</span> · маніфест прочитано 23:10</div></div><span class="st g">● На зв'язку</span><span class="btn">Змінити</span></div>
+  <div class="row"><div class="t">Що каже сайт<div class="s">MaControl · stage dev</div></div><span class="tag">Сховище Redis · Upstash</span></div>
+  <div class="row hl-mov"><div class="ic">⛁</div><div class="t">Upstash <span class="b mov">переїжджає</span><div class="s">Сервер ще не публікує в Redis; форма лишається як була.</div></div><span class="st r">● Не публікує</span><span class="btn acc">Підключити</span></div>
+ </div>
+ <p class="note">Рядок Upstash з'являється лише тоді, коли сайт сам каже, що його сховище — Redis.</p>
+ <h2>Сайт Web UI <span class="b new">стан: маніфест не прочитано</span></h2>
+ <div class="card"><div class="row hl-new"><div class="ic">◎</div><div class="t">Адреса<div class="s"><span class="tag">macontrol-old.vercel.app</span> · /api/manifest: немає відповіді (404)</div></div><span class="st r">● Не прочитано</span><span class="btn acc">Змінити</span></div></div>
+ <p class="note">Власник вводить лише домен; сервер сам дописує /api/manifest і пробує. Не вдалось — попередження з причиною і акцентне «Змінити».</p>
+</div>
+
+<div class="col"><div class="panel">
+ <b>Легенда</b><ul><li><span class="b new">нове</span> з'являється</li><li><span class="b mov">переїжджає з …</span> переноситься</li><li><span class="gone">закреслено</span> — зникає зі сторінки</li></ul>
+ <b>Правило</b><p style="margin:4px 0 10px">На Mac — лише адреса сайту. Решту сайт каже про себе в маніфесті, як PWA.</p>
+ <b>Вирішено</b><ul><li>Сховище: HTTP або Redis, його вибирає сайт.</li><li>«Змінити» і форми — лише на Mac; у вебі видно, але неактивно.</li><li>Розділ перейменовано: «Сайт Web UI» <span class="b mov">перейменовано</span></li></ul>
+ <b>Не впевнений</b><ul>
+ <li>Назва розділу: «Сайт Web UI» чи лишити «Сховище Web UI».</li>
+ <li>Чи потрібен рядок «Остання публікація».</li>
+ </ul>
+ <p class="note">Значення в рядках — заглушки.</p>
+</div></div>
+
+</div></body></html>
