@@ -1,7 +1,7 @@
 import type { UiNodeRow, UiPageLayout } from './ui';
 
 /**
- * Роут сторінки: `id` сторінки і значення параметрів шаблону (`UiPage.params`) через `/` — `traffic-network/7`.
+ * Роут сторінки: `id` сторінки і значення параметрів шаблону (`UiPage.params`) через `/` — `traffic.network/7`.
  * Сторінка без параметрів — просто її id. Значення кодуються, тож `/` у значенні не ламає роут.
  */
 export interface UiRoute {
@@ -9,7 +9,7 @@ export interface UiRoute {
   params: Record<string, string>;
 }
 
-/** Адреса сторінки-шаблону з параметрами в порядку `names`: `pageRoute('traffic-network', ['id'], { id: 7 })`. */
+/** Адреса сторінки-шаблону з параметрами в порядку `names`: `pageRoute('traffic.network', ['id'], { id: 7 })`. */
 export function pageRoute(pageId: string, names: readonly string[] = [], params: Record<string, string | number> = {}): string {
   return [pageId, ...names.map((name) => encodeURIComponent(String(params[name] ?? '')))].join('/');
 }

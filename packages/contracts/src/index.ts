@@ -1,14 +1,20 @@
 // Спільні типи агента, Mac-аппки і Web UI. Лише типи і константи без залежностей.
+import type { UiActionNotice } from './ui';
 export * from './ui';
 export * from './modules';
 export * from './relay';
+export * from './connections';
 export * from './webhooks';
 export * from './stats';
 export * from './groups';
 export * from './worker';
 export * from './state';
+export * from './app-state';
 export * from './route';
+export * from './page-id';
+export * from './debug';
 export * from './store';
+export * from './data';
 
 export type PowerSource = 'AC' | 'BAT' | 'unknown';
 export type ThermalLevel = 'nominal' | 'fair' | 'serious' | 'critical';
@@ -113,7 +119,8 @@ export interface AppResponse<T> {
 
 /** Таймаути бездіяльності вебсесії, хвилини (вибирається при вході). */
 export const WEB_SESSION_IDLE_OPTIONS = [2, 5, 10] as const;
-export type WebSessionIdleMinutes = (typeof WEB_SESSION_IDLE_OPTIONS)[number];
+/** Бездіяльність до виходу, хвилини (1 хв … 24 год за налаштуванням точки входу); старі пресети 2 / 5 / 10 лишаються в `WEB_SESSION_IDLE_OPTIONS`. */
+export type WebSessionIdleMinutes = number;
 
 /** Кука вебсесії: HttpOnly, opaque-токен; сесію веде агент у SQLite. */
 export const WEB_SESSION_COOKIE = 'mc_session';
@@ -150,6 +157,11 @@ export type MacToAgentMessage =
   | { type: 'event'; data: import('./ui').UiEvent }
   /** Аппка відкрила сторінку: сервер відповідає `layout.page` / `layout.notModified` і далі шле її зміни. */
   | { type: 'layout.get'; data: import('./ui').UiLayoutRequest }
+  /** Дані джерела вузла `data` (як `GET /api/ui/data/:source`): відповідь `data.value` / `data.notModified`. */
+  | { type: 'data.get'; data: import('./data').UiDataGet }
+  /** Підписка на джерела видимих вузлів: далі лише їхні `data.stale`. */
+  | { type: 'data.watch'; data: import('./data').UiDataWatch }
+  | { type: 'data.unwatch'; data: import('./data').UiDataUnwatch }
   /** Повний стейт ще раз: аппка побачила пропуск `rev` (або щойно підключилась і нічого не має). */
   | { type: 'state.get'; data: Record<string, never> }
   /** Сторінка «Пристрої» в Mac-аппці: попросити свіжий знімок або відкликати пристрій. */
@@ -167,8 +179,6 @@ export type MacToAgentMessage =
   | { type: 'relayEnv'; data: { action: 'reload' } }
   /** Аппка переписала ~/.config/awake/envify.env або просить оновити: агент заново тягне змінні з Envify. */
   | { type: 'envify'; data: { action: 'reload' } }
-  /** Довірені мережі Wi-Fi: список у SQLite агента, аппка лише додає й прибирає. */
-  | { type: 'trustedNetworks'; data: { action: 'add' | 'remove'; ssid: string } }
   /** Лише стара аппка (archive/mac-old): Bluetooth тепер сканує воркер (WorkerToServerMessage `proximity`). TODO(cutover): прибрати. */
   | { type: 'proximity'; data: ProximityReport }
   /** Вебхуки webhooxy: аппка зберігає форму з модалки, вмикає, вимикає, прибирає. Секрети сюди не йдуть. */
@@ -231,6 +241,12 @@ export type AgentToMacMessage =
   | { type: 'layout.notModified'; data: { pageId: string; rev: string } }
   /** Сторінки з таким id немає (модуль вимкнули, стара адреса). */
   | { type: 'layout.notFound'; data: { pageId: string } }
+  /** Відповідь на `data.get`: значення джерела з `rev`. */
+  | { type: 'data.value'; data: import('./data').UiDataReply }
+  /** `ifRev` з `data.get` збігся: значення те саме. */
+  | { type: 'data.notModified'; data: import('./data').UiDataNotModified }
+  /** Джерело змінилось: лише підписнику цього джерела (`data.watch`); клієнт перезапитує `data.get`. */
+  | { type: 'data.stale'; data: import('./data').UiDataStale }
   /** AppState (scope mac) повністю: новому клієнту при підключенні і на `state.get`. */
   | { type: 'state.full'; data: import('./state').StateFull }
   /** Зміна AppState: `rev` +1 до попереднього; пропуск — аппка шле `state.get`. */
@@ -243,8 +259,6 @@ export type AgentToMacMessage =
   | { type: 'devices'; data: DevicesSnapshot }
   /** Звідки агент узяв ключі (Envify, relay.env, process.env) і стан Envify: лише для Mac-аппки, без секретів. */
   | { type: 'secrets'; data: SecretsSnapshot }
-  /** Довірені мережі Wi-Fi з SQLite агента: шлеться на старті й після кожної зміни. */
-  | { type: 'trustedNetworks'; data: { ssids: string[] } }
   /** Вебхуки з SQLite агента зі станом і лічильниками: на старті й після кожної зміни. */
   | { type: 'webhooks'; data: { webhooks: import('./webhooks').WebhookInfo[] } }
   /** Сам інстанс сервера агента (процес, навантаження, порти, звідки віддає веб): на старті й раз на 10 с. Лише для Mac-аппки. */
@@ -290,6 +304,10 @@ export interface ServerWebInfo {
   dir: string | null;
   /** Коли зібрано (mtime index.html). */
   builtAt: string | null;
+  /** Паспорт збірки вебу (`build-info.json` поруч з index.html): версія, номер, коміт. Немає паспорта — null. */
+  version?: string | null;
+  buildNumber?: string | null;
+  commit?: string | null;
 }
 
 /** Навантаження процесу агента за останній інтервал знімка. */
@@ -355,17 +373,25 @@ export interface SecretsSnapshot {
 /** Сполучений браузер: токен лежить лише в ньому, тут опис і коли його бачили. */
 export interface DeviceInfo {
   id: number;
-  /** Коротко з User-Agent: «Chrome · macOS». */
+  /** Назва для людей: власна (`label`), інакше коротко з User-Agent: «Chrome · macOS». */
   name: string;
+  /** Власна назва, яку дав пристрою власник; null — не задана. */
+  label?: string | null;
   userAgent: string | null;
   createdAt: string;
   lastSeenAt: string | null;
   /** Яким шляхом сполучили. */
   via: DevicePairingMode;
+  controlAllowedAt?: string | null;
+  pairedBy?: 'mac' | 'local' | PairingAdapter;
+  externalId?: number | null;
+  /** Перевизначення «Сесії» пристрою (хвилини); null — налаштування входу точки. */
+  idleMinutes?: number | null;
+  rememberMinutes?: number | null;
 }
 
 /**
- * Як пристрій заходить на Mac. `local` — напряму по http у тій самій довіреній Wi-Fi;
+ * Як пристрій заходить на Mac. `local` — напряму по http у локальній мережі;
  * `tailnet` — через Tailscale (`tailscale serve`, https на `*.ts.net`) з будь-якої мережі, лише пристрої власника;
  * `remote` — через Web UI на Vercel і relay webhooxy (вимкнений, поки webhooxy вимкнено в агенті).
  */
@@ -373,14 +399,26 @@ export type DevicePairingMode = 'local' | 'tailnet' | 'remote';
 
 /**
  * Посилання для сполучення нового пристрою або чому його зараз немає.
- * `untrusted` / `noNetwork` — для local; `tailnetOff` — Tailscale не запущений або serve вимкнений, для tailnet;
+ * `noNetwork` — для local; `tailnetOff` — Tailscale не запущений або serve вимкнений, для tailnet;
  * `relayOff` — relay вимкнений або не налаштований, `disabled` — webhooxy вимкнено в агенті зовсім, для remote.
  */
 export type DevicePairing =
   | { url: string; expiresAt: string }
-  | { url: null; reason: 'untrusted' | 'noNetwork' | 'tailnetOff' | 'relayOff' | 'disabled' };
+  | { url: null; reason: 'noNetwork' | 'tailnetOff' | 'relayOff' | 'disabled' };
+
+export type PairingAdapter = 'telegram';
+
+export interface PairingConfirmation {
+  adapter: 'mac' | PairingAdapter;
+  title: string;
+  hint: string;
+  link?: string;
+  /** Пояснення перед переходом по `link` (діалог у Web UI). */
+  notice?: UiActionNotice;
+}
 
 /** Пристрій відкрив посилання з QR і чекає, поки на Mac підтвердять, що це ти. */
+
 export interface DevicePairingRequest {
   id: string;
   name: string;
@@ -389,6 +427,9 @@ export interface DevicePairingRequest {
   /** Після цього запит без відповіді протухає. */
   expiresAt: string;
   via: DevicePairingMode;
+  /** Короткий код запиту «Сполучити кодом»: Mac показує його, щоб власник звірив з кодом на екрані пристрою. Для QR немає. */
+  code?: string;
+  claimedBy?: { adapter: PairingAdapter; externalId: number; username: string | null; name: string };
 }
 
 export interface DevicesSnapshot {
@@ -396,6 +437,29 @@ export interface DevicesSnapshot {
   requests: DevicePairingRequest[];
   /** Одне посилання на кожен шлях. Коди окремі: локальний код не приймається через relay і навпаки. */
   pairing: Record<DevicePairingMode, DevicePairing>;
+}
+
+/** Яким шляхом запит дійшов до агента: цей Mac (loopback), інша адреса LAN чи tailnet. Web UI вибирає за цим вхід. */
+export interface AccessPathInfo {
+  path: 'loopback' | 'lan' | 'tailnet';
+  confirm: PairingConfirmation[];
+}
+
+/** Запит на сполучення кодом: пристрій показує `code` і чекає, поки на Mac звірять його і натиснуть «Дозволити». */
+export interface DevicePairingCodeStart {
+  requestId: string;
+  code: string;
+  confirm: PairingConfirmation[];
+}
+
+/** Тіло входу паролем з браузера на цьому Mac. */
+export interface DeviceLocalLoginBody {
+  password: string;
+}
+
+/** Вхід паролем з браузера на цьому Mac: токен пристрою (Bearer), як після сполучення. */
+export interface DeviceLocalLogin {
+  token: string;
 }
 
 /** Відповідь агента пристрою, що чекає підтвердження. Токен приходить лише раз, разом з approved. */
@@ -412,10 +476,3 @@ export interface DevicePairingPoll {
  */
 export const REDIS_KEY_PREFIX = 'macontrol:';
 
-/** Пульс агента (`STORE_UI_KEYS.alive`): живе 2,5 інтервалу; немає ключа — агент офлайн; `every: null` — пульс вимкнено. */
-export interface UiAlive {
-  /** ISO-час останнього пульсу. */
-  at: string;
-  /** Інтервал пульсу в секундах; null — вимкнено. */
-  every: number | null;
-}

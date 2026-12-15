@@ -2,8 +2,9 @@
   "type": "state.patch",
   "rev": 2,
   "ops": [
-    { "path": "permissions.location", "value": "granted" },
-    { "path": "sessions.awake", "value": null },
-    { "path": "modules.awake.lowBatteryStop", "value": false }
+    { "path": "permissions.system.location.state", "value": "granted" },
+    { "path": "awake.session", "value": null },
+    { "path": "sessions.active", "value": null },
+    { "path": "awake.settings.stop.battery", "value": 15 }
   ]
 }

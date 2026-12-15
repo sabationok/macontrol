@@ -1,7 +1,6 @@
 // Протокол сервер ↔ воркер (JSON lines через stdin/stdout воркера).
 // Воркер — маленький процес на чистому Swift, єдиний, хто звертається до macOS. Його запускає сервер.
-// Напрямок один: сервер просить, воркер виконує і звітує. Рішень воркер не приймає, крім охорони сесій: сервер
-// дає знімок (WorkerGuard), воркер сам стежить за часом, батареєю й нагрівом, перемикає сон і звітує подію.
+// Awake і Sleeper вирішують, коли діяти. Guard виконує задекларовані зміни та повертає defaults.
 import type { PowerSource, ProximityReport, ThermalLevel } from './index';
 
 /** Стан дозволу macOS (TCC) воркера. Запит показується лише за `requestAccess`, тобто з кнопки «Надати…». */
@@ -53,8 +52,6 @@ export type WorkerAction =
   | 'volume'
   | 'mute'
   | 'brightness'
-  /** `pmset -a disablesleep` через sudo (правило sudoers з install.sh): true — Mac не засинає навіть із закритою кришкою. */
-  | 'sleepDisabled'
   /** Присипити Mac зараз. Не діє, поки сон вимкнено. */
   | 'sleepNow'
   /** Запустити скорочення з «Команд» з назвою `name` (`shortcuts run`). Скорочення створює власник; сервер вирішує, коли його запускати. */
@@ -84,12 +81,12 @@ export type WorkerAction =
    */
   | 'quitApp';
 
-export const WORKER_ACTIONS: readonly WorkerAction[] = ['lock', 'displayOff', 'volume', 'mute', 'brightness', 'sleepDisabled', 'sleepNow', 'shortcut', 'permissionGrant', 'permissionRevoke', 'authenticate', 'bluetoothScan', 'requestAccess', 'quitApp'];
+export const WORKER_ACTIONS: readonly WorkerAction[] = ['lock', 'displayOff', 'volume', 'mute', 'brightness', 'sleepNow', 'shortcut', 'permissionGrant', 'permissionRevoke', 'authenticate', 'bluetoothScan', 'requestAccess', 'quitApp'];
 
 export interface WorkerRequest {
   id: string;
   action: WorkerAction;
-  /** volume / brightness — 0…100, mute / sleepDisabled / bluetoothScan — boolean. */
+  /** volume / brightness — 0…100, mute  / bluetoothScan — boolean. */
   value?: number | boolean;
   /** permissionGrant / permissionRevoke — назва дозволу; authenticate — причина для вікна Touch ID; bluetoothScan — id пристрою; requestAccess — location | bluetooth; quitApp — шлях до `.app`. */
   name?: string;
@@ -128,48 +125,107 @@ export interface WorkerAwakeGuard {
   /**
    * На батареї притемнювати вбудований дисплей за бездіяльності (той самий облік, що й `displayOff`: не, поки аппка
    * тримає екран — відео, презентація, дзвінок) і повертати яскравість на дію, від мережі чи на кінці Awake.
-   * TODO(worker): воркер ще не читає це поле (apps/worker Guard/SessionGuard.swift).
+   * TODO(worker): воркер ще не читає це поле.
    */
   dimOnBattery: boolean;
   /** Закрили кришку — заблокувати екран (Mac не засне і сам пароля не спитає). */
   lockOnLidClose: boolean;
   /** Відсоток, з якого на батареї попередити (`notice` batteryLow, раз до заряджання чи нової сесії); null — ні. */
   batteryWarn: number | null;
-  /** Скорочення з «Команд», які запускає воркер. */
-  shortcuts: WorkerShortcuts;
 }
 
-/** Назви скорочень власника (сервер — SHORTCUT). Нема скорочення чи збій — `notice` kind shortcut. */
-export interface WorkerShortcuts {
-  /** Нова сесія Awake (у попередньому знімку її не було; перезапуск не рахується). Воркер — єдиний власник. */
-  start: string;
-  /** Будь-який кінець Awake: свій (подія охорони) чи сервер прибрав його зі знімка. */
-  stop: string;
-  /** Кришку закрито під Awake: фокус «Сон». */
-  focusOn: string;
-  /** Кришку відкрито чи Awake скінчився: вимкнути фокус, якщо його ввімкнув воркер. */
-  focusOff: string;
+/** Примітиви Guard. Аргументи перевіряє виконавець перед запуском. */
+export type GuardPrimitive =
+  | 'pmset.disablesleep'
+  | 'shortcut.run'
+  | 'display.off'
+  | 'screen.lock'
+  | 'sleep.schedule'
+  | 'sleep.cancel'
+  | 'volume.set'
+  /** Повертає гучність, яку Guard запам'ятав перед `up` цієї зміни. */
+  | 'volume.restore';
+
+export interface GuardCommand {
+  run: GuardPrimitive;
+  args?: string[];
 }
 
-/** Sleeper: о `sleepAt` воркер сам присипляє Mac (спершу повертає сон, якщо його вимкнено). */
+export interface GuardChange {
+  key: string;
+  title: string;
+  up: GuardCommand[];
+  down: GuardCommand[];
+  /** Повний ключ налаштування модуля, у хвилинах. */
+  timeout?: string;
+}
+
+export interface GuardSnapshot {
+  changes: GuardChange[];
+  timeout: number;
+  timeouts: Record<string, number>;
+}
+
+export interface GuardLeaseRef {
+  key: string;
+  lease: string;
+}
+
+export interface GuardApply extends GuardLeaseRef {
+  id: string;
+  until?: string;
+  /** Повторити up для чинної оренди, не продовжуючи її. */
+  reapply?: boolean;
+  /** Перенести чинну зміну до нової оренди, коли up/down лишилися тими самими. */
+  transfer?: boolean;
+  completion?: GuardEvent;
+  /** Дія одноразова. Повтор того самого lease не запускає up вдруге. */
+  once?: boolean;
+  /** Дія дозволена, поки інша оренда цього модуля чинна. */
+  requires?: GuardLeaseRef;
+  /** Повернути зміну разом з орендою, зазначеною в requires. */
+  follow?: boolean;
+  /** Явний release дозволяє ще раз застосувати цей самий toggle. */
+  reusable?: boolean;
+  /** Перевизначення команди уперед і назад для стишування Sleeper. */
+  volume?: { up: number; down: number };
+}
+
+export interface GuardRelease extends GuardLeaseRef {
+  id: string;
+  completion?: GuardEvent;
+  /** Повернути зміну через стільки секунд, якщо оренда не скінчиться раніше. */
+  afterSeconds?: number;
+}
+
+export interface GuardChangeEvent extends GuardLeaseRef {
+  id: string;
+  at: string;
+  title: string;
+  event: 'applied' | 'released' | 'failed' | 'reapplied' | 'restored';
+  reason: 'apply' | 'release' | 'timeout' | 'until' | 'emergencyStop' | 'recovery' | 'reconcile';
+  ok: boolean;
+  error?: string;
+}
+
+export interface GuardLeaseState extends GuardLeaseRef {
+  lastPing: string;
+  until?: string;
+}
+
+/** Параметри рішення про кінець сесії. У Guard їх немає. */
 export interface WorkerSleeperGuard {
-  /** ISO. */
   sleepAt: string;
-  /** Приспати раніше, коли Mac на батареї і заряд ≤ стільки відсотків. null — ні. */
   earlyBattery: number | null;
-  /** Приспати раніше при такому нагріві. null — ні. */
   earlyHeat: GuardThermal | null;
+  fadeSound: boolean;
 }
 
-/**
- * Знімок охорони: сервер шле його на кожну зміну сесій чи їх налаштувань і після кожного `hello`. Воркер сам стежить
- * за часом, батареєю й нагрівом і сам перемикає сон; сесії, історія й Telegram лишаються на сервері.
- * `rev` росте з кожним знімком; подія воркера несе `rev` знімка, за яким він діяв.
- */
-export interface WorkerGuard {
+/** Конфіг плагінів Awake та Sleeper. rev позначає один запуск чи продовження. */
+export interface WorkerSessions {
   rev: number;
-  awake: WorkerAwakeGuard | null;
-  sleeper: WorkerSleeperGuard | null;
+  awake: (WorkerAwakeGuard & { rev: number }) | null;
+  sleeper: (WorkerSleeperGuard & { rev: number }) | null;
 }
 
 export type GuardSession = 'awake' | 'sleeper';
@@ -179,7 +235,7 @@ export type GuardSession = 'awake' | 'sleeper';
  * `emergencyStop` — власник зупинив воркер з терміналу (`mc-worker stop`): сон повернуто, Sleeper Mac не присипляє,
  * воркер виходить. Хто викликав — лише в журналі воркера (`~/Library/Logs/MaControl/worker.log`).
  */
-export type GuardEndReason = 'timer' | 'lowBattery' | 'overheat' | 'asleep' | 'emergencyStop';
+export type GuardEndReason = 'timer' | 'lowBattery' | 'overheat' | 'asleep' | 'emergencyStop' | 'interrupted';
 
 /** Що воркер зробив сам. Сервер лише записує це (історія, журнал, Telegram) і підтверджує `guardAck`. */
 export interface GuardEvent {
@@ -213,7 +269,9 @@ export type WorkerNoticeKind =
   /** Сон хтось повернув посеред Awake, воркер вимкнув його знову (`ok: false` — не вдалося, `error`). */
   | 'sleepBlock'
   /** Скорочення не запустилось (`name`, `error`). */
-  | 'shortcut';
+  | 'shortcut'
+  /** Таймер Sleeper не взято охороною (`ok: false`, `error`): сервер закриває сесію. */
+  | 'sleeperArm';
 
 export interface WorkerNotice {
   /** ISO. */
@@ -235,22 +293,106 @@ export interface GuardAck {
 export interface WorkerHello {
   version: string;
   pid: number;
-  /** Знімок з кешу воркера (він охороняв і до розмови з сервером). Сервер однаково шле свій: його сховище головне. */
-  guard: WorkerGuard | null;
-  /** Події, яких сервер ще не підтвердив (напр. воркер діяв сам, поки сервера не було). */
+  /** Події старого воркера, яких сервер ще не підтвердив. Окремий guard повторює їх через `guardEvent`. */
   pending: GuardEvent[];
+}
+
+/** What the guard reads from the system (null: cannot be read). Shortcuts, display off, lock and scheduled sleep have no read. */
+export interface GuardSystemReading {
+  sleepBlocked: boolean | null;
+  volume: number | null;
+}
+
+export interface GuardState {
+  guard: GuardSnapshot | null;
+  leases: GuardLeaseState[];
+  /** The reading after the guard's own reconcile. Absent from a guard older than the restart reconcile. */
+  system?: GuardSystemReading | null;
+}
+
+export interface PluginHello {
+  id: string;
+  version: string;
+  protocol: number;
+  lifetime: 'worker' | 'detached';
+}
+
+/** Local JSON lines over plugins/guard.sock. */
+export interface GuardPluginHello extends PluginHello, GuardState, Pick<WorkerHello, 'pending'> {
+  id: 'guard';
+  lifetime: 'detached';
+  pendingChanges: GuardChangeEvent[];
+}
+
+export type GuardLeaseMessage =
+  | { type: 'guard.apply'; data: GuardApply }
+  | { type: 'guard.release'; data: GuardRelease }
+  | { type: 'guard.ping'; data: Record<string, never> };
+
+export type WorkerToGuardPluginMessage =
+  | { type: 'hello'; data: Record<string, never> }
+  | { type: 'guard.snapshot'; data: GuardSnapshot }
+  | GuardLeaseMessage
+  | { type: 'guardAck'; data: GuardAck }
+  | { type: 'guard.stop'; data: Record<string, never> };
+
+/** A waiting successor requests release of the cache ownership lock. */
+export type GuardPluginHandoverMessage =
+  | { type: 'guard.handover'; data: Pick<PluginHello, 'version'> }
+  | { type: 'guard.adopted'; data: Record<string, never> };
+
+export type GuardPluginToWorkerMessage =
+  | { type: 'hello'; data: GuardPluginHello }
+  | { type: 'guardEvent'; data: GuardEvent }
+  | { type: 'guard.change'; data: GuardChangeEvent }
+  | { type: 'guard.leases'; data: { leases: GuardLeaseState[] } }
+  | { type: 'notice'; data: WorkerNotice }
+  | { type: 'result'; data: WorkerResult }
+  | { type: 'guard.stopped'; data: { ok: boolean } };
+
+export interface PluginConfig {
+  id: string;
+  enabled: boolean;
+  config: Record<string, unknown>;
+}
+
+export interface PluginStatus {
+  id: string;
+  state: 'running' | 'stopped' | 'crashed';
+  version: string | null;
+  error?: string;
+}
+
+export interface PluginError {
+  id: string;
+  error: string;
+}
+
+/** memory.plan. Watch entries match a title, bundle path, or bundle identifier. */
+export interface MemoryPlan extends Record<string, unknown> {
+  fastMs: number;
+  fullMs: number;
+  watch: string[];
+  /** A new request ID asks for an immediate full sample with a top-five snapshot. */
+  spike?: string;
 }
 
 export type ServerToWorkerMessage =
   | { type: 'request'; data: WorkerRequest }
-  | { type: 'guard'; data: WorkerGuard }
-  | { type: 'guardAck'; data: GuardAck };
+  | { type: 'guard.snapshot'; data: GuardSnapshot }
+  | GuardLeaseMessage
+  | { type: 'guardAck'; data: GuardAck }
+  | { type: 'plugin.config'; data: PluginConfig };
 
 export type WorkerToServerMessage =
   /** Перший рядок після старту. */
   | { type: 'hello'; data: WorkerHello }
-  /** Воркер сам завершив сесію за знімком охорони. Шле знову в `hello.pending`, доки сервер не підтвердить. */
+  /** Охорона підключилася. Непідтверджені події передаються перед її знімком. */
+  | { type: 'guard.state'; data: GuardState }
+  /** Воркер сам завершив сесію за знімком охорони. Повторює після підключення, доки сервер не підтвердить. */
   | { type: 'guardEvent'; data: GuardEvent }
+  | { type: 'guard.change'; data: GuardChangeEvent }
+  | { type: 'guard.leases'; data: { leases: GuardLeaseState[] } }
   /** Дія чи спостереження воркера під час Awake (WorkerNoticeKind). Без підтвердження і кешу. */
   | { type: 'notice'; data: WorkerNotice }
   /** Раз на кілька секунд і одразу після кожної виконаної дії. */
@@ -258,14 +400,17 @@ export type WorkerToServerMessage =
   | { type: 'result'; data: WorkerResult }
   /** Bluetooth-пристрої поруч, раз на 2 с, поки ввімкнено `bluetoothScan`. Рішення блокувати — за сервером. */
   | { type: 'proximity'; data: ProximityReport }
-  /** Памʼять Mac (модуль «Памʼять»), одразу після `hello` і далі раз на `MEMORY_REPORT_INTERVAL_MS`. Лише факти. */
+  /** Памʼять Mac (модуль «Памʼять»), одразу після старту плагіна й далі за memory.plan. Лише факти. */
   | { type: 'memory'; data: MemoryReport }
+  | { type: 'memory.fast'; data: MemoryFastReport }
+  | { type: 'plugin.status'; data: PluginStatus }
+  | { type: 'plugin.error'; data: PluginError }
   /** Трафік процесів (модуль «Трафік»), одразу після `hello` і далі раз на `TRAFFIC_REPORT_INTERVAL_MS`. */
   | { type: 'traffic'; data: TrafficReport }
   /** Процесор: весь Mac, частини MaControl і програми, раз на `CPU_REPORT_INTERVAL_MS` (перший — через стільки ж). */
   | { type: 'cpu'; data: CpuReport };
 
-/** Як часто воркер шле `memory`. Сервер вважає звіт застарілим, якщо нового немає втричі довше. */
+/** Звичайний інтервал повних звітів памʼяті. */
 export const MEMORY_REPORT_INTERVAL_MS = 15_000;
 
 /** Тиск на памʼять, як його дає macOS (`kern.memorystatus_vm_pressure_level` 1 / 2 / 4). */
@@ -315,16 +460,37 @@ export interface MemoryReportProcess {
 }
 
 /** Замір памʼяті. Байти. Що з цього тривога і коли попереджати, вирішує сервер. */
-export interface MemoryReport {
-  pressure: MemoryReportPressure;
+export interface MemoryFastReport {
+  /** ISO UTC перед скануванням, спільний для memory.fast і memory. */
+  sampledAt?: string;
+  /** Імена відсутніх показників через помилку читання. */
+  unavailable?: string[];
+  /** Файлові сторінки (external). */
+  cachedBytes?: number;
+  freeBytes?: number;
+  wiredBytes?: number;
+  /** Накопичені лічильники у сторінках від запуску системи. */
+  pageouts?: number;
+  swapouts?: number;
+  pageSizeBytes?: number;
+  /** kern.memorystatus_level */
+  availablePercent?: number;
+  pressure?: MemoryReportPressure;
   /** `hw.memsize`. */
-  totalBytes: number;
+  totalBytes?: number;
   /** Як «Використано памʼяті» в Моніторі активності: app + wired + compressed (`vm_stat`). */
-  usedBytes: number;
-  compressedBytes: number;
+  usedBytes?: number;
+  compressedBytes?: number;
   /** `vm.swapusage`; total 0 — своп ще не виділено. */
-  swapUsedBytes: number;
-  swapTotalBytes: number;
+  swapUsedBytes?: number;
+  swapTotalBytes?: number;
+  /** Footprint in bytes for each watch entry. PIDs are refreshed on full samples. */
+  watch?: Record<string, number>;
+}
+
+export interface MemoryReport extends MemoryFastReport {
+  /** Snapshot of the five largest apps when the server requested a spike sample. */
+  spike?: { id: string; apps: MemoryReportApp[] };
   /** Найбільші за `bytes`, за спаданням, не більше 10. */
   apps: MemoryReportApp[];
 }
@@ -333,7 +499,7 @@ export interface MemoryReport {
 export const TRAFFIC_REPORT_INTERVAL_MS = 30_000;
 
 /**
- * Звіт лічильника трафіку: накопичені байти кожного процесу від його старту (як у `nettop -P -x -J bytes_in,bytes_out`).
+ * Звіт лічильника трафіку: накопичені байти кожного процесу від його старту та лічильники його сокетів.
  * Дельти між звітами рахує сервер, тож пропущений звіт нічого не губить.
  */
 export interface TrafficReport {
@@ -349,6 +515,22 @@ export interface TrafficProcessSample {
   bytesOut: number;
   /** Коли процес стартував (ISO); null — воркер не може прочитати (процес root). */
   startedAt?: string | null;
+  /** Лічильники сокетів процесу. У звітах старих воркерів поле відсутнє. */
+  sockets?: TrafficSocketSample[];
+}
+
+/** Зона трафіку: усередині Mac, локальна мережа або інтернет. */
+export type TrafficZone = 'mac' | 'lan' | 'internet';
+
+export interface TrafficSocketSample {
+  /** Ключ сокета з nettop: протокол і пара кінцевих адрес з портами. */
+  key: string;
+  /** Зона за віддаленою адресою, а для незʼєднаного сокета — за локальною. */
+  zone: TrafficZone;
+  /** Накопичені вхідні байти сокета. */
+  bytesIn: number;
+  /** Накопичені вихідні байти сокета. */
+  bytesOut: number;
 }
 
 /** Як часто воркер шле `cpu`. Відсоток рахується між двома замірами, тож перший звіт — через цей проміжок. */

@@ -2,20 +2,87 @@
   "type": "state.full",
   "rev": 1,
   "state": {
+    "sessions": { "active": "awake" },
+    "mac": {
+      "online": true,
+      "host": "Mac",
+      "power": { "battery": 82, "source": "battery" },
+      "thermal": "nominal",
+      "lid": { "closed": false },
+      "network": { "wifi": { "ssid": null } },
+      "display": { "brightness": 70 },
+      "sleep": { "blockedBy": "awake" },
+      "settings": { "metrics": { "cpu": true, "memory": true, "load": true, "thermal": true }, "battery": { "warn": 20 } },
+      "view": {}
+    },
+    "media": { "live": { "volume": 40, "muted": false }, "view": {} },
+    "awake": {
+      "settings": {
+        "duration": { "ac": 120, "battery": 60 },
+        "display": { "off": { "ac": null, "battery": 300 } },
+        "lock": { "lidClose": { "ac": false, "battery": true } },
+        "stop": { "thermal": { "ac": true, "battery": true }, "battery": 10 },
+        "battery": { "dim": false }
+      },
+      "draft": {
+        "mode": "duration",
+        "until": null,
+        "start": { "display": { "off": false }, "lock": false },
+        "settings": {
+          "duration": { "ac": 120, "battery": 60 },
+          "display": { "off": { "ac": null, "battery": 300 } },
+          "lock": { "lidClose": { "ac": false, "battery": true } },
+          "stop": { "thermal": { "ac": true, "battery": true }, "battery": 10 },
+          "battery": { "dim": false }
+        }
+      },
+      "session": {
+        "startedAt": "2026-11-27T19:00:00.000Z",
+        "until": "2026-11-27T21:00:00.000Z",
+        "phase": "running",
+        "pausedAt": null,
+        "remainingSeconds": null,
+        "settings": {
+          "duration": { "ac": 120, "battery": 90 },
+          "display": { "off": { "ac": null, "battery": null } },
+          "lock": { "lidClose": { "ac": false, "battery": true } },
+          "stop": { "thermal": { "ac": true, "battery": true }, "battery": 10 },
+          "battery": { "dim": false }
+        }
+      },
+      "view": { "card": "session", "plan": { "seconds": 7200 }, "start": "none", "blocked": null, "powerNow": "від батареї", "settings": { "duration": { "hint": "2 год — за замовчуванням" } }, "summary": {} },
+      "history": [],
+      "log": []
+    },
+    "sleep": {
+      "settings": { "minutes": 30, "fadeSound": true, "sleepOnBattery": { "ac": false, "battery": true }, "sleepOnHeat": { "ac": true, "battery": true } },
+      "draft": { "mode": "duration", "until": null, "settings": { "minutes": 30, "fadeSound": true, "sleepOnBattery": { "ac": false, "battery": true }, "sleepOnHeat": { "ac": true, "battery": true } } },
+      "session": null,
+      "view": { "card": "idle", "plan": { "seconds": 1800 }, "start": "enabled", "blocked": null, "settings": {}, "summary": {} },
+      "history": [],
+      "log": []
+    },
+    "telegram": { "bot": { "username": null }, "settings": { "commands": { "relay": true }, "events": { "ending": { "awake": { "on": true, "lead": 15 } } } }, "view": {} },
+    "traffic": {
+      "settings": { "apps": { "count": 5, "min": 1048576 }, "economy": { "when": "costly" }, "costly": { "limit": 5368709120 } },
+      "view": {
+        "networks": { "7": { "name": "Дім", "kind": "home", "cost": "auto", "seen": null, "own": "Дім", "actions": ["rename"] } },
+        "in": { "value": 1.2, "unit": "ГБ", "compare": null },
+        "out": { "value": 0.3, "unit": "ГБ", "compare": null },
+        "costly": { "used": 0, "max": null, "label": "0 Б" }
+      },
+      "options": { "app.limit": [{ "value": "null", "label": "Без ліміту" }] }
+    },
     "permissions": {
-      "location": "notDetermined",
-      "bluetooth": "granted",
-      "system": { "sleepControl": "granted", "thermalRead": "missing" }
+      "system": {
+        "location": { "state": "notDetermined", "via": "privacy" },
+        "bluetooth": { "state": "granted", "via": "privacy" },
+        "sleepControl": { "state": "granted", "via": "sudoers" },
+        "thermalRead": { "state": "missing", "via": "sudoers" }
+      },
+      "modules": {}
     },
-    "sessions": {
-      "awake": { "startedAt": "2026-11-27T19:00:00.000Z", "until": "2026-11-27T21:00:00.000Z", "phase": "running", "pausedAt": null, "remainingSeconds": null },
-      "sleeper": null
-    },
-    "system": {
-      "battery": 82, "power": "AC", "thermal": "nominal", "lidClosed": false,
-      "ssid": null, "volume": 40, "muted": false, "brightness": 70,
-      "sleepBlocked": true, "sleepBlockedOutside": false
-    },
-    "modules": { "awake": { "lowBatteryStop": true } }
+    "server": { "pid": 1, "node": "v26.13.1", "stage": "dev", "startedAt": "2026-11-27T18:00:00.000Z", "usage": {}, "ports": { "https": 1, "http": 2, "tailnet": 3 }, "banners": [] },
+    "notices": { "dismissed": {} }
   }
 }

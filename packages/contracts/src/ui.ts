@@ -105,6 +105,11 @@ interface UiNodeBase {
    * запасні для клієнта, що довідників ще не знає.
    */
   dict?: import('./state').UiDictRef;
+  /**
+   * Дані вузла за запитом, не зі стейту: джерело і параметри; клієнт сам просить значення, коли сторінка відкрита
+   * (`GET /api/ui/data/:source`, `data.get`), і перезапитує на `data.stale`. Див. `data.ts`.
+   */
+  data?: import('./data').UiDataSpec;
 }
 
 /** Група рядків з заголовком і підписом, як у «Системних параметрах». */
@@ -121,6 +126,11 @@ export interface UiSection extends UiNodeBase {
    * Вигляд вирішує клієнт своїми компонентами (Web UI — сітка плиток); клієнт, що не знає `kind`, малює рядки.
    */
   kind?: 'summary';
+  /**
+   * Фільтр контексту для вузлів даних усередині (`period: 'today'`…): вузол `data` бере фільтри всіх предків від
+   * верхнього до найближчого. Вибір у ньому — стан вигляду клієнта; тут лише стартове значення.
+   */
+  filter?: import('./data').UiDataQuery;
   /**
    * Акордеон: шапка з `title` і стрілкою, вміст згортається. `expanded` — з чого почати; далі розгорнуто чи ні —
    * стан рендерера, серверу не потрібен.
@@ -173,6 +183,9 @@ export type UiControl =
       /** З `setting` значення в layout немає: клієнт читає його зі стейту там, куди пише (`settingStatePath`). */
       value?: boolean;
       disabled?: boolean;
+      /** mac — перемикач лише в аппці на Mac; в інших клієнтах він видно, але вимкнений з `hint` (як пункт меню зі scope mac). */
+      scope?: UiScope;
+      hint?: string;
       setting?: UiSettingTarget;
       on?: UiAction;
       off?: UiAction;
@@ -290,8 +303,8 @@ export interface UiList extends UiNodeBase {
    */
   items: { id: string; label: string; hint?: string; value?: string; tone?: UiTone; share?: number; chip?: string; open?: string; data?: Record<string, string | number> }[];
   empty?: string;
-  /** Порядки на вибір, як в `items`: сегмент над списком; `by` — шлях від рядка (`label`, `data.total`). */
-  sorts?: UiItemsSortOption[];
+  /** Порядок на вибір користувача, як в `items`; `by` — шлях від рядка (`label`, `data.total`). */
+  sorting?: UiSorting;
 }
 
 export interface UiText extends UiNodeBase {
@@ -316,6 +329,11 @@ export interface UiTabs extends UiNodeBase {
   setting?: { module: string; key: string };
   /** Плашка вкладок прилипає до верху скрол-області. */
   sticky?: boolean;
+  /**
+   * Ця плашка пише вибрану вкладку в `location.hash` сторінки (`/app/debug/pages#tree`) і читає її при завантаженні.
+   * Хеш належить одній плашці на сторінку: першій `tabs` або тій, що має `hash: true`.
+   */
+  hash?: boolean;
 }
 
 /** Великий таймер на всю ширину: зворотний відлік до `until` або `value`, коли відліку немає. */
@@ -340,7 +358,7 @@ export interface UiTimer extends UiNodeBase {
    */
   remainingSeconds?: number | null;
   /**
-   * Без `until` і без паузи: що запустить «Старт» (зі стейту, `live.<module>.plan`). Рендерер сам показує тривалість
+   * Без `until` і без паузи: що запустить «Старт» (зі стейту, `<module>.view.plan`). Рендерер сам показує тривалість
    * (H:MM:00) і під нею «<planCaption> HH:MM» за своїм годинником, оновлюючи щохвилини, замість `value` / `caption`.
    */
   plan?: import('./state').SessionPlan | null;
@@ -456,7 +474,7 @@ export type UiActionVariant = 'default' | 'accent' | 'warn' | 'danger';
 
 /**
  * Захист дії власником. `touchId`: клієнт спершу шле `params.step = 'prove'` тією самою дією; сервер питає Touch ID
- * і віддає підтвердження (`live.<module>.proof`). Лише після нього клієнт відкриває форму чи підтвердження, а
+ * і віддає підтвердження (`<module>.live.proof`). Лише після нього клієнт відкриває форму чи підтвердження, а
  * submit несе `params.proof`. Сервер перевіряє підтвердження сам (декоратор `@BotAction(…, { touchId })`).
  */
 export type UiActionAuth = 'touchId';
@@ -493,13 +511,11 @@ export interface UiFormField {
   section?: string;
   /** Поле видно лише тоді, коли `show` за контекстом виклику (`ctx.<поле>` = `action.params`) це дозволяє. Інакше приховане. */
   show?: import('./state').UiShow;
-  /** Пояснення під полем; для `select` додатково діє `options[].note` вибраної опції. */
+  /** Пояснення поля: клієнт показує його лише підказкою біля назви (не рядком під полем); для `select` так само `options[].note`. Лише коли поле без нього незрозуміле. */
   note?: string;
   /** `duration`: значення в хвилинах рядком; одиниці вибору, межі (хв) і значення «вимкнено» (`off`: значення '0'). */
   duration?: UiDurationSpec;
-  /** Синя примітка під значенням: «7 днів — за замовчуванням». */
-  defaultLabel?: string;
-  /** Дрібний сірий ліміт: «до 90 днів». */
+  /** Текст помилки, коли значення `duration` поза межами `duration.minMinutes` / `maxMinutes` («до 90 днів»). Стоячою приміткою не показується. */
   limitLabel?: string;
   /** `action`: рядок форми з кнопкою (`action.label`), яка шле свою дію одразу, без значення поля; `confirm` — діалог перед нею. */
   action?: UiMenuItem;
@@ -568,7 +584,7 @@ export interface UiStatusBadge {
  * Картка елемента (пристрій, група, дозвіл, мережа, сесія). Зверху вниз: заголовок (назва; праворуч статус,
  * керування, дії), теги, значення для копіювання, коментар. Під заголовком і в коментарі кнопок немає.
  */
-export interface UiItem extends UiNodeBase {
+export interface UiItem extends Omit<UiNodeBase, 'data'> {
   type: 'item';
   title: string;
   icon?: UiIcon;
@@ -577,12 +593,17 @@ export interface UiItem extends UiNodeBase {
   /** Значення лише для читання (адреса, ID) під заголовком з кнопкою «Копіювати». */
   copy?: { value: string; label?: string };
   comment?: string;
+  /** Смуга заповнення під рядком. */
+  meter?: UiItemMeter;
   /** Керування праворуч у заголовку (напр. перемикач «публікувати» топіка). */
   control?: UiControl;
   actions?: UiMenuItem[];
   /** Де показати очікування після кліку по контролу чи дії (default `control`). */
   pending?: UiPendingView;
-  /** Сирі значення запису для сортування, груп і пошуку списку `items`; не малюються. */
+  /**
+   * Сирі значення запису для сортування, груп і пошуку списку `items`; не малюються.
+   * TODO(cleanup): назва збігається з `UiNodeBase.data` (джерело даних); перейменувати (`fields`) разом із клієнтами.
+   */
   data?: Record<string, string | number | boolean | null>;
   /** Натиск на картку відкриває цю сторінку (детальну, `UiPage.detail`); праворуч шеврон. */
   open?: string;
@@ -593,6 +614,18 @@ export interface UiItem extends UiNodeBase {
    * стала: значення полів форми беруться зі стейту через `form.fields[].bind` (`resolveNodeProps`), не з розмітки.
    */
   gear?: UiMenuItem;
+}
+
+/**
+ * Смуга заповнення: «використано стільки з ліміту». З `warnAt` / `alertAt` (частка 0..1) рендерер
+ * сам переходить у жовтий / червоний. `label` — текст над смугою («1,2 з 5 ГБ»), сервер форматує його сам.
+ */
+export interface UiItemMeter {
+  value: number;
+  max: number;
+  label?: string;
+  warnAt?: number;
+  alertAt?: number;
 }
 
 /** Іконка-посилання рядка: відкриває адресу в новій вкладці (`isLinkHref`), дії на сервері немає. Адреса — зі стейту (`bind`). */
@@ -608,7 +641,7 @@ export type UiItemEntry = Omit<UiItem, 'type' | 'scope' | 'bind' | 'show' | 'dic
 
 /**
  * Картки з даних, яких наперед не знати скільки (запити, пристрої, правила): записи — масив у стейті через
- * `bind: { props: { items: 'live.<модуль>.<список>' } }`, у розмітці лише сам вузол і `empty`. Кожен запис має `id`.
+ * `bind: { props: { items: '<модуль>.view.<список>' } }`, у розмітці лише сам вузол і `empty`. Кожен запис має `id`.
  * Сервер шле зміну одного запису операцією за `id` (`item.set` / `item.add` / `item.remove`), не весь масив. Клієнт
  * пише свіжі поля в індекс `id → поля` поруч зі списком і малює `{ ...запис, ...індекс[id] }`; новий масив цілком
  * скидає індекс. Сортування, групи й пошук рахуються від злитих записів (owner, 2026-12-09).
@@ -631,15 +664,24 @@ export interface UiItems extends UiNodeBase {
   /** Пошук: поле над списком, шукає підрядок у цих полях запису. */
   search?: UiItemsSearch;
   /**
-   * Порядки на вибір користувача: сегмент «Сортувати» над списком (до 5) чи дропдаун. Вибраний — стан списку на
-   * клієнті; спершу перший. Поруч із `sort` не ставиться.
+   * Порядок на вибір користувача: дропдаун полів із напрямком над списком. Вибране — стан списку на клієнті.
+   * Поруч із `sort` не ставиться.
    */
-  sorts?: UiItemsSortOption[];
+  sorting?: UiSorting;
 }
 
-export interface UiItemsSortOption extends UiItemsSort {
-  id: string;
+/** Поле, за яким список можна сортувати; `order` — перший напрямок. */
+export interface UiSortField {
+  by: string;
   label: string;
+  order?: 'asc' | 'desc';
+}
+
+/** Сортування на вибір: поля, початковий порядок (немає — перше поле) і чи можна кілька рівнів. */
+export interface UiSorting {
+  fields: UiSortField[];
+  initial?: UiItemsSort[];
+  multi?: boolean;
 }
 
 export interface UiItemsSort {
@@ -733,6 +775,25 @@ export interface UiNotice extends UiNodeBase {
    * Новий текст, який треба показати знову, — нова версія ID.
    */
   once?: string;
+}
+
+/**
+ * Пояснення перед дією (діалог у Web UI, наприклад перед переходом за посиланням). `id` — ключ відмови: клієнт пише
+ * «Більше не показувати» в свій instance state як `notice.<id>`, сервер його не знає. `policy` — коли показувати
+ * (обирає власник пояснення): `always` щоразу, `untilDismissed` доки не відмовлено, `once` один раз, `remindAfter`
+ * знову через `remindAfterMs` після відмови (лише для нього).
+ */
+export interface UiActionNotice {
+  id: string;
+  title: string;
+  text: string;
+  policy: 'always' | 'untilDismissed' | 'once' | 'remindAfter';
+  /** Лише для `remindAfter`: скільки мс ховати пояснення після відмови. */
+  remindAfterMs?: number;
+  /** Галочка «Більше не показувати»; має сенс лише з `untilDismissed` або `remindAfter`. Без неї галочки немає. */
+  dontAskAgain?: { label: string };
+  /** Що користувач копіює: показується окремим рядком з кнопкою копіювання, не в тексті. */
+  copy?: { value: string; label?: string };
 }
 
 /** Роздільна лінія; з `word` — лінія, слово, лінія («або»). */
@@ -839,7 +900,7 @@ export interface UiQr extends UiNodeBase {
  */
 export interface UiJson extends UiNodeBase {
   type: 'json';
-  value?: import('./state').LiveValue;
+  value?: unknown;
   source?: 'state' | 'index' | 'pages';
   /** Текст, коли значення немає. */
   empty?: string;
@@ -856,7 +917,7 @@ export interface UiMasterDetailItem {
   /** Поля рядка, за якими фільтрують (`filters[].key`). */
   data?: Record<string, string>;
   /** Що показати праворуч у JsonViewer, коли рядок вибрано. */
-  detail?: import('./state').LiveValue;
+  detail?: unknown;
 }
 
 /**
@@ -873,6 +934,22 @@ export interface UiMasterDetail extends UiNodeBase {
   empty?: string;
   /** Текст панелі деталей, поки нічого не вибрано. */
   detailEmpty?: string;
+}
+
+/** Список з деталями в тому самому блоці. Вибір належить рендереру. */
+export interface UiDrillList extends UiNodeBase {
+  type: 'drillList';
+  items: UiDrillListItem[];
+  /** Джерело, відкрите при першому показі. */
+  open?: string;
+}
+
+export interface UiDrillListItem {
+  id: string;
+  title: string;
+  subtitle?: string;
+  end?: UiStatusBadge;
+  children: UiNode[];
 }
 
 export type UiNode =
@@ -897,7 +974,8 @@ export type UiNode =
   | UiPicker
   | UiDonut
   | UiJson
-  | UiMasterDetail;
+  | UiMasterDetail
+  | UiDrillList;
 
 /**
  * Сторінка так, як її пише модуль на сервері: вкладені вузли. Лише джерело для нормалізації, по дроту не йде
@@ -929,8 +1007,6 @@ export interface UiPage {
    * після `parent`. Потребує `parent`.
    */
   detail?: boolean;
-  /** Назва сторінки як вкладки свого рівня, коли інша, ніж `title` («Налаштування» → вкладка «Загальні»). */
-  tab?: string;
   /** Стан праворуч від назви в навігації вікна («1 своє»). */
   status?: UiStatusBadge;
   /** Видно сірим (напр. канал ще не підключено), але відкрити можна. */
@@ -946,6 +1022,8 @@ export interface UiPage {
    * старті, тож усе, що залежить від даних, — лише так.
    */
   bind?: import('./state').UiPropsBind;
+  /** Фільтр контексту для вузлів даних сторінки (див. `UiSection.filter`). */
+  filter?: import('./data').UiDataQuery;
   children: UiNode[];
 }
 
@@ -954,6 +1032,8 @@ export interface UiPage {
 /** Корінь сторінки в таблиці: рядок з `id` сторінки, його діти — вузли верхнього рівня. */
 export interface UiPageRoot {
   type: 'page';
+  /** Фільтр контексту сторінки для вузлів даних (`UiPage.filter`). */
+  filter?: import('./data').UiDataQuery;
 }
 
 /** Вкладка вузла `tabs` у таблиці: свій рядок, діти — вміст вкладки. `value` — те, що пишуть `tabs.value` / `setting`. */
@@ -964,10 +1044,20 @@ export interface UiTab {
   bind?: import('./state').UiPropsBind;
 }
 
-/** Пропси вузла в рядку: без `id` (він у рядку) і без дітей (вони в `children` рядка). */
-type UiRowProps<T> = T extends UiSection ? Omit<T, 'id' | 'children'> : T extends UiTabs ? Omit<T, 'id' | 'tabs'> : Omit<T, 'id'>;
+/** Елемент `drillList` у таблиці. Вміст зберігається в дочірніх рядках. */
+export interface UiDrillItemRow extends Omit<UiDrillListItem, 'id' | 'children'> {
+  type: 'drillItem';
+  value: string;
+}
 
-export type UiNodeProps = UiRowProps<UiNode> | UiTab | UiPageRoot;
+/** Пропси вузла в рядку: без `id` (він у рядку) і без дітей (вони в `children` рядка). */
+type UiRowProps<T> =
+  T extends UiSection ? Omit<T, 'id' | 'children'> :
+  T extends UiTabs ? Omit<T, 'id' | 'tabs'> :
+  T extends UiDrillList ? Omit<T, 'id' | 'items'> :
+  Omit<T, 'id'>;
+
+export type UiNodeProps = UiRowProps<UiNode> | UiTab | UiDrillItemRow | UiPageRoot;
 
 /** Пропси вузла типу `type`. */
 export type UiNodePropsOf<K extends UiNodeProps['type']> = Extract<UiNodeProps, { type: K }>;
@@ -999,13 +1089,18 @@ export type UiPageInfo = Omit<UiPage, 'children'>;
 export interface UiShell {
   /** Хеш змісту: змінився — клієнт перебудовує меню. */
   rev: string;
-  /** Назва програми. Чи Mac онлайн і як він зветься — у стейті (`system.online`, `system.host`), не тут. */
+  /** Назва програми. Чи Mac онлайн і як він зветься — у стейті (`mac.online`, `mac.host`), не тут. */
   app: {
     title: string;
   };
   /** Порядок і назви модулів для бічного меню; сторінки групи system ідуть після них. */
   modules: UiModuleInfo[];
   pages: UiPageInfo[];
+  /**
+   * Сесія цього клієнта (сервер заповнює на кожен запит). `control: false` — пристрій лише для перегляду: сервер
+   * відмовляє в записі (`DEVICE_VIEW_ONLY`), клієнт малює сторінки лише для читання. Немає поля — вважати `control: true`.
+   */
+  session?: { control: boolean };
 }
 
 /** Запит сторінки на не-HTTP каналі (server.sock): `ifRev` збігся — відповідь `layout.notModified` без рядків. */

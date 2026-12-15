@@ -1,3 +1,5 @@
+import type { StatePatch } from './state';
+
 /**
  * Міні-стор на Vercel (spec `docs/web-connect-spec.md`): простори ключів (префікси) в Upstash, які видає Next.js.
  * Клієнт (агент) шле масив команд у свій префікс; ключі в командах — відносно префікса, сервер сам додає префікс
@@ -164,11 +166,23 @@ export const isReservedStorePrefix = (name: string): boolean =>
 
 /**
  * Ключі UI всередині префікса (сховище саме дописує `macontrol:store:data:<префікс>:`). `shell` — індекс роутів,
- * `page(id)` — одна сторінка (`UiPageLayout`), `alive` — пульс агента зі своїм коротким TTL, `state` — AppState.
+ * `page(id)` — одна сторінка (`UiPageLayout`), `state` — AppState.
  */
 export const STORE_UI_KEYS = {
   shell: 'ui:shell',
   page: (pageId: string) => `ui:page:${pageId}`,
-  alive: 'ui:alive',
   state: 'ui:state',
+  pulse: 'ui:pulse',
 } as const;
+
+export const UI_PULSE_MS = 30_000;
+export const UI_PULSE_TIMEOUT_MS = 3 * UI_PULSE_MS;
+
+export function STORE_UI_CHANNEL(prefix: string): string {
+  return `${prefix}:ui:events`;
+}
+
+export type UiStoreEvent =
+  | ({ type: 'state.patch'; from: number } & Pick<StatePatch, 'rev' | 'ops'>)
+  | { type: 'pulse'; at: string }
+  | { type: 'layout.changed'; rev: string };

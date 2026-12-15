@@ -1,12 +1,13 @@
 // Спільний стан MaControl (скіл `sdui` «State, bind, show»; MaControl — docs/sdui.md). Сервер — єдиний власник: збирає AppState, шле його
 // клієнтам повністю при підключенні й далі патчами з `rev`. Клієнти тримають копію і рахують стан кожного
 // компонента з його `bind`, тож layout сторінок більше не несе значень і не перезбирається на кожну зміну.
-import type { PowerSource, ServerInfo, ThermalLevel } from './index';
-import type { SettingValue } from './modules';
-import type { MacPermission, UiMenuItem, UiOption } from './ui';
+import type { AppState } from './app-state';
+import type { ServerInfo } from './index';
+import type { PowerVariant, SettingPowerRef } from './modules';
+import type { UiAction, UiMenuItem, UiOption } from './ui';
 
 /** Стан процесу сервера в AppState: без вебу й лічильників (вони для сторінок і графіків). */
-export type ServerState = Pick<ServerInfo, 'pid' | 'node' | 'stage' | 'startedAt' | 'usage' | 'ports'>;
+export type ServerProcessState = Pick<ServerInfo, 'pid' | 'node' | 'stage' | 'startedAt' | 'usage' | 'ports'>;
 
 /** Дозвіл macOS (TCC), який видає система воркеру. `requesting` — вікно macOS зараз відкрите. */
 export type GrantState = 'granted' | 'denied' | 'notDetermined' | 'restricted' | 'requesting';
@@ -14,71 +15,27 @@ export type GrantState = 'granted' | 'denied' | 'notDetermined' | 'restricted' |
 /** Правило sudoers із фіксованою командою: є або немає. */
 export type SudoersState = 'granted' | 'missing';
 
-export interface AppState {
-  permissions: {
-    /** Геолокація: без неї macOS не віддає назву Wi-Fi. */
-    location: GrantState;
-    bluetooth: GrantState;
-    system: Record<MacPermission, SudoersState>;
-  };
-  sessions: {
-    awake: SessionStateOf<{ until: string | null }> | null;
-    sleeper: SessionStateOf<{ sleepAt: string | null }> | null;
-  };
-  system: {
-    /** Mac (воркер) звітує: без нього — false, сесію не почати, дії над Mac сірі. */
-    online: boolean;
-    /** Назва Mac; без звіту — «Mac». */
-    host: string;
-    battery: number | null;
-    power: PowerSource;
-    thermal: ThermalLevel;
-    lidClosed: boolean;
-    ssid: string | null;
-    volume: number | null;
-    muted: boolean;
-    brightness: number | null;
-    /** Mac зараз не засинає (pmset SleepDisabled): під час сесії Awake і коли сон лишився вимкненим поза нею. */
-    sleepBlocked: boolean;
-    /** Похідне від сервера: сон вимкнено, а сесії Awake немає (збій, скрипт) — показати «Повернути сон». */
-    sleepBlockedOutside: boolean;
-  };
-  /** Сам процес сервера: для всіх клієнтів, не лише Mac; порти — тільки локальним. */
-  server: ServerState;
-  /** Налаштування модулів: `modules.<module>.<key>`. */
-  modules: Record<string, Record<string, SettingValue>>;
-  /**
-   * Діючі для сесії значення модулів, що мають сесії (Awake, Sleeper): `sessionSettings.<module>.<key>`, де key — уже
-   * з джерелом живлення (`durationBattery`). Перевизначення сесії або значення за замовчуванням, плюс підпис
-   * «<значення модуля> — за замовчуванням». Сторінка несе лише шлях, тож зміна не міняє layout.
-   */
-  sessionSettings: Record<string, Record<string, SessionSettingState>>;
-  /** Те саме для поточного джерела живлення під ключем визначення (`duration`) і з ключем, куди писати. */
-  sessionSettingsNow: Record<string, Record<string, SessionSettingState & { key: string }>>;
-  /**
-   * Живі значення сторінок модуля (`live.<module>.<key>`), готові до показу: текст рядка («66% · від батареї»), іконка,
-   * статус, рядки списку. Їх рахує модуль (`MacModule.live`), вузли беруть їх через `bind`, тож layout сторінки від них
-   * не залежить і не перезбирається (owner, 2026-12-05: сервер не шле сторінки, лише стан).
-   */
-  live: Record<string, Record<string, LiveValue>>;
-  /** Довідники варіантів і дій за ID (`UiDictRef`): статичні (сервер, модулі) чи з даних. Без них — запасні з розмітки. */
-  dicts?: AppDicts;
-  /**
-   * Точки графіків сторінок (`charts.<module>.<вузол>`): вузол `chart` бере їх через `bind`, layout точок не несе.
-   * Рахує сервер раз на тік і на зміну даних модуля.
-   */
-  charts?: Record<string, Record<string, import('./ui').UiChartPoint[]>>;
+/** Дерево закритих сповіщень: сегменти ID до листка `true`. */
+export interface NoticesDismissed {
+  [segment: string]: true | NoticesDismissed;
 }
 
-/** Довідники AppState: `options.<id>` — варіанти селектів і вкладок, `actions.<id>` — дії меню. */
-export interface AppDicts {
-  options: Record<string, UiOption[]>;
-  actions: Record<string, UiMenuItem[]>;
+/** Модуль дії «закрити одноразове сповіщення»: її обробляє сам сервер, не модуль сторінки. */
+export const NOTICES_MODULE = 'notices';
+
+/** `UiNotice.dismiss` для одноразового сповіщення. */
+export function noticeDismissAction(once: string): UiAction {
+  return { module: NOTICES_MODULE, name: 'dismiss', params: { id: once } };
+}
+
+/** Чи закрите одноразове сповіщення в цьому стейті. Без `once` — ні. */
+export function isNoticeDismissed(state: unknown, once: string | undefined): boolean {
+  return !!once && readShowPath(state, `notices.dismissed.${once}`) === true;
 }
 
 /**
- * Посилання вузла на довідники: `options` — ID довідника варіантів (у контрол рядка чи сам select), `actions` — ID
- * довідника дій, `available` — шлях у AppState до масиву ID дій, доступних зараз (немає — усі дії довідника).
+ * Посилання вузла на довідники: `options` — ID довідника варіантів (у контрол рядка чи сам select) у вигляді
+ * `<модуль>.<ключ>` (дані — `<модуль>.options.<ключ>`), `actions` — так само для дій (`<модуль>.actions.<ключ>`), `available` — шлях у AppState до масиву ID дій, доступних зараз (немає — усі дії довідника).
  */
 export interface UiDictRef {
   options?: string;
@@ -86,47 +43,40 @@ export interface UiDictRef {
   available?: string;
   /**
    * Параметри дій саме цього вузла (`{ id: 7 }`): довідник один на всі мережі, тож дія бере їх звідси. Вони ж
-   * підставляються в `{ключ}` шляху `bind` поля форми (`live.traffic.network{id}Own`).
+   * підставляються в `{ключ}` шляху `bind` поля форми (`traffic.view.networks.{id}.own`).
    */
   params?: Record<string, string | number>;
 }
 
-/** Значення налаштування для сесії і підпис значення модуля під ним. */
-export interface SessionSettingState {
-  value: SettingValue;
-  hint: string;
-}
-
-/** Значення в `live`: текст, число, прапорець, null або готовий до показу обʼєкт (іконка, статус, рядки списку). */
-export type LiveValue = string | number | boolean | null | object;
-
 /**
- * Що запустить «Старт» без сесії (`live.<module>.plan`): тривалість (`seconds`) або час кінця (`clock`, HH:MM). Таймер
+ * Що запустить «Старт» без сесії (`<module>.view.plan`): тривалість (`seconds`) або час кінця (`clock`, HH:MM). Таймер
  * клієнта сам рахує з годинника кінець або залишок, тож сторінка не міняється щохвилини.
  */
 export type SessionPlan = { seconds: number } | { clock: string };
 
-/** Яку картку сесії показати (`live.<module>.card`): Mac офлайн, без сесії, сесія йде або на паузі. */
+/** Яку картку сесії показати (`<module>.view.card`): Mac офлайн, без сесії, сесія йде або на паузі. */
 export type SessionCardState = 'offline' | 'idle' | 'session';
 
 /**
- * Чи можна натиснути «Старт» (`live.<module>.start`): `enabled`; `disabled` — Mac офлайн або бракує дозволу (причина
- * в `live.<module>.blocked`); `none` — сесія йде, кнопки «Старт» немає.
+ * Чи можна натиснути «Старт» (`<module>.view.start`): `enabled`; `disabled` — Mac офлайн або бракує дозволу (причина
+ * в `<module>.view.blocked`); `none` — сесія йде, кнопки «Старт» немає.
  */
 export type SessionStartState = 'enabled' | 'disabled' | 'none';
 
 // ── Шляхи ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
-type Prev = [never, 0, 1, 2, 3, 4];
+type Prev = [never, 0, 1, 2, 3, 4, 5, 6];
 
-/** Усі шляхи до листків і проміжних вузлів `T` через крапку: `permissions.bluetooth`, `modules.${string}.${string}`. */
-export type StatePath<T = AppState, D extends number = 4> = [D] extends [never]
+/** Усі шляхи до листків і проміжних вузлів `T` через крапку: `mac.online`, `awake.session.phase`. */
+export type StatePath<T = AppState, D extends number = 7> = T extends unknown ? StatePathOf<T, D> : never;
+
+type StatePathOf<T, D extends number> = [D] extends [never]
   ? never
   : {
       [K in keyof T & string]: NonNullable<T[K]> extends readonly unknown[]
         ? K
         : NonNullable<T[K]> extends object
-          ? K | `${K}.${StatePath<NonNullable<T[K]>, Prev[D]>}`
+          ? K | `${K}.${StatePathOf<NonNullable<T[K]>, Prev[D]>}`
           : K;
     }[keyof T & string];
 
@@ -144,7 +94,7 @@ export type StateAt<T, P extends string> = P extends `${infer K}.${infer R}`
       : never;
 
 /** Ключ мапи для значення: рядок як є, boolean → `'true' | 'false'`, null → `'null'`. Числа не мапляться. */
-export type BindKey<V> = V extends string ? V : V extends boolean ? `${V}` : V extends null ? 'null' : never;
+export type BindKey<V> = unknown extends V ? string : V extends string ? V : V extends boolean ? `${V}` : V extends null ? 'null' : never;
 
 // ── Стани компонентів ──────────────────────────────────────────────────────────────────────────────────────────
 
@@ -192,7 +142,7 @@ export function defineValueBind<P extends StatePath>(path: P): UiValueBind {
 }
 
 /**
- * Значення вузла зі стейту як є: проп вузла → шлях (`until` таймера → `sessions.awake.until`). Шлях обірвався —
+ * Значення вузла зі стейту як є: проп вузла → шлях (`until` таймера → `awake.session.until`). Шлях обірвався —
  * лишається статичне значення пропа з layout.
  */
 export interface UiPropsBind {
@@ -232,7 +182,7 @@ export function showWhen<P extends StatePath>(path: P, ...keys: BindKey<StateAt<
   return { path, when: keys };
 }
 
-/** Видно, коли значення за шляхом — не один з `keys` (`showUnless('sessions.awake', 'null')` — сесія йде). */
+/** Видно, коли значення за шляхом — не один з `keys` (`showUnless('awake.session', 'null')` — сесія йде). */
 export function showUnless<P extends StatePath>(path: P, ...keys: BindKey<StateAt<AppState, P>>[]): UiShow {
   return { path, unless: keys };
 }
@@ -286,10 +236,14 @@ export function mergeItem<T extends object>(item: T, fresh: Record<string, unkno
   return next as T;
 }
 
-/** `rev` росте на 1. Клієнт, що побачив пропуск, просить `state.full`. */
+/**
+ * `rev` росте на 1. Клієнт, що побачив пропуск, просить `state.full`. `serverTime` — годинник сервера (unix ms) у
+ * мить відправки: клієнт рахує з нього зсув свого годинника (`ServerClock`). Лише в живих каналах; копія стейту в
+ * сховищі (Vercel) його не має, бо там час застарілий.
+ */
 export type StateMessage =
-  | { type: 'state.full'; rev: number; state: AppState }
-  | { type: 'state.patch'; rev: number; ops: StatePatchOp[] };
+  | { type: 'state.full'; rev: number; state: AppState; serverTime?: number }
+  | { type: 'state.patch'; rev: number; ops: StatePatchOp[]; serverTime?: number };
 
 export type StateFull = Omit<Extract<StateMessage, { type: 'state.full' }>, 'type'>;
 export type StatePatch = Omit<Extract<StateMessage, { type: 'state.patch' }>, 'type'>;
@@ -308,7 +262,11 @@ export interface UiNotify {
 export type LiveMessage =
   | StateMessage
   | { type: 'notify'; notify: UiNotify }
-  | { type: 'layout.updated'; updated: import('./index').UiLayoutUpdated };
+  | { type: 'layout.updated'; updated: import('./index').UiLayoutUpdated }
+  /** Джерело даних змінилось: лише підписнику цього джерела (`POST /api/ui/live/watch`). */
+  | { type: 'data.stale'; stale: import('./data').UiDataStale }
+  /** Пульс каналу замість порожнього рядка: лише годинник сервера, коли стейт довго не змінюється. */
+  | { type: 'clock'; serverTime: number };
 
 // ── Чисті функції для клієнтів і сервера ───────────────────────────────────────────────────────────────────────
 
@@ -350,7 +308,7 @@ function stateKey(value: unknown): string | null | undefined {
 
 /**
  * Чи видно вузол за поточного стейту. Без `show` або без шляху в стейті — видно. Гілка на шляху — null (сесії немає:
- * `sessions.awake.phase` при `sessions.awake` = null) — значення null, ключ `'null'`: інакше вузли фази сесії було б
+ * `awake.session.phase` при `awake.session` = null) — значення null, ключ `'null'`: інакше вузли фази сесії було б
  * видно без сесії.
  */
 export function isShown(state: unknown, show: UiShow | undefined): boolean {
@@ -368,6 +326,7 @@ export function resolveNodeProps<T extends object>(props: T, state: unknown): T 
   if (state === undefined || state === null) return props;
   props = resolveSettingProps(props, state);
   props = resolveDictProps(props, state);
+  props = resolveGearForms(props, state);
   const bind = (props as { bind?: UiNodeBind }).bind;
   if (!bind) return props;
   if ('props' in bind || 'value' in bind) {
@@ -400,11 +359,15 @@ export function resolveNodeProps<T extends object>(props: T, state: unknown): T 
 
 const FORBIDDEN_KEYS = new Set(['__proto__', 'prototype', 'constructor']);
 
-function dictEntry<V>(dicts: unknown, kind: 'options' | 'actions', id: string | undefined): V[] | undefined {
-  if (!id || FORBIDDEN_KEYS.has(id) || typeof dicts !== 'object' || dicts === null) return undefined;
-  const table = (dicts as Record<string, unknown>)[kind];
-  if (typeof table !== 'object' || table === null || !Object.hasOwn(table, id)) return undefined;
-  const entry = (table as Record<string, unknown>)[id];
+/**
+ * Список за ID довідника `<модуль>.<ключ>`: `<модуль>.options.<ключ>` (варіанти) чи `<модуль>.actions.<ключ>` (дії).
+ * Немає в стейті — `undefined`, вузол лишає запасні значення з layout.
+ */
+function dictEntry<V>(state: unknown, kind: 'options' | 'actions', id: string | undefined): V[] | undefined {
+  if (!id) return undefined;
+  const dot = id.indexOf('.');
+  if (dot <= 0 || dot === id.length - 1) return undefined;
+  const entry = readStatePath(state, `${settingModuleBranch(id.slice(0, dot))}.${kind}.${id.slice(dot + 1)}`);
   return Array.isArray(entry) ? (entry as V[]) : undefined;
 }
 
@@ -419,16 +382,29 @@ function withParams(items: UiMenuItem[], params: UiDictRef['params']): UiMenuIte
   return items.map((item) => ({ ...item, action: { ...item.action, params: { ...item.action.params, ...params } } }));
 }
 
+/** Шестірня рядка (`gear`) і шестірні `picker` (`actions`): значення полів їхніх форм зі стейту. */
+function resolveGearForms<T extends object>(props: T, state: unknown): T {
+  const node = props as { gear?: UiMenuItem; actions?: unknown; type?: unknown };
+  let next: T = props;
+  if (node.gear?.form) next = { ...next, gear: resolveFormValues([node.gear], state)[0] };
+  if (node.type === 'picker' && node.actions && typeof node.actions === 'object' && !Array.isArray(node.actions)) {
+    const table = node.actions as Record<string, UiMenuItem>;
+    next = { ...next, actions: Object.fromEntries(Object.entries(table).map(([key, item]) => [key, resolveFormValues([item], state)[0] ?? item])) };
+  }
+  return next;
+}
+
 /** Поля форм дій зі `bind`: значення зі стейту (поточна назва), розмітка його не несе. */
 function resolveFormValues(items: UiMenuItem[], state: unknown, params?: UiDictRef['params']): UiMenuItem[] {
   return items.map((item) => {
-    if (!item.form?.fields.some((field) => field.bind)) return item;
+    if (!item.form?.fields.some((field) => field.bind) && !item.form?.subtitleBind) return item;
+    const subtitle = item.form.subtitleBind ? readStatePath(state, fillPath(item.form.subtitleBind, params)) : undefined;
     const fields = item.form.fields.map((field) => {
       if (!field.bind) return field;
       const value = readStatePath(state, fillPath(field.bind, params));
-      return typeof value === 'string' ? { ...field, value } : field;
+      return typeof value === 'string' || typeof value === 'number' ? { ...field, value: String(value) } : field;
     });
-    return { ...item, form: { ...item.form, fields } };
+    return { ...item, form: { ...item.form, fields, ...(typeof subtitle === 'string' ? { subtitle } : {}) } };
   });
 }
 
@@ -441,12 +417,11 @@ function resolveDictProps<T extends object>(props: T, state: unknown): T {
   const ref = node.dict;
   let next = props;
   if (ref) {
-    const dicts = (state as { dicts?: unknown }).dicts;
-    const options = dictEntry<UiOption>(dicts, 'options', ref.options);
+    const options = dictEntry<UiOption>(state, 'options', ref.options);
     if (options) {
       next = hasControl(next) ? { ...next, control: { ...next.control, options } } : node.type === 'select' ? { ...next, options } : next;
     }
-    const all = dictEntry<UiMenuItem>(dicts, 'actions', ref.actions);
+    const all = dictEntry<UiMenuItem>(state, 'actions', ref.actions);
     if (all) {
       const available = ref.available ? readStatePath(state, ref.available) : undefined;
       const ids = Array.isArray(available) ? new Set(available) : null;
@@ -462,33 +437,79 @@ function hasControl<T extends object>(props: T): props is T & { control: object 
   return (node.type === 'row' || node.type === 'item') && typeof node.control === 'object' && node.control !== null;
 }
 
-/** Що пише контрол налаштування: модуль, ключ, сесія, поточне джерело живлення. */
+/** Що пише контрол налаштування: модуль, ключ-шлях через крапку, сесія, варіант за джерелом живлення. */
 export interface SettingRef {
   module: string;
+  /** Шлях через крапку (`display.off`, `events.ending.awake`). */
   key: string;
   target?: 'session';
-  power?: 'current';
+  power?: SettingPowerRef;
+}
+
+/** Ідентифікатор модуля в діях може відрізнятися від його гілки стану. */
+function settingModuleBranch(module: string): string {
+  return module === 'system' ? 'mac' : module;
+}
+
+/** Поточне джерело живлення зі стейту (`mac.power.source`); невідоме — `ac`. */
+export function currentPower(state: unknown): PowerVariant {
+  return readStatePath(state, 'mac.power.source') === 'battery' ? 'battery' : 'ac';
 }
 
 /**
  * Де в стейті значення налаштування, яке контрол пише (owner, 2026-12-05): контрол читає звідти ж, куди пише, тож
- * значення в layout немає і `bind` на нього не потрібен. Для сесії там `{ value, hint }`.
+ * значення в layout немає і `bind` на нього не потрібен. Для сесії — `<m>.session.settings.<key>` (читання, коли сесії
+ * немає, іде в `<m>.draft.settings.<key>`: див. `readSetting`). Варіант за живленням — останній сегмент (`.ac`).
+ * `current` береться з `mac.power.source` стейту `state`, без стейту — `ac`.
  */
-export function settingStatePath(ref: SettingRef): string {
-  if (ref.target !== 'session') return `modules.${ref.module}.${ref.key}`;
-  return `${ref.power === 'current' ? 'sessionSettingsNow' : 'sessionSettings'}.${ref.module}.${ref.key}`;
+export function settingStatePath(ref: SettingRef, state?: unknown): string {
+  if (isDraftKey(ref)) return `${settingModuleBranch(ref.module)}.${ref.key}${settingPowerSuffix(ref, state)}`;
+  const branch = ref.target === 'session' ? 'session.settings' : 'settings';
+  return `${settingModuleBranch(ref.module)}.${branch}.${ref.key}${settingPowerSuffix(ref, state)}`;
 }
 
-/** Значення (і для сесії — підпис) налаштування зі стейту; undefined — у стейті ще немає. */
+/** Ключ поля чернетки наступної сесії (`draft.mode`): у стейті це `<m>.draft.<rest>`, не `<m>.settings.draft.<rest>`. */
+function isDraftKey(ref: SettingRef): boolean {
+  return ref.key.startsWith('draft.');
+}
+
+function settingPowerSuffix(ref: SettingRef, state: unknown): string {
+  if (!ref.power) return '';
+  return `.${ref.power === 'current' ? currentPower(state) : ref.power}`;
+}
+
+/** Лист з дітьми (`{ on, lead }`): значенням перемикача є `on`. */
+function leafValue(found: unknown): unknown {
+  return found !== null && typeof found === 'object' && !Array.isArray(found) && Object.hasOwn(found, 'on') ? (found as { on: unknown }).on : found;
+}
+
+/**
+ * Значення (і для сесії — підпис) налаштування зі стейту; undefined — у стейті ще немає. `null` — це значення
+ * («як у системі»), не «немає». Сесія: `<m>.session.settings`, а коли сесії немає — `<m>.draft.settings`.
+ */
 export function readSetting(state: unknown, ref: SettingRef): { value: unknown; hint?: string } | undefined {
-  // Ключ — один рядок у гілці модуля, навіть з крапкою (`close.wait`): гілку читаємо шляхом, ключ — як є.
-  const branch = ref.target !== 'session' ? 'modules' : ref.power === 'current' ? 'sessionSettingsNow' : 'sessionSettings';
-  const values = readStatePath(state, `${branch}.${ref.module}`);
-  const found = values !== null && typeof values === 'object' && Object.hasOwn(values, ref.key) ? (values as Record<string, unknown>)[ref.key] : undefined;
-  if (found === undefined || found === null) return undefined;
-  if (ref.target !== 'session') return { value: found };
-  const { value, hint } = found as { value?: unknown; hint?: unknown };
-  return value === undefined ? undefined : { value, hint: typeof hint === 'string' ? hint : undefined };
+  const key = `${ref.key}${settingPowerSuffix(ref, state)}`;
+  if (isDraftKey(ref)) {
+    const found = readStatePath(state, `${settingModuleBranch(ref.module)}.${key}`);
+    return found === undefined ? undefined : { value: leafValue(found) };
+  }
+  if (ref.target !== 'session') {
+    const found = readStatePath(state, `${settingModuleBranch(ref.module)}.settings.${key}`);
+    return found === undefined ? undefined : { value: leafValue(found) };
+  }
+  let found = readStatePath(state, `${settingModuleBranch(ref.module)}.session.settings.${key}`);
+  if (found === undefined) found = readStatePath(state, `${settingModuleBranch(ref.module)}.draft.settings.${key}`);
+  if (found === undefined) return undefined;
+  const hint = readStatePath(state, `${settingModuleBranch(ref.module)}.view.settings.${ref.key}.hint`);
+  return { value: leafValue(found), hint: typeof hint === 'string' ? hint : undefined };
+}
+
+/** Значення `null`-варіанта select на дроті: як у `BindKey`. */
+export const NULL_OPTION_VALUE = 'null';
+
+/** Значення вибору на дроті: `null` — `'null'` (як у `BindKey`), решта — рядком. */
+function selectWire(value: unknown): string {
+  return value === null ? NULL_OPTION_VALUE : String(value);
 }
 
 /** Значення налаштувань у пропи: вузол `switch` / `select` / `input`, `control` рядка чи елемента з `setting`, `tabs` з `setting`. */
@@ -497,20 +518,20 @@ function resolveSettingProps<T extends object>(props: T, state: unknown): T {
   if ((node.type === 'switch' || node.type === 'select' || node.type === 'input') && typeof node.module === 'string' && typeof node.key === 'string') {
     const found = readSetting(state, node as unknown as SettingRef);
     if (!found) return props;
-    return { ...props, value: node.type === 'select' ? String(found.value) : found.value, ...(found.hint ? { hint: found.hint } : {}) };
+    return { ...props, value: node.type === 'select' ? selectWire(found.value) : found.value, ...(found.hint ? { hint: found.hint } : {}) };
   }
   const control = node.control as { type?: string; setting?: SettingRef } | undefined;
   // `control` є і в рядка, і в елемента списку; підпис сесії — лише в рядка (у елемента немає `hint`).
   if ((node.type === 'row' || node.type === 'item') && control?.setting) {
     const found = readSetting(state, control.setting);
     if (!found) return props;
-    const value = control.type === 'select' ? String(found.value) : found.value;
+    const value = control.type === 'select' ? selectWire(found.value) : found.value;
     return { ...props, control: { ...control, value }, ...(found.hint && node.type === 'row' ? { hint: found.hint } : {}) };
   }
   const setting = node.setting as SettingRef | undefined;
   if (node.type === 'tabs' && setting) {
     const found = readSetting(state, setting);
-    return found ? { ...props, value: String(found.value) } : props;
+    return found ? { ...props, value: selectWire(found.value) } : props;
   }
   return props;
 }
@@ -561,4 +582,32 @@ export function sessionPlanEnd(plan: SessionPlan, now: number): number {
   end.setHours(hours, minutes, 0, 0);
   if (end.getTime() - now < 60_000) end.setDate(end.getDate() + 1);
   return end.getTime();
+}
+
+// ── Годинник сервера ───────────────────────────────────────────────────────────────────────────────────────────
+
+/** Зсув, менший за цей, не показується: секунда-дві — це затримка мережі, а не годинник. */
+export const CLOCK_SKEW_NOTE_MS = 5_000;
+/** Згладжування зсуву: нова проба важить стільки. */
+const CLOCK_SMOOTHING = 0.25;
+/** Проба, що відходить далі за це, — годинник переставили: зсув береться з неї одразу. */
+const CLOCK_RESET_MS = 60_000;
+
+/**
+ * Згладжений зсув годинника клієнта: `serverTime − localNow` (мс). Таймери рахують від `Date.now() + offset`, тож
+ * пристрій, чий годинник відстає чи поспішає, показує той самий залишок, що й сервер. Затримка доставки робить
+ * пробу трохи меншою за справжню різницю; згладжування гасить її розкид.
+ */
+export function nextClockOffset(previous: number | null, serverTime: number, localNow: number): number {
+  const sample = serverTime - localNow;
+  if (previous === null || Math.abs(sample - previous) > CLOCK_RESET_MS) return sample;
+  return previous + (sample - previous) * CLOCK_SMOOTHING;
+}
+
+/** Тихий рядок під таймером, коли годинник пристрою помітно відходить; інакше `null`. Mac-аппка має дзеркало. */
+export function clockSkewNote(offset: number | null): string | null {
+  if (offset === null || Math.abs(offset) < CLOCK_SKEW_NOTE_MS) return null;
+  const seconds = Math.round(Math.abs(offset) / 1000);
+  const span = seconds >= 120 ? `${Math.round(seconds / 60)} хв` : `${seconds} с`;
+  return `Годинник цього пристрою ${offset > 0 ? 'відстає' : 'поспішає'} на ${span} — таймер виправлено`;
 }
