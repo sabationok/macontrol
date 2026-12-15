@@ -18,13 +18,17 @@ if ! grep -q "^let workerVersion = \"$VERSION\"" main.swift; then
 fi
 APP="build/MaControlWorker.app"
 rm -rf "$APP" build/mc-worker
-mkdir -p "$APP/Contents/MacOS"
+mkdir -p "$APP/Contents/MacOS/plugins"
 swiftc -swift-version 5 -O \
   -target arm64-apple-macos14 \
   -framework IOKit -framework CoreAudio -framework AudioToolbox -framework CoreWLAN -framework CoreGraphics \
   -framework LocalAuthentication -framework CoreLocation -framework CoreBluetooth -framework Network -framework SystemConfiguration \
   main.swift \
   WorkerLog.swift \
+  PluginKit/JSONLines.swift \
+  PluginSupervisor.swift \
+  PluginKit/GuardSocket.swift \
+  GuardSupervisor.swift \
   SudoersRules.swift \
   System/AppPermission.swift \
   System/Shell.swift \
@@ -39,24 +43,68 @@ swiftc -swift-version 5 -O \
   System/BrightnessService.swift \
   System/WifiService.swift \
   System/BluetoothScanner.swift \
-  System/DisplayAssertions.swift \
   System/ShortcutService.swift \
   System/ProcessCatalog.swift \
-  System/ProcessGroups.swift \
-  System/MemoryService.swift \
   System/TrafficService.swift \
+  System/TrafficZoneClassifier.swift \
   System/CpuService.swift \
   System/NetworkPath.swift \
-  Guard/GuardModels.swift \
-  Guard/GuardReading.swift \
-  Guard/WorkerNotice.swift \
-  Guard/GuardStore.swift \
-  Guard/WorkerHandover.swift \
-  Guard/SessionGuard.swift \
+  Plugins/Guard/GuardModels.swift \
+  PluginKit/GuardLeaseModels.swift \
+  Plugins/Guard/GuardStore.swift \
+  WorkerHandover.swift \
   Cli/StopRequest.swift \
   Cli/WorkerCli.swift \
   -o "$APP/Contents/MacOS/mc-worker"
-LOC="macOS показує назву мережі Wi-Fi лише з дозволом геолокації. За нею MaControl знає, чи Mac у довіреній мережі. Координати не зберігаються."
+swiftc -swift-version 5 -O \
+  -target arm64-apple-macos14 \
+  PluginKit/JSONLines.swift \
+  System/ProcessCatalog.swift \
+  Plugins/Memory/ProcessGroups.swift \
+  Plugins/Memory/MemoryService.swift \
+  Plugins/Memory/main.swift \
+  -o "$APP/Contents/MacOS/plugins/mc-memory"
+swiftc -swift-version 5 -O \
+  -target arm64-apple-macos14 \
+  -framework IOKit -framework CoreGraphics -framework CoreAudio -framework AudioToolbox \
+  PluginKit/JSONLines.swift \
+  PluginKit/GuardSocket.swift \
+  WorkerHandover.swift \
+  WorkerLog.swift \
+  Cli/StopRequest.swift \
+  System/Shell.swift \
+  System/PowerService.swift \
+  System/PowerStatus.swift \
+  System/ClamshellService.swift \
+  System/DisplayService.swift \
+  System/LockService.swift \
+  System/ShortcutService.swift \
+  System/SoundService.swift \
+  PluginKit/GuardLeaseModels.swift \
+  Plugins/Guard/*.swift \
+  -o "$APP/Contents/MacOS/plugins/mc-guard"
+for SESSION_PLUGIN in Awake Sleeper; do
+  PLUGIN_ID="$(printf '%s' "$SESSION_PLUGIN" | tr '[:upper:]' '[:lower:]')"
+  swiftc -swift-version 5 -O \
+    -target arm64-apple-macos14 \
+    -framework IOKit -framework CoreGraphics -framework CoreAudio -framework AudioToolbox \
+    PluginKit/JSONLines.swift \
+    PluginKit/GuardLeaseModels.swift \
+    Plugins/Guard/GuardModels.swift \
+    System/Shell.swift \
+    System/PowerService.swift \
+    System/PowerStatus.swift \
+    System/ClamshellService.swift \
+    System/DisplayService.swift \
+    System/SoundService.swift \
+    Plugins/Sessions/*.swift \
+    "Plugins/$SESSION_PLUGIN/"*.swift \
+    -o "$APP/Contents/MacOS/plugins/mc-$PLUGIN_ID"
+  codesign --force --sign - "$APP/Contents/MacOS/plugins/mc-$PLUGIN_ID" >/dev/null
+done
+codesign --force --sign - "$APP/Contents/MacOS/plugins/mc-guard" >/dev/null
+codesign --force --sign - "$APP/Contents/MacOS/plugins/mc-memory" >/dev/null
+LOC="macOS показує назву мережі Wi-Fi лише з дозволом геолокації. MaControl використовує її для обліку трафіку. Координати не зберігаються."
 BT="MaControl стежить за сигналом вашого iPhone чи Apple Watch і блокує Mac, коли ви відходите (модуль «Поруч»)."
 cat > "$APP/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
@@ -77,4 +125,5 @@ cat > "$APP/Contents/Info.plist" <<PLIST
 </dict></plist>
 PLIST
 codesign --force --sign - "$APP" >/dev/null
+codesign --verify --deep --strict "$APP"
 echo "Зібрано: $APP"

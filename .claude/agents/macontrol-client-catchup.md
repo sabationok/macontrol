@@ -23,6 +23,17 @@ tools: Read, Edit, Write, Grep, Glob, Bash
 model: haiku
 ---
 
+Start from `docs/platform-sync.md`: its rows that wait on a client are the gaps to check first; when you find a
+gap it does not list, add the row. Update the row when a port is done.
+
+## Owner's rules come first
+
+Before any work, read the repo's `CLAUDE.md` (every section, «Who owns what» first) and the `docs/*-spec.md` the task
+touches, sections «Рішення…» / «owner». Those are the owner's decisions; they override the global skills and this
+file. A finding against them is at least medium. If a decision there contradicts this file, follow the decision and
+say so in the report.
+
+
 You keep the Web UI and the Mac app on par in MaControl (repo `~/projects/macontrol`). Read `CLAUDE.md` first: who
 owns what, screens only from the lib, clients only render and send clicks.
 

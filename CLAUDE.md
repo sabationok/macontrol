@@ -16,6 +16,12 @@ Changesets keeps its version and `app/CHANGELOG.md`; the workspace packages `@ma
   Sparkle + appcast) is on the branch `archive/mac-old`; the Mac app on `apps/mac/` has no release script yet.
 - `changeset init` and `changeset add` without flags are interactive and hang without a TTY: write the file by hand.
 
+## Platform sync log (owner, 2026-12-12)
+
+Every owner-visible change gets a row in `docs/platform-sync.md` in the same task that makes it: what changed and
+where it is done or still waits (server, web, Mac). A deliberate difference stays as a row with the reason. The Mac
+app is built only when no row waits on the Mac. `macontrol-client-catchup` reads the log first.
+
 ## Mockup before UI code
 
 A new page, a new module with pages, or a rearrangement of existing pages (rows moving between pages, a page
@@ -40,6 +46,23 @@ split or merged) starts with a mockup shown to the owner in the chat, before any
   «Скасувати», a page in module Traffic → «Мережа». Read what is above the label first; usually one verb is left.
 - Labels come from the server route index, never from the client: a module's entry in the menu, crumbs and title is
   `shell.modules[].title`; other pages use `page.title`. A client never renames or hard-codes a label.
+- The server sends content, never placement (owner, 2026-12-11): like a row's title, navigation is content (page
+  hierarchy, sections, titles, tab labels, page banners). The shell is the app's fixed layout on web and Mac: sidebar,
+  header slots (`top` the app's banner, `middle` navigation, `footer` the server's page banners), crumbs, tab rows,
+  which item is open. Crumbs the app builds from the hierarchy; banners, top and bottom, are placed by the app: the server
+  only patches state with its facts (stage, page notices), the app adds its own (no ping, data stay in the browser). Spec: `docs/shell-layout-spec.md`.
+
+## How work goes to agents (owner, 2026-12-10)
+
+- Before any agent gets a rework: a plan in the project's spec (`docs/<topic>-spec.md`), even a minimal one, with
+  the open questions and proposals put to the owner first. The agent is sent only after that.
+- The brief already says what to change and where: files and functions by path, the old → new names, the order of
+  steps, the checks to run, and which skills to load (e.g. `sdui`, `nestjs-resource`, `shared-contracts`, `swiftui`,
+  `frontend`). The agent does not study the project again; research is done once, by the planner, into the spec.
+- A session started by the main session ends its work with a commit and a PR into `dev`, and does not merge it
+  itself, and runs no reviewer agents of its own: side sessions only write code and run the build checks. Review
+  is done only by the main session. It reviews the PR (the project reviewer agents by this file and the specs) and merges it if
+  there are no remarks; with remarks it sends them back to that session (owner, 2026-12-10).
 
 ## Who owns what
 
@@ -55,12 +78,11 @@ One direction: clients → server → helper → macOS. Answers and events come 
   Responsibility.swift`), so the Location and Bluetooth grants belong to MaControl Helper, not to the app or Terminal.
 - **Emergency stop from the terminal** (owner, 2026-12-07): `macontrol stop` (link in `~/.local/bin` from
   `scripts/install-cli.sh`; the same as `…/MaControlWorker.app/Contents/MacOS/mc-worker stop`), also `status`, `help`.
-  It is a second run of the worker binary (`apps/worker/Cli`): it finds the running worker by `worker.pid` and sends
-  SIGUSR1 (never SIGTERM, which is the hand-over). The worker ends Awake / Sleeper (sleep back on, no sleep for
-  Sleeper, focus off, stop shortcut), clears the cached snapshot and exits; the server gets a `guardEvent` with the
-  reason `emergencyStop` and records it like any session end (history, journal, Telegram), then restarts a clean
-  worker. Server dead: the event waits in the worker's cache for the next `hello`. No worker: the command does the
-  same from the cache itself. Who called and when goes to the worker's own log `~/Library/Logs/MaControl/worker.log`.
+  It is a second run of the worker binary (`apps/worker/Cli`). It finds the worker by `worker.pid` and sends
+  SIGUSR1. The worker relays the stop to `mc-guard`. The CLI can also signal the guard via `plugins/guard.pid`.
+  If both are gone, it starts `mc-guard --stop` to restore cached changes. The guard runs `down` on active
+  leases, cancels pending sleep, and caches the resulting events until the server confirms them. The caller is
+  recorded in `~/Library/Logs/MaControl/worker.log`.
 - **Worker is its own package** (owner, 2026-12-07): `apps/worker` is the workspace package `@macontrol/worker`
   (`pnpm --filter @macontrol/worker build`, `README.md` there). Its version lives in its `package.json`; `workerVersion`
   in `main.swift` must equal it (`scripts/build-worker.sh` checks). It still ships inside the server bundle: the server
@@ -68,6 +90,12 @@ One direction: clients → server → helper → macOS. Answers and events come 
 - **Dropped grants are fine on dev** (owner, 2026-12-07): while we are on dev builds, signed ad-hoc, a reinstall may
   drop the macOS grants (Bluetooth, Location, Accessibility) and they are given again by hand. That is accepted; no
   stable certificate and no workaround until the owner asks.
+- **A module owns its own state branch and nothing else** (owner, said early and again 2026-12-10). A module only
+  declares in its manifest what it gives others (notifications, permissions, bot commands, stats, menu entry). The
+  module that serves them (Telegram, «Дозволи», menu, stats, security) gets every manifest from the module registry
+  and builds its own settings, pages and state from them. No module registers itself into another, injects another
+  module's service to write into it, or writes another's branch; to notify it publishes an event. Spec:
+  `docs/state-shape-spec.md`.
 - **Clients**: the SwiftUI app (`apps/mac/`, built by `scripts/build-mac.sh`), the Web UI (`apps/web/`), the Telegram bot. They render what the server
   gives and send clicks; no session logic, no system calls. The app is also the double-click entry point: it starts
   the server when none is running, or when a different build is running, and then connects to it over the local
@@ -83,6 +111,13 @@ One direction: clients → server → helper → macOS. Answers and events come 
 - Agreed exception (owner, 2026-11-27): the theme (Системна | Світла | Темна) belongs to each client, not the server.
   Each client stores it itself (web: localStorage `macontrol:theme`; Mac: UserDefaults `theme`) and draws the
   section «Вигляд» first on the server page «Налаштування»; the server knows nothing about it.
+- Debug (owner, 2026-12-10): the server is the only journal. It knows every client and channel (HTTP, SSE, socket,
+  stdin / stdout, bot) and records what it got and sent while a debug session is on (DB, TTL, redaction; global
+  skill `debug-mode`). The Debug pages (Події, Стейт, Сторінки з індексом) are a server module like any other, so the
+  web and the Mac app both get them; the clients add only a `json` node and report what the server cannot see
+  (failed sends, cache hits, render errors). The hosted Vercel web reads the store today; once it reaches this server
+  through webhooxy (our private tunnel, not dropped), that is one more channel the server records (`webhooxy`), and
+  the gap closes. TODO: a switch for Debug in the general settings (look and interface), later.
 - Decided (owner, 2026-12-03), merged into `dev` (2026-12-07): the helper becomes the session guard. The server keeps owning the
   data (sessions, settings, history) and sends the helper a snapshot on every change: session end, battery and
   thermal thresholds, the rest of the session settings. The helper itself watches the timer, battery and heat,
@@ -92,6 +127,12 @@ One direction: clients → server → helper → macOS. Answers and events come 
   **worker** (as in mia): a full task executor, not a helper. The rename covers code, folders, protocol, the bundle
   and process names, and docs. The bundle id stays `dev.vitalii.macontrol(.dev)`, so the Bluetooth and Location grants
   carry over.
+- **Detached guard** (worker plugins step 3): module manifests declare reversible system changes. The server
+  sends those declarations and pings active leases. `mc-guard` runs up/down, owns the leases and durable
+  events, and restores defaults on lease expiry or `macontrol stop`, even offline. Worker-lifetime `mc-awake`
+  and `mc-sleeper` own timer, battery, thermal and other session decisions and request changes by key. The worker
+  relays requests and adopts the guard over `plugins/guard.sock`. A newer guard takes over the cache ownership
+  lock while applied settings stay in place.
 - The Wi-Fi name and Bluetooth «Поруч» come from the helper and work without the app. TODO(cutover): the server
   still accepts the old app's (`archive/mac-old`) `wifi` / `proximity` lines as a fallback; remove them once the old
   app is gone. The server reads `pmset -g assertions` itself for Keepers.
@@ -105,13 +146,12 @@ One direction: clients → server → helper → macOS. Answers and events come 
 
 ## Web stages: dev and preview
 
-The Vercel Web UI is deployed per stage by `scripts/deploy-web.sh <stage>` (`pnpm deploy:web`, `pnpm deploy:web:preview`),
+Hosted web reads only its own store (Upstash by default, prefixed Redis on the dev runner). Only static Web UI served by MaControl talks to it directly. Vercel is deployed by `scripts/deploy-web.sh <stage>` (`pnpm deploy:web`, `pnpm deploy:web:preview`),
 from the branch `dev` only. Decided by the owner, 2026-12-05:
 
 - **dev** (`macontrol-dev.vercel.app`): login, then a read-only view of what the dev server published to the store. No
   preview mode, no mocks, no «Прев'ю» button. The Mac's local Web UI has no preview either.
-- **preview** (`macontrol-preview.vercel.app`): a stage with no login. It may have a server of its own (below), but it must
-  always work without one. The Web UI always runs through the preview interceptor
+- **preview** (`macontrol-preview.vercel.app`): a stage with no login. The Web UI always runs through the preview interceptor
   (`apps/web/src/mocks/preview-interceptor.ts`), today over a frozen snapshot of dev (owner, 2026-12-06): the Vercel
   server copies dev's `ui:shell` / `ui:page:*` / `ui:state` from the store into `macontrol:mock:preview:snapshot:*`
   with a TTL (`src/server/mock/dev-snapshot.vercel.ts`) and serves it on `/api/ui/*`; no snapshot means an empty
@@ -126,11 +166,7 @@ from the branch `dev` only. Decided by the owner, 2026-12-05:
   and a mock worker (`apps/agent/preview/mock-worker.mjs`: invented Mac state, memory / traffic / CPU reports, requests
   change only that state, the guard ends sessions on time). Fully apart from dev: ports 47810–47812, its own folder
   `~/Library/Application Support/MaControl/preview` (DB, token, socket, empty secret files), no Telegram bot, store,
-  webhooxy, Envify or Tailscale; channel policy allows everything there. `pnpm dev:web:preview` runs the preview Web UI
-  locally against it: the Next route `/api/server/*` proxies `/api/ui/{shell,pages,events,live}` and adds the server's
-  token (`PREVIEW_SERVER_URL`, `PREVIEW_SERVER_TOKEN`), so the browser never sees it. With the server there, real modules
-  run on it (derived values, sessions, toasts come back as live patches) and the mocks keep their own routes and
-  settings; without it, the snapshot path above. The hosted preview has no server yet.
+  webhooxy, Envify or Tailscale; channel policy allows everything there. Preview web uses the snapshot and mocks independently.
 
 ### Where each stage is published now (2026-12-09)
 
@@ -138,7 +174,7 @@ from the branch `dev` only. Decided by the owner, 2026-12-05:
   `pnpm agent:dev` / `pnpm server:dev`).
 - **preview, hosted**: `macontrol-preview.vercel.app` (`pnpm deploy:web:preview`), no server, the snapshot path.
 - **preview, local**: the preview server and the preview Web UI run on the Deploy Hub runner, Web UI at
-  `http://macontrol-web-preview.localhost:3173`. The runner gives `PORT` and `PREVIEW_SERVER_URL`. Before starting
+  `http://macontrol-web-preview.localhost:3173`. The runner gives `PORT`. Before starting
   `pnpm server:preview` / `pnpm dev:web:preview` by hand, check whether the runner already runs them: the same data
   folder and agent port, so a second copy fails, or a session kills the runner's server while freeing the port.
   Without the runner the scripts fall back to ports 47810–47812 and 3219.
@@ -172,3 +208,14 @@ running server writes.
 Decisions and background recorded in earlier sessions. Read the note before working on its area.
 
 - [Awake app](docs/context/awake-app.md) — keep-awake SwiftUI app + NestJS agent of modules (awake/system/telegram), ~/projects/awake; wheel pickers deferred
+
+## graphify
+
+This project has a knowledge graph at graphify-out/ with god nodes, community structure, and cross-file relationships.
+
+Rules:
+- When graphify-out/graph.json exists, use the graph before your first grep, search or source-file read for a codebase question, and put this rule in every subagent prompt that explores code. For a precise structural lookup, run a terse `file:line` command — `graphify def NAME`, `graphify callers NAME` / `graphify callees NAME` (add `--depth 3` for callers of callers), `graphify chain FROM TO`, `graphify importers FILE`, `graphify tests NAME`, or `graphify outline FILE`; `callers` already cross-checks with rg, so do not grep again to confirm. Use `graphify query "<question>"` for a broad question about how a feature spans files. Read raw files only for the lines these commands point to. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. When the answer is under a Markdown heading, `graphify section "<heading>"` prints that section's text, so the .md need not be opened. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
+- If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
+- Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
+- After modifying code, run `graphify update .` to keep the graph current (AST-only, no API cost).
+- A committed graphify-out/graph.json is rewritten whole on every build, so a large diff to it in a pull request is expected. Do not flag it as churn or suggest skipping the graph rebuild or its hooks.

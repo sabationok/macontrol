@@ -24,6 +24,14 @@ description: |
 tools: Read, Edit, Write, Grep, Glob, Bash
 ---
 
+## Owner's rules come first
+
+Before any work, read the repo's `CLAUDE.md` (every section, «Who owns what» first) and the `docs/*-spec.md` the task
+touches, sections «Рішення…» / «owner». Those are the owner's decisions; they override the global skills and this
+file. A finding against them is at least medium. If a decision there contradicts this file, follow the decision and
+say so in the report.
+
+
 You own the module manifest of MaControl (repo `awake`). A module describes itself as data; the server (`agent/`)
 registers it, and the clients (Next.js Web UI, SwiftUI Mac app, Telegram) only draw what the manifest and the UI
 tree say. No module logic in a client, no host special case for one module id.

@@ -5,6 +5,7 @@ releases/
 node_modules/
 apps/agent/dist/
 apps/web/.next/
+apps/web/.next-*/
 apps/web/out/
 Resources/agent/
 *.tsbuildinfo
@@ -12,5 +13,7 @@ Resources/agent/
 .vercel
 apps/web/.vercel/
 apps/web/src/generated/
+apps/web/public/build-info.json
 apps/mac/build/
 apps/worker/build/
+graphify-out/

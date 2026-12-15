@@ -43,11 +43,11 @@
   інакше; чисті URL — відкрите питання).
 - **Тема** належить кожному клієнту (owner, 2026-11-27): web `localStorage macontrol:theme`, Mac `UserDefaults theme`.
 - **Вкладки «Налаштувань» від сервера, вміст «Вигляду» від клієнта** (owner, 2026-12-08; правило «one subject per
-  page» зі скіла `sdui`): сервер дає `settings` з `tab: 'Загальні'` і дочірню системну сторінку `settings-appearance`
+  page» зі скіла `sdui`): сервер дає `settings` і дочірню системну сторінку `settings.appearance`
   «Вигляд» (`parent: 'settings'`, без вузлів). Її вміст (тема, акцент, фон, скло, таймер) малює кожен клієнт сам за id
   (web `apps/web/src/shell/client-pages.tsx`, Mac `AppShell.swift`). На stage preview інтерцептор так само додає
-  `settings-preview` «Прев'ю» (`apps/web/src/mocks/preview-settings-page.ts`). Назви вкладок клієнт не вигадує.
-- **Vercel тільки читає**: дій звідти немає; пульс агента `macontrol:ui:alive` з налаштування «Пульс для Vercel».
+  `settings.preview` «Прев'ю» (`apps/web/src/mocks/preview-settings-page.ts`). Назви вкладок клієнт не вигадує.
+- **Vercel тільки читає**: дій звідти немає; пульсу агента (`ui:alive`, налаштування «Пульс для Vercel») немає — прибрано 4б.8, 2026-12-15.
 - Назви від сервера: `shell.modules[].title`, `page.title` (`CLAUDE.md`).
 - **Індекс і сторінки під `/api/ui/…`**, не `/ui/…`: решта API агента теж під `/api`.
 - **`rev` індексу — рядок** (sha1 змісту), як і `rev` сторінки, не лічильник: не скидається з рестартом сервера.
@@ -60,18 +60,24 @@
 - **Вузол з `show` / `bind { props }` без статичного значення**: таймер сесії не несе `until` у layout, інакше
   layout мінявся б на кожен старт / стоп. Усі клієнти MaControl уже рахують стейт; клієнт без стейту побачить обидва
   варіанти.
-- **Контрол налаштування читає там, куди пише** (owner, 2026-12-05): перемикач, список, поле, рядок з
-  `control.setting` і вкладки з `setting` не несуть ні значення, ні `bind`. Адресу дає `settingStatePath(ref)`:
-  `modules.<m>.<key>`; з `target: 'session'` — `sessionSettings.<m>.<key>` (`{ value, hint }`, ключ уже з `Battery`);
-  з `power: 'current'` — `sessionSettingsNow.<m>.<key>` (поточне джерело, сервер сам додає `Battery` при записі).
-  `resolveNodeProps` (web) і `AppStateJSON.resolve` (Mac) кладуть значення й підпис у пропи. Зміна налаштування,
-  перевизначення сесії чи джерела живлення — лише `state.patch`, `rev` сторінки не міняється. Перемикач
-  «Від мережі | Від акумулятора» стоїть на `live.system.powerTab`, підпис «· зараз» — `bind` вкладки на
-  `live.system.powerTabsNow.<ac|battery>`.
+- **AppState** має гілку на власника. Загальні дані лежать у `mac`, `server`, `permissions` і `notices`.
+  Модуль тримає свої `settings`, `live`, `view`, динамічні `options` та `actions`. Поточні сесії лежать у
+  `awake.session` і `sleep.session`, а `sessions.active` вказує, чия сесія триває.
+- Контрол читає `<модуль>.settings.<ключ>`. Для сесії він бере `session.settings` або `draft.settings` до старту;
+  підказку дає `view.settings.<ключ>.hint`. Крапка означає вкладеність, варіанти живлення мають сегменти
+  `ac` та `battery`, а `current` визначає `mac.power.source`. Деталі контракту в [специфікації AppState](state-shape-spec.md).
+- Перемикач періоду статистики починає зі значення вузла. Веб зберігає вибір у `macontrol:stats.period:<pageId>`,
+  Mac у `stats.period.<pageId>`.
 - **Нових значень у строгих enum Swift не додаємо**: `UiButton.variant` лишився `filled | plain | destructive`, бо
   Mac декодує його строго; нові дії йдуть через `UiMenuItem` (`default | accent | warn | danger`, невідомий → `default`).
-- **`UiNotice.dismiss?: UiAction`** замість `closable` (є дія — є хрестик); `once` / `remind` не в контракті — сервер
-  сам вирішує, чи слати вузол.
+- **`UiNotice.dismiss?: UiAction`** замість `closable` (є дія — є хрестик). Сповіщення-статус стоїть першим на
+  сторінці, не рядком серед налаштувань (owner, 2026-12-10). Лояут будується раз: сервер не додає й не прибирає
+  вузли-сповіщення, видимість вирішує клієнт за `show` і `once`. `once` — id одноразового сповіщення з версією
+  (`proximity.bluetooth@1`): закрите лежить у стейті `notices.dismissed.<once>` (дерево за крапками), такий вузол
+  клієнт не малює. Хрестик ховає сповіщення одразу (pending), далі — стейт; дія не вдалась — вертається.
+  `remind` поки немає.
+- **Де видно сторінку** (`scope` local | mac) — плашка з `server.banners`. Сервер фільтрує список за видимістю
+  сторінок і передає Mac порожній список. Веб-каркас показує плашку під вузлами відкритої сторінки.
 - **Дії розв'язує сервер** (owner, 2026-11-27, варіант A): сторінка шле вже відфільтрований за станом список
   `UiMenuItem`, без `when`; стан — з timestamp-колонок (`revokedAt`, `disabledAt`, `dismissedAt`). Пункт `scope: 'mac'`
   у web видно сірим з `hint`, сервер його відхиляє з не-Mac джерела. Будує пункти лише
@@ -118,7 +124,7 @@
    `/api/ui/live`): з `auto` клієнт тягне сторінку сам, без — показує «Сторінка оновилась · Оновити». `auto` — це
    налаштування `system.autoRefreshPages` («Автооновлення UI»). Mac: `MacUiListener._check` на
    `ModulesService.structureChanged$`; web: `LayoutUpdatesService`. Живі значення (батарея, тримачі, таймери) — лише
-   `live.<module>.*` у стейті через `bind`. Upstash пише сторінки на `structureChanged$`, стейт — з `auditTime`.
+   `<module>.view.*` у стейті через `bind`. Upstash пише сторінки на `structureChanged$`, стейт — з `auditTime`.
    Ще в layout: значення select / switch налаштувань (зміна дає `layout.updated`).
 3. **Ліниві вузли** — скіл «Lazy loading and caching»: `lazy: true` на згорнутих секціях і довгих списках,
    `GET /api/ui/nodes/:id` і `layout.get { nodeId }` на Mac.
@@ -137,10 +143,9 @@
    питання.
 
 Ще не зроблено поза кроками:
-- Модуль `notices` (`agent/src/notices/`, repository + service + DTO, міграція `notice_states`: `id` = id нотісу +
-  версія, напр. `proximity.bluetooth@1`, `dismissedAt`, `remindAt`, `createdAt`); дія `{ module: 'notices', name:
-  'dismiss', params: { id } }`; `remind.after` рахує сервер від `dismissedAt` / `createdAt`. Перше застосування після
-  «Поруч» — сесія, що втрачає систему: `notice` `error`, `sticky: 'bottom'` (`modules/helpers/session-card.ts`).
+- `remind` для одноразових сповіщень (колонка `remindAt` у `notice_states`, сервер рахує `remind.after`). Модуль
+  `notices` уже є (`agent/src/notices/`: сутність `notice_states` з `dismissedAt`, дія `{ module: 'notices', name:
+  'dismiss', params: { id } }` розв'язує `ModulesService`, стейт `notices.dismissed`).
 - Прибрати `UiButton` / `UiButtons` і `UiControl { type: 'button' }`, коли жодна сторінка їх не шле (разом зі Swift).
 - Remote KV Store замість блоків «Upstash» і «Ключі Upstash (на цьому Mac)» на «Мережі»: `section` зі статусом і
   формою `backend` (лише бекенди з адаптером на сервері) · `source` (`config | url`) · `url`; без Envify — таблиця
@@ -201,7 +206,7 @@
   (`buildPowerSettingsBlock`). Виправлення рядка — у будівнику, тоді воно є на кожній сторінці.
 - `power: 'both'` — два ключі: `<key>` (від мережі, зберігає старе значення) і `<key>Battery`; `power: 'battery'` —
   лише на акумуляторі. Блок починається з перемикача «Від мережі | Від акумулятора» (вигляд, не налаштування; старт —
-  поточне джерело з « · зараз», обидва зі стейту `live.system.*`).
+  поточне джерело з « · зараз», обидва зі стейту `mac.view.*`).
 - Вкладка «Налаштування» модуля редагує значення за замовчуванням. Сторінка сесії повторює той самий блок як згорнутий
   розділ «Розширені налаштування» з `target: 'session'`; під кожним рядком «<значення> — за замовчуванням», завжди.
   Ефективне значення рахує сервер.

@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8">
+<style>
+:root{--accent:#ff9b2f;--ok:#3fcf8e;--warn:#f5c542;--violet:#7d6bff;--blue:#4c9dff}
+*{box-sizing:border-box}
+body{margin:0;padding:28px;background:#0e0e10;font-family:-apple-system,"SF Pro Text",Inter,sans-serif;color:#ededef;display:flex;gap:28px;align-items:flex-start}
+.col{width:340px}
+.col h3{margin:0 0 4px;font-size:15px;font-weight:600}
+.col .sub{font-size:12px;color:#8a8a92;margin:0 0 12px}
+.phone{position:relative;width:340px;height:700px;border-radius:34px;overflow:hidden;border:1px solid #2a2a2e}
+.wall{position:absolute;inset:0;background:radial-gradient(120% 70% at 85% 10%,#6b3fa0 0%,transparent 55%),radial-gradient(90% 60% at 10% 90%,#a0522d 0%,transparent 60%),#120d14}
+.page{position:absolute;inset:0;background:rgba(6,4,3,.42)}
+.page .ghost{position:absolute;left:250px;top:120px;width:80px;height:26px;border-radius:13px;background:rgba(63,207,142,.15)}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.45)}
+.drawer{position:absolute;left:0;top:0;bottom:0;width:286px;display:flex;flex-direction:column;border-right:1px solid rgba(255,255,255,.08)}
+/* before */
+.before .drawer{background:#000}
+.before .host{margin:12px 10px;padding:10px 12px;border-radius:12px;background:#141415;border:1px solid #222225;display:flex;gap:10px;align-items:center}
+.before .host b{font-size:14px}.before .host small{font-size:12px;color:#6c6c73}
+.before .it{display:flex;gap:10px;align-items:center;padding:7px 16px;font-size:13.5px;color:rgba(237,237,239,.82)}
+.before .it i{width:14px;height:14px;border:1.5px solid #a3a3aa;border-radius:4px}
+.before .it.on{background:rgba(237,237,239,.11);margin:0 8px;padding:7px 8px;border-radius:8px}
+.before .it.on i{border-color:var(--accent)}
+.before .gt{font-size:11px;color:#6c6c73;padding:10px 16px 6px;letter-spacing:.06em}
+.before .build{margin-top:auto;padding:10px 14px;font-size:11px;color:#6c6c73}
+/* after */
+.after .drawer{background:rgba(28,28,31,.55);backdrop-filter:blur(30px) saturate(150%)}
+.after .host{margin:14px 12px 12px;padding:12px 14px;border-radius:14px;background:rgba(44,44,48,.7);border:1px solid rgba(255,255,255,.09);display:flex;gap:12px;align-items:center}
+.after .host .ic{width:36px;height:36px;border-radius:10px;background:#333338;box-shadow:inset 0 0 0 1px rgba(255,155,47,.4)}
+.after .host b{font-size:16px}.after .host small{font-size:13.5px;color:#9a9aa2}
+.after .it{display:flex;gap:12px;align-items:center;min-height:44px;padding:0 18px;font-size:16px;color:#f2f2f4}
+.after .it i{width:18px;height:18px;border:1.7px solid #b4b4bb;border-radius:5px}
+.after .it.on{background:rgba(242,242,244,.12);margin:0 10px;padding:0 8px;border-radius:10px}
+.after .it.on i{border-color:var(--accent)}
+.after .gt{font-size:12.5px;color:#8f8f97;padding:14px 18px 6px;letter-spacing:.06em}
+.after .banner{margin:0;padding:9px 10px;border-radius:9px;background:rgba(63,207,142,.10);color:var(--ok);font-size:13.5px;display:flex;gap:8px;align-items:flex-start}
+.after .banner small{display:block;font-size:13.5px}
+.after .banner .bolt{font-size:13px;line-height:18px}
+.after .it .g{width:22px;text-align:center;color:#a8a8b0;font-size:16px}
+.after .it .ch{margin-left:auto;color:#8f8f97;font-size:20px}
+.after .hr{height:1px;background:rgba(255,255,255,.08);margin:8px 14px}
+.after .foot{flex:none;padding:8px 12px 14px;border-top:1px solid rgba(255,255,255,.07)}
+.after .mid{flex:1;min-height:0;overflow:hidden;position:relative;-webkit-mask:linear-gradient(#000 88%,transparent)}
+.after .mid .sb{position:absolute;right:3px;top:6px;width:3px;height:120px;border-radius:2px;background:rgba(255,255,255,.25)}
+.after .host{flex:none}
+.after .fab{position:absolute;right:14px;bottom:90px;width:34px;height:34px;border-radius:17px;background:#2a2a2e;border:1px solid rgba(255,255,255,.1);z-index:3}
+.after .build{font-size:12px;color:#8f8f97}
+.before .fab{position:absolute;left:12px;bottom:14px;width:34px;height:34px;border-radius:17px;background:#2a2a2e;border:1px solid rgba(255,255,255,.1)}
+.mark{outline:2px solid var(--blue);outline-offset:2px;border-radius:12px;position:relative}
+.badge{position:absolute;right:6px;top:-9px;font-size:10px;background:var(--blue);color:#fff;padding:1px 6px;border-radius:6px}
+.note{font-size:12px;color:#8a8a92;margin-top:10px;line-height:1.45}
+.panel{width:330px;background:#141415;border:1px solid #222225;border-radius:16px;padding:18px;font-size:13px;line-height:1.5}
+.panel h4{margin:14px 0 6px;font-size:13px}.panel h4:first-child{margin-top:0}
+.lg{display:flex;gap:8px;align-items:center;margin:4px 0}
+.sw{width:22px;height:14px;border-radius:4px}
+.pal{display:flex;gap:6px;margin:6px 0}
+.pal div{flex:1;height:34px;border-radius:6px;font-size:9px;display:flex;align-items:flex-end;padding:3px;color:#ccc}
+</style></head><body>
+
+<div class="col before">
+  <h3>Веб · меню на телефоні — зараз</h3><p class="sub">скріншот 20:04</p>
+  <div class="phone"><div class="wall"></div><div class="page"></div><div class="scrim"></div>
+    <div class="drawer">
+      <div class="host"><div style="width:30px;height:30px;border-radius:9px;background:#1a1a1c"></div><div><b>MaControl</b><br><small>MacBook Air · онла…</small></div></div>
+      <div class="it on"><i></i>Агент</div><div class="it"><i></i>Awake</div><div class="it"><i></i>Sleeper</div><div class="it"><i></i>Поруч</div><div class="it"><i></i>Web UI</div><div class="it"><i></i>Keepers</div><div class="it"><i></i>Telegram</div><div class="it"><i></i>Медіа</div><div class="it"><i></i>Трафік</div><div class="it"><i></i>Пам’ять</div>
+      <div class="gt">СИСТЕМА</div><div class="it"><i></i>Журнал</div><div class="it"><i></i>Стан Mac</div><div class="it"><i></i>Дозволи</div><div class="it"><i></i>Налаштування</div>
+      <div class="build" style="text-decoration:line-through;opacity:.5">Web UI 1.3.0 (521) · e802743</div><div class="fab"></div>
+    </div></div>
+  <p class="note">Чисто чорне тло, фото зникло під меню. Рядки 13.5 px, як на компʼютері. Банера сервера немає. Кнопка розробника лежить на номері збірки.</p>
+</div>
+
+<div class="col after">
+  <h3>Веб · меню на телефоні — пропозиція</h3><p class="sub">значення — заготовки, підбираються в галереї ліби</p>
+  <div class="phone"><div class="wall"></div><div class="page"></div><div class="scrim"></div>
+    <div class="drawer">
+      <div class="host"><div class="ic"></div><div><b>MaControl</b><br><small>MacBook Air · онлайн</small></div></div>
+      <div class="mid">
+       <div class="it"><span class="g">◎</span>Агент</div><div class="it"><span class="g">☀</span>Awake</div><div class="it"><span class="g">☾</span>Sleeper</div><div class="it"><span class="g">⌖</span>Поруч</div><div class="it"><span class="g">◫</span>Web UI</div><div class="it"><span class="g">⛨</span>Keepers</div><div class="it on"><span class="g">✈</span>Telegram</div><div class="it"><span class="g">⁘</span>Tailscale</div><div class="it"><span class="g">◁</span>Медіа</div><div class="it"><span class="g">⇅</span>Трафік<span class=ch>›</span></div><div class="it"><span class="g">▤</span>Пам’ять<span class=ch>›</span></div>
+       <div class="hr"></div><div class="gt">СИСТЕМА</div><div class="it"><span class="g">☰</span>Журнал</div><div class="it"><span class="g">∿</span>Стан Mac</div><div class="it"><span class="g">⊡</span>Дозволи</div><div class="it"><span class="g">⛉</span>Безпека</div><div class="it"><span class="g">⚙</span>Налаштування<span class=ch>›</span></div>
+       <div class="hr"></div><div class="it"><span class="g">✱</span>Debug<span class=ch>›</span></div>
+       <div class="sb"></div>
+      </div>
+      <div class="foot"><div class="banner"><span class="bolt">〰</span><div>Сервер активний<small>Зміни видно одразу</small></div></div></div>
+    </div><div class="fab"></div>
+    </div>
+  <p class="note">Меню — скло над тим самим фото (графіт, не чорне). Рядки 44 px, текст 16 px. Як у Mac-аппці: шапка і футер стоять, скролиться тільки середина. У футері поки лише банер сервера. Версія переїжджає в «Налаштування» — і у вебі, і в Mac-аппці. Кнопка розробника плаває, як і була; місця під неї не резервуємо.</p>
+</div>
+
+<div class="panel">
+  <h4>Легенда</h4>
+  <div class="lg"><div class="sw" style="outline:2px solid var(--blue)"></div>нове</div>
+  <h4>Правило</h4>
+  Телефон має свій розмір кроків (density «comfortable»): усе меню росте разом, без правок по рядках.
+  <h4>Графіт замість чорного (темна тема, ліба Umbra)</h4>
+  <div class="pal"><div style="background:#000">зараз тло</div><div style="background:#0c0c0d">bg-app</div><div style="background:#141415">surface-1</div><div style="background:#1a1a1c">surface-2</div></div>
+  <div class="pal"><div style="background:#161618">графіт тло</div><div style="background:#1c1c1f">bg-app</div><div style="background:#232327">surface-1</div><div style="background:#2b2b30">surface-2</div></div>
+  Другорядний текст світлішає (з #6c6c73 до #8f8f97), щоб не губився. Однаково у вебі й у Mac-аппці.
+  <h4>Версія</h4>
+  Рядок «Версія» на сторінці «Налаштування» в обох клієнтах; з меню прибираємо. У Mac-аппці її в меню й не було.
+  <h4>Банер сервера</h4>
+  Читає стан зв'язку клієнта: активний / не відповідає / недоступний.
+  <h4>Не впевнений</h4>
+  • Графіт для всієї темної теми чи лише для меню й карток? Пропоную для всієї.<br>
+  • На компʼютері рядки меню теж трохи більші (14.5 px) чи лишити?
+</div>
+</body></html>

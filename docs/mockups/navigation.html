@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><title>Навігація: крихти, таби, меню — макет</title>
+<style>
+:root{--card:#161616;--line:#262626;--mut:#8a8a8a;--acc:#ff9f2e;--new:#3d8bff;--mov:#b46bff;--del:#ff5a4e}
+*{box-sizing:border-box}body{margin:0;background:#000;color:#f2f2f2;font:14px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;width:2440px}
+.wrap{display:grid;grid-template-columns:560px 560px 560px 340px 300px;gap:24px;padding:28px}
+.cap{font-size:12px;letter-spacing:.1em;color:var(--mut);text-transform:uppercase;margin:0 0 10px}
+.app{display:grid;grid-template-columns:170px 1fr;background:#0b0b0b;border-radius:14px;overflow:hidden;height:430px}
+.side{background:#111;padding:12px 8px;font-size:13px}.side div{padding:6px 8px;border-radius:7px;color:#ccc}.side .on{background:#262626;color:#fff}
+.side .sub{padding-left:26px;color:var(--mut);font-size:12.5px}.side .sub.on{color:#fff;background:none}.side .deep{padding-left:42px;color:#666;font-size:12px}
+.main{padding:12px 16px;overflow:hidden}
+.head{display:flex;align-items:center;gap:6px;white-space:nowrap;overflow:hidden;font-size:14px;color:var(--mut);height:28px}
+.head b{color:#fff}.head .sep{color:#555}.head .big{font-size:22px;color:#fff;font-weight:700}
+.head .more{background:#262626;border-radius:6px;padding:0 7px;color:#ddd}
+.tabs{display:flex;gap:18px;border-bottom:1px solid var(--line);margin-top:8px;white-space:nowrap;overflow:hidden}.tabs span{padding:7px 0;color:var(--mut)}.tabs .on{color:#fff;border-bottom:2px solid var(--acc)}
+.card{background:var(--card);border-radius:12px;margin-top:12px}.row{padding:11px 14px;border-top:1px solid var(--line);color:#ccc}.row:first-child{border-top:0}
+.b{font-size:10px;border-radius:4px;padding:1px 5px;margin-left:6px;color:#fff;vertical-align:middle;font-weight:500}.new{background:var(--new)}.mov{background:var(--mov)}.del{background:var(--del)}
+.hl-new{outline:2px solid var(--new);outline-offset:2px;border-radius:6px}.hl-mov{outline:2px dashed var(--mov);outline-offset:2px;border-radius:6px}
+.gone{opacity:.45;text-decoration:line-through}
+.note{color:var(--mut);font-size:12px;margin:8px 2px 0;line-height:1.5}
+.narrow{width:340px;background:#0b0b0b;border-radius:14px;padding:12px 14px;margin-bottom:18px}
+.panel{background:#0d0d0d;border-radius:12px;padding:14px 16px;line-height:1.55;font-size:13px}.panel ul{margin:4px 0 10px;padding-left:18px}.panel b{color:#fff}
+.panel h3{font-size:11px;letter-spacing:.12em;color:var(--mut);margin:14px 0 6px;text-transform:uppercase}
+</style></head><body><div class="wrap">
+
+<div>
+ <p class="cap">Зараз · Telegram › Групи</p>
+ <div class="app">
+  <div class="side">
+   <div>Awake</div><div class="on">Telegram</div>
+   <div class="sub">Налаштування</div><div class="sub">Сповіщення</div><div class="sub">Команди</div><div class="sub">Статистика</div>
+   <div class="sub on">Групи</div><div class="deep">Менеджер</div><div class="deep">Налаштування</div>
+   <div>Пам'ять</div><div>Трафік</div>
+  </div>
+  <div class="main">
+   <div class="head"><span>Telegram</span><span class="sep">›</span><span class="big">Групи</span></div>
+   <div class="tabs"><span class="on">Огляд</span><span>Менеджер</span><span>Налаштування</span></div>
+   <div class="card"><div class="row">Вміст сторінки</div><div class="row">…</div></div>
+  </div>
+ </div>
+ <p class="note">Було: дерево в меню на три рівні; крихта поточної сторінки розміром із заголовок; у табах сама сторінка «Огляд» стоїть поруч зі своїми дітьми, і так у кожного модуля — однакові «Огляд» на різних рівнях.</p>
+</div>
+
+<div>
+ <p class="cap">Стане · Telegram</p>
+ <div class="app">
+  <div class="side">
+   <div>Awake</div><div class="on">Telegram</div>
+   <div class="sub hl-mov">Бот</div><div class="sub hl-mov">Менеджер</div>
+   <div>Пам'ять</div><div>Трафік</div>
+  </div>
+  <div class="main">
+   <div class="head hl-new"><b>Telegram</b></div>
+   <div class="tabs hl-new"><span>Бот</span><span>Менеджер</span></div>
+   <div class="card hl-mov"><div class="row">Підключення: ключ API, чат власника <span class="b mov">переїжджає з Бот › Налаштування</span></div><div class="row">Інші загальні налаштування Telegram</div></div>
+  </div>
+ </div>
+ <p class="note">Telegram — своя сторінка із загальними налаштуваннями, а не копія бота. Під ним у меню лише Бот і Менеджер. Таба «Огляд» немає ніде <span class="b del">прибрано</span>.</p>
+</div>
+
+<div>
+ <p class="cap">Стане · Telegram › Бот › Команди</p>
+ <div class="app">
+  <div class="side">
+   <div>Awake</div><div class="on">Telegram</div>
+   <div class="sub on">Бот</div><div class="sub">Менеджер</div>
+   <div>Пам'ять</div><div>Трафік</div>
+  </div>
+  <div class="main">
+   <div class="head hl-new"><span>Telegram</span><span class="sep">›</span><b>Бот</b></div>
+   <div class="tabs"><span>Чати</span><span class="on">Команди</span><span>Сповіщення</span><span>Статистика</span><span>Налаштування</span></div>
+   <div class="card"><div class="row">Вміст «Команди»</div><div class="row">…</div></div>
+  </div>
+ </div>
+ <p class="note">Глибше Бота й Менеджера — лише на сторінці: крихти Telegram › Бот і один рядок табів. Клік на «Бот» у крихтах — сторінка бота (інфо, власник), жоден таб не вибраний. Менеджер так само: Групи, Топіки, Сповіщення, Статистика.</p>
+</div>
+
+<div>
+ <p class="cap">Стане · вузьке вікно</p>
+ <div class="narrow">
+  <div class="head hl-new"><span>Telegram</span><span class="sep">›</span><span class="more">…</span><span class="sep">›</span><b>Повідомлення від дов…</b></div>
+  <div class="tabs"><span class="on">Загальні</span><span>Доступ</span><span>Вигляд</span><span>Ще табу…</span></div>
+ </div>
+ <p class="note">Не влазить: середні крихти ховаються в «…» (меню з ними), остання обрізається трикрапкою. Таби — один рядок, гортаються вбік. Розмір крихт — як у назви рядка, не як заголовок сторінки.</p>
+ <div class="narrow" style="margin-top:14px">
+  <div class="head hl-new"><span style="color:#fff">‹</span><b>Бот</b></div>
+  <div class="tabs"><span>Чати</span><span class="on">Команди</span><span>Сповіщення</span><span>Стат…</span></div>
+ </div>
+ <p class="note">Телефон: «‹» — на рівень вище за ієрархією (не «назад» в історії) і назва поточної.</p>
+</div>
+
+<div class="panel">
+ <b>Легенда</b><br><span class="b new">синє</span> нове · <span class="b del">червоне</span> прибрано · закреслене — зникає з меню
+ <h3>Правило</h3>
+ Один компонент шапки на всі сторінки. Крихти — шлях за ієрархією до сторінки з табами; таби — лише її діти. Сервер дає тільки ієрархію й назви, навігацією не керує.
+ <h3>Вирішено</h3>
+ <ul><li>Меню: модулі й один рівень під ними (Telegram → Бот, Менеджер).</li><li>Telegram — загальні налаштування; Бот і Менеджер — свої сторінки.</li><li>Таба «Огляд» немає; сторінка модуля — крихта.</li><li>Навігацію веде окремий агент; зміни сторінок її не чіпають.</li><li>Спершу веб, Mac — після вашого «так» на збірку.</li></ul>
+ <h3>Не впевнений</h3>
+ <ul><li>Назви сторінок і табів у макеті — приклади.</li></ul>
+</div>
+
+</div></body></html>

@@ -1,0 +1,68 @@
+<!doctype html><html lang="uk"><head><meta charset="utf-8"><title>Список: інструменти зверху одним блоком</title><style>
+:root{--card:#161616;--line:#262626;--mut:#8a8a8a;--acc:#ff9f2e;--new:#3d8bff;--mov:#b46bff;--del:#ff5a4e;--ok:#46c37b}
+*{box-sizing:border-box}body{margin:0;background:#000;color:#f2f2f2;font:15px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;width:1740px}
+.wrap{display:grid;grid-template-columns:repeat(4,390px);gap:26px;padding:28px}
+h1{font-size:19px;margin:0 0 10px}h1 small{color:var(--mut);font-size:12px;font-weight:400;margin-left:8px}
+h2{font-size:11px;letter-spacing:.12em;color:var(--mut);margin:18px 0 8px;text-transform:uppercase}
+.phone{background:#121212;border-radius:22px;padding:12px;position:relative;overflow:hidden}
+.top{display:flex;align-items:center;gap:12px;padding:6px 4px 10px}.top b{font-size:17px}
+.tabs{display:flex;gap:20px;border-bottom:1px solid var(--line);margin-bottom:12px;padding:0 4px}.tabs span{padding:10px 0;color:var(--mut)}.tabs .on{color:#fff;border-bottom:2px solid var(--acc)}
+.card{background:var(--card);border-radius:14px}
+.pad{padding:8px 14px}
+.bar{display:flex;gap:8px;align-items:center}
+.in{flex:1;height:40px;border:1px solid #333;border-radius:10px;padding:0 12px;display:flex;align-items:center;justify-content:space-between;color:#777;background:#0d0d0d}
+.ib{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#bbb;font-size:17px}
+.tree{font:13px ui-monospace,Menlo,monospace;padding:8px 10px;line-height:26px;background:#1d1d1d;border-radius:8px;margin-top:8px}.tree .m{color:#666}.tree .n{color:#ff8a4c}
+.seg{display:flex;background:#2a2a2a;border-radius:9px;padding:3px;font-size:12px}.seg span{padding:5px 10px;border-radius:7px;color:#bbb}.seg .on{background:#0d0d0d;color:#fff}
+.chead{display:flex;justify-content:space-between;align-items:center}.chead b{font-size:14px}
+.bars{display:flex;align-items:flex-end;gap:7px;height:110px;margin-top:12px;border-top:1px dashed #262626;padding-top:6px}.bars i{flex:1;background:var(--acc);border-radius:2px;opacity:.85}
+.pick{font-size:12px;color:var(--mut);margin-top:6px}
+.b{font-size:10px;border-radius:4px;padding:1px 5px;margin-left:6px;color:#fff;vertical-align:middle;font-weight:500}.new{background:var(--new)}.mov{background:var(--mov)}.bad{background:var(--del)}.fut{background:#555}
+.hl-new{outline:2px solid var(--new);outline-offset:2px;border-radius:10px}.hl-mov{outline:2px dashed var(--mov);outline-offset:2px;border-radius:10px}.hl-bad{outline:2px solid var(--del);outline-offset:2px;border-radius:10px}.hl-fut{outline:2px dashed #666;outline-offset:2px;border-radius:10px}
+.note{color:var(--mut);font-size:12px;margin:10px 2px;line-height:1.5}
+/* дерево компонентів */
+.tr{font:12.5px ui-monospace,Menlo,monospace;background:#0d0d0d;border-radius:12px;padding:12px 14px;line-height:1.75}
+.tr div{white-space:nowrap}.tr .c{color:#9a9a9a}.tr .lib{color:#7fb6ff}.tr .app{color:#ffb86b}.tr .gone{color:#666;text-decoration:line-through}
+.tr .i1{padding-left:16px}.tr .i2{padding-left:32px}.tr .i3{padding-left:48px}.tr .i4{padding-left:64px}
+.panel{background:#0d0d0d;border-radius:14px;padding:14px 16px;line-height:1.55;font-size:13px}.panel ul{margin:4px 0 10px;padding-left:18px}.panel b{color:#fff}
+table{border-collapse:collapse;width:100%;font-size:12.5px;margin:6px 0 12px}td,th{border-bottom:1px solid #222;padding:6px 4px;text-align:left;vertical-align:top}th{color:var(--mut);font-weight:500}
+.y{color:var(--ok)}.x{color:var(--del)}
+</style></head><body><div class="wrap">
+<div class="col"><h1>Web UI · Вхід <small>зараз</small></h1>
+<div class="phone"><div class="top">☰ <b>Web UI</b></div><div class="tabs"><span>Ключі</span><span class="on">Вхід</span></div>
+<div class="card"><div class="pad" style="color:var(--mut);font-size:12px;letter-spacing:.08em">СЕСІЇ · 3</div>
+<div class="pad hl-bad" style="display:flex;justify-content:space-between"><span>Сортування</span><span style="color:#bbb">Остання активність ⌄</span></div>
+<div class="pad hl-bad"><div class="seg" style="display:inline-flex"><span class="on">Вкладки</span><span>Список</span></div></div>
+<div class="pad hl-bad"><div class="seg" style="display:inline-flex"><span class="on">Усі 3</span><span>Mac app 1</span><span>Tailscale 1</span><span>LAN 1</span></div></div>
+<div style="display:flex;gap:10px;align-items:center;padding:10px 14px;border-top:1px solid #222"><span style="color:var(--acc)">🔑</span><div style="flex:1"><div>MacBook Air</div><div style="color:var(--mut);font-size:12px">Запит 18:52 · Mac app</div></div><span style="color:var(--ok);font-size:12px">Активна</span><span style="color:#888">⋯</span></div><div style="display:flex;gap:10px;align-items:center;padding:10px 14px;border-top:1px solid #222"><span style="color:var(--acc)">🔑</span><div style="flex:1"><div>iPhone</div><div style="color:var(--mut);font-size:12px">Запит 18:40 · Tailscale</div></div><span style="color:var(--ok);font-size:12px">Активна</span><span style="color:#888">⋯</span></div><div style="display:flex;gap:10px;align-items:center;padding:10px 14px;border-top:1px solid #222"><span style="color:var(--acc)">🔑</span><div style="flex:1"><div>Chrome · Linux</div><div style="color:var(--mut);font-size:12px">Запит 17:05 · LAN</div></div><span style="color:var(--ok);font-size:12px">Активна</span><span style="color:#888">⋯</span></div></div></div>
+<p class="note">Сортування — окремий рядок налаштування, вигляд — окремий тулбар, фільтр (вкладки входу) — ще окремо, і все це в одній картці зі списком. Пошуку тут немає, а на інших списках він стоїть ще одним рядком.</p></div>
+
+<div class="col"><h1>Web UI · Вхід <small>має бути</small></h1>
+<div class="phone"><div class="top">☰ <b>Web UI</b></div><div class="tabs"><span>Ключі</span><span class="on">Вхід</span></div>
+<div class="card pad hl-new"><div class="bar"><div class="in">Пошук<span>⌕</span></div><div class="ib" title="Сортування">⇅</div><div class="ib" title="Вигляд">☷</div></div>
+<div style="margin-top:8px"><div class="seg" style="display:inline-flex"><span class="on">Усі 3</span><span>Mac app 1</span><span>Tailscale 1</span><span>LAN 1</span></div></div></div>
+<div style="height:10px"></div>
+<div class="card"><div class="pad" style="color:var(--mut);font-size:12px;letter-spacing:.08em">СЕСІЇ · 3</div><div style="display:flex;gap:10px;align-items:center;padding:10px 14px;border-top:1px solid #222"><span style="color:var(--acc)">🔑</span><div style="flex:1"><div>MacBook Air</div><div style="color:var(--mut);font-size:12px">Запит 18:52 · Mac app</div></div><span style="color:var(--ok);font-size:12px">Активна</span><span style="color:#888">⋯</span></div><div style="display:flex;gap:10px;align-items:center;padding:10px 14px;border-top:1px solid #222"><span style="color:var(--acc)">🔑</span><div style="flex:1"><div>iPhone</div><div style="color:var(--mut);font-size:12px">Запит 18:40 · Tailscale</div></div><span style="color:var(--ok);font-size:12px">Активна</span><span style="color:#888">⋯</span></div><div style="display:flex;gap:10px;align-items:center;padding:10px 14px;border-top:1px solid #222"><span style="color:var(--acc)">🔑</span><div style="flex:1"><div>Chrome · Linux</div><div style="color:var(--mut);font-size:12px">Запит 17:05 · LAN</div></div><span style="color:var(--ok);font-size:12px">Активна</span><span style="color:#888">⋯</span></div></div></div>
+<p class="note">Верхній блок <span class="b new">нове</span>: пошук, сортування (⇅ — меню з варіантами), вигляд (☷ — Вкладки / Список), під ними фільтр. Нижній блок — тільки список. Сортування переїжджає з рядка налаштувань <span class="b mov">переїжджає</span>, але так само зберігається на сервері.</p></div>
+
+<div class="col"><h1>З чого складається <small>має бути</small></h1>
+<div class="tr">
+<div><span class="app">ItemsNode</span> <span class="c">(аппка, вузол items)</span></div>
+<div class="i1"><span class="lib">ListLayout</span> <span class="c">— лояут з ліби, два блоки</span></div>
+<div class="i2"><span class="c">head:</span> <span class="lib">BlockLayout</span> <span class="c">(та сама рамка)</span></div>
+<div class="i3"><span class="c">search:</span> <span class="lib">SearchInput</span></div>
+<div class="i3"><span class="c">sort:</span> <span class="lib">DotMenu</span> <span class="c">з варіантами</span></div>
+<div class="i3"><span class="c">view:</span> <span class="lib">DotMenu</span> <span class="c">/ Segmented</span></div>
+<div class="i3"><span class="c">filters:</span> <span class="lib">ButtonGroup</span> <span class="c">/ Select, якщо &gt; 5</span></div>
+<div class="i2"><span class="c">body:</span> <span class="c">список рядків</span></div>
+<div class="gone i1">Toolbar · u-items-tabs · окремий рядок сортування</div>
+</div>
+<p class="note">Лояут не знає, що таке сесії: він бере слоти (пошук, сортування, вигляд, фільтри) як дані і сам кладе їх у верхній блок. Те саме для всіх списків: Вхід, процеси в Пам'яті й Трафіку, Debug · Події (там фільтри, пауза, очистити).</p></div>
+
+<div class="col"><h1>Панель</h1><div class="panel">
+<b>Легенда</b><ul><li><span class="b new">нове</span> синя рамка — з'являється</li><li><span class="b mov">переїжджає</span> — те саме, інше місце</li><li>червона рамка — розкидане зараз</li></ul>
+<b>Правило</b><ul><li>Усе, що керує списком (пошук, фільтр, сортування, вигляд), — один верхній блок-лояут. Список — окремий блок під ним.</li></ul>
+<b>Вирішено</b><ul><li>Це лояут у лібі (ListLayout) над тією ж рамкою BlockLayout, а не розмітка в аппці.</li><li>Сортування лишається налаштуванням сервера, міняється тільки місце.</li></ul>
+<b>Не впевнений</b><ul><li>«Вигляд: колом чи списком» — це «Вкладки / Список», як зараз, чи новий вигляд плиткою?</li><li>На телефоні сортування і вигляд — іконками в рядку пошуку (як тут) чи в шестерні?</li><li>Кількість «Сесії · 3» — у шапці списку (як тут) чи у верхньому блоці?</li></ul>
+<p class="note">Сесії й час — заглушки.</p></div></div>
+</div></body></html>

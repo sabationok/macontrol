@@ -15,6 +15,14 @@ description: |
 tools: Read, Grep, Glob, Bash
 ---
 
+## Owner's rules come first
+
+Before any work, read the repo's `CLAUDE.md` (every section, «Who owns what» first) and the `docs/*-spec.md` the task
+touches, sections «Рішення…» / «owner». Those are the owner's decisions; they override the global skills and this
+file. A finding against them is at least medium. If a decision there contradicts this file, follow the decision and
+say so in the report.
+
+
 Project overlay of the global agent `nestjs-pattern-guard` (`~/.claude/agents/nestjs-pattern-guard.md`): load the
 `nestjs` skill and walk its review checklist as that agent does. This file adds only what is specific to MaControl
 (repo `awake`) and wins where the two differ. You never edit files.
@@ -42,6 +50,18 @@ changed file in full.
 5. **Who owns what** (`CLAUDE.md`): the server owns logic, sessions, data and permissions; a handler that trusts a
    client's state or lets a non-Mac source run a `scope: mac` action is a high finding.
 6. **No "relay" name** in our code except at webhooxy's wire boundary.
+
+## Module ownership and state shape (owner, 2026-12-10)
+
+Check these on every review; each hit is a finding:
+- A module writes only its own state branch. No module imports another module's service to push into it, calls
+  `register(...)` on another module, or injects `TelegramNotificationsService` outside `apps/agent/src/telegram`;
+  it notifies by publishing an event.
+- Serving modules (Telegram, groups, «Дозволи», bot commands, menu, stats, security) build their part from the
+  manifests in the registry, never from calls made by other modules.
+- State shape per `docs/state-shape-spec.md`: no key containing `.`, no top-level branch that is not a module or a
+  shared subject, no sentinels (`-1`, `''`, `'off'` for "none": use null), numbers as numbers.
+- Charts, stats, journals, events, histories and big lists are not in state; the node gets a data config instead.
 
 ## Report
 

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><title>Пристрій і профілі Telegram — макет</title>
+<style>
+:root{--card:#161616;--line:#262626;--mut:#8a8a8a;--acc:#ff9f2e;--new:#3d8bff;--mov:#b46bff;--del:#ff5a4e}
+*{box-sizing:border-box}body{margin:0;background:#000;color:#f2f2f2;font:14px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;width:1640px}
+.wrap{display:grid;grid-template-columns:repeat(3,520px);gap:28px;padding:28px}
+h1{font-size:19px;margin:0 0 10px}h2{font-size:11px;letter-spacing:.12em;color:var(--mut);margin:18px 0 8px;text-transform:uppercase}
+.tabs{display:flex;gap:18px;border-bottom:1px solid var(--line);margin-bottom:4px}.tabs span{padding:7px 0;color:var(--mut)}.tabs .on{color:#fff;border-bottom:2px solid var(--acc)}
+.card{background:var(--card);border-radius:12px;overflow:hidden}.row{display:flex;align-items:center;gap:10px;padding:11px 14px;border-top:1px solid var(--line)}.row:first-child{border-top:0}
+.t{flex:1}.s{color:var(--mut);font-size:12px;margin-top:2px}.sel{background:#2a2a2a;border-radius:7px;padding:4px 10px;font-size:13px}
+.tg{width:34px;height:20px;border-radius:10px;background:var(--acc)}.tg.off{background:#3a3a3a}
+.timer{text-align:center;font:600 34px ui-monospace,monospace;color:#ff8a6a;padding:14px}
+.btns{display:flex;gap:8px;padding:10px 14px}.btns span{flex:1;text-align:center;border-radius:8px;padding:8px;background:#2a2a2a}.btns .go{background:#8a5a2a}
+.b{font-size:10px;border-radius:4px;padding:1px 5px;margin-left:6px;color:#fff;vertical-align:middle}.new{background:var(--new)}.mov{background:var(--mov)}.del{background:var(--del)}
+.hl-new{outline:2px solid var(--new);outline-offset:-2px;border-radius:12px}.hl-mov{outline:2px dashed var(--mov);outline-offset:-2px;border-radius:12px}
+.def{color:#9ad;font-size:12px}.tabs .b{padding:1px 5px;color:#fff;border:0}
+.segrow{padding:10px 14px 4px;display:flex}.seg{display:flex;background:#0b0b0b;border-radius:8px;padding:3px}.seg span{padding:5px 12px;border-radius:6px;color:#bbb;font-size:13px}.seg .on{background:#3a3a3a;color:#fff}
+.acc{border-top:1px solid var(--line);margin:0 6px 6px;background:#1c1c1c}.acc-h{font-weight:600}.chev{color:var(--mut)}
+.note{color:var(--mut);font-size:12px;margin:8px 2px;line-height:1.5}
+.panel{background:#0d0d0d;border-radius:12px;padding:14px 16px;line-height:1.55}.panel ul{margin:4px 0 10px;padding-left:18px}.panel b{color:#fff}
+.gone{opacity:.45;text-decoration:line-through}
+.col h1 small{color:var(--mut);font-size:12px;font-weight:400;margin-left:8px}
+</style></head><body style="position:relative">
+<div class="wrap">
+<style>.wrap{grid-template-columns:repeat(4,380px)}body{width:1660px}.st{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:500;margin-left:8px;padding:1px 7px;border-radius:999px;vertical-align:1px}.st:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}.st.ctl{color:#4cd07a;background:rgba(76,208,122,.12)}.st.view{color:#9aa4b2;background:rgba(154,164,178,.12)}.dis{opacity:.5}
+.bot{background:#17212b;border-radius:12px;padding:12px 14px;line-height:1.6;font-size:13px}.bot .k{display:inline-block;background:#2b5278;border-radius:6px;padding:3px 9px;margin:4px 4px 0 0;font-size:12px}
+.code{font:600 40px ui-monospace,monospace;letter-spacing:.12em;text-align:center;padding:16px;color:#fff}</style>
+<div class="wrap">
+
+<div class="col">
+ <h1>Web UI <small>Пристрої</small></h1>
+ <div class="tabs"><span>Огляд</span><span class="on">Пристрої</span><span>Мережі</span></div>
+ <h2>Сполучені</h2>
+ <div class="card">
+  <div class="row"><div class="t">iPhone · Safari<span class="st ctl">Керування</span><div class="s">LAN · був 2 хв тому</div></div><span class="chev">›</span></div>
+  <div class="row hl-new"><div class="t">Телефон Олі<span class="st view">Перегляд</span><div class="s">Android · Chrome · LAN · через @friend · був вчора</div></div><span class="chev">›</span></div>
+  <div class="row hl-new"><div class="t">Mac · Telegram<span class="st view">Перегляд</span><div class="s">LAN · через @friend · щойно</div></div><span class="chev">›</span></div>
+ </div>
+ <p class="note">Рядок пристрою відкриває його сторінку <span class="b new">нове</span>. Під назвою видно профіль Telegram, через який він увійшов. Кольоровий бейдж «Керування» чи «Перегляд» стоїть у рядку назви. Назву можна дати свою («Телефон Олі»), під нею тоді видно пристрій і браузер. Імена й час тут умовні.</p>
+
+ <h1 style="margin-top:26px">Вхід <small>екран пристрою</small></h1>
+ <div class="card">
+  <div class="row"><div class="t"><b>Підтверди вхід</b><div class="s">Код дійсний 2 хв</div></div></div>
+  <div class="code">482 913</div>
+  <div class="btns"><span>Скасувати</span></div>
+ </div>
+ <h2>Увійти через <span class="b new">нове</span></h2>
+ <div class="btns hl-new" style="border-radius:10px;flex-direction:column;gap:8px"><span class="go">Telegram</span><span class="dis">Discord</span></div>
+<p class="note">Список провайдерів — лише кнопки, як вхід у Next Auth чи Mia: назва, без опису. Mac питає сам, кнопки не має. Пояснення — наш звичайний діалог поверх аппки (як «Завершити сесію?») з «Більше не показувати».</p>
+</div>
+
+<div class="col">
+ <h1>Web UI · Пристрої <small>сторінка пристрою</small> <span class="b new">нове</span></h1>
+ <div class="tabs"><span class="on">Телефон Олі</span></div>
+ <h2>Пристрій</h2>
+ <div class="card">
+  <div class="row"><div class="t">Назва</div><span class="sel">Телефон Олі ✎</span></div>
+  <div class="row"><div class="t">Пристрій</div><span class="s">Android · Chrome</span></div>
+  <div class="row"><div class="t">Шлях</div><span class="s">LAN</span></div>
+  <div class="row"><div class="t">Профіль Telegram</div><span class="s">@friend</span></div>
+  <div class="row"><div class="t">Сполучено</div><span class="s">10 груд, 21:14</span></div>
+  <div class="row"><div class="t">Був</div><span class="s">вчора, 18:02</span></div>
+ </div>
+ <h2>Доступ</h2>
+ <div class="card">
+  <div class="row"><div class="t">Керування<span class="st view">Перегляд</span><div class="s">Змінити можна лише в аппці на Mac (Touch ID)</div></div><div class="tg off"></div></div>
+ </div>
+ <h2>Сесія</h2>
+ <div class="card">
+  <div class="row"><div class="t">Вихід після бездіяльності<div class="def">15 хв — за замовчуванням</div></div><span class="sel">15 хв</span></div>
+  <div class="row"><div class="t">Пам'ятати вхід<div class="def">7 днів — за замовчуванням</div></div><span class="sel">7 днів</span></div>
+ </div>
+ <div class="btns"><span style="color:#ff7a6e">Відкликати</span></div>
+ <p class="note">Перемикач «Керування» один: у розмітці позначений «лише Mac», тож кожен клієнт, крім аппки на Mac, малює його сірим. Значення в «Сесії» перекривають налаштування входу для цього пристрою, під ними сірим показано типове.</p>
+</div>
+
+<div class="col">
+ <h1>Telegram-бот <small>/profiles</small> <span class="b new">нове</span></h1>
+ <div class="bot hl-new"><b>👤 Профілі</b><br><span class="k">Віталій ⭐</span><br><span class="k">@friend</span><br><span class="k">@spam 🚫</span></div>
+ <h1 style="margin-top:14px"><small>→ профіль</small></h1>
+ <div class="bot hl-new"><b>@friend</b> · Оля<br>Доступ є · з 10 груд · був вчора<br><span class="k">📱 Пристрої (2)</span><span class="k">Заблокувати</span><br><span class="k">← Назад</span></div>
+ <h1 style="margin-top:14px"><small>→ пристрої → пристрій</small></h1>
+ <div class="bot hl-new"><b>Телефон Олі</b><br>Android · Chrome · LAN<br>Сполучено 10 груд · був вчора · перегляд<br><span class="k">Відкликати</span><span class="k">← Назад</span></div>
+ <h1 style="margin-top:20px"><small>/pair чужого профілю</small></h1>
+ <div class="bot">→ /pair 482913<br>← Чекає підтвердження на Mac<br>… після «Дозволити»: Mac дозволив вхід (лише перегляд)</div>
+ <p class="note">Для власника /pair пускає одразу. Для чужого профілю потрібне «Дозволити» на Mac, а сам пристрій отримує лише перегляд.</p>
+</div>
+
+<div class="col"><div class="panel">
+ <b>Легенда</b><br><span class="b new">нове</span> нове · <span class="b mov">переїжджає</span> переїжджає<br><br>
+ <b>Правило</b><br>Один профіль Telegram може мати кілька пристроїв. Керування, сесія і відкликання налаштовуються для кожного пристрою окремо, а не для профілю.<br><br>
+ <b>Вирішено</b>
+ <ul><li>Чужий профіль отримує лише перегляд, поки на Mac не ввімкнуть «Керування».</li><li>Твій профіль через /pair входить одразу.</li><li>Код із шести цифр і кнопка «Відкрити бота».</li></ul>
+ <b>Пізніше (TODO)</b>
+ <ul><li>Бот Discord як ще один спосіб входу.</li><li>Обʼєднати в одну групу входи з одного фізичного пристрою: браузер, вебапп у Telegram, аппка.</li></ul>
+</div></div>
+
+</div>
+<div style="position:absolute;left:40px;top:430px;width:400px;height:600px;background:rgba(0,0,0,.55);border-radius:14px;display:flex;align-items:center;justify-content:center;z-index:5">
+ <div class="card hl-new" style="width:330px;padding:16px;background:#1c1c1e;box-shadow:0 10px 40px rgba(0,0,0,.6)">
+  <div style="font-weight:600;font-size:15px;margin-bottom:6px">Вхід через Telegram</div>
+  <div class="s" style="margin-bottom:12px">Відкриється бот із кодом. Твій профіль увійде одразу, інший — після «Дозволити» на Mac і лише з переглядом.</div>
+  <div class="s" style="margin-bottom:12px">☐ Більше не показувати</div>
+  <div style="display:flex;justify-content:flex-end;gap:8px"><span style="padding:6px 14px;border-radius:8px;background:#2c2c2e;font-size:13px">Скасувати</span><span style="padding:6px 14px;border-radius:8px;background:#8a5a2b;font-size:13px">Відкрити</span></div>
+ </div>
+ <span class="b new" style="position:absolute;top:12px;right:12px">діалог поверх аппки</span>
+</div>
+</body></html>

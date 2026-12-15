@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><title>JSON-в'ювер: шестерня, повний екран, масштаб — макет</title>
+<style>
+:root{--card:#161616;--line:#262626;--mut:#8a8a8a;--acc:#ff9f2e;--new:#3d8bff;--mov:#b46bff;--del:#ff5a4e}
+*{box-sizing:border-box}body{margin:0;background:#000;color:#f2f2f2;font:15px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;width:1700px}
+.wrap{display:grid;grid-template-columns:repeat(4,390px);gap:26px;padding:28px}
+h1{font-size:19px;margin:0 0 10px}h1 small{color:var(--mut);font-size:12px;font-weight:400;margin-left:8px}
+h2{font-size:11px;letter-spacing:.12em;color:var(--mut);margin:16px 0 8px;text-transform:uppercase}
+.phone{background:#121212;border-radius:22px;padding:12px;min-height:700px;position:relative;overflow:hidden}
+.top{display:flex;align-items:center;gap:12px;padding:6px 4px 10px}.top b{font-size:17px}.top .r{margin-left:auto;color:var(--mut);font-size:14px}
+.tabs{display:flex;gap:20px;border-bottom:1px solid var(--line);margin-bottom:12px;padding:0 4px}.tabs span{padding:10px 0;color:var(--mut)}.tabs .on{color:#fff;border-bottom:2px solid var(--acc)}
+.tabs.lg span{padding:13px 0;font-size:16px}
+.card{background:var(--card);border-radius:14px;padding:10px}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.in{flex:1;min-width:150px;height:44px;border:1px solid #333;border-radius:10px;padding:0 12px;display:flex;align-items:center;color:#777;background:#0d0d0d}
+.seg{display:flex;background:#2a2a2a;border-radius:10px;padding:3px}.seg span{padding:9px 14px;border-radius:8px;color:#bbb}.seg .on{background:#0d0d0d;color:#fff}
+.ib{width:44px;height:44px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#bbb;font-size:18px;background:#1f1f1f}
+.tree{font:13px ui-monospace,Menlo,monospace;padding:8px 2px;line-height:30px}.tree .m{color:#666}.tree .n{color:#ff8a4c}.tree .s{color:#7fd18b}
+.tree.big{font-size:16px;line-height:36px}
+.menu{position:absolute;right:14px;top:205px;width:340px;background:#222;border:1px solid #333;border-radius:14px;box-shadow:0 12px 40px #000c;padding:6px}
+.mi{padding:12px;border-radius:9px;display:flex;align-items:center;gap:10px}.mi+.mi{border-top:1px solid #2e2e2e}.mi .t{flex:1}.mi .t .b{display:table;margin:4px 0 0}
+.step{display:flex;align-items:center;gap:6px}.step span{background:#333;border-radius:7px;padding:4px 10px}
+.full{position:absolute;inset:0;background:#0b0b0b;padding:14px}
+.b{font-size:10px;border-radius:4px;padding:1px 5px;margin-left:6px;color:#fff;vertical-align:middle;font-weight:500}.new{background:var(--new)}.mov{background:var(--mov)}
+.hl-new{outline:2px solid var(--new);outline-offset:2px;border-radius:10px}.hl-mov{outline:2px dashed var(--mov);outline-offset:2px;border-radius:10px}
+.gone{opacity:.4;text-decoration:line-through}
+.note{color:var(--mut);font-size:12px;margin:10px 2px;line-height:1.5}
+.panel{background:#0d0d0d;border-radius:14px;padding:14px 16px;line-height:1.55;font-size:13px}.panel ul{margin:4px 0 10px;padding-left:18px}.panel b{color:#fff}
+.sz{display:flex;gap:8px;align-items:flex-end;margin:6px 0 10px}.sz .seg span{padding:5px 9px;font-size:12px}.sz .seg.md span{padding:8px 12px;font-size:14px}.sz .seg.lg span{padding:11px 15px;font-size:16px}
+</style></head><body>
+<div class="wrap">
+
+<div class="col">
+ <h1>Debug · Стейт <small>зараз, телефон</small></h1>
+ <div class="phone">
+  <div class="top">☰ <b>Debug</b><span class="r">Забути пристрій</span></div>
+  <div class="tabs"><span>Події</span><span class="on">Стейт</span><span>Сторінки</span><span>Індекс</span></div>
+  <div class="card">
+   <div class="bar"><div class="in">Шлях: live.awake</div><div class="seg"><span class="on">Дерево</span><span>Текст</span></div></div>
+   <div class="bar" style="margin-top:8px"><div class="ib">⧉</div></div>
+   <div class="tree">⌄ awake <span class="m">{4}</span><br>&nbsp;&nbsp;⌄ settings <span class="m">{5}</span><br>&nbsp;&nbsp;&nbsp;&nbsp;⌄ duration <span class="m">{2}</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;ac : <span class="n">120</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;battery : <span class="n">120</span><br>&nbsp;&nbsp;&nbsp;&nbsp;⌄ display <span class="m">{1}</span> ⧉<br>&nbsp;&nbsp;&nbsp;&nbsp;› battery <span class="m">{1}</span></div>
+  </div>
+ </div>
+ <p class="note">Панель в'ювера не влазить у ширину: перемикач стоїть поруч із полем, а кнопка копіювання переноситься в окремий порожній рядок. Таби сторінки дрібні, а розміру їм не задати.</p>
+</div>
+
+<div class="col">
+ <h1>Debug · Стейт <small>нове, телефон</small></h1>
+ <div class="phone">
+  <div class="top">☰ <b>Debug</b><span class="r">Забути пристрій</span></div>
+  <div class="tabs lg hl-new"><span>Події</span><span class="on">Стейт</span><span>Сторінки</span><span>Індекс</span></div>
+  <div class="card">
+   <div class="bar"><div class="in">Шлях: live.awake</div><div class="ib hl-new">⚙</div></div>
+   <div class="tree">⌄ awake <span class="m">{4}</span><br>&nbsp;&nbsp;⌄ settings <span class="m">{5}</span><br>&nbsp;&nbsp;&nbsp;&nbsp;⌄ duration <span class="m">{2}</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;ac : <span class="n">120</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;battery : <span class="n">120</span><br>&nbsp;&nbsp;&nbsp;&nbsp;⌄ display <span class="m">{1}</span><br>&nbsp;&nbsp;&nbsp;&nbsp;› battery <span class="m">{1}</span></div>
+  </div>
+  <div class="menu">
+   <div class="mi hl-mov"><span class="t">Вигляд<span class="b mov">переїжджає з панелі</span></span><div class="seg"><span class="on">Дерево</span><span>Текст</span></div></div>
+   <div class="mi hl-new"><span class="t">Текст<span class="b new">нове</span></span><div class="step"><span>A−</span>100%<span>A+</span></div></div>
+   <div class="mi hl-new"><span class="t">На весь екран<span class="b new">нове</span></span>⤢</div>
+   <div class="mi hl-mov"><span class="t">Копіювати JSON<span class="b mov">переїжджає з панелі</span></span>⧉</div>
+  </div>
+ </div>
+ <p class="note">У панелі лишаються поле шляху й шестерня. Меню під шестернею має перемикач «Дерево / Текст», масштаб тексту, повний екран і копіювання. Таби сторінки беруть свій розмір із щільності пристрою (тут більший, для телефона).</p>
+</div>
+
+<div class="col">
+ <h1>JSON · на весь екран <small>нове</small></h1>
+ <div class="phone">
+  <div class="full hl-new">
+   <div class="bar"><div class="in">Шлях: live.awake</div><div class="ib">⚙</div><div class="ib">✕</div></div>
+   <div class="tree big">⌄ awake <span class="m">{4}</span><br>&nbsp;&nbsp;⌄ settings <span class="m">{5}</span><br>&nbsp;&nbsp;&nbsp;&nbsp;⌄ duration <span class="m">{2}</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;ac : <span class="n">120</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;battery : <span class="n">120</span><br>&nbsp;&nbsp;&nbsp;&nbsp;⌄ display <span class="m">{1}</span><br>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;› off <span class="m">{2}</span><br>&nbsp;&nbsp;&nbsp;&nbsp;› battery <span class="m">{1}</span><br>&nbsp;&nbsp;&nbsp;&nbsp;› lock <span class="m">{1}</span><br>&nbsp;&nbsp;&nbsp;&nbsp;› stop <span class="m">{2}</span><br>&nbsp;&nbsp;› draft <span class="m">{4}</span><br>&nbsp;&nbsp;› state <span class="m">{3}</span><br>&nbsp;&nbsp;› live <span class="m">{6}</span></div>
+  </div>
+ </div>
+ <p class="note">В'ювер відкривається поверх усього. Масштаб тексту тут 120% і зберігається на цьому пристрої. ✕ закриває повний екран і повертає туди, де був.</p>
+</div>
+
+<div class="col">
+ <h1>Панель</h1>
+ <div class="panel">
+  <b>Легенда:</b> <span class="b new">нове</span> синя рамка — з'являється; <span class="b mov">переїжджає з …</span> фіолетовий пунктир — переноситься.<br><br>
+  <b>Правило:</b> в'ювер — компонент бібліотеки з необов'язковими слотами: шапка, футер, контекстне меню. Перемикачі режимів, масштаб і повний екран живуть у меню під шестернею, а не в панелі.<br><br>
+  <b>Розмір табів</b> іде від щільності й масштабу пристрою, як у кнопок: у табів є розмір sm, md або lg, а телефон бере більший.
+  <div class="sz"><div class="seg"><span class="on">sm</span><span>Текст</span></div><div class="seg md"><span class="on">md</span><span>Текст</span></div><div class="seg lg"><span class="on">lg</span><span>Текст</span></div></div>
+  <b>Де це робиться:</b> у бібліотеці umbra-ui (в'ювер, таби, сегменти), а застосунок тільки бере готове. Латки в застосунку немає.<br><br>
+  <b>Не впевнений:</b>
+  <ul>
+   <li>Розмір — це про таби сторінки (Події, Стейт…) чи і про перемикач «Дерево / Текст»? На макеті обидва.</li>
+   <li>Масштаб тексту в'ювера зберігати окремо на кожному пристрої (так на макеті) чи один для всіх?</li>
+   <li>Копіювання значення з рядка: показувати іконку лише в рядку, на який натиснули, а не в кожному?</li>
+  </ul>
+  Назви, значення і відсотки тут умовні.
+ </div>
+</div>
+
+</div>
+</body></html>

@@ -16,6 +16,12 @@
       "runtimeExecutable": "scripts/web-preview.sh",
       "runtimeArgs": [],
       "port": 3219
+    },
+    {
+      "name": "server-preview",
+      "runtimeExecutable": "scripts/server-preview.sh",
+      "runtimeArgs": [],
+      "port": 47811
     }
   ]
 }

@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><title>Debug — макет</title>
+<style>
+:root{--card:rgba(40,40,42,.78);--line:rgba(255,255,255,.08);--mut:#8a8a8a;--acc:#ff9f2e;--new:#3d8bff;--mov:#b46bff}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(135deg,#2b2a28,#1d2326 60%,#262220);color:#f2f2f2;font:14px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;width:2500px}
+.wrap{display:grid;grid-template-columns:280px 540px 540px 560px 420px;gap:28px;padding:28px}
+h1{font-size:19px;margin:0 0 10px}h1 small{color:var(--mut);font-size:12px;font-weight:400;margin-left:8px}
+h2{font-size:11px;letter-spacing:.12em;color:var(--mut);margin:18px 0 8px;text-transform:uppercase}
+.tabs{display:flex;gap:18px;border-bottom:1px solid var(--line);margin-bottom:4px}.tabs span{padding:7px 0;color:var(--mut)}.tabs .on{color:#fff;border-bottom:2px solid var(--acc)}
+.card{background:var(--card);border-radius:12px;overflow:hidden}.row{display:flex;align-items:center;gap:10px;padding:11px 14px;border-top:1px solid var(--line)}.row:first-child{border-top:0}
+.t{flex:1}.s{color:var(--mut);font-size:12px;margin-top:2px}.sel{background:#2a2a2a;border-radius:7px;padding:4px 10px;font-size:13px}
+.ic{width:30px;height:30px;border-radius:8px;background:rgba(255,159,46,.18);color:var(--acc);display:grid;place-items:center;font-size:15px}
+.seg{display:flex;background:#0b0b0b;border-radius:8px;padding:3px}.seg span{padding:4px 10px;border-radius:6px;color:#bbb;font-size:13px}.seg .on{background:#3a3a3a;color:#fff}
+.btn{border:1px solid #444;border-radius:7px;padding:4px 10px;font-size:13px}.tg{width:34px;height:20px;border-radius:10px;background:var(--acc)}.tg.off{background:#3a3a3a}
+.slider{width:140px;height:4px;background:#444;border-radius:2px;position:relative}.slider:after{content:"";position:absolute;left:40%;top:-6px;width:16px;height:16px;border-radius:50%;background:#ddd}
+.b{font-size:10px;border-radius:4px;padding:1px 5px;margin-left:6px;color:#fff;vertical-align:middle}.new{background:var(--new)}.mov{background:var(--mov)}
+.hl-new{outline:2px solid var(--new);outline-offset:-2px}.hl-mov{outline:2px dashed var(--mov);outline-offset:-2px}
+.note{color:var(--mut);font-size:12px;margin:8px 2px;line-height:1.5}
+.panel{background:rgba(0,0,0,.45);border-radius:12px;padding:14px 16px;line-height:1.55}.panel ul{margin:4px 0 10px;padding-left:18px}.panel b{color:#fff}
+
+.side{background:rgba(0,0,0,.35);border-radius:12px;padding:10px}.side .it{padding:7px 10px;border-radius:7px;color:#ddd;display:flex;gap:8px}.side .on{background:rgba(255,159,46,.16);color:var(--acc)}.side .grp{font-size:11px;letter-spacing:.12em;color:var(--mut);margin:12px 10px 4px}.side .sub{padding-left:30px;font-size:13px}
+.json{font:12px/1.65 ui-monospace,Menlo,monospace;padding:12px 14px;background:rgba(0,0,0,.35)}.k{color:#9ecbff}.str{color:#a5e3a0}.num{color:#ffb86b}.nul{color:#888}.tw{color:#777;display:inline-block;width:14px}
+.bar{display:flex;gap:8px;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}.search{flex:1;background:#1a1a1a;border-radius:7px;padding:5px 10px;color:#777;font-size:13px}
+.list .row{font-size:13px}.list .on{background:rgba(255,159,46,.12)}.pill{font-size:11px;color:var(--mut);background:#2a2a2a;border-radius:5px;padding:1px 6px}
+table{width:100%;border-collapse:collapse;font:12px ui-monospace,Menlo,monospace}td,th{padding:6px 10px;border-top:1px solid var(--line);text-align:left}th{color:var(--mut);font-weight:500}
+</style></head><body><div class="wrap">
+<div class="col"><h1>Сайдбар <small>лише веб</small></h1>
+<div class="side"><div class="grp">МОДУЛІ</div><div class="it">☕ Awake</div><div class="it">⌚ Сон</div><div class="it">⇅ Трафік</div>
+<div class="grp">СИСТЕМА</div><div class="it">☰ Журнал</div><div class="it">⌁ Стан Mac</div><div class="it">🔒 Дозволи</div>
+<div class="grp hl-new" style="padding:4px 0">DEBUG <span class="b new">нове</span></div>
+<div class="it on hl-new">{ } Стейт</div><div class="it hl-new">▤ Сторінки</div><div class="it hl-new">⌘ Індекс</div><div class="it hl-new">⇄ Події</div></div>
+<p class="note">Нова група «Debug» внизу сайдбару, чотири сторінки. Лише у вебі; Mac-аппка поки без неї.</p></div>
+
+<div class="col"><h1>Debug · Стейт</h1>
+<div class="card hl-new"><div class="bar"><span class="search">Пошук за шляхом: live.traffic…</span><div class="seg"><span class="on">Дерево</span><span>Сирий JSON</span></div><span class="btn">Копіювати</span></div>
+<div class="row"><div class="t">rev <b>18 412</b> · оновлено 15:02:11<div class="s">Підсвічує гілки, що змінились в останньому патчі</div></div><span class="pill">живий</span></div>
+<div class="json"><span class="tw">▾</span><span class="k">sessions</span>: {<br>&nbsp;&nbsp;<span class="tw">▸</span><span class="k">awake</span>: { 4 }<br>&nbsp;&nbsp;<span class="tw"></span><span class="k">sleep</span>: <span class="nul">null</span><br>}<br>
+<span class="tw">▾</span><span class="k">live</span>: {<br>&nbsp;&nbsp;<span class="tw">▾</span><span class="k">traffic</span>: {<br>&nbsp;&nbsp;&nbsp;&nbsp;<span class="tw"></span><span class="k">appsMore</span>: <span class="str">"ще 37 сховано фільтром"</span><br>&nbsp;&nbsp;&nbsp;&nbsp;<span class="tw">▸</span><span class="k">apps</span>: [ 0 ]<br>&nbsp;&nbsp;}<br>&nbsp;&nbsp;<span class="tw">▸</span><span class="k">system</span>: { 12 }<br>}<br>
+<span class="tw">▸</span><span class="k">notices</span>: { 1 }<br><span class="tw"></span><span class="k">serverTime</span>: <span class="str">"2026-12-10T14:02:11Z"</span></div></div>
+<p class="note">Увесь стейт клієнта як JSON-в'юер: згортання гілок, пошук за шляхом, копіювання шляху або значення по кліку.</p>
+
+<h1 style="margin-top:22px">Debug · Індекс</h1>
+<div class="card hl-new"><div class="json"><span class="tw">▾</span><span class="k">shell</span>: { <span class="k">indexRev</span>: <span class="str">"a91c…"</span> }<br><span class="tw">▸</span><span class="k">modules</span>: [ 14 ]<br><span class="tw">▸</span><span class="k">routes</span>: [ 41 ]</div></div>
+<p class="note">Індекс маршрутів, яким прийшов з сервера: модулі, маршрути, порядок меню.</p></div>
+
+<div class="col"><h1>Debug · Сторінки <small>вибрано «traffic»</small></h1>
+<div class="card hl-new list"><div class="bar"><span class="search">Фільтр сторінок</span></div>
+<div class="row on"><div class="t">traffic<div class="s">rev 7f3a · 38 вузлів · завантажено 14:58</div></div><span class="pill">відкрита</span></div>
+<div class="row"><div class="t">traffic.app/:id<div class="s">rev 21bc · 22 вузли · з кешу</div></div><span class="pill">кеш</span></div>
+<div class="row"><div class="t">sleep.timer<div class="s">rev 90de · 31 вузол</div></div><span class="pill">кеш</span></div></div>
+<h2>Структура</h2>
+<div class="card hl-new"><div class="bar"><div class="seg"><span>Таблиця вузлів</span><span class="on">Дерево</span></div><span class="btn">Копіювати</span></div>
+<div class="json"><span class="tw">▾</span><span class="k">traffic</span> <span class="pill">page</span><br>&nbsp;&nbsp;<span class="tw">▾</span><span class="k">apps</span> <span class="pill">section</span><br>&nbsp;&nbsp;&nbsp;&nbsp;<span class="tw">▸</span><span class="k">apps-filter</span> <span class="pill">row</span><br>&nbsp;&nbsp;&nbsp;&nbsp;<span class="tw">▸</span><span class="k">apps-list</span> <span class="pill">list</span> <span class="s">bind items → live.traffic.apps</span></div></div>
+<div class="card" style="margin-top:10px"><table><tr><th>id</th><th>parentId</th><th>type</th><th>children</th><th>bind / show</th></tr>
+<tr><td>apps</td><td>traffic</td><td>section</td><td>3</td><td>—</td></tr><tr><td>apps-list</td><td>apps</td><td>list</td><td>0</td><td>items, empty</td></tr></table></div>
+<p class="note">Зліва список завантажених сторінок (відкриті й з кешу). Справа структура вибраної у двох режимах: таблиця вузлів, як вона йде по дроту, або дерево. Клік по вузлу показує його JSON.</p></div>
+
+<div class="col"><h1>Debug · Події <small>журнал того, що прийшло і пішло</small></h1>
+<div class="card hl-new"><div class="bar"><div class="seg"><span class="on">Усі</span><span>Стейт</span><span>Сторінки</span><span>Дії</span></div><span class="btn">⏸ Пауза</span><span class="btn">Очистити</span></div>
+<div class="row"><div class="t"><span class="pill">↓ state.patch</span> rev 18 411 → 18 412<div class="s">15:02:11.204 · 2 шляхи · live.traffic.appsMore, serverTime</div></div><span class="s">0,3 КБ</span></div>
+<div class="row on" style="background:rgba(255,159,46,.10)"><div class="t"><span class="pill">↓ layout.page</span> traffic · rev 7f3a<div class="s">14:58:02.910 · завантажено, 38 вузлів · відповідь на запит нижче</div></div><span class="s">6,1 КБ</span></div>
+<div class="json" style="border-top:1px solid var(--line)"><span class="tw">▾</span><span class="k">pageId</span>: <span class="str">"traffic"</span><br><span class="tw"></span><span class="k">rev</span>: <span class="str">"7f3a"</span><br><span class="tw">▸</span><span class="k">rows</span>: [ 38 ]</div>
+<div class="row"><div class="t"><span class="pill">↑ layout.get</span> traffic<div class="s">14:58:02.871 · запит · 39 мс до відповіді</div></div></div>
+<div class="row"><div class="t"><span class="pill">↓ layout.patch</span> sleep.timer · insert<div class="s">14:57:40.015 · додано вузол awake-running у timer</div></div></div>
+<div class="row"><div class="t"><span class="pill">↑ action</span> traffic.setFilter · apps.min = 100<div class="s">14:57:12.330 · відповідь ok за 84 мс</div></div></div>
+<div class="row"><div class="t"><span class="pill">↓ layout.stale</span> memory<div class="s">14:56:03.100 · сторінка в кеші застаріла</div></div></div></div>
+<p class="note">Кожен рядок — одна подія: стрілка ↓ прийшло з сервера, ↑ пішло на сервер. Клік розгортає її JSON у тому самому в'юері. Запит і його відповідь пов'язані. Тримає останні 500 подій лише в пам'яті вкладки.</p></div>
+<div class="col"><div class="panel"><b>Легенда</b><ul><li><span class="b new">нове</span> синя рамка: з'являється</li></ul>
+<b>Правило</b><br>Debug показує лише те, що вже є в клієнті: стейт, індекс, завантажені сторінки. Нічого не шле і нічого не змінює.<br><br>
+<b>Компоненти</b><ul><li>JsonViewer (дерево, пошук, копіювання)</li><li>MasterDetail (список + деталь)</li></ul>Спершу шими у вебі, потім в umbra-ui пакетом.<br><br>
+<b>Вирішено</b><ul><li>Тільки веб, на всіх stage (локально, dev, прев'ю)</li><li>Назви сторінок Debug пише веб — погоджений виняток, як тема</li><li>Стейт, сторінки (таблиця / дерево), індекс, журнал подій</li><li>JsonViewer — стабільний компонент ліби</li></ul>
+<b>TODO</b><ul><li>Перемикач «Debug» у загальних налаштуваннях (вигляд, інтерфейс) — пізніше</li></ul>
+<p class="s">Числа й значення на макеті — заглушки.</p></div></div>
+</div></body></html>

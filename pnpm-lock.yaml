@@ -41,6 +41,9 @@ importers:
       telegraf:
         specifier: 4.16.3
         version: 4.16.3
+      undici:
+        specifier: 8.12.4
+        version: 8.12.4
     devDependencies:
       '@macontrol/contracts':
         specifier: workspace:*
@@ -66,11 +69,14 @@ importers:
         specifier: workspace:*
         version: link:../../packages/contracts
       '@sabationok/umbra-ui':
-        specifier: 0.2.0-dev.20261207234015
-        version: 0.2.0-dev.20261207234015(lucide-react@1.70.0(@types/react@19.1.12)(react@19.1.10))(react-dom@19.1.10(react@19.1.10))(react@19.1.10)
+        specifier: 0.2.0-dev.20261211182222
+        version: 0.2.0-dev.20261211182222(lucide-react@1.70.0(@types/react@19.1.12)(react@19.1.10))(react-dom@19.1.10(react@19.1.10))(react@19.1.10)
       clsx:
         specifier: 2.1.1
         version: 2.1.1
+      ioredis:
+        specifier: 5.11.1
+        version: 5.11.1
       lucide-react:
         specifier: 1.70.0
         version: 1.70.0(@types/react@19.1.12)(react@19.1.10)
@@ -624,8 +630,8 @@ packages:
     resolution: {integrity: sha512-pOr5+q1fLYKwFN3LAJuGZEnfXDcQ73zqgDHMtGy+K+uIoUqyY+6MeDCWFwfu+4EFuq76I5EPFofoNAI+Bmmq4A==}
     engines: {node: '>=22.13'}
 
-  '@sabationok/umbra-ui@0.2.0-dev.20261207234015':
-    resolution: {integrity: sha512-4IbK3BOqK9svxApFBQEDjqDxOX0DPlYgF5C2DJPitIXDrCbXCP5Z441TJeUFFQWruDGRBzrEKXH+P7ZAowjhBw==}
+  '@sabationok/umbra-ui@0.2.0-dev.20261211182222':
+    resolution: {integrity: sha512-gxmbVIm677g+pw3wfOxoxXHLxPIAQEbA85MwnYE1sb0yC/U8cfOpuj3j0ivgykdICAmEEeQYPiA92rYEPihiyA==}
     peerDependencies:
       lucide-react: ^1.70.0
       react: ^19.0.0
@@ -1301,6 +1307,10 @@ packages:
   undici-types@8.9.0:
     resolution: {integrity: sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==}
 
+  undici@8.12.4:
+    resolution: {integrity: sha512-8Mx+uNKKER2bA4AdtedkqRbwUCIJFr2nJckXRe5yrDqzePqwLP7VNcctN8/XdmDSbF7mS+jJKIszlL+vbam1VA==}
+    engines: {node: '>=22.19.0'}
+
   unpipe@1.0.0:
     resolution: {integrity: sha512-pjy2bYhSsufwWlKwPc+l3cN7+wuJlK6uz0YdJEOlQDbl6jo/YlPi4mb8agUkVC8BF7V8NuzeyPNqRksA3hztKQ==}
     engines: {node: '>= 0.8'}
@@ -1739,7 +1749,7 @@ snapshots:
 
   '@pnpm/deps.graph-sequencer@1100.0.1': {}
 
-  '@sabationok/umbra-ui@0.2.0-dev.20261207234015(lucide-react@1.70.0(@types/react@19.1.12)(react@19.1.10))(react-dom@19.1.10(react@19.1.10))(react@19.1.10)':
+  '@sabationok/umbra-ui@0.2.0-dev.20261211182222(lucide-react@1.70.0(@types/react@19.1.12)(react@19.1.10))(react-dom@19.1.10(react@19.1.10))(react@19.1.10)':
     dependencies:
       lucide-react: 1.70.0(@types/react@19.1.12)(react@19.1.10)
       react: 19.1.10
@@ -2473,6 +2483,8 @@ snapshots:
   undici-types@6.21.0: {}
 
   undici-types@8.9.0: {}
+
+  undici@8.12.4: {}
 
   unpipe@1.0.0: {}
 

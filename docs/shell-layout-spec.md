@@ -1,0 +1,91 @@
+# Shell layout: server sends content, client places it
+
+Owner, 2026-12-11: the shell (sidebar, header, crumbs, tabs) is the app's fixed layout. The server decides the page
+hierarchy and sections and sends the navigation, but never says where to put it: «як у row він не каже куди класти
+заголовок візуально, а лише визначає його вміст». Header slots: `top` the app's banner, `middle` navigation,
+`footer` the server's banner. Crumbs are built by the app from the hierarchy the server sent (owner, 2026-12-11:
+«лишаємо ієрархію»); the server never sends crumbs.
+
+## Rule
+
+- Server, content: pages, `parent`, sections (`group`), `title`, `tab` label, `icon`, state-bound status, and the
+  page's banners (scope note, one-time notices). No placement, no open / selected state.
+- Client, layout (web `apps/web/src/shell`, Mac `apps/mac/Sources/Shell`): sidebar, header slots, crumbs, tab rows,
+  which item is open.
+- Crumbs: the app builds them from `parent` (as it does now). No navigation-history crumbs.
+- Banners, top and bottom alike (owner, 2026-12-11): the server never knows where a banner goes. It only patches
+  state with its facts; the shell picks the slot and draws. A banner is a mix of server state and what the client
+  sees itself:
+  - server state (its own branch, e.g. `server`): its stage (dev | preview), whether a preview server runs on mock
+    data, its page notices (scope note, one-time notices) as data with the page they belong to and a `dismiss`
+    action when they can be closed;
+  - client facts: ping / live stream up or not, its own stage and, on preview, whether requests reach a server or
+    stay in the browser;
+  - the shell combines them: connection and stage → `header.top`, the open page's notices → `header.footer`. No ping
+    → «немає зв'язку» with the last known state; the server cannot say that, it is gone.
+  One component in the shell owns the banners; the app variants (local, hosted dev, preview) only pass their
+  connection facts, they do not draw their own banners.
+
+## Owner, 2026-12-12: page notices at the bottom, only where they inform
+
+- The open page's notices (scope note «Не видно у вебі через інтернет» / «Лише в аппці MaControl», page-level notes on
+  what the web can or cannot do there, one-time notices) go to the **bottom of the page**, after its nodes: slot
+  `page.footer`, drawn by the shell. Not `header.footer`, not the first node. Connection and stage stay in `header.top`.
+- A notice reaches only the audience it tells something: the Mac app never gets notes about what the web sees or can
+  do (it sees and does everything). The server filters banners by audience the same way it filters pages and state;
+  the client draws what it got and decides nothing.
+- Row hints on disabled controls («Змінити можна лише в аппці на Mac») stay on their rows.
+
+## What breaks it today
+
+1. Connection banners are drawn ad hoc per app variant (web `live/local-app.tsx` «Сервер недоступний»,
+   `demo/demo-app.tsx` `SourceBanner`; Mac `AppShell.swift` `SourceBanner`), and preview does not say whether data
+   reach a server. Fix: one shell banner fed by a connection state `{ stage, reachable, preview?: { server: bool } }`.
+2. Page banners are injected as the first node of the page body (`modules.service.ts` `_layout` puts
+   `scopeNotice(page.scope)` into `children`; one-time notices the same way). So the server picks the place. Fix: the
+   server patches them into its state branch (`banners: [{ id, page, tone, text, dismiss? }]`, plus `server.stage`);
+   nothing is injected into `children`; the shell draws them.
+
+## Pieces (Codex, one at a time)
+
+1. Contract + server + web page footer: state branch `server.banners` filtered by audience, `_layout` stops injecting,
+   the web shell draws the open page's banners at the bottom of the page.
+2. Mac: draws `server.banners` of the open page at the bottom (the app build needs the owner's yes).
+3. Connection banner: header slots `top` / `middle` / `footer`, one connection banner on web and Mac.
+
+## Navigation: one fixed model for every page (owner, 2026-12-15)
+
+Seen: crumbs in the header are as big as a page title and run out of the header on a narrow window; several tab rows
+show the same label «Огляд»; a module's own page sits in the tab row next to its children, so a click jumps to the
+wrong level; every change of a page's structure led to edits in the navigation. Owner: navigation is a hard-coded
+shell component, the server does not drive it, it only follows where the user went, by the hierarchy (not history).
+
+Root cause: `levelOf` (web `src/lib/sidebar-sections.ts`, Mac `Lib/SidebarSections.swift`) makes the level page itself
+the first tab, under the server's `tab: 'Огляд'` label; the header then switches between three shapes (plain title,
+crumbs from the third level, detail crumbs) depending on depth, and the sidebar draws the whole tree recursively. So
+the navigation depends on the shape of each module's tree.
+
+Model (one pure function, `navOf(path)`, the same on web and Mac; covered by unit tests):
+- `path` = the pages from the top menu item to the open page, from `parent` only.
+- Tab owner `T` = the open page if it has children, else its parent.
+- Crumbs = `path` from the top item to `T`. The last crumb is `T`'s name and opens `T`'s own page. Same shape on every
+  page and every depth, including a top item (one crumb) and detail pages (crumbs to the detail page, no tabs).
+- Tabs = the children of `T` only. The selected tab is the child on `path`; on `T`'s own page none is selected. A
+  page is never a tab next to its own children, so the server's `tab` label goes away (contract field and every
+  `tab: 'Огляд'` removed).
+- Labels: a module's first page is named by `shell.modules[].title` (as now); other pages by `title`.
+- Sidebar: top items and one level of their children, no deeper and no chevrons below that (Telegram → Бот,
+  Менеджер; Bot's and Manager's own children only as tabs on their pages, `docs/telegram-sections-spec.md`).
+
+Look (web lib + Umbra, one `NavHeader` component, no per-page variant):
+- Crumbs in the header use the row title size, not a page heading; the current one bold.
+- When they do not fit: middle crumbs fold into «…» (a menu with them), the last one ends with an ellipsis; on a
+  phone width only «‹» back to the parent and the current name.
+- The tab row is one line and scrolls sideways; it never wraps or squeezes.
+
+Owner and limits: one project agent, `macontrol-navigation`, owns this model and `NavHeader` / the sidebar on web and
+Mac; other work never edits them. A page structure change needs no navigation change; if it seems to, that is a
+question to the owner.
+
+Pieces: (1) web: `navOf` with tests, `NavHeader`, sidebar one level, drop `tab` from contract and server; (2) Mac port
+(build only with the owner's yes). Mockup: `docs/mockups/navigation.png`.

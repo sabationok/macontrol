@@ -1,0 +1,160 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><title>Пам'ять: уся пам'ять, стрибки, режим уваги — макет</title>
+<style>
+:root{--card:#161616;--line:#262626;--mut:#8a8a8a;--acc:#ff9f2e;--new:#3d8bff;--mov:#b46bff;--del:#ff5a4e;--used:#c9a64a;--cache:#5b6f8f;--swap:#c084fc;--warn:#ffb340}
+*{box-sizing:border-box}body{margin:0;background:#000;color:#f2f2f2;font:14px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;width:2380px}
+.wrap{display:grid;grid-template-columns:480px 480px 480px 480px 340px;gap:26px;padding:28px}
+h1{font-size:19px;margin:0 0 10px}h1 small{color:var(--mut);font-size:12px;font-weight:400;margin-left:8px}
+h2{font-size:11px;letter-spacing:.12em;color:var(--mut);margin:18px 0 8px;text-transform:uppercase}
+.tabs{display:flex;gap:18px;border-bottom:1px solid var(--line)}.tabs span{padding:7px 0;color:var(--mut)}.tabs .on{color:#fff;border-bottom:2px solid var(--acc)}
+.tabs3{display:flex;gap:14px;margin:8px 0 14px;font-size:12.5px;padding:2px 0 0}.tabs3 span{padding:4px 0;color:var(--mut)}.tabs3 span.b{color:#fff;padding:1px 5px;align-self:center}.tabs3 .on{color:#fff;border-bottom:2px solid #8a8a8a}
+.card{background:var(--card);border-radius:12px;overflow:hidden}.row{display:flex;align-items:center;gap:10px;padding:11px 14px;border-top:1px solid var(--line)}.row:first-child{border-top:0}
+.t{flex:1}.s{color:var(--mut);font-size:12px;margin-top:2px}.sel{background:#2a2a2a;border-radius:7px;padding:4px 10px;font-size:13px}
+.pill{background:#262626;border-radius:12px;padding:3px 10px;font-size:13px}.btn{border:1px solid #6b2a26;color:#ff7a6e;border-radius:7px;padding:3px 10px;font-size:13px}
+.b{font-size:10px;border-radius:4px;padding:1px 5px;margin-left:6px;color:#fff;vertical-align:middle;font-weight:500}.new{background:var(--new)}.mov{background:var(--mov)}
+.hl-new{outline:2px solid var(--new);outline-offset:-2px;border-radius:12px}.hl-mov{outline:2px dashed var(--mov);outline-offset:-2px;border-radius:12px}
+.def{color:#9ad;font-size:12px;margin-top:2px}.note{color:var(--mut);font-size:12px;margin:8px 2px 0;line-height:1.5}
+.gone{opacity:.45;text-decoration:line-through}
+.i{display:inline-block;width:15px;height:15px;border-radius:50%;border:1px solid #666;color:#aaa;font-size:10px;line-height:13px;text-align:center;margin-left:5px;vertical-align:1px}
+.tip{position:relative;display:inline-block}.tip .bub{position:absolute;left:-6px;top:22px;width:230px;background:#2c2c2c;border:1px solid #444;border-radius:8px;padding:7px 9px;font-size:12px;color:#ddd;z-index:2;box-shadow:0 6px 20px #000a}
+.notice{background:#2a2110;border:1px solid #5a4415;border-radius:12px;padding:11px 14px;margin-bottom:12px}.notice b{color:var(--warn)}
+.bar{display:flex;height:10px;border-radius:5px;overflow:hidden;margin:8px 0 6px;background:#262626}.bar i{display:block}
+.legend{display:flex;gap:14px;font-size:12px;color:#bbb;flex-wrap:wrap}.legend span::before{content:"";display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:5px;background:var(--c)}
+.seg{display:flex;background:#0b0b0b;border-radius:8px;padding:3px}.seg span{padding:4px 11px;border-radius:6px;color:#bbb;font-size:13px}.seg .on{background:#3a3a3a;color:#fff}
+.chart{padding:12px 14px}.chw{position:relative;height:140px;border-bottom:1px solid var(--line)}.ch{display:flex;align-items:flex-end;gap:3px;height:140px}
+.col{flex:1;display:flex;flex-direction:column-reverse;opacity:.55;position:relative}.col i{display:block}.col.sel{opacity:1;outline:1px solid #fff;outline-offset:1px;border-radius:2px}.col.mark i:first-child{box-shadow:inset 0 0 0 2px var(--del)}
+.gap{flex:1}.axis{display:flex;justify-content:space-between;color:var(--mut);font-size:12px;margin-top:6px}
+svg.line{position:absolute;inset:0;pointer-events:none}
+.det{background:#0f0f0f;border-radius:9px;padding:9px 12px;margin-top:10px;font-size:13px;line-height:1.55}.det b{color:#fff}
+.metrics{display:flex;gap:22px;margin-top:10px}.metrics div{font-size:12px;color:var(--mut)}.metrics b{display:block;color:#fff;font-size:15px;margin-top:2px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;border-radius:12px}.tile{background:var(--card);border-radius:12px;padding:10px 12px;font-size:12px;color:var(--mut)}.tile b{display:block;color:#fff;font-size:18px;margin-top:3px}
+.att{display:flex;align-items:center;gap:8px;padding:9px 14px;background:#1d1830;font-size:13px}.dot{width:8px;height:8px;border-radius:50%;background:var(--mov)}
+.steps{display:flex;gap:5px;font-size:12px}.steps span{background:#262626;border-radius:6px;padding:2px 7px}.steps .on{background:var(--mov);color:#fff}
+.shead{display:flex;align-items:center;justify-content:space-between;margin:14px 2px 8px}.shead b{font-size:15px}.seg.sm span{padding:2px 9px;font-size:12px}
+.panel{background:#0d0d0d;border-radius:12px;padding:14px 16px;line-height:1.55;font-size:13px}.panel ul{margin:4px 0 10px;padding-left:18px}.panel b{color:#fff}.panel h2{margin-top:12px}
+</style></head><body>
+<div class="wrap">
+
+<!-- 1: Огляд · Зараз -->
+<div>
+ <h1>Пам'ять · Огляд</h1>
+ <div class="tabs"><span class="on">Огляд</span><span>Історія</span><span>Налаштування</span></div>
+
+ <div class="notice hl-new"><b>Пам'яті мало</b> <span class="b new">нове</span><div class="s" style="color:#d9c08a">Своп росте: +1,2 ГБ за 10 хв</div></div>
+
+ <div class="shead"><b>Зараз</b><div class="seg sm hl-new"><span class="on">Смужки</span><span>Графік</span></div></div>
+ <div class="card">
+  <div class="row hl-mov" style="display:block">
+   <div style="display:flex"><div class="t">Зайнято <span class="b mov">з кешем окремо</span></div><span>15,4 з 24 ГБ</span></div>
+   <div class="bar"><i style="width:64%;background:var(--used)"></i><i style="width:30%;background:var(--cache)"></i></div>
+   <div class="legend"><span style="--c:var(--used)">Зайнято 15,4</span><span style="--c:var(--cache)">Кеш 7,2<span class="tip"><span class="i">i</span><span class="bub">Кеш файлів: macOS віддає його програмам на вимогу. Раніше рахувався як вільна пам'ять.</span></span></span><span style="--c:#262626">Вільно 1,4</span></div>
+  </div>
+  <div class="row" style="display:block">
+   <div style="display:flex"><div class="t">Своп на диску</div><span>4,9 з 6 ГБ</span></div>
+   <div class="bar"><i style="width:82%;background:var(--swap)"></i></div>
+   <div class="s">росте: +1,2 ГБ за 10 хв <span class="b new">нове</span></div>
+  </div>
+  <div class="row"><div class="t">Стиснуто</div><span>3,1 ГБ</span></div>
+  <div class="row gone"><div class="t">Вільно 6,1 ГБ</div></div>
+ </div>
+ <p class="note">Смужки пам'яті й свопу лишаються. Праворуч у голові секції малий перемикач «Смужки | Графік» <span class="b new">нове</span>: той самий блок, інший вигляд. Нових сторінок і табів немає. Пояснення, як кеш, — у тултіпі ⓘ.</p>
+</div>
+
+<!-- 2: Огляд · Зараз у вигляді «Графік» -->
+<div>
+ <h1>Пам'ять · Огляд <small>вигляд «Графік»</small></h1>
+ <div class="tabs"><span class="on">Огляд</span><span>Історія</span><span>Налаштування</span></div>
+ <div class="shead"><b>Зараз</b><div class="seg sm"><span>Смужки</span><span class="on">Графік</span></div></div>
+ <div style="display:flex;justify-content:flex-end;margin-bottom:10px"><div class="seg"><span class="on">Година</span><span>День</span><span>Тиждень</span></div></div>
+ <div class="card hl-new">
+  <div class="chart">
+   <div style="margin-bottom:10px"><span class="s">Уся пам'ять <span class="b new">нове</span></span></div>
+   <div class="chw"><div class="ch" id="ch1"></div><svg class="line" id="sw" viewBox="0 0 452 140" preserveAspectRatio="none"></svg></div>
+   <div class="axis"><span>20:27</span><span>┄ середнє</span><span>21:26</span></div>
+   <div class="legend" style="margin-top:6px"><span style="--c:var(--used)">Зайнято</span><span style="--c:var(--cache)">Кеш</span><span style="--c:var(--swap)">Своп — лінія</span><span style="--c:#fff">Пік хвилини</span></div>
+   <div class="tiles hl-mov" style="margin-top:12px"><div class="tile" style="background:#0f0f0f">Середнє<b>15,9 ГБ</b></div><div class="tile" style="background:#0f0f0f">Пік<b>19,1 ГБ</b></div><div class="tile" style="background:#0f0f0f">Мінімум<b>14,2 ГБ</b></div><div class="tile" style="background:#0f0f0f">Стрибків<b style="color:#ff7a6e">2</b></div></div>
+   <div class="det">
+    <b>21:14–21:15</b><br>
+    Зайнято <b>16,8 ГБ</b> · пік <b>19,1 ГБ</b> · своп <b>4,1 ГБ</b><br>
+    <span style="color:#ff7a6e">Стрибок +3,2 ГБ за 20 с</span> · Claude +1,4 · Chrome +0,9 · node +0,6
+   </div>
+  </div>
+ </div>
+ <p class="note">Під графіком спершу блоки з числами, потім деталі. Графік усієї пам'яті: зайнято і кеш стовпчиками, своп лінією поверх, біла риска — пік усередині хвилини. Пропуск — порожнє місце, не нуль. Наведення або тап по стовпчику — деталі під графіком.</p>
+</div>
+
+<!-- 3: Огляд, нижче: Топ споживачів -->
+<div>
+ <h1>Пам'ять · Огляд <small>нижче на тій самій сторінці</small></h1>
+ <div class="tabs"><span class="on">Огляд</span><span>Історія</span><span>Налаштування</span></div>
+ <div class="shead"><b>Топ споживачів <span class="b mov">перейменовано</span></b></div>
+ <div class="card" style="margin-bottom:12px">
+  <div class="row"><div class="t">Показати</div><span class="sel">Усі</span></div>
+  <div class="row"><div class="t">Від</div><span class="sel">Будь-якого розміру</span></div>
+ </div>
+ <div class="card">
+  <div class="att hl-new"><span class="dot"></span><div class="t">Режим уваги · кожні 2 с <span class="b new">нове</span></div>
+   <div class="steps"><span class="on">2 с</span><span>5 с</span><span>10 с</span><span>20 с</span><span>60 с</span></div></div>
+  <div class="row"><div class="t"><b>Claude</b><div class="s">34 процеси · росте</div></div><span class="pill">3,8 ГБ</span><span class="btn">Закрити…</span></div>
+  <div class="row"><div class="t"><b>Claude Code</b><div class="s">15 процесів · стабільно</div></div><span class="pill">3,8 ГБ</span><span class="btn">Закрити…</span></div>
+  <div class="row"><div class="t"><b>Google Chrome</b><div class="s">38 процесів · стабільно</div></div><span class="pill">3,3 ГБ</span><span class="btn">Закрити…</span></div>
+  <div class="row"><div class="t s">… ще 7</div></div>
+  <div class="row hl-new"><div class="t"><b>Решта · 186 програм</b> <span class="b new">нове</span></div><span class="pill">3,1 ГБ</span><span class="s">›</span></div>
+  <div class="row hl-new"><div class="t"><b>Система</b><span class="tip"><span class="i">i</span></span> <span class="b new">нове</span></div><span class="pill">2,9 ГБ</span></div>
+ </div>
+ <p class="note">Було «Найбільше їдять». Воркер шле всі програми; «Решта» і «Система» додають сховане фільтром, тож список дає всю зайняту пам'ять. Рядок режиму уваги — лише поки він увімкнений; причина в тултіпі.</p>
+</div>
+
+<!-- 4: Налаштування -->
+<div>
+ <h1>Пам'ять · Налаштування</h1>
+ <div class="tabs"><span>Огляд</span><span>Історія</span><span class="on">Налаштування</span></div>
+ <div class="tabs3"><span class="on">Попередження</span><span>Стеження</span></div>
+ <div class="card">
+  <div class="row gone"><div class="t">Своп заповнений на</div><span class="sel">85%</span></div>
+  <div class="row hl-mov"><div class="t">Своп більше ніж <span class="b mov">замість відсотка</span><div class="def">4 ГБ — за замовчуванням</div></div><span class="sel">4 ГБ</span></div>
+  <div class="row hl-new"><div class="t">Своп росте швидше ніж <span class="b new">нове</span><div class="def">1 ГБ / 10 хв — за замовчуванням</div></div><span class="sel">1 ГБ / 10 хв</span></div>
+  <div class="row hl-new"><div class="t">Стрибок усієї пам'яті <span class="b new">нове</span><div class="def">+2 ГБ / хв — за замовчуванням</div></div><span class="sel">+2 ГБ</span></div>
+ </div>
+ <h2>Вкладка «Стеження»</h2>
+ <div class="card">
+  <div class="row hl-new"><div class="t">Режим уваги: програм <span class="b new">нове</span><div class="def">20 — за замовчуванням</div></div><span class="sel">20</span></div>
+  <div class="row hl-new"><div class="t">Режим уваги: кроки <span class="b new">нове</span><div class="def">Звичайні — за замовчуванням</div></div><span class="sel">Звичайні</span></div>
+ </div>
+ <p class="note">Своп — у гігабайтах і за швидкістю росту: macOS сама збільшує своп, тому відсоток майже не доходив до порогу.</p>
+</div>
+
+<!-- 5: panel -->
+<div class="panel">
+ <h2 style="margin-top:0">Легенда</h2>
+ <ul><li><span class="b new">нове</span> синя рамка — з'являється</li><li><span class="b mov">перейменовано</span> пунктир — змінюється</li><li><span class="gone">закреслене</span> — йде</li><li><span class="i">i</span> — пояснення в тултіпі</li></ul>
+ <h2>Правило</h2>
+ Уся пам'ять ловить стрибки; програми показують, хто винен. Пояснення — тільки в тултіпах.
+ <h2>Як працює</h2>
+ <ul>
+  <li>Уся пам'ять — кожні 5 с завжди.</li>
+  <li>Стрибок або нестача → режим уваги: топ-20 кожні 2 с.</li>
+  <li>Спокійно → крок росте 2 → 5 → 10 → 20 → 60 с.</li>
+  <li>Хвилина в історії: мінімум, пік, останнє.</li>
+ </ul>
+ <h2>Вирішено</h2>
+ <ul><li>Графік — вигляд секції «Зараз» через перемикач праворуч, не окрема сторінка чи таб.</li><li>Своп — смужкою в «Зараз» і лінією на графіку.</li></ul>
+ <h2>Значення</h2>
+ Усі цифри — заглушки.
+ <h2>Не впевнений</h2>
+ <ul><li>Налаштування теж ділити на «Попередження» і «Стеження», як тут, чи лишити одним списком?</li></ul>
+</div>
+
+</div>
+<script>
+const ch=document.getElementById('ch1'),sw=document.getElementById('sw');
+const data=[];for(let i=0;i<60;i++){if(i>=30&&i<40){data.push(null);continue}let u=14.5+Math.sin(i/5)*0.8,c=6.5,p=u+0.4;if(i==47){u=16.8;p=19.1}if(i==53){u=16.2;p=18.4}data.push({u,c,p,s:3.2+(i>40?(i-40)*0.07:i*0.005),mark:i==47||i==53,sel:i==47})}
+const max=24,H=140,h=v=>v/max*H;let pts=[];
+data.forEach((d,i)=>{const el=document.createElement('div');if(!d){el.className='gap';ch.appendChild(el);pts.push(null);return}
+el.className='col'+(d.sel?' sel':'')+(d.mark?' mark':'');
+el.innerHTML=`<i style="height:${h(d.u)}px;background:var(--used)"></i><i style="height:${h(d.c)}px;background:var(--cache)"></i><div style="position:absolute;left:0;right:0;height:2px;background:#fff;opacity:.85;bottom:${h(d.p)}px"></div>`;
+ch.appendChild(el);pts.push(d.s)});
+const W=452,step=W/60;let path='',pen=false;pts.forEach((s,i)=>{if(s==null){pen=false;return}const x=i*step+step/2,y=H-h(s)*2.2;path+=(pen?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)+' ';pen=true});
+sw.innerHTML=`<path d="${path}" fill="none" stroke="#c084fc" stroke-width="2" vector-effect="non-scaling-stroke"/>`;
+</script>
+</body></html>

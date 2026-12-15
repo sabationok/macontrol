@@ -1,0 +1,69 @@
+# Sidebar order, Media, Debug icon, drawer contrast (owner, 2026-12-11 19:13)
+
+## Owner's remarks
+
+- «Агент» moved in the sidebar by itself. Put the main sections in the DB with their order. Later the owner will
+  drag them; for now a list with a position number, so the order is right.
+- «Екран і звук» becomes «Медіа».
+- Debug gets the bug icon.
+- The sidebar contrasts too much with the page (the mobile drawer is near-black over a grey page). Never do that again.
+
+## Root cause of the jump
+
+`ModuleOrderService` keeps the order as one comma string in settings (`host.moduleOrder`). A module missing from that
+string goes to the end, in the order the code registers modules. When a module is added, or the provider order in
+code shifts, the module jumps. So the order lived partly in data and partly in code registration.
+
+## Decided
+
+- **Table `module_order`** (entity `ModuleOrderEntity`): `moduleId` text PK, `position` integer, `createdAt`,
+  `updatedAt`. The repository goes through the ORM (`@my-nestjs-kit/sqlite` rules, named DTO / query classes, no raw SQL).
+- **Default order** is one constant `DEFAULT_MODULE_ORDER: string[]` in `apps/agent/src/modules/constants/`, written
+  from today's registration order. It is the only place in code that knows the order.
+- **Migration** `2026-12-11-034-module-order`:
+  - creates the table;
+  - seeds it from the saved `host.moduleOrder` string when there is one, then every id of `DEFAULT_MODULE_ORDER`
+    not yet in it, in that order;
+  - positions step by 10, so a later drag can insert between rows;
+  - deletes the `host.moduleOrder` setting row.
+- **`ModuleOrderService`** reads the table:
+  - `sort()` ranks by `position`;
+  - a module with no row gets one at boot, at its index in `DEFAULT_MODULE_ORDER` (between its neighbours), never at
+    the end by registration;
+  - `set(ids)` rewrites the positions. «Упорядкувати» keeps working unchanged; it is the later drag-and-drop.
+- **Media**: the module title, the bot command description, the bot message head and the page doc say «Медіа».
+  The id stays `media`.
+- **Debug icon**: the server already sends `ladybug`. The web icon map (`apps/web/src/lib/icons.ts`) lacks it, so
+  add `ladybug` / `ladybug.fill` → lucide `Bug`.
+- **Drawer contrast**: on the mobile drawer, `.s-side` uses `var(--bg-solid)` (near-black). It must use the solid
+  colour of the page it opens over, so the sidebar reads as the same surface with only the line between them. The rule
+  goes into the umbra-ui skill: a sidebar never contrasts strongly with the content area, in any theme or width.
+
+## Checks
+
+- `pnpm --filter @macontrol/agent typecheck`, `check:pages`, `check:sql`, and the migration run on a copy of the DB
+  (preview data folder or a temp copy, never the live one).
+- Mobile width in the browser: the drawer over the page, dark and light.
+
+## Debug «Сторінки»: the tree is not the index (owner, 19:16)
+
+The index is the raw route list. The tree is the app assembled: modules → pages → each page's nodes, nested. A page's
+nodes are loaded only when it is opened. «Сторінки» stays one menu entry under Debug, but it is split into three
+tab pages (owner, 19:17: two big blocks on one page is too much — each big viewer gets its own page):
+- «Дерево» (first, new): source `tree`;
+- «Індекс»: source `index`;
+- «Завантажені»: source `pages`.
+
+Layout of each (the rule for any page whose content is one big viewer): the head block on top (search, view,
+gear: the lib `ListLayout` head), the viewer in its own block below, filling the page. No section title and no
+footer box around it; the hint goes into the page's description.
+
+- **Contract**: `UiJson.source` adds `'tree'`.
+- **Server**: `debug-pages.ts` adds the section with footer «Застосунок, зібраний з індексу; сторінка підвантажується,
+  коли її відкрити.»
+- **Web**: `JsonNode` builds `{ <module title>: { <page title>: jsonLazy(() => fetch page → nested tree) } }` from the
+  shell and the page store. A page is fetched through the same page store / ETag path as navigation, and the node table
+  is turned into a nested tree by `children`. The lib gives `jsonLazy` (umbra-ui spec §9).
+- **Mac**: later, through client catch-up.
+
+Status: чекає Codex, після 20:15 (new mechanism: lazy tree + hash tabs over two clients).

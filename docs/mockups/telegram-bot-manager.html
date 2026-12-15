@@ -1,0 +1,162 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Telegram · Бот і Менеджер</title>
+<style>
+:root{--accent:#ff9b2f;--ok:#3fcf8e;--warn:#f5c542;--violet:#7d6bff;--blue:#4c9dff}
+*{box-sizing:border-box}
+body{margin:0;padding:28px;background:#0e0e10;font-family:-apple-system,"SF Pro Text",Inter,sans-serif;color:#ededef;display:flex;gap:24px;align-items:flex-start}
+.col{width:420px}
+.col h3{margin:0 0 4px;font-size:15px;font-weight:600}
+.col .sub{font-size:12px;color:#8a8a92;margin:0 0 12px}
+.win{background:#161618;border:1px solid #2a2a2e;border-radius:18px;padding:14px 14px 18px}
+.side{background:#1c1c1f;border-radius:12px;padding:8px;margin-bottom:12px;font-size:13.5px}
+.side .it{padding:6px 8px;border-radius:8px;color:#d6d6da;display:flex;gap:8px;align-items:center}
+.side .it.on{background:rgba(242,242,244,.12);color:#fff}
+.side .sub2{padding-left:26px}
+.crumb{font-size:12px;color:#8f8f97;margin:2px 2px 6px}
+.ttl{font-size:22px;font-weight:700;margin:0 2px 8px}
+.tabs{display:flex;gap:11px;border-bottom:1px solid #2a2a2e;margin-bottom:12px;font-size:13px;color:#8f8f97}
+.tabs span{padding:6px 0}
+.tabs .on{color:#fff;border-bottom:2px solid var(--accent)}
+.sec{font-size:11.5px;letter-spacing:.07em;color:#8f8f97;margin:14px 4px 6px}
+.card{background:#232327;border-radius:12px}
+.row{display:flex;align-items:center;gap:10px;padding:11px 14px;border-top:1px solid #2b2b30;font-size:14px}
+.row:first-child{border-top:0}
+.row small{display:block;font-size:12px;color:#8f8f97;margin-top:2px}
+.row .v{margin-left:auto;color:#a8a8b0;font-size:13px}
+.pill{margin-left:auto;font-size:12px;padding:3px 9px;border-radius:10px;background:rgba(63,207,142,.15);color:var(--ok)}
+.pill.g{background:rgba(255,255,255,.08);color:#a8a8b0}
+.ch{color:#8f8f97;margin-left:6px}
+.sw{margin-left:auto;width:34px;height:20px;border-radius:10px;background:var(--ok);position:relative}
+.sw:after{content:"";position:absolute;right:2px;top:2px;width:16px;height:16px;border-radius:8px;background:#fff}
+.seg{display:flex;background:#2b2b30;border-radius:9px;padding:3px;font-size:13px;margin-bottom:10px}
+.seg span{flex:1;text-align:center;padding:5px;color:#a8a8b0;border-radius:7px}
+.seg .on{background:#141415;color:#fff}
+.new{outline:2px solid var(--blue);outline-offset:2px;position:relative}
+.mv{outline:2px dashed var(--violet);outline-offset:2px;position:relative}
+.badge{position:absolute;right:6px;top:-9px;font-size:10px;background:var(--blue);color:#fff;padding:1px 6px;border-radius:6px;z-index:2}
+.mv>.badge{background:var(--violet)}
+.gone{opacity:.4;text-decoration:line-through}
+.note{font-size:12px;color:#8a8a92;margin-top:10px;line-height:1.45}
+.panel{width:330px;background:#141415;border:1px solid #222225;border-radius:16px;padding:18px;font-size:13px;line-height:1.5}
+.panel h4{margin:14px 0 6px;font-size:13px}.panel h4:first-child{margin-top:0}
+.lg{display:flex;gap:8px;align-items:center;margin:4px 0}.lg i{width:22px;height:14px;border-radius:4px}
+</style></head><body>
+
+<div class="col">
+  <h3>Telegram · Бот</h3><p class="sub">приватний чат з ботом: усе, що бот робить для вас</p>
+  <div class="win">
+    <div class="side"><div class="it">✈ Telegram</div><div class="it sub2 on new"><span class="badge">нове</span>Бот</div><div class="it sub2">Менеджер</div></div>
+    <div class="crumb">Telegram</div><div class="ttl">Бот</div>
+    <div class="tabs"><span class="on">Огляд</span><span>Чати</span><span>Команди</span><span>Сповіщення</span><span>Статистика</span><span>Налаштування</span></div>
+    <div class="sec">ІНФО</div>
+    <div class="card mv"><span class="badge">переїжджає з «Telegram · Бот» (стара сторінка)</span>
+      <div class="row">Polling<span class="pill">Працює</span></div>
+      <div class="row">Імʼя<span class="v">@macontrol_bot</span></div>
+    </div>
+    <div class="sec">ВЛАСНИК</div>
+    <div class="card">
+      <div class="row">Віталій<small>@vitalii · приватний чат</small><span class="pill">Активний</span></div>
+    </div>
+    </div>
+  <p class="note">«Огляд» — лише стан: «Інфо» і «Власник». Чати, сповіщення і налаштування — свої вкладки. Значення — заготовки.</p>
+</div>
+
+
+<div class="col">
+  <h3>Telegram · Бот · Налаштування</h3><p class="sub">ключ бота і чат власника</p>
+  <div class="win">
+    <div class="crumb">Telegram › Бот</div><div class="ttl">Бот</div>
+    <div class="tabs"><span>Огляд</span><span>Чати</span><span>Команди</span><span>Сповіщення</span><span>Статистика</span><span class="on">Налаштування</span></div>
+    <div class="sec">ПІДКЛЮЧЕННЯ</div>
+    <div class="card new"><span class="badge">нове · зараз лише у файлі на Mac</span>
+      <div class="row">API-ключ<small>задано · змінено 3 дні тому</small><span class="v">Замінити…</span></div>
+      <div class="row">Чат власника<small>id 41…07 · Віталій</small><span class="v">Змінити…</span></div>
+    </div>
+    
+  </div>
+  <p class="note">Ключ ніколи не показується — лише «задано» і коли змінено. «Замінити…» і «Змінити…» — лише в Mac-аппці, з паролем або Touch ID; у вебі рядки видно, кнопки сірі.</p>
+</div>
+
+<div class="col">
+  <h3>Telegram · Бот · Чати</h3><p class="sub">інші приватні чати, що писали боту</p>
+  <div class="win">
+    <div class="crumb">Telegram › Бот</div><div class="ttl">Бот</div>
+    <div class="tabs"><span>Огляд</span><span class="on">Чати</span><span>Команди</span><span>Сповіщення</span><span>Статистика</span><span>Налаштування</span></div>
+    <div class="sec">ЧАТИ</div>
+    <div class="card new"><span class="badge">нове</span>
+      <div class="row">Віталій<small>власник · без підтвердження</small><span class="pill">Дозволено</span><span class="ch">›</span></div>
+      <div class="row">Олена<small>@olena · 12 хв тому · з підтвердженням</small><span class="pill">Дозволено</span><span class="ch">•••</span></div>
+      <div class="row">Невідомий<small>id 58…21 · вчора</small><span class="pill g">Ігнорується</span><span class="ch">•••</span></div>
+      <div class="row">Тест-акаунт<small>@qa_mac · 3 дні тому</small><span class="pill g">Заблоковано</span><span class="ch">•••</span></div>
+    </div>
+  
+  
+    <div class="sec">ВІДКРИТИЙ ЧАТ (той самий блок)</div>
+    <div class="card new"><span class="badge">нове</span>
+      <div class="row"><span class="ch" style="margin:0">‹</span>&nbsp;Віталій<small style="margin-left:6px">власник</small></div>
+      <div class="row">Стан<span class="pill">Дозволено</span></div>
+      <div class="row mv"><span class="badge">переїжджає з «Налаштування» · тепер на чат</span>Підтвердження входу<small>вхід через цей чат треба підтвердити</small><span class="sw" style="background:#3a3a40"></span></div>
+    </div>
+    <div style="font-size:11px;color:#4c9dff;margin:4px 6px">вимкнено — за замовчуванням для власника; для інших чатів увімкнено</div>
+</div>
+  <p class="note">Своя вкладка (DrillList): список → клік → чат у тому ж блоці. «Підтвердження входу» — перемикач чату, не бота: у власника за замовчуванням вимкнено (власник входить без підтвердження), в інших увімкнено. Меню «•••» у рядку: «Дозволити» · «Ігнорувати» · «Заблокувати» (поточного стану в меню немає). «Дозволити» — з паролем або Touch ID, як схвалення пристрою. Значення — заготовки.</p>
+</div>
+<div class="col">
+  <h3>Telegram · Бот · Сповіщення</h3><p class="sub">джерела списком, а не перемикачем</p>
+  <div class="win">
+    <div class="crumb">Telegram › Бот</div><div class="ttl">Бот</div>
+    <div class="tabs"><span>Огляд</span><span>Чати</span><span>Команди</span><span class="on">Сповіщення</span><span>Статистика</span><span>Налаштування</span></div>
+    <div class="seg gone" style="font-size:11px"><span>Awake</span><span>Sleeper</span><span>Keepers</span><span class="on">Стан Mac</span><span>Групи</span><span>…</span></div>
+    <div class="sec">ДЖЕРЕЛА</div>
+    <div class="card new"><span class="badge">нове · компонент ліби DrillList</span>
+      <div class="row">Awake<small>3 з 4 подій</small><span class="ch" style="margin-left:auto">›</span></div>
+      <div class="row">Sleeper<small>усі 3</small><span class="ch" style="margin-left:auto">›</span></div>
+      <div class="row">Keepers<small>вимкнено</small><span class="ch" style="margin-left:auto">›</span></div>
+      <div class="row">Стан Mac<small>2 з 5</small><span class="ch" style="margin-left:auto">›</span></div>
+      <div class="row">Агент<small>усі 2</small><span class="ch" style="margin-left:auto">›</span></div>
+      <div class="row">Вхід<small>усі 2</small><span class="ch" style="margin-left:auto">›</span></div>
+      <div class="row">Tailscale<small>1 з 2</small><span class="ch" style="margin-left:auto">›</span></div>
+      <div class="row">Памʼять<small>усі 2</small><span class="ch" style="margin-left:auto">›</span></div>
+    </div>
+  </div>
+  <p class="note">Перемикач на підкладці з девʼятьма джерелами йде: підписи налазили, і це не режим, а різні речі. Джерело — рядок, у ньому його події з перемикачами. «Групи» звідси йдуть у «Менеджер».</p>
+</div>
+
+<div class="col">
+  <h3>Telegram · Менеджер</h3><p class="sub">групи, топіки і що туди публікується</p>
+  <div class="win">
+    <div class="side"><div class="it">✈ Telegram</div><div class="it sub2">Бот</div><div class="it sub2 on new"><span class="badge">нове</span>Менеджер</div></div>
+    <div class="crumb">Telegram</div><div class="ttl">Менеджер</div>
+    <div class="tabs"><span class="on">Огляд</span><span>Групи</span><span>Топіки</span><span>Сповіщення</span><span>Статистика</span></div>
+    <div class="sec">КУДИ ПУБЛІКУВАТИ</div>
+    <div class="card mv"><span class="badge">переїжджає з «Групи · Огляд»</span>
+      <div class="row">MaControl Events<span class="pill">У топіки групи</span><span class="ch">•••</span></div>
+    </div>
+    <div class="sec">ПРАВА БОТА</div>
+    <div class="card"><div class="row">Теми в групі<span class="pill">✓</span></div><div class="row">Адміністратор<span class="pill">✓</span></div></div>
+    <div class="sec">ДОСТАВКА</div>
+    <div class="card"><div class="row">Черга<span class="v">0</span></div></div>
+  </div>
+  <p class="note">Модуль «Групи» стає розділом «Менеджер» у Telegram. Вкладка «Список» → «Групи» (усередині сегмент «Активні · Неактивні · Запити» лишається: це режим одного списку). Нова вкладка «Сповіщення» — які джерела йдуть у топіки групи.</p>
+</div>
+
+<div class="panel">
+  <h4>Легенда</h4>
+  <div class="lg"><i style="outline:2px solid var(--blue)"></i>нове</div>
+  <div class="lg"><i style="outline:2px dashed var(--violet)"></i>переїжджає</div>
+  <div class="lg"><span class="gone">закреслене</span>&nbsp;— йде зі сторінки</div>
+  <h4>Правило</h4>
+  Підкреслені таби — лише між сторінками; сегмент на підкладці — лише режим одного блоку. Багато різних речей — список рядків.
+  <h4>Новий компонент ліби: DrillList</h4>
+  Блок зі своєю навігацією всередині: список → клік → вміст пункту в тому ж блоці зі «‹ Назад» у його шапці; сторінка і таби не міняються. Як EntityPicker в open-design, але для перегляду й налаштувань, а не вибору. Одразу в лібу (веб і Umbra), сервер шле лише пункти і їхній вміст.
+  <h4>Розділи</h4>
+  <b>Бот</b> — приватний чат з ботом: стан, власник, команди, сповіщення вам, статистика бота.<br>
+  <b>Менеджер</b> — групи і топіки: куди публікувати, права, доставка, сповіщення в групи, статистика груп.<br>
+  У меню: Telegram → Бот, Менеджер. Окремого пункту «Групи» в меню більше немає.
+  <h4>Не впевнений</h4>
+  Поки нічого.
+  <h4>Вирішено</h4>
+  • Два набори сповіщень: у чат («Бот») і в групи («Менеджер»), кожен свої перемикачі.<br>
+  • Бот не знає, для якого клієнта вхід (Web UI, Android, інше): він лише канал верифікації. «Підтвердження входу» — на кожен чат, власнику за замовчуванням вимкнено, іншим увімкнено; джерело сповіщень — «Вхід».<br>
+  • «Чати» — своя вкладка; станом чату керують звідти.
+</div>
+</body></html>

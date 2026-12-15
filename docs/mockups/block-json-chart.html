@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><title>Блок: JSON-в'ювер і графік — було, зараз, має бути</title>
+<style>
+:root{--card:#161616;--line:#262626;--mut:#8a8a8a;--acc:#ff9f2e;--new:#3d8bff;--mov:#b46bff;--del:#ff5a4e;--ok:#46c37b}
+*{box-sizing:border-box}body{margin:0;background:#000;color:#f2f2f2;font:15px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;width:2150px}
+.wrap{display:grid;grid-template-columns:repeat(5,390px);gap:26px;padding:28px}
+h1{font-size:19px;margin:0 0 10px}h1 small{color:var(--mut);font-size:12px;font-weight:400;margin-left:8px}
+h2{font-size:11px;letter-spacing:.12em;color:var(--mut);margin:18px 0 8px;text-transform:uppercase}
+.phone{background:#121212;border-radius:22px;padding:12px;position:relative;overflow:hidden}
+.top{display:flex;align-items:center;gap:12px;padding:6px 4px 10px}.top b{font-size:17px}
+.tabs{display:flex;gap:20px;border-bottom:1px solid var(--line);margin-bottom:12px;padding:0 4px}.tabs span{padding:10px 0;color:var(--mut)}.tabs .on{color:#fff;border-bottom:2px solid var(--acc)}
+.card{background:var(--card);border-radius:14px}
+.pad{padding:8px 14px}
+.bar{display:flex;gap:8px;align-items:center}
+.in{flex:1;height:40px;border:1px solid #333;border-radius:10px;padding:0 12px;display:flex;align-items:center;justify-content:space-between;color:#777;background:#0d0d0d}
+.ib{width:40px;height:40px;border-radius:10px;display:flex;align-items:center;justify-content:center;color:#bbb;font-size:17px}
+.tree{font:13px ui-monospace,Menlo,monospace;padding:8px 10px;line-height:26px;background:#1d1d1d;border-radius:8px;margin-top:8px}.tree .m{color:#666}.tree .n{color:#ff8a4c}
+.seg{display:flex;background:#2a2a2a;border-radius:9px;padding:3px;font-size:12px}.seg span{padding:5px 10px;border-radius:7px;color:#bbb}.seg .on{background:#0d0d0d;color:#fff}
+.chead{display:flex;justify-content:space-between;align-items:center}.chead b{font-size:14px}
+.bars{display:flex;align-items:flex-end;gap:7px;height:110px;margin-top:12px;border-top:1px dashed #262626;padding-top:6px}.bars i{flex:1;background:var(--acc);border-radius:2px;opacity:.85}
+.pick{font-size:12px;color:var(--mut);margin-top:6px}
+.b{font-size:10px;border-radius:4px;padding:1px 5px;margin-left:6px;color:#fff;vertical-align:middle;font-weight:500}.new{background:var(--new)}.mov{background:var(--mov)}.bad{background:var(--del)}.fut{background:#555}
+.hl-new{outline:2px solid var(--new);outline-offset:2px;border-radius:10px}.hl-mov{outline:2px dashed var(--mov);outline-offset:2px;border-radius:10px}.hl-bad{outline:2px solid var(--del);outline-offset:2px;border-radius:10px}.hl-fut{outline:2px dashed #666;outline-offset:2px;border-radius:10px}
+.note{color:var(--mut);font-size:12px;margin:10px 2px;line-height:1.5}
+/* дерево компонентів */
+.tr{font:12.5px ui-monospace,Menlo,monospace;background:#0d0d0d;border-radius:12px;padding:12px 14px;line-height:1.75}
+.tr div{white-space:nowrap}.tr .c{color:#9a9a9a}.tr .lib{color:#7fb6ff}.tr .app{color:#ffb86b}.tr .gone{color:#666;text-decoration:line-through}
+.tr .i1{padding-left:16px}.tr .i2{padding-left:32px}.tr .i3{padding-left:48px}.tr .i4{padding-left:64px}
+.panel{background:#0d0d0d;border-radius:14px;padding:14px 16px;line-height:1.55;font-size:13px}.panel ul{margin:4px 0 10px;padding-left:18px}.panel b{color:#fff}
+table{border-collapse:collapse;width:100%;font-size:12.5px;margin:6px 0 12px}td,th{border-bottom:1px solid #222;padding:6px 4px;text-align:left;vertical-align:top}th{color:var(--mut);font-weight:500}
+.y{color:var(--ok)}.x{color:var(--del)}
+</style></head><body>
+<div class="wrap">
+
+<!-- 1. JSON було -->
+<div class="col">
+ <h1>JSON-в'ювер <small>було (до сьогодні)</small></h1>
+ <div class="phone">
+  <div class="top">☰ <b>Debug</b></div>
+  <div class="tabs"><span>Події</span><span class="on">Стейт</span><span>Сторінки</span></div>
+  <div class="card hl-bad">
+   <div class="bar"><div class="in">Шлях<span>⌕</span></div><div class="ib">⚙</div></div>
+   <div class="tree" style="margin-top:4px">⌄ awake <span class="m">{4}</span><br>&nbsp;&nbsp;› settings <span class="m">{5}</span><br>&nbsp;&nbsp;› draft <span class="m">{4}</span><br>&nbsp;&nbsp;&nbsp;session : <span class="m">null</span></div>
+  </div>
+ </div>
+ <h2>З чого складався</h2>
+ <div class="tr">
+  <div><span class="app">PageNodes</span> <span class="c">(аппка)</span></div>
+  <div class="i1"><span class="lib">u-panel</span> <span class="c">— без відступів</span></div>
+  <div class="i2"><span class="lib">JsonViewer</span> <span class="c">— усе всередині:</span></div>
+  <div class="i3"><span class="c">шапка, пошук, шестерня,</span></div>
+  <div class="i3"><span class="c">меню, повний екран, стан</span></div>
+  <div class="i3"><span class="c">дерево / текст</span></div>
+ </div>
+ <p class="note">Один великий компонент робив усе сам. Панель відступів не має, а в'ювер їх теж не мав, тому шапка й дерево прилипали до країв <span class="b bad">баг</span>. Шапку й шестерню не можна було взяти для іншого блока.</p>
+</div>
+
+<!-- 2. JSON зараз -->
+<div class="col">
+ <h1>JSON-в'ювер <small>зараз (зроблено сьогодні)</small></h1>
+ <div class="phone">
+  <div class="top">☰ <b>Debug</b></div>
+  <div class="tabs"><span>Події</span><span class="on">Стейт</span><span>Сторінки</span></div>
+  <div class="card pad">
+   <div class="bar"><div class="in hl-new">Шлях<span>⌕</span></div><div class="ib hl-new">⚙</div></div>
+   <div class="tree">⌄ awake <span class="m">{4}</span><br>&nbsp;&nbsp;› settings <span class="m">{5}</span><br>&nbsp;&nbsp;› draft <span class="m">{4}</span><br>&nbsp;&nbsp;&nbsp;session : <span class="m">null</span></div>
+  </div>
+ </div>
+ <h2>З чого складається</h2>
+ <div class="tr">
+  <div><span class="app">PageNodes</span> <span class="c">(аппка)</span></div>
+  <div class="i1"><span class="lib">u-panel</span></div>
+  <div class="i2"><span class="app">JsonBlock</span> <span class="c">— свій блок JSON, в аппці</span></div>
+  <div class="i3"><span class="lib">BlockLayout</span> <span class="c">— рамка</span></div>
+  <div class="i4"><span class="c">зліва:</span> <span class="lib">SearchInput</span></div>
+  <div class="i4"><span class="c">шестерня:</span> <span class="lib">DotMenu</span> <span class="c">з пунктами</span></div>
+  <div class="i4"><span class="c">вміст:</span> <span class="lib">JsonViewer</span> <span class="c">(голий)</span></div>
+ </div>
+ <p class="note">Рядка тут немає. Рамка дає відступи, шапку і повний екран. Блок JSON кладе в неї пошук і свої пункти меню: вигляд, розмір тексту, копіювання. Вади: відступи рамка позичає в рядка <span class="b bad">не так</span>, а блок JSON лежить в аппці.</p>
+</div>
+
+<!-- 3. Графік зараз -->
+<div class="col">
+ <h1>Графік <small>зараз</small></h1>
+ <div class="phone">
+  <div class="top">☰ <b>Пам'ять</b></div>
+  <div class="tabs"><span>Огляд</span><span class="on">Статистика</span></div>
+  <div class="card" style="padding:14px">
+   <div class="chead hl-bad"><b>Пам'ять за день</b><div class="seg"><span class="on">День</span><span>Тиждень</span></div></div>
+   <div class="pick">14:00 · 9,8 ГБ</div>
+   <div class="bars"><i style="height:40%"></i><i style="height:55%"></i><i style="height:48%"></i><i style="height:70%"></i><i style="height:62%"></i><i style="height:80%"></i><i style="height:66%"></i><i style="height:90%"></i><i style="height:74%"></i></div>
+  </div>
+ </div>
+ <h2>З чого складається</h2>
+ <div class="tr">
+  <div><span class="app">PageNodes</span> <span class="c">(аппка)</span></div>
+  <div class="i1"><span class="lib">u-panel</span></div>
+  <div class="i2"><span class="app">ChartNode</span> <span class="c">— увесь графік в аппці</span></div>
+  <div class="i3"><span class="c">u-chart: відступ 14, свій</span></div>
+  <div class="i3"><span class="c">шапка вручну: назва +</span></div>
+  <div class="i4"><span class="lib">ButtonGroup</span> <span class="c">періодів</span></div>
+  <div class="i3"><span class="c">svg-стовпчики, підпис</span></div>
+ </div>
+ <p class="note">Графік теж самостійний блок, у рядок не вкладається. Шапку зроблено вручну, а не через рамку, тож відступи й зони в нього свої. Сам графік намальовано в коді аппки, а не взято з бібліотеки <span class="b bad">не так</span>.</p>
+</div>
+
+<!-- 4. Має бути -->
+<div class="col">
+ <h1>Має бути <small>пропозиція</small></h1>
+ <div class="phone">
+  <div class="card pad hl-new" style="padding:12px 14px">
+   <div class="bar"><div class="in">Шлях<span>⌕</span></div><div class="ib">⚙</div></div>
+   <div class="tree">⌄ awake <span class="m">{4}</span><br>&nbsp;&nbsp;› settings <span class="m">{5}</span></div>
+  </div>
+  <div style="height:12px"></div>
+  <div class="card pad hl-new" style="padding:12px 14px">
+   <div class="chead"><b>Пам'ять за день</b><div class="bar"><div class="seg"><span class="on">День</span><span>Тиждень</span></div><div class="ib hl-fut" style="width:32px;height:32px">⚙</div></div></div>
+   <div class="pick">14:00 · 9,8 ГБ</div>
+   <div class="bars" style="height:80px"><i style="height:40%"></i><i style="height:55%"></i><i style="height:48%"></i><i style="height:70%"></i><i style="height:62%"></i><i style="height:80%"></i><i style="height:66%"></i></div>
+  </div>
+ </div>
+ <h2>Спільне: рамка (бібліотека)</h2>
+ <div class="tr">
+  <div><span class="lib">BlockLayout</span> <span class="b new">свої відступи</span></div>
+  <div class="i1"><span class="c">шапка: зліва | справа | ⚙</span></div>
+  <div class="i1"><span class="c">⚙ лише коли є пункти</span></div>
+  <div class="i1"><span class="c">«на весь екран» за бажанням</span></div>
+  <div class="i1"><span class="c">children — що завгодно</span></div>
+ </div>
+ <h2>Різне: свої блоки над рамкою</h2>
+ <div class="tr">
+  <div><span class="lib">JsonBlock</span> <span class="b mov">переїжджає з аппки</span></div>
+  <div class="i1"><span class="c">зліва пошук, ⚙ вигляд/текст/копія</span></div>
+  <div class="i1"><span class="lib">JsonViewer</span> <span class="c">голий</span></div>
+  <div style="margin-top:6px"><span class="lib">ChartBlock</span> <span class="b new">нове</span></div>
+  <div class="i1"><span class="c">зліва назва, справа період</span></div>
+  <div class="i1"><span class="c">⚙ потім: тип стовпчики/лінія</span> <span class="b fut">пізніше</span></div>
+  <div class="i1"><span class="lib">Chart</span> <span class="c">голий</span> <span class="b mov">переїжджає з аппки</span></div>
+ </div>
+ <p class="note">Рамка одна на всіх, призначення в неї немає. Блок JSON і блок графіка різні: кожен знає свій вміст і свої налаштування. Аппка лише ставить блок і дає дані.</p>
+</div>
+
+<!-- 5. Панель -->
+<div class="col">
+ <h1>Панель</h1>
+ <div class="panel">
+  <b>Легенда:</b> <span class="b new">нове</span> синя рамка — з'являється; <span class="b mov">переїжджає з …</span> пунктир — переноситься; <span class="b bad">не так</span> червоне — вада; <span class="b fut">пізніше</span> сірий пунктир — коли знадобиться. Синім у деревах — бібліотека, помаранчевим — аппка.<br><br>
+  <b>Правило:</b> рамка (лейаут) спільна і нічого не знає про вміст; блок під призначення збирає рамку, свою шапку і свої налаштування; рядок — окремий маленький лейаут для налаштувань, блоки в нього не вкладаються.<br><br>
+  <b>Спільне і різне</b>
+  <table>
+   <tr><th></th><th>JSON</th><th>Графік</th></tr>
+   <tr><td>Рамка, відступи</td><td class="y">спільна</td><td class="y">спільна</td></tr>
+   <tr><td>Зліва в шапці</td><td>пошук шляху</td><td>назва</td></tr>
+   <tr><td>Справа в шапці</td><td>—</td><td>період</td></tr>
+   <tr><td>Шестерня</td><td>вигляд, текст, копія</td><td>поки немає; потім тип</td></tr>
+   <tr><td>Весь екран</td><td class="y">так</td><td>поки ні</td></tr>
+   <tr><td>Вміст</td><td>дерево / текст</td><td>стовпчики</td></tr>
+   <tr><td>Стан блока</td><td>шлях, вигляд, текст</td><td>період, наведення</td></tr>
+  </table>
+  <b>Не впевнений</b>
+  <ul>
+   <li>Блок графіка і блок JSON переносимо в бібліотеку зараз чи блок JSON поки лишаємо в аппці, поки немає другого споживача?</li>
+   <li>Чи дати графіку «на весь екран» уже зараз (довгі періоди)?</li>
+   <li>Розмір тексту в'ювера зберігається на пристрої; для типу графіка те саме чи з сервера?</li>
+  </ul>
+  Дані на графіку — мок.
+ </div>
+</div>
+
+</div>
+</body></html>
