@@ -138,9 +138,10 @@ export class PairingService {
   /**
    * Сполучення кодом для пристрою без камери: запит одразу чекає «Дозволити» на Mac, але разом з коротким кодом,
    * який Mac і сторінка пристрою показують обоє. Код ніде не вводиться: лише звіряється очима, тож його не вгадують.
+   * publicKey — публічний ключ Ed25519 пристрою або null, якщо пристрій його не передав.
    * Відповідь забирається так само, як після QR (`poll`).
    */
-  requestByCode(userAgent: string | null, clientKey: string): { requestId: string; code: string } {
+  requestByCode(userAgent: string | null, clientKey: string, publicKey: string | null): { requestId: string; code: string } {
     this._prune();
     const now = Date.now();
     const recent = (this._codeRequestsByClient.get(clientKey) ?? []).filter((at) => now - at < CODE_REQUESTS_WINDOW_MS);
@@ -150,7 +151,7 @@ export class PairingService {
     }
     this._codeRequestsByClient.set(clientKey, [...recent, now]);
     const code = Array.from({ length: PAIRING_CODE_LENGTH }, () => PAIRING_CODE_ALPHABET[randomInt(PAIRING_CODE_ALPHABET.length)]).join('');
-    const request: PairingRequest = { id: randomBytes(16).toString('base64url'), via: 'local', userAgent, createdAt: now, status: 'pending', code };
+    const request: PairingRequest = { id: randomBytes(16).toString('base64url'), via: 'local', userAgent, createdAt: now, status: 'pending', code, publicKey };
     this._requests.push(request);
     this.changed$.next();
     this.events$.next({ type: 'requested', via: 'local', userAgent });
