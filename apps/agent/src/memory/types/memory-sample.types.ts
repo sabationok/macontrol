@@ -1,3 +1,5 @@
+import type { MemoryFastReport } from '@macontrol/contracts';
+
 /** Тиск на памʼять, як його показує macOS: норма, жовтий (попередження), червоний (критичний). */
 export type MemoryPressure = 'normal' | 'yellow' | 'red';
 
@@ -39,16 +41,20 @@ export interface MemoryProcess {
 }
 
 /** Один замір памʼяті Mac. Байти. */
-export interface MemorySample {
+export interface MemoryReading extends Omit<MemoryFastReport, 'pressure' | 'watch' | 'sampledAt'> {
   /** ISO. */
   at: string;
+  pressure?: MemoryPressure;
+  /** За спаданням `bytes`: усі, що прислав воркер (він шле верх списку). */
+  top: MemoryApp[];
+}
+
+/** Для чинної сторінки й сповіщень потрібні всі початкові показники. */
+export interface MemorySample extends MemoryReading {
   pressure: MemoryPressure;
   totalBytes: number;
   usedBytes: number;
   compressedBytes: number;
   swapUsedBytes: number;
-  /** 0 — своп ще не виділено. */
   swapTotalBytes: number;
-  /** За спаданням `bytes`: усі, що прислав воркер (він шле верх списку). */
-  top: MemoryApp[];
 }

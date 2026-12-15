@@ -22,3 +22,28 @@ export function requestPath(req: Request, tailnetPort: number): RequestPath {
   }
   return LOOPBACK.has(req.socket.remoteAddress ?? '') ? { type: 'loopback' } : { type: 'lan' };
 }
+
+const LOOPBACK_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]']);
+const FORWARD_HEADERS = ['forwarded', 'x-forwarded-for', 'x-forwarded-host', 'x-forwarded-proto'];
+
+/**
+ * Запит справді від цього Mac, а не тунелю (ngrok, `cloudflared` тощо), який з'єднується з агентом із loopback:
+ * сокет loopback, `Host` і `Origin` теж loopback, заголовків проксі немає. Вхід без сполучення дає лише такий запит.
+ */
+export function isDirectLoopback(req: Request, tailnetPort: number): boolean {
+  if (requestPath(req, tailnetPort).type !== 'loopback') return false;
+  if (FORWARD_HEADERS.some((name) => req.headers[name] !== undefined)) return false;
+  if (!LOOPBACK_HOSTS.has(hostnameOf(req.headers.host))) return false;
+  const origin = req.headers.origin;
+  return origin === undefined || LOOPBACK_HOSTS.has(hostnameOf(origin));
+}
+
+/** Ім'я хоста з `Host` (`127.0.0.1:47801`) чи `Origin` (`http://localhost:3173`); не розібралось — порожній рядок. */
+function hostnameOf(value: string | undefined): string {
+  if (!value) return '';
+  try {
+    return new URL(value.includes('://') ? value : `http://${value}`).hostname.toLowerCase();
+  } catch {
+    return '';
+  }
+}

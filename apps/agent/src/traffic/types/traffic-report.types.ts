@@ -1,4 +1,5 @@
-import type { NetworkCostLevel } from '../../networks';
+import type { TrafficSocketSample } from '@macontrol/contracts';
+import type { NetworkCostLevel } from '../constants/networks';
 export type { TrafficProcessSample, TrafficReport } from '@macontrol/contracts';
 
 /**
@@ -16,4 +17,5 @@ export interface TrafficProcessCounters {
   name: string;
   in: number;
   out: number;
+  sockets: ReadonlyMap<string, TrafficSocketSample>;
 }

@@ -10,9 +10,9 @@ export const SESSION_ENDING_LEAD_KEYS = {
 } as const;
 
 /** Значення за замовчуванням, хвилини. */
-export const SESSION_ENDING_LEAD_DEFAULT = '15';
+export const SESSION_ENDING_LEAD_DEFAULT = 15;
 
-/** Варіанти «Попереджати за»: значення — хвилини рядком, як у select. */
+/** Варіанти «Попереджати за»: значення на дроті — хвилини рядком, у БД і стейті число. */
 export const SESSION_ENDING_LEAD_OPTIONS: UiOption[] = [
   { value: '5', label: '5 хв' },
   { value: '10', label: '10 хв' },
@@ -20,3 +20,6 @@ export const SESSION_ENDING_LEAD_OPTIONS: UiOption[] = [
   { value: '30', label: '30 хв' },
   { value: '60', label: '1 год' },
 ];
+
+/** Скільки секунд ключ попередження про кінець сесії не повторюється (кінець сесії в ключі, тож це лише межа). */
+export const ENDING_DEDUPE_WINDOW_SEC = 24 * 60 * 60;

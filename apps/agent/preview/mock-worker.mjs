@@ -8,8 +8,9 @@ import { readFileSync } from 'node:fs';
 import { createInterface } from 'node:readline';
 
 /** @typedef {import('@macontrol/contracts').WorkerState} WorkerState */
-/** @typedef {import('@macontrol/contracts').WorkerGuard} WorkerGuard */
 /** @typedef {import('@macontrol/contracts').GuardEvent} GuardEvent */
+/** @typedef {import('@macontrol/contracts').GuardSnapshot} GuardSnapshot */
+/** @typedef {import('@macontrol/contracts').GuardLeaseState} GuardLeaseState */
 
 const VERSION = JSON.parse(readFileSync(new URL('../../worker/package.json', import.meta.url), 'utf8')).version;
 const GB = 1024 ** 3;
@@ -34,8 +35,17 @@ const state = {
   access: { location: 'granted', bluetooth: 'granted' },
 };
 
-/** @type {WorkerGuard | null} */
-let guard = null;
+/** Знімок охорони, який надіслав сервер (`guard.snapshot`): які зміни можна брати. */
+/** @type {GuardSnapshot | null} */
+let snapshot = null;
+/** Чинні оренди охорони, як у справжнього guard (`guard.leases`). */
+/** @type {GuardLeaseState[]} */
+let leases = [];
+/** Плани сесій від сервера (`plugin.config` awake / sleeper): їх виконують «плагіни» цього мока. */
+/** @type {{ awake: any, sleeper: any }} */
+const plans = { awake: null, sleeper: null };
+/** Ключі змін сесій з `plugin.config`: у мока немає плагінів, тож він бере і повертає їх сам. */
+const sessionKeys = { awake: 'awake.sleep', sleeper: 'sleep.timer' };
 /** @type {Map<string, GuardEvent>} */
 const pending = new Map();
 let eventSeq = 0;
@@ -62,6 +72,7 @@ const APPS = [
 ];
 
 function memoryReport(t) {
+  const sampledAt = new Date().toISOString();
   const apps = APPS.map((app, i) => {
     const bytes = Math.round((app.base + 0.15 * Math.sin(t / (90 + i * 17))) * GB);
     return {
@@ -76,7 +87,16 @@ function memoryReport(t) {
     };
   }).sort((a, b) => b.bytes - a.bytes);
   const used = apps.reduce((sum, app) => sum + app.bytes, 0) + 6 * GB;
+  const freeBytes = Math.round((1.1 + 0.3 * Math.sin(t / 100)) * GB);
   return {
+    sampledAt,
+    cachedBytes: 24 * GB - used - freeBytes,
+    freeBytes,
+    wiredBytes: Math.round(2.1 * GB),
+    pageouts: 31000 + Math.floor(t / 8),
+    swapouts: 12000 + Math.floor(t / 30),
+    pageSizeBytes: 16384,
+    availablePercent: Math.round(100 * (24 * GB - used) / (24 * GB)),
     pressure: used > 20 * GB ? 'warning' : 'normal',
     totalBytes: 24 * GB,
     usedBytes: used,
@@ -104,26 +124,86 @@ function cpuReport(t) {
   return { total: wobble(22, 8, t, 120), cores: 10, macontrol: { server: 2, worker: 1, app: 0 }, apps: apps.sort((a, b) => b.cpu - a.cpu) };
 }
 
+const sendLeases = () => send({ type: 'guard.leases', data: { leases: leases.map((lease) => ({ ...lease })) } });
+
+/** @param {string} key @param {string} lease @param {'applied' | 'released'} event @param {string} reason */
+function sendChange(key, lease, event, reason) {
+  const title = snapshot?.changes.find((change) => change.key === key)?.title ?? key;
+  send({ type: 'guard.change', data: { id: `mock-change-${process.pid}-${++eventSeq}`, at: new Date().toISOString(), key, lease, title, event, ok: true, reason } });
+}
+
+/** Сон заблоковано, поки є оренда `awake.sleep`. */
+const syncSleepBlock = () => {
+  state.sleepBlocked = leases.some((lease) => lease.key === sessionKeys.awake);
+};
+
+/** Як `guard.apply`: невідома зміна — відмова; `once` без down не лишає оренди; `transfer` забирає стару оренду ключа. */
+function applyLease(request) {
+  const change = snapshot?.changes.find((item) => item.key === request.key);
+  if (!change) return 'guard change is not declared';
+  if (request.key === 'awake.sleep.restore') state.sleepBlocked = false;
+  if (request.once && change.down.length === 0) {
+    sendChange(request.key, request.lease, 'applied', 'apply');
+    return null;
+  }
+  const existing = leases.find((lease) => lease.key === request.key);
+  if (existing && existing.lease !== request.lease && !request.transfer) return 'guard change already has an active lease';
+  leases = leases.filter((lease) => lease.key !== request.key);
+  leases.push({ key: request.key, lease: request.lease, lastPing: new Date().toISOString(), ...(request.until ? { until: request.until } : {}) });
+  syncSleepBlock();
+  sendChange(request.key, request.lease, 'applied', 'apply');
+  sendLeases();
+  return null;
+}
+
+function releaseLease(request, reason = 'release') {
+  const before = leases.length;
+  leases = leases.filter((lease) => !(lease.key === request.key && lease.lease === request.lease));
+  if (leases.length === before) return;
+  syncSleepBlock();
+  sendChange(request.key, request.lease, 'released', reason);
+  sendLeases();
+}
+
 /** @param {'awake' | 'sleeper'} session @param {import('@macontrol/contracts').GuardEndReason} reason */
 function endSession(session, reason) {
+  const plan = plans[session];
+  if (!plan) return;
   /** @type {GuardEvent} */
-  const event = { rev: guard?.rev ?? 0, id: `mock-${process.pid}-${++eventSeq}`, at: new Date().toISOString(), session, event: 'ended', reason, battery: state.battery, thermal: state.thermal, ok: true };
+  const event = { rev: plan.rev, id: `mock-${process.pid}-${++eventSeq}`, at: new Date().toISOString(), session, event: 'ended', reason, battery: state.battery, thermal: state.thermal, ok: true };
   pending.set(event.id, event);
-  if (session === 'awake') state.sleepBlocked = false;
-  if (guard) guard = { ...guard, [session]: null };
+  plans[session] = null;
+  releaseLease({ key: sessionKeys[session], lease: String(plan.rev) }, reason === 'timer' ? 'until' : 'release');
   send({ type: 'guardEvent', data: event });
   sendState();
 }
 
 function watchGuard() {
   const now = Date.now();
-  const awake = guard?.awake;
+  const awake = plans.awake;
   if (awake) {
     if (Date.parse(awake.until) <= now) endSession('awake', 'timer');
     else if (awake.batteryStop !== null && state.power === 'BAT' && state.battery !== null && state.battery <= awake.batteryStop) endSession('awake', 'lowBattery');
   }
-  const sleeper = guard?.sleeper;
+  const sleeper = plans.sleeper;
   if (sleeper && Date.parse(sleeper.sleepAt) <= now) endSession('sleeper', 'asleep');
+}
+
+/** Конфіг плагіна сесії: новий план бере оренду ключа сесії (з переносом), порожній повертає її. */
+function configurePlugin(config) {
+  const session = config.id === 'awake' ? 'awake' : config.id === 'sleeper' ? 'sleeper' : null;
+  if (!session) return;
+  const key = Object.values(config.config.keys ?? {}).find((value) => value === sessionKeys[session]) ?? sessionKeys[session];
+  const next = config.config.session ?? null;
+  const previous = plans[session];
+  plans[session] = next;
+  if (next && next.rev !== previous?.rev) {
+    const until = session === 'awake' ? next.until : new Date(Date.parse(next.sleepAt) + 60_000).toISOString();
+    applyLease({ key, lease: String(next.rev), until, transfer: true });
+  } else if (!next && previous) {
+    releaseLease({ key, lease: String(previous.rev) });
+  }
+  sendState();
 }
 
 /** Примітиви: змінюють лише вигаданий стан. Що не має сенсу без Mac — просто «вдалося». */
@@ -166,10 +246,22 @@ createInterface({ input: process.stdin }).on('line', (line) => {
     return;
   }
   if (message.type === 'request') run(message.data);
-  else if (message.type === 'guard') {
-    guard = message.data;
-    if (guard.awake) state.sleepBlocked = true;
+  else if (message.type === 'plugin.config') configurePlugin(message.data);
+  else if (message.type === 'guard.snapshot') {
+    snapshot = message.data;
     sendState();
+  } else if (message.type === 'guard.apply') {
+    const error = applyLease(message.data);
+    send({ type: 'result', data: { id: message.data.id, ok: error === null, ...(error ? { error } : {}) } });
+    sendState();
+  } else if (message.type === 'guard.release') {
+    releaseLease(message.data);
+    send({ type: 'result', data: { id: message.data.id, ok: true } });
+    sendState();
+  } else if (message.type === 'guard.ping') {
+    const now = new Date().toISOString();
+    leases = leases.map((lease) => ({ ...lease, lastPing: now }));
+    sendLeases();
   } else if (message.type === 'guardAck') pending.delete(message.data.id);
 });
 // Закритий stdin — сервер зупиняється: виходимо й ми (справжній з охороною лишився б «сиротою»).
@@ -178,9 +270,18 @@ process.stdin.on('end', () => process.exit(0));
 const started = Date.now();
 const seconds = () => Math.round((Date.now() - started) / 1000);
 
-send({ type: 'hello', data: { version: VERSION, pid: process.pid, guard: null, pending: [] } });
+send({ type: 'hello', data: { version: VERSION, pid: process.pid, pending: [] } });
+// Охорона «підключилась»: сервер у відповідь шле знімок змін і плани сесій.
+send({ type: 'guard.state', data: { guard: null, leases: [], system: { sleepBlocked: false, volume: null } } });
 sendState();
-send({ type: 'memory', data: memoryReport(0) });
+function sendMemory(t) {
+  const { apps, ...fast } = memoryReport(t);
+  if (t % 15 === 0) send({ type: 'memory', data: { ...fast, apps } });
+  // Остання хвилина кожних десяти — прогалина лише для швидких замірів.
+  if (t % 600 < 540) send({ type: 'memory.fast', data: fast });
+}
+let memoryTick = 0;
+sendMemory(memoryTick);
 send({ type: 'traffic', data: trafficReport() });
 
 setInterval(() => {
@@ -193,6 +294,6 @@ setInterval(() => {
   sendState();
 }, 30_000);
 setInterval(() => watchGuard(), 1000);
-setInterval(() => send({ type: 'memory', data: memoryReport(seconds()) }), 15_000);
+setInterval(() => sendMemory(++memoryTick * 5), 5_000);
 setInterval(() => send({ type: 'traffic', data: trafficReport() }), 30_000);
 setInterval(() => send({ type: 'cpu', data: cpuReport(seconds()) }), 10_000);

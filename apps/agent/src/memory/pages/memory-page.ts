@@ -1,47 +1,43 @@
-import { defineProps, showUnless, showWhen } from '@macontrol/contracts';
-import type { LiveValue, UiDonut, UiItemEntry, UiItems, UiMenuItem, UiNode, UiNotice, UiPage, UiProgress, UiRow } from '@macontrol/contracts';
-import { pluralUk } from '../helpers/plural-uk';
-import { MEMORY_MODULE, MEMORY_PAGE, memoryAppRoute } from '../constants/memory';
-import type { MemoryApp } from '../types/memory-sample.types';
-import type { ModuleContext } from '../../modules/types/mac-module';
+import { showUnless, showWhen } from '@macontrol/contracts';
+import type { UiDataSpec, UiItems, UiNode, UiPage, UiSorting } from '@macontrol/contracts';
+import { MEMORY_MODULE, MEMORY_PAGE, memoryDataSource } from '../constants/memory';
+import type { ModulePagesContext } from '../../modules/types/mac-module';
 import { MEMORY_SETTING } from '../constants/memory-settings';
-import { memoryAppUptimeHours } from '../helpers/memory-live';
-import type { MemoryClosePolicy } from '../types/memory-view.types';
 
 /**
- * «Памʼять · Огляд»: тиск, зайнято / своп, стиснуто і хто найбільше їсть. Лише структура: цифри з `live.memory.*`
- * (`memoryLive`), програми — картки з `live.memory.top` (`memoryTopLive`).
+ * «Памʼять · Огляд»: тиск, зайнято / своп, стиснуто і хто найбільше їсть. Лише структура: рівень тиску — стейт `memory.live`,
+ * усе інше (плашка, смужки, програми списком і колом) — джерело даних `memory.overview`, частину обирає `query.part`.
  */
-export function buildMemoryPage(ctx: ModuleContext): UiPage {
+export function buildMemoryPage(ctx: ModulePagesContext): UiPage {
   return {
     id: MEMORY_PAGE,
     module: MEMORY_MODULE,
-    title: 'Огляд',
+    title: 'Памʼять',
     icon: { symbol: 'memorychip', tone: 'yellow' },
     group: 'modules',
     children: [
       {
-        id: 'memory-pressure',
+        id: 'pressure',
         type: 'notice',
         variant: 'warn',
         text: '',
-        show: showUnless('live.memory.pressure', 'normal', 'none'),
-        bind: defineProps<UiNotice>({ variant: 'live.memory.noticeVariant', icon: 'live.memory.noticeIcon', title: 'live.memory.noticeTitle', text: 'live.memory.noticeText' }),
+        show: showUnless('memory.live.pressure', 'normal', 'none'),
+        data: overview('notice'),
       },
       {
-        id: 'memory-now',
+        id: 'now',
         type: 'section',
         title: 'Зараз',
         children: [
           {
-            id: 'memory-no-data',
+            id: 'no-data',
             type: 'row',
             label: 'Немає даних',
             hint: 'Сервер ще не отримав заміру памʼяті',
-            show: showWhen('live.memory.pressure', 'none'),
+            show: showWhen('memory.live.pressure', 'none'),
           },
           {
-            id: 'memory-used',
+            id: 'used',
             type: 'progress',
             label: 'Зайнято',
             icon: { symbol: 'memorychip', tone: 'yellow' },
@@ -50,11 +46,11 @@ export function buildMemoryPage(ctx: ModuleContext): UiPage {
             tone: 'green',
             warnAt: 0.75,
             alertAt: 0.9,
-            show: showUnless('live.memory.pressure', 'none'),
-            bind: defineProps<UiProgress>({ value: 'live.memory.usedValue', max: 'live.memory.usedMax', valueLabel: 'live.memory.usedLabel' }),
+            show: showUnless('memory.live.pressure', 'none'),
+            data: overview('used'),
           },
           {
-            id: 'memory-swap',
+            id: 'swap',
             type: 'progress',
             label: 'Своп на диску',
             icon: { symbol: 'internaldrive', tone: 'orange' },
@@ -64,37 +60,57 @@ export function buildMemoryPage(ctx: ModuleContext): UiPage {
             tone: 'green',
             warnAt: 0.7,
             alertAt: 0.85,
-            show: showUnless('live.memory.pressure', 'none'),
-            bind: defineProps<UiProgress>({ value: 'live.memory.swapValue', max: 'live.memory.swapMax', valueLabel: 'live.memory.swapLabel' }),
+            show: showUnless('memory.live.pressure', 'none'),
+            data: overview('swap'),
           },
           {
-            id: 'memory-compressed',
+            id: 'compressed',
             type: 'row',
             label: 'Стиснуто',
-            show: showUnless('live.memory.pressure', 'none'),
-            bind: defineProps<UiRow>({ value: 'live.memory.compressed' }),
+            show: showUnless('memory.live.pressure', 'none'),
+            data: overview('compressed'),
           },
         ],
       },
       {
-        id: 'memory-top',
+        id: 'top',
         type: 'section',
         title: 'Найбільше їдять',
+        // Фільтр окремим блоком над списком: що показано і скільки сховано видно одразу.
+        children: [ctx.settingNode(MEMORY_SETTING.topCount), ctx.settingNode(MEMORY_SETTING.topMin), topMore()],
+      },
+      {
+        id: 'top.items',
+        type: 'section',
         footer: 'Програма рахується разом зі своїми процесами. Самого MaControl закрити не можна.',
-        children: [ctx.settingNode(MEMORY_SETTING.topCount), ctx.settingNode(MEMORY_SETTING.topMin), ...topNodes()],
+        children: topNodes(),
       },
     ],
   };
 }
 
+/** Дані частини огляду: одне джерело, частину обирає запит. */
+const overview = (part: string): UiDataSpec => ({ source: memoryDataSource('overview'), query: { part } });
+
+/** «ще N сховано фільтром» під фільтром; без схованих рядка немає. */
+function topMore(): UiNode {
+  return {
+    id: 'top.more',
+    type: 'row',
+    label: '',
+    // Джерело дає `null`, коли нічого не сховано: вузол без значення не малюється.
+    data: overview('top.more'),
+  };
+}
+
 /**
- * Web: «Список | Коло», картка й шматок кола відкривають сторінку програми. Mac поки малює простий список без
- * переходів (scope mac), доки аппка не вміє коло й детальні сторінки.
+ * Web: «Список | Коло», картка й шматок кола відкривають сторінку програми. Mac кола не малює: простий список (scope
+ * mac), картка так само відкриває сторінку програми.
  */
 function topNodes(): UiNode[] {
   return [
     {
-      id: 'memory-top-view',
+      id: 'top.view',
       type: 'tabs',
       scope: 'web',
       tabs: [
@@ -104,10 +120,10 @@ function topNodes(): UiNode[] {
           label: 'Коло',
           children: [
             {
-              id: 'memory-top-donut',
+              id: 'top.donut',
               type: 'donut',
               slices: [],
-              bind: defineProps<UiDonut>({ slices: 'live.memory.donut.slices', total: 'live.memory.donut.total', center: 'live.memory.donut.center', caption: 'live.memory.donut.caption', restValueLabel: 'live.memory.donut.free' }),
+              data: overview('top.donut'),
               restLabel: 'Вільно',
             },
           ],
@@ -115,90 +131,29 @@ function topNodes(): UiNode[] {
       ],
     },
     topItems('mac'),
-    {
-      id: 'memory-top-more',
-      type: 'row',
-      label: '',
-      show: showUnless('live.memory.top.more', 'null'),
-      bind: defineProps<UiRow>({ label: 'live.memory.top.more' }),
-    },
   ];
 }
 
-/** Порядки списку на клієнті: фільтр (скільки і від якого розміру) рахує сервер. */
-const TOP_SORTS: UiItems['sorts'] = [
-  { id: 'bytes', label: 'Розмір', by: 'data.bytes', order: 'desc' },
-  { id: 'title', label: 'Назва', by: 'title', order: 'asc' },
-  { id: 'uptime', label: 'Час роботи', by: 'data.uptime', order: 'desc' },
-  { id: 'processes', label: 'Процеси', by: 'data.processes', order: 'desc' },
-];
+/** Порядок списку обирає клієнт: фільтр (скільки і від якого розміру) рахує сервер. */
+const TOP_SORTING: UiSorting = {
+  multi: true,
+  fields: [
+    { label: 'Розмір', by: 'data.bytes', order: 'desc' },
+    { label: 'Назва', by: 'title', order: 'asc' },
+    { label: 'Час роботи', by: 'data.uptime', order: 'desc' },
+    { label: 'Процеси', by: 'data.processes', order: 'desc' },
+  ],
+};
 
 function topItems(scope: 'web' | 'mac'): UiItems {
   return {
-    id: scope === 'web' ? 'memory-top-list' : 'memory-app-list',
+    id: scope === 'web' ? 'top.list' : 'top.list.mac',
     type: 'items',
     ...(scope === 'mac' ? { scope } : {}),
     items: [],
     empty: 'Немає даних',
     missing: { text: 'Ще немає заміру памʼяті: воркер пришле його за кілька секунд' },
-    ...(scope === 'web' ? { sorts: TOP_SORTS, search: { by: ['title'], placeholder: 'Програма' } } : {}),
-    bind: defineProps<UiItems>({ items: `live.memory.top.${scope}` }),
+    ...(scope === 'web' ? { sorting: TOP_SORTING, search: { by: ['title'], placeholder: 'Програма' } } : {}),
+    data: overview(`top.${scope}`),
   };
-}
-
-/**
- * `live.memory.top`: картки програм для web (з переходом на сторінку програми) і для Mac (без переходів, поки
- * Mac-аппка не вміє сторінок-шаблонів). `badges` — розмір і тренд програми з `live.memory.apps`.
- */
-export function memoryTopLive(
-  top: MemoryApp[],
-  badges: (key: string) => AppBadge,
-  close: MemoryClosePolicy,
-  filter: { count: number | null; minBytes: number },
-): Record<string, LiveValue> {
-  const shown = top.filter((app) => app.bytes >= filter.minBytes).slice(0, filter.count ?? undefined);
-  const hidden = top.length - shown.length;
-  const now = Date.now();
-  return {
-    web: shown.map((app) => appEntry(app, 'web', badges(app.key), true, close, now)),
-    mac: shown.map((app) => appEntry(app, 'mac', badges(app.key), false, close, now)),
-    more: hidden > 0 ? `ще ${hidden} ${pluralUk(hidden, ['програма', 'програми', 'програм'])} сховано фільтром` : null,
-  };
-}
-
-/** Розмір і тренд програми на картці. */
-type AppBadge = Pick<UiItemEntry, 'status' | 'comment'>;
-
-/** Програма зі списку: розмір і тренд; «Закрити…» з підтвердженням, крім MaControl. */
-function appEntry(app: MemoryApp, scope: 'web' | 'mac', badge: AppBadge, open: boolean, close: MemoryClosePolicy, now: number): UiItemEntry {
-  const closable = !app.self && app.bundlePath !== null;
-  return {
-    id: scope === 'web' ? `memory-top-${app.key}` : `memory-app-${app.key}`,
-    title: app.title,
-    // Лише розмір і тренд: решта живих даних програми належить її сторінці, не картці.
-    ...(badge.status ? { status: badge.status } : {}),
-    ...(badge.comment ? { comment: badge.comment } : {}),
-    // Сирий розмір для порядку списку на клієнті; закриття — очікування на всій картці.
-    ...(scope === 'web' ? { data: { bytes: app.bytes, processes: app.processes, uptime: memoryAppUptimeHours(app, now) ?? 0 }, pending: 'row' as const } : {}),
-    ...(open ? { open: memoryAppRoute(app.key) } : {}),
-    ...(closable ? { actions: [memoryCloseAction(app, close)] } : {}),
-  };
-}
-
-/** «Закрити…» програми з підтвердженням: на картці списку і в шапці «Зараз» її сторінки. */
-export function memoryCloseAction(app: MemoryApp, close: MemoryClosePolicy): UiMenuItem {
-  return {
-    id: 'close',
-    label: 'Закрити…',
-    variant: 'danger',
-    action: { module: MEMORY_MODULE, name: 'closeApp', params: { app: app.key } },
-    confirm: { title: `Закрити ${app.title}?`, text: closeText(close), ok: 'Закрити' },
-  };
-}
-
-/** Текст підтвердження «Закрити…» за налаштуваннями `close.*`. */
-function closeText({ waitSeconds, force }: MemoryClosePolicy): string {
-  return force
-    ? `Спершу мʼяко, як ⌘Q. Якщо за ${waitSeconds} с не закриється — примусово, незбережене пропаде.`
-    : `Мʼяко, як ⌘Q: програма може спитати про незбережене. Чекаємо ${waitSeconds} с.`;
 }

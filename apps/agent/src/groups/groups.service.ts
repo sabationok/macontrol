@@ -23,7 +23,6 @@ import { FindBoundGroupChatQuery } from './query/find-bound-group-chat.query';
 import { GroupChatsRepository } from './repositories/group-chats.repository';
 import { GroupTopicsRepository } from './repositories/group-topics.repository';
 import type { GroupAddedDecision } from './types/group-added-decision.types';
-import type { GroupDeliveryMap } from './types/group-delivery-map.types';
 import type { GroupProvider, GroupTarget } from './types/group-provider.types';
 
 /** Кеш прив'язаної групи і мапи `source → threadId`; скидається на кожен запис. */
@@ -39,7 +38,7 @@ interface BoundSnapshot {
  */
 @Injectable()
 export class GroupsService {
-  /** Будь-який запис у групи чи топіки: конектор оновлює своє (меню команд групи, файл топіків для скрипта). */
+  /** Будь-який запис у групи чи топіки: конектор оновлює своє (черги груп). */
   readonly changed$ = new Subject<void>();
   private _snapshot: BoundSnapshot | null = null;
 
@@ -217,17 +216,6 @@ export class GroupsService {
     return null;
   }
 
-  /**
-   * Чат і живі топіки прив'язаної групи для тих, хто шле сам (скрипт Mac); null — слати в групу зараз нікуди.
-   * Джерела з вимкненим `topic.<source>` у мапу не потрапляють.
-   */
-  deliveryMap(): GroupDeliveryMap | null {
-    const { group, threads } = this._load();
-    if (!group || group.leftAt !== null || group.topicsEnabledAt === null) return null;
-    const enabled = [...threads].filter(([source]) => this._settings.topicEnabled(source));
-    return { provider: group.provider, chatId: group.externalId, threads: Object.fromEntries(enabled) };
-  }
-
   /** Запам'ятовує топік джерела: новий або оновлює існуючий (інший thread id, назва, знову відкритий). */
   saveTopic(dto: SaveGroupTopicDto): GroupTopicEntity {
     const existing = this._topics.findOne({ groupId: dto.groupId, source: dto.source });
@@ -254,17 +242,25 @@ export class GroupsService {
   }
 
   /**
-   * Куди слати сповіщення джерела в прив'язаній групі. Порожньо, коли групи немає, бот вийшов або в групі не
-   * ввімкнені теми. Право керувати темами тут не потрібне: воно блокує лише створення топіків (`topicsBlocker`),
-   * а писати в наявний топік можна й без нього. Є група, але немає топіка джерела або його перемикач
-   * `topic.<source>` вимкнений — адресат без `threadId` (загальна стрічка групи). Закритий топік лишається
-   * адресатом: чи писати в нього, вирішує конектор.
+   * Куди слати сповіщення джерела в прив'язаній групі. Порожньо, коли групи немає, бот вийшов, в групі не ввімкнені
+   * теми або топік джерела ще не створено (`awaitingTopic`): сповіщення увімкненого топіка в General не йде ніколи.
+   * Право керувати темами тут не потрібне: воно блокує лише створення топіків (`topicsBlocker`), а писати в наявний
+   * топік можна й без нього. Є група, але перемикач `topic.<source>` вимкнений — адресат без `threadId` (General
+   * лише за явним вибором). Закритий топік лишається адресатом: чи писати в нього, вирішує конектор.
    */
   resolveTargets(source: string): GroupTarget[] {
     const { group, threads } = this._load();
     if (!group || group.leftAt !== null || group.topicsEnabledAt === null) return [];
-    const threadId = this._settings.topicEnabled(source) ? threads.get(source) : undefined;
-    return [threadId === undefined ? { provider: group.provider, chatId: group.externalId } : { provider: group.provider, chatId: group.externalId, threadId }];
+    if (!this._settings.topicEnabled(source)) return [{ provider: group.provider, chatId: group.externalId }];
+    const threadId = threads.get(source);
+    return threadId === undefined ? [] : [{ provider: group.provider, chatId: group.externalId, threadId }];
+  }
+
+  /** Група прийняла б сповіщення, але топіка джерела (з увімкненим `topic.<source>`) ще немає: чекає, поки його створять. */
+  awaitingTopic(source: string): boolean {
+    const { group, threads } = this._load();
+    if (!group || group.leftAt !== null || group.topicsEnabledAt === null) return false;
+    return this._settings.topicEnabled(source) && !threads.has(source);
   }
 
   /** Конектор за id. Немає зареєстрованого — помилка. */

@@ -1,7 +1,7 @@
 import { StatGranularity, type UiChartPeriod } from '@macontrol/contracts';
 import { chartPeriodView } from '../../stats/helpers/chart-period-view';
 import { gaugeChartPoints, statPeriodStart, type StatsService } from '../../stats';
-import { MEMORY_APP_STAT_NS } from '../constants/memory';
+import { MEMORY_APP_STAT_NS, MEMORY_GROUP_STAT_NS, memoryGroupSeriesKey } from '../constants/memory';
 
 const GB = 1024 ** 3;
 const MIN = 60_000;
@@ -18,15 +18,23 @@ const PERIODS = [
 ] as const;
 
 /**
- * Графік програми «Статистика» за три періоди з замірів її розміру (`memory.apps`, серія — ключ програми): середнє
+ * Графік «Статистика» за три періоди з замірів розміру: середнє
  * в бакеті, ГБ. Стрибок — стовпчик у півтора раза вищий за середнє і на 1 ГБ вищий за попередній.
  */
 export function memoryAppStats(stats: StatsService, key: string, now = new Date()): UiChartPeriod[] {
+  return memoryStats(stats, MEMORY_APP_STAT_NS, key, now);
+}
+
+export function memoryGroupStats(stats: StatsService, appKey: string, groupKey: string, now = new Date()): UiChartPeriod[] {
+  return memoryStats(stats, MEMORY_GROUP_STAT_NS, memoryGroupSeriesKey(appKey, groupKey), now);
+}
+
+function memoryStats(stats: StatsService, namespace: string, seriesKey: string, now: Date): UiChartPeriod[] {
   return PERIODS.map((period) => {
     const current = statPeriodStart(now, period.granularity);
     const bucket = period.granularity === StatGranularity.MINUTE ? MIN : period.granularity === StatGranularity.HOUR ? HOUR : DAY;
     const from = new Date(current.getTime() - period.span + bucket);
-    const timeline = stats.timeline({ namespace: MEMORY_APP_STAT_NS, seriesKey: key, granularity: period.granularity, from, to: new Date(current.getTime() + bucket) });
+    const timeline = stats.timeline({ namespace, seriesKey, granularity: period.granularity, from, to: new Date(current.getTime() + bucket) });
     const points = gaugeChartPoints(timeline, 'bytes', 1 / GB);
     const view = chartPeriodView(points, {
       unit: period.unit,

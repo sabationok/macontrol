@@ -1,9 +1,11 @@
 import type { UiScope } from '@macontrol/contracts';
 
+/** Масив фільтрується за сторінками й передається цілком. */
+export const PAGE_BANNERS_PATH = 'server.banners';
+
 /**
  * Одна мапа «гілка AppState → scope» (скіл `sdui`: стейт фільтрується за аудиторією, як сторінки). Чого тут немає —
  * `all`. Налаштування `<m>.settings.<key>` (і `draft`, `session.settings`) беруть scope зі свого визначення; невідоме — `mac`.
- * `view` тут поки несе весь `live()` модуля (крок 4 розділить `live` / `view`).
  */
 export const STATE_BRANCH_SCOPES: Readonly<Record<string, UiScope>> = {
   permissions: 'local',
@@ -22,20 +24,22 @@ export const STATE_BRANCH_SCOPES: Readonly<Record<string, UiScope>> = {
   // Пароль і ключ JWT: час і стан — локальні; підтвердження Touch ID (`proof`) лише для Mac, куди йде форма.
   'webui.view.password': 'local',
   'webui.view.jwtKey': 'local',
-  'webui.view.proof': 'mac',
+  'webui.live.proof': 'mac',
   // «Поруч»: назви пристроїв особисті.
   'proximity.view': 'local',
   'proximity.live': 'local',
   'proximity.options.device': 'local',
-  // «Групи»: назви груп і хто додав бота — справа адміна; сірий пункт меню бачать усі.
+  // Ідентифікатори й стани приватних чатів, назви груп і хто додав бота доступні локально.
+  'telegram.view.ownerChat': 'local',
+  'telegram.view.ownerStatus': 'local',
+  'telegram.view.keyStatus': 'local',
+  'telegram.view.chats': 'local',
   'groups.view': 'local',
-  'groups.view.disabled': 'all',
   // Tailscale: адреса Mac у tailnet лише для аппки на Mac, як і сторінка.
   'tailscale.view': 'mac',
+  'tailscale.live': 'mac',
   // Webhooxy налаштовують лише в аппці на Mac: хто підключався і URL — туди ж.
   'relay.view': 'mac',
-  // Debug (owner, 2026-12-10): сторінки й записи бачать усі клієнти, включно з віддаленим Web UI; записи редагує сервер.
-  // Трафік Mac-аппки і стейт інших аудиторій — лише Mac (там гілки scope mac).
-  'debug.view.records.mac': 'mac',
-  'debug.view.audiences': 'mac',
+  'relay.live': 'mac',
+  // Debug (owner, 2026-12-10): сторінки бачать усі клієнти, включно з віддаленим Web UI. Записи й аудиторії — джерела `debug.*` зі своїм scope.
 };

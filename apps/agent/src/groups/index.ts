@@ -20,6 +20,5 @@ export type { InspectGroupDto } from './dto/inspect-group.dto';
 export type { LeaveGroupDto } from './dto/leave-group.dto';
 export type { SendGroupMessageDto } from './dto/send-group-message.dto';
 export type { GroupChatEntity } from './entities/group-chat.entity';
-export type { GroupDeliveryMap } from './types/group-delivery-map.types';
 export type { GroupInspection, GroupProvider, GroupTarget, GroupTopicRef } from './types/group-provider.types';
 export type { DeliveryAddressee, GroupsDeliveryMode } from './types/groups-delivery.types';

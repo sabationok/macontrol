@@ -26,13 +26,11 @@ export const PROXIMITY_WHEN_OPTIONS: UiOption[] = [
   { value: 'always', label: 'Завжди' },
 ];
 
-export const NO_DEVICE = '';
-
-/** Довідник варіантів «Пристрою» в AppState (`dicts.options['proximity.device']`): що Mac бачить зараз. */
+/** Довідник варіантів «Пристрою» в AppState (`proximity.options.device`): що Mac бачить зараз. */
 export const PROXIMITY_DEVICE_DICT = 'device';
 
 /** «Пристрій» без вибору: перший варіант і в описі, і в довіднику. */
-export const NO_DEVICE_OPTION: UiOption = { value: NO_DEVICE, label: 'Не вибрано' };
+export const NO_DEVICE_OPTION: UiOption = { value: 'null', label: 'Не вибрано' };
 
 /**
  * Пристрій вибирають зі списку того, що Mac бачить зараз, тому варіанти будуються з поточного звіту: опис — для
@@ -57,7 +55,7 @@ export function buildProximitySettings(deviceOptions: UiOption[]): SettingDefini
       icon: { symbol: 'iphone', tone: 'accent' },
       scope: 'local',
       page: PROXIMITY_PAGE,
-      default: NO_DEVICE,
+      default: null,
       options: [NO_DEVICE_OPTION, ...deviceOptions],
       dict: `${PROXIMITY_MODULE}.${PROXIMITY_DEVICE_DICT}`,
     },
@@ -68,7 +66,7 @@ export function buildProximitySettings(deviceOptions: UiOption[]): SettingDefini
       icon: { symbol: 'dot.radiowaves.left.and.right', tone: 'accent' },
       scope: 'local',
       page: PROXIMITY_PAGE,
-      default: '-75',
+      default: -75,
       options: PROXIMITY_RANGE_OPTIONS,
     },
     {
@@ -78,7 +76,7 @@ export function buildProximitySettings(deviceOptions: UiOption[]): SettingDefini
       icon: { symbol: 'timer', tone: 'gray' },
       scope: 'local',
       page: PROXIMITY_PAGE,
-      default: '10',
+      default: 10,
       options: PROXIMITY_DELAY_OPTIONS,
     },
     {

@@ -1,11 +1,12 @@
 import { defineProps } from '@macontrol/contracts';
-import type { UiItem, UiList, UiPage, UiSection } from '@macontrol/contracts';
+import type { UiItem, UiPage } from '@macontrol/contracts';
 import { KEEPERS_MODULE } from '../constants/keepers';
+import { KEEPERS_DATA, keepersDataSource } from '../constants/keepers-data';
 
 /**
  * «Keepers»: хто зараз тримає Mac без сну. Наші сесії (Awake, Sleeper) і сторонні процеси, які macOS показує як
  * утримувачів. Сторонні лише відстежуються: таймера їм не поставити. Лише структура: статуси, коментар, заголовок
- * і список — з `live.keepers.*` (`keepersLive`).
+ * і список — з `keepers.view.*` (`keepersLive`).
  */
 export function buildKeepersPage(): UiPage {
   return {
@@ -16,53 +17,53 @@ export function buildKeepersPage(): UiPage {
     group: 'modules',
     children: [
       {
-        id: 'keepers-state',
+        id: 'state',
         type: 'section',
         children: [
           {
-            id: 'keepers-status',
+            id: 'status',
             type: 'item',
             title: 'Сон Mac',
             icon: { symbol: 'moon.zzz', tone: 'indigo' },
-            bind: defineProps<UiItem>({ status: 'live.keepers.status', comment: 'live.keepers.comment' }),
+            bind: defineProps<UiItem>({ status: 'keepers.view.status', comment: 'keepers.view.comment' }),
           },
         ],
       },
       {
-        id: 'keepers-sessions',
+        id: 'sessions',
         type: 'section',
         title: 'Сесії MaControl',
         children: [
           {
-            id: 'keepers-awake',
+            id: 'awake',
             type: 'item',
             title: 'Awake',
             comment: 'Тримає Mac без сну',
-            bind: defineProps<UiItem>({ status: 'live.keepers.awake' }),
+            bind: defineProps<UiItem>({ status: 'keepers.view.awake' }),
           },
           {
-            id: 'keepers-sleeper',
+            id: 'sleeper',
             type: 'item',
             title: 'Sleeper',
             comment: 'Не тримає, а присипляє: спрацює попри всіх у цьому списку',
-            bind: defineProps<UiItem>({ status: 'live.keepers.sleeper' }),
+            bind: defineProps<UiItem>({ status: 'keepers.view.sleeper' }),
           },
         ],
       },
       {
-        id: 'keepers-others',
+        id: 'others',
         type: 'section',
         title: 'Інші процеси',
-        bind: defineProps<UiSection>({ title: 'live.keepers.othersTitle' }),
+        data: { source: keepersDataSource(KEEPERS_DATA.others), query: { part: 'title' } },
         footer:
           'Програми, які самі попросили macOS не засинати: Claude під час роботи, браузер з відео, плеєр. Вони лише показуються, таймера їм поставити не можна. Sleeper присипляє Mac попри них.',
         children: [
           {
-            id: 'keepers-list',
+            id: 'list',
             type: 'list',
             empty: 'Ніхто не тримає',
             items: [],
-            bind: defineProps<UiList>({ items: 'live.keepers.items' }),
+            data: { source: keepersDataSource(KEEPERS_DATA.others), query: { part: 'items' } },
           },
         ],
       },

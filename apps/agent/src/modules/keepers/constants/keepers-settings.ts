@@ -14,13 +14,13 @@ export const KEEPER_RULE_OPTIONS: UiOption[] = [
   { value: 'deny', label: 'Заборонити' },
 ];
 
-/** Хвилини; `0` — без обмеження. */
+/** Хвилини; `unlimited` — без обмеження. */
 export const KEEPER_HOLD_OPTIONS: UiOption[] = [
   { value: '30', label: '30 хв' },
   { value: '60', label: '1 год' },
   { value: '120', label: '2 год' },
   { value: '240', label: '4 год' },
-  { value: '0', label: 'Без обмеження' },
+  { value: 'unlimited', label: 'Без обмеження' },
 ];
 
 /** Налаштування Keepers: усі стоять на сторінці «Правила» (`page`), тож «Налаштування» їх не дублюють. */
@@ -51,7 +51,7 @@ export const KEEPERS_SETTINGS: SettingDefinition[] = [
     label: 'Найдовше тримати',
     hint: 'Скільки MaControl тримає Mac на один дозволений запит',
     icon: { symbol: 'timer', tone: 'accent' },
-    default: '120',
+    default: 120,
     options: KEEPER_HOLD_OPTIONS,
     page: KEEPERS_RULES_PAGE,
   },

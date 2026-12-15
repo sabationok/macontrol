@@ -1,25 +1,24 @@
 import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { Subject, merge, type Subscription } from 'rxjs';
 import { isSetOp, readStatePath } from '@macontrol/contracts';
-import type { AppState, GrantState, MacPermission, MacState, StateFull, StatePatch, StatePatchOp, SudoersState, SettingValue, UiScope } from '@macontrol/contracts';
+import type { AppState, MacState, StateFull, StatePatch, SettingDefinition, StatePatchOp, UiScope } from '@macontrol/contracts';
 import { MacBridgeService } from '../../mac-bridge/services/mac-bridge.service';
+import { PermissionsMacModule } from '../../mac-permissions/permissions.mac-module';
 import { MacPermissionsService } from '../../mac-permissions/mac-permissions.service';
-import { findSettingKey } from '../../modules/helpers/setting-power';
 import { LiveChartsService } from '../../modules/live-charts.service';
 import { ModulesService } from '../../modules/modules.service';
+import { NoticesService } from '../../notices';
 import { ServerInfoService } from '../../server-info/services/server-info';
-import type { ModuleSessionView } from '../../modules/types/module-sessions-port';
+import { powerSourceOf } from '../../modules/helpers/setting-power';
+import { stateKeyOf } from '../../modules/helpers/state-tree';
 import { diffState } from '../helpers/diff-state';
 import { filterStateAt, type SettingScopeOf } from '../helpers/state-scope';
 
-const MAC_PERMISSIONS: readonly MacPermission[] = ['sleepControl', 'thermalRead'];
 /**
  * Після кінця сесії воркер ще секунду-дві звітує старий `sleepBlocked`: «сон вимкнено поза сесією» рахуємо лише
  * після цієї паузи, щоб рядок «Повернути сон» не блимав на кожному «Стоп».
  */
 const SLEEP_OUTSIDE_GRACE_MS = 5_000;
-/** Сесія, що йде (не на паузі): поля фази в стейті. */
-const RUNNING = { phase: 'running', pausedAt: null, remainingSeconds: null } as const;
 
 /**
  * AppState — єдиний власник (скіл `sdui` «State, bind, show»): збирає стейт із моста Mac (сесії, система),
@@ -41,8 +40,10 @@ export class AppStateService implements OnModuleInit, OnModuleDestroy {
     private readonly _bridge: MacBridgeService,
     private readonly _modules: ModulesService,
     private readonly _permissions: MacPermissionsService,
+    private readonly _permissionsManifest: PermissionsMacModule,
     private readonly _server: ServerInfoService,
     private readonly _charts: LiveChartsService,
+    private readonly _notices: NoticesService,
   ) {}
 
   private get _state(): AppState {
@@ -51,7 +52,7 @@ export class AppStateService implements OnModuleInit, OnModuleDestroy {
 
   onModuleInit() {
     this._subscriptions.push(
-      merge(this._bridge.state$, this._modules.settingChanged$, this._modules.dataChanged$, this._modules.overrideChanged$, this._modules.liveChanged$, this._permissions.changed$, this._server.changed$, this._charts.changed$).subscribe(() =>
+      merge(this._bridge.state$, this._modules.settingChanged$, this._modules.dataChanged$, this._modules.overrideChanged$, this._modules.liveChanged$, this._permissions.changed$, this._server.changed$, this._charts.changed$, this._notices.changed$).subscribe(() =>
         this.refresh(),
       ),
     );
@@ -102,93 +103,62 @@ export class AppStateService implements OnModuleInit, OnModuleDestroy {
     this.patches$.next({ rev: this._rev, ops });
   }
 
-  /** Визначення знайдено без scope — 'all'; не знайдено — null (фільтр сховає гілку). */
-  private readonly _settingScope: SettingScopeOf = (module, key) => {
-    const settings = this._modules.list().find((item) => item.id === module)?.settings;
-    const definition = settings ? findSettingKey(settings, key)?.definition : undefined;
-    return definition ? (definition.scope ?? 'all') : null;
+  /** Ключі налаштувань за гілкою модуля (`mac` → `system`): будується раз, модулі статичні. */
+  private _definitions: Map<string, SettingDefinition[]> | null = null;
+
+  /**
+   * Scope налаштування за шляхом у гілці (`<m>.settings.<key>`). Точний ключ визначення; шлях глибше за ключ
+   * (`duration.ac`, `events.ending.awake.on`) — найдовший ключ-префікс; шлях вище за ключі (`stop`) — контейнер, його
+   * діти фільтруються окремо ('all'). Нічого не знайдено — null (fail closed: фільтр поставить `mac`).
+   */
+  private readonly _settingScope: SettingScopeOf = (branch, key) => {
+    this._definitions ??= new Map(this._modules.list().map((module) => [stateKeyOf(module), module.settings]));
+    const definitions = this._definitions.get(branch) ?? [];
+    let best: SettingDefinition | undefined;
+    for (const definition of definitions) {
+      if ((key === definition.key || key.startsWith(`${definition.key}.`)) && (!best || definition.key.length > best.key.length)) best = definition;
+    }
+    if (best) return best.scope ?? 'all';
+    return definitions.some((definition) => definition.key.startsWith(`${key}.`)) ? 'all' : null;
   };
 
+  /**
+   * Складає стейт: гілки модулів (`ModulesService.moduleBranches`), реєстр `sessions.active`, спільні предмети (`mac`,
+   * `permissions`), `server`, `notices`. Гілки модулів не знають одна про одну: спільне додається тут.
+   */
   private _build(): AppState {
     const mac = this._bridge.state;
     const now = Date.now();
     if (mac?.active) this._awakeSeenAt = now;
     const settled = now - this._awakeSeenAt > SLEEP_OUTSIDE_GRACE_MS;
+    const branches = this._modules.moduleBranches();
+    // Складена форма перевіряється типами контракту й дампом (docs/state-shape-spec.md «Як переносимо»), не тут.
     return {
-      permissions: this._permissionsState(),
-      sessions: this._sessionsState(mac),
-      system: systemState(mac, settled),
-      server: this._server.state(),
-      modules: this._modulesState(),
-      ...this._modules.sessionSettingsState(),
-      live: this._modules.liveState(),
-      dicts: this._modules.dictsState(),
-      charts: this._charts.state(),
-    };
-  }
-
-  /**
-   * Сесії веде сервер (standalone) — з нього, разом із паузою; інакше їх веде аппка, і вони лише в стані Mac (паузи
-   * там немає).
-   */
-  private _sessionsState(mac: MacState | null): AppState['sessions'] {
-    const awake = this._modules.serverSession('awake');
-    const sleeper = this._modules.serverSession('sleep');
-    return {
-      awake:
-        awake !== undefined
-          ? awake && { startedAt: awake.startedAt, until: awake.endsAt, ...phaseFields(awake) }
-          : mac?.active
-            ? { startedAt: mac.startedAt ?? '', until: mac.until, ...RUNNING }
-            : null,
-      sleeper:
-        sleeper !== undefined
-          ? sleeper && { startedAt: sleeper.startedAt, sleepAt: sleeper.endsAt, ...phaseFields(sleeper) }
-          : mac?.sleepAt
-            ? { startedAt: mac.sleepStartedAt ?? mac.sleepAt, sleepAt: mac.sleepAt, ...RUNNING }
-            : null,
-    };
-  }
-
-  private _permissionsState(): AppState['permissions'] {
-    const granted = this._permissions.snapshot().granted;
-    const access = this._permissions.privacyAccess();
-    const system = Object.fromEntries(
-      MAC_PERMISSIONS.map((permission): [MacPermission, SudoersState] => [permission, granted.includes(permission) ? 'granted' : 'missing']),
-    ) as Record<MacPermission, SudoersState>;
-    const grant = (value: string | undefined): GrantState => (value as GrantState | undefined) ?? 'notDetermined';
-    return { location: grant(access?.location), bluetooth: grant(access?.bluetooth), system };
-  }
-
-  private _modulesState(): AppState['modules'] {
-    const modules: Record<string, Record<string, SettingValue>> = {};
-    for (const [fullKey, value] of Object.entries(this._modules.settingsSnapshot())) {
-      const dot = fullKey.indexOf('.');
-      const module = fullKey.slice(0, dot);
-      (modules[module] ??= {})[fullKey.slice(dot + 1)] = value;
-    }
-    return modules;
+      ...branches,
+      sessions: { active: branches.awake?.session ? 'awake' : branches.sleep?.session ? 'sleep' : null },
+      mac: {
+        ...branches.mac,
+        online: mac !== null,
+        host: mac?.host ?? 'Mac',
+        power: { battery: mac?.battery ?? null, source: powerSourceOf(mac) },
+        thermal: mac?.thermal ?? 'nominal',
+        lid: { closed: mac?.lidClosed ?? false },
+        network: { wifi: { ssid: mac?.ssid ?? null } },
+        display: { brightness: mac?.brightness ?? null },
+        sleep: { blockedBy: sleepBlockedBy(mac, settled) },
+      },
+      permissions: { ...branches.permissions, ...this._permissionsManifest.grants() },
+      server: { ...this._server.state(), banners: this._modules.pageBanners() },
+      notices: this._notices.state(),
+    } as unknown as AppState;
   }
 }
 
-function phaseFields(session: ModuleSessionView) {
-  return { phase: session.phase, pausedAt: session.pausedAt, remainingSeconds: session.remainingSeconds };
-}
-
-/** `settled` — сесія Awake скінчилась давніше за SLEEP_OUTSIDE_GRACE_MS (або її не було). */
-function systemState(mac: MacState | null, settled: boolean): AppState['system'] {
-  return {
-    online: mac !== null,
-    host: mac?.host ?? 'Mac',
-    battery: mac?.battery ?? null,
-    power: mac?.power ?? 'unknown',
-    thermal: mac?.thermal ?? 'nominal',
-    lidClosed: mac?.lidClosed ?? false,
-    ssid: mac?.ssid ?? null,
-    volume: mac?.volume ?? null,
-    muted: mac?.muted ?? false,
-    brightness: mac?.brightness ?? null,
-    sleepBlocked: mac?.sleepBlocked ?? false,
-    sleepBlockedOutside: Boolean(mac?.sleepBlocked && !mac.active && settled),
-  };
+/**
+ * Хто тримає сон: `awake` — сесія (або щойно скінчилась), `other` — сон лишився вимкненим поза сесією (`settled` —
+ * сесія скінчилась давніше за SLEEP_OUTSIDE_GRACE_MS), `null` — сон не вимкнено.
+ */
+function sleepBlockedBy(mac: MacState | null, settled: boolean): 'awake' | 'other' | null {
+  if (!mac?.sleepBlocked) return null;
+  return !mac.active && settled ? 'other' : 'awake';
 }

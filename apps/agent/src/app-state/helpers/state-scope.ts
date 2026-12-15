@@ -1,17 +1,32 @@
 import type { UiScope } from '@macontrol/contracts';
 import { isVisibleInScope } from '../../modules/helpers/is-visible-in-scope';
-import { STATE_BRANCH_SCOPES } from '../constants/state-branch-scopes';
+import type { ScopedPageBanner } from '../../modules/helpers/scope-banners';
+import { PAGE_BANNERS_PATH, STATE_BRANCH_SCOPES } from '../constants/state-branch-scopes';
 
-/** Scope налаштування з його визначення; `null` — такого визначення немає. */
-export type SettingScopeOf = (module: string, key: string) => UiScope | null;
+/** Scope налаштування з його визначення (`branch` — гілка модуля в стейті); `null` — такого визначення немає. */
+export type SettingScopeOf = (branch: string, key: string) => UiScope | null;
 
 /**
- * Scope гілки: найдовший префікс з мапи; налаштування — scope свого визначення (`settingScope`), ключ — увесь
- * залишок шляху. Невідоме налаштування — 'mac' (fail closed): його не побачить ні Vercel, ні локальний web.
+ * Ключ налаштування за шляхом стейту: `<m>.settings.<key>`, `<m>.draft.settings.<key>`, `<m>.session.settings.<key>`
+ * і поля чернетки `<m>.draft.<rest>` (ключ `draft.<rest>`). Інший шлях — не налаштування.
+ */
+function settingKeyAt(segments: string[]): string | null {
+  const [, a, b, ...more] = segments;
+  const rest = (head: string[]) => (head.length ? head.join('.') : null);
+  if (a === 'settings') return rest([b, ...more].filter(Boolean));
+  if ((a === 'draft' || a === 'session') && b === 'settings') return rest(more);
+  if (a === 'draft' && b) return `draft.${[b, ...more].join('.')}`;
+  return null;
+}
+
+/**
+ * Scope гілки: найдовший префікс з мапи; налаштування — scope свого визначення (`settingScope`). Невідоме
+ * налаштування — 'mac' (fail closed): його не побачить ні Vercel, ні локальний web.
  */
 export function stateBranchScope(path: string, settingScope: SettingScopeOf): UiScope {
-  const [root, module, ...rest] = path.split('.');
-  if (root === 'modules' && module && rest.length) return settingScope(module, rest.join('.')) ?? 'mac';
+  const segments = path.split('.');
+  const key = settingKeyAt(segments);
+  if (key) return settingScope(segments[0], key) ?? 'mac';
   let best: UiScope = 'all';
   let length = -1;
   for (const [prefix, scope] of Object.entries(STATE_BRANCH_SCOPES)) {
@@ -34,6 +49,12 @@ export function filterStateAt(
   settingScope: SettingScopeOf,
 ): unknown {
   if (path && !isVisibleInScope({ scope: stateBranchScope(path, settingScope) }, audience)) return undefined;
+  if (path === PAGE_BANNERS_PATH && Array.isArray(value)) {
+    if (audience === 'mac') return [];
+    return (value as ScopedPageBanner[])
+      .filter((banner) => isVisibleInScope(banner, audience))
+      .map(({ scope: _scope, ...banner }) => banner);
+  }
   if (value === null || typeof value !== 'object' || Array.isArray(value)) return value;
   const out: Record<string, unknown> = {};
   for (const [key, child] of Object.entries(value)) {

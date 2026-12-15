@@ -1,9 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
-
-/** Web UI на Vercel, який може викликати агент напряму по HTTPS. */
-const DEFAULT_DASHBOARD_ORIGINS = ['https://macontrol-sabationoks-projects.vercel.app'];
+import { QR_SERVICE_URL } from '../vendor/ts-qr-lib/url';
 
 /**
  * `preview` (owner, 2026-12-09): сервер stage прев'ю на цьому ж Mac (`pnpm server:preview`) з мок-воркером замість
@@ -11,11 +9,20 @@ const DEFAULT_DASHBOARD_ORIGINS = ['https://macontrol-sabationoks-projects.verce
  */
 export type Stage = 'dev' | 'production' | 'preview';
 
-/** Залежності кожного stage: агент ходить лише в сервіси свого stage. */
-const STAGE_DEPS: Record<Stage, { webhooxyUrl: string | null; envifyUrl: string | null; webUrl: string | null }> = {
-  dev: { webhooxyUrl: 'https://webhooks-proxy-dev.up.railway.app', envifyUrl: 'https://envify-manager.vercel.app', webUrl: 'https://macontrol-dev.vercel.app' },
-  production: { webhooxyUrl: null, envifyUrl: null, webUrl: null },
-  preview: { webhooxyUrl: null, envifyUrl: null, webUrl: null },
+/**
+ * Залежності кожного stage: агент ходить лише в сервіси свого stage. Сервіс QR (`qrServiceUrl`) — один публічний
+ * деплой для всіх stage (ts-qr-lib `QR_SERVICE_URL`), без стану; прев'ю бере адресу dev.
+ */
+const STAGE_DEPS: Record<Stage, { webhooxyUrl: string | null; envifyUrl: string | null; webUrl: string | null; qrServiceUrl: string }> = {
+  dev: {
+    webhooxyUrl: 'https://webhooks-proxy-dev.up.railway.app',
+    envifyUrl: 'https://envify-manager.vercel.app',
+    // TODO(cleanup): after 2027-01-13 dev may point back to Vercel by MACONTROL_WEB_URL
+    webUrl: 'http://macontrol-web-dev.localhost:3173',
+    qrServiceUrl: QR_SERVICE_URL.dev,
+  },
+  production: { webhooxyUrl: null, envifyUrl: null, webUrl: null, qrServiceUrl: QR_SERVICE_URL.production },
+  preview: { webhooxyUrl: null, envifyUrl: null, webUrl: 'http://macontrol-web-preview.localhost:3173', qrServiceUrl: QR_SERVICE_URL.dev },
 };
 
 function readStage(value: string | undefined): Stage {
@@ -33,13 +40,19 @@ export interface AgentConfig {
   webhooxyUrl: string | null;
   /** Envify того самого stage; токен сервісу лежить у ~/.config/awake/envify.env. */
   envifyUrl: string | null;
-  /** Web UI на Vercel того самого stage: його сховище префіксів (`/api/store/*`); null — для stage його немає. */
+  /**
+   * Web UI на Vercel того самого stage (`MACONTROL_WEB_URL`, за замовчуванням зі `STAGE_DEPS`): його сховище префіксів
+   * (`/api/store/*`), CORS, адреса «Vercel» у списку адрес і кнопка mini app у Telegram; null — для stage його немає.
+   * TODO(cleanup): discover published web URLs from Upstash (owner, later) — тоді адреса для показу піде звідти.
+   */
   webUrl: string | null;
+  /** Сервіс картинок QR (`QR_SERVICE_URL`, за замовчуванням зі `STAGE_DEPS`): клієнти отримують готову адресу `<img>`. */
+  qrServiceUrl: string;
   /** Префікс сервера у тому сховищі (`MACONTROL_WEB_STORE_PREFIX`), за замовчуванням `macontrol-<stage>`. */
   webStorePrefix: string;
   port: number;
   /**
-   * Порт простого http для локального сполучення в довіреній Wi-Fi (без сертифіката, тож без попереджень браузера).
+   * Порт простого http для локального сполучення через LAN (без сертифіката, тож без попереджень браузера).
    * HTTPS на `port` лишається для Web UI на Vercel: https-сторінка не може звертатися до http-адреси.
    */
   httpPort: number;
@@ -134,6 +147,7 @@ export function readAgentConfig(rawEnv: NodeJS.ProcessEnv = process.env): AgentC
     webhooxyUrl: env.WEBHOOXY_URL || STAGE_DEPS[stage].webhooxyUrl,
     envifyUrl: env.ENVIFY_URL || STAGE_DEPS[stage].envifyUrl,
     webUrl: env.MACONTROL_WEB_URL || STAGE_DEPS[stage].webUrl,
+    qrServiceUrl: env.QR_SERVICE_URL || STAGE_DEPS[stage].qrServiceUrl,
     webStorePrefix: env.MACONTROL_WEB_STORE_PREFIX || `macontrol-${stage}`,
     port: Number(env.MACONTROL_AGENT_PORT ?? 47800),
     httpPort: Number(env.MACONTROL_AGENT_HTTP_PORT ?? Number(env.MACONTROL_AGENT_PORT ?? 47800) + 1),
@@ -146,7 +160,8 @@ export function readAgentConfig(rawEnv: NodeJS.ProcessEnv = process.env): AgentC
     upstashUrl: env.UPSTASH_REDIS_REST_URL || null,
     upstashToken: env.UPSTASH_REDIS_REST_TOKEN || null,
     corsOrigin: env.MACONTROL_CORS_ORIGIN || null,
-    dashboardOrigins: listedOrigins.length ? listedOrigins : DEFAULT_DASHBOARD_ORIGINS,
+    // Web UI на Vercel свого stage (може викликати агент напряму по HTTPS); env лише додає інші адреси.
+    dashboardOrigins: listedOrigins.length ? listedOrigins : STAGE_DEPS[stage].webUrl ? [STAGE_DEPS[stage].webUrl] : [],
     tlsDir: env.MACONTROL_TLS_DIR || join(homedir(), '.config/awake/tls'),
     standalone: env.MACONTROL_STANDALONE === '1',
     workerPath: env.MACONTROL_WORKER || null,

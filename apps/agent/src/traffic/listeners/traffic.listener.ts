@@ -2,7 +2,7 @@ import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { distinctUntilChanged, map, Subscription } from 'rxjs';
 import { MacWorkerService } from '../../mac-worker/mac-worker.service';
 import { ModulesService } from '../../modules/modules.service';
-import { NetworksService } from '../../networks';
+import { NetworksService } from '../services/networks.service';
 import { TrafficLimitsService } from '../services/traffic-limits.service';
 import { TrafficService } from '../services/traffic.service';
 
@@ -24,19 +24,28 @@ export class TrafficListener implements OnModuleInit, OnModuleDestroy {
   ) {}
 
   onModuleInit() {
-    this._subscription.add(this._limits.changed$.subscribe(() => this._modules.dataChanged$.next()));
+    this._subscription.add(this._limits.changed$.subscribe(() => {
+        this._modules.dataChanged$.next();
+        this._traffic.publishStale('limits', 'overview', 'app');
+      }));
     this._subscription.add(this._worker.traffic$.subscribe((report) => this._traffic.ingest(report)));
     this._subscription.add(this._networks.currentChanged$.subscribe(() => this._traffic.setCostly(this._networks.costly)));
     // Нова мережа чи її позначки: сторінки «Мережі» міняють структуру.
-    this._subscription.add(this._networks.changed$.subscribe(() => this._modules.dataChanged$.next()));
-    // Mac перейшов в іншу мережу: «зараз» на сторінці мережі і поточна мережа в «Web UI → Мережі».
+    this._subscription.add(this._networks.changed$.subscribe(() => {
+        this._modules.dataChanged$.next();
+        this._traffic.publishStale('networks', 'overview');
+      }));
+    // Mac перейшов в іншу мережу: «зараз» на сторінці мережі.
     this._subscription.add(
       this._networks.currentChanged$
         .pipe(
           map(() => this._networks.current?.id ?? null),
           distinctUntilChanged(),
         )
-        .subscribe(() => this._modules.dataChanged$.next()),
+        .subscribe(() => {
+          this._modules.dataChanged$.next();
+          this._traffic.publishStale('networks', 'overview');
+        }),
     );
   }
 

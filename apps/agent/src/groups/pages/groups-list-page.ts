@@ -1,5 +1,5 @@
 import { defineProps } from '@macontrol/contracts';
-import type { LiveValue, UiItemEntry, UiItems, UiMenuItem, UiPage, UiStatusBadge, UiTabs } from '@macontrol/contracts';
+import type { UiItemEntry, UiItems, UiMenuItem, UiPage, UiStatusBadge, UiTabs } from '@macontrol/contracts';
 import { menuItem } from '../../modules/helpers/menu-item';
 import { GROUPS_LIST_PAGE, GROUPS_MODULE } from '../constants/groups-module';
 import type { GroupChatEntity } from '../entities/group-chat.entity';
@@ -32,8 +32,8 @@ const LIST_TABS: ListTab[] = [
   },
 ];
 
-/** `live.groups.list.<вкладка>`: назва вкладки з лічильником і картки груп. */
-export function groupsListLive(view: GroupsPageView): Record<string, LiveValue> {
+/** `groups.view.list.<вкладка>`: назва вкладки з лічильником і картки груп. */
+export function groupsListLive(view: GroupsPageView): Record<string, unknown> {
   const active = view.group && view.group.leftAt === null ? [view.group] : [];
   const releaseActions = (): UiMenuItem[] => [
     menuItem('groups-list-release', 'Деактивувати', action('release')),
@@ -54,24 +54,24 @@ export function groupsListLive(view: GroupsPageView): Record<string, LiveValue> 
 }
 
 /**
- * Групи → Список груп: усі групи, де бот є, за станом. Активні — публікація дозволена (зараз така одна), неактивні —
+ * Групи → Список: усі групи, де бот є, за станом. Активні — публікація дозволена (зараз така одна), неактивні —
  * дозвіл знято, запити — бота додали, а власник ще не вирішив. Вкладки з лічильниками; видно один список за раз.
- * Лічильники і картки — з `live.groups.list` (`groupsListLive`).
+ * Лічильники і картки — з `groups.view.list` (`groupsListLive`).
  */
 export function buildGroupsListPage(): UiPage {
   return {
     id: GROUPS_LIST_PAGE,
     module: GROUPS_MODULE,
-    title: 'Список груп',
+    title: 'Групи',
     icon: { symbol: 'list.bullet', tone: 'accent' },
     group: 'modules',
     // Дозвіл на публікацію — справа адміна: через Vercel не віддаємо.
     scope: 'local',
     children: [
       {
-        id: 'groups-list',
+        id: 'list',
         type: 'section',
-        children: [{ id: 'groups-list-tabs', type: 'tabs', sticky: true, tabs: LIST_TABS.map(tab) }],
+        children: [{ id: 'list.tabs', type: 'tabs', sticky: true, tabs: LIST_TABS.map(tab) }],
       },
     ],
   };
@@ -86,7 +86,7 @@ function waitingActions(item: GroupChatEntity, allow: string): UiMenuItem[] {
 }
 
 /** Вкладка: назва з лічильником, картка на групу. */
-function tabLive(tab: ListTab, items: GroupChatEntity[], status: UiStatusBadge, actions: (item: GroupChatEntity) => UiMenuItem[]): Record<string, LiveValue> {
+function tabLive(tab: ListTab, items: GroupChatEntity[], status: UiStatusBadge, actions: (item: GroupChatEntity) => UiMenuItem[]): Record<string, unknown> {
   return {
     label: `${tab.title} · ${items.length}`,
     items: items.map(
@@ -107,10 +107,10 @@ function tab(item: ListTab): UiTabs['tabs'][number] {
   return {
     id: item.id,
     label: item.title,
-    bind: { props: { label: path('label') } },
+    bind: defineProps<UiTabs['tabs'][number]>({ label: path('label') }),
     children: [
-      { id: `groups-list-${item.id}-items`, type: 'items', items: [], empty: item.empty, bind: defineProps<UiItems>({ items: path('items') }) },
-      { id: `groups-list-${item.id}-caption`, type: 'text', text: item.caption },
+      { id: `${item.id}.items`, type: 'items', items: [], empty: item.empty, bind: defineProps<UiItems>({ items: path('items') }) },
+      { id: `${item.id}.caption`, type: 'text', text: item.caption },
     ],
   };
 }

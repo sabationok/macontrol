@@ -1,28 +1,35 @@
-import { MEMORY_REPORT_INTERVAL_MS, pageRoute } from '@macontrol/contracts';
+import { MEMORY_REPORT_INTERVAL_MS, pageRoute, pageId } from '@macontrol/contracts';
 
 /** Id модуля «Памʼять»: префікс налаштувань, namespace бота, джерело сповіщень. */
 export const MEMORY_MODULE = 'memory';
 
 export const MEMORY_PAGE = 'memory';
-export const MEMORY_HISTORY_PAGE = 'memory-history';
-export const MEMORY_SETTINGS_PAGE = 'memory-settings';
+export const MEMORY_HISTORY_PAGE = pageId(MEMORY_MODULE, 'history');
+export const MEMORY_SETTINGS_PAGE = pageId(MEMORY_MODULE, 'settings');
 /** Шаблон сторінки програми зі списку «Найбільше їдять»: один на всі програми, параметр роуту `key`. */
-export const MEMORY_APP_PAGE = 'memory-app';
+export const MEMORY_APP_PAGE = pageId(MEMORY_MODULE, 'app');
 export const MEMORY_APP_PARAMS = ['key'] as const;
 /** Шаблон сторінки групи процесів програми (проєкт node, назва процесу): параметри `key` і `group`. */
-export const MEMORY_GROUP_PAGE = 'memory-app-group';
+export const MEMORY_GROUP_PAGE = pageId(MEMORY_MODULE, 'app', 'group');
 export const MEMORY_GROUP_PARAMS = ['key', 'group'] as const;
-/** Адреса сторінки програми: `memory-app/<key>`. */
+/** Адреса сторінки програми: `memory.app/<key>`. */
 export const memoryAppRoute = (key: string) => pageRoute(MEMORY_APP_PAGE, MEMORY_APP_PARAMS, { key });
-/** Адреса сторінки групи: `memory-app-group/<key>/<group>`. */
+/** Адреса сторінки групи: `memory.app.group/<key>/<group>`. */
 export const memoryGroupRoute = (key: string, group: string) => pageRoute(MEMORY_GROUP_PAGE, MEMORY_GROUP_PARAMS, { key, group });
 
 /** Немає нового звіту воркера стільки часу — заміру немає, сторінка каже «немає даних». */
 export const MEMORY_STALE_MS = 3 * MEMORY_REPORT_INTERVAL_MS;
 /** Скільки програм у колі «Найбільше їдять» (решта — «Інші й система»). */
 export const MEMORY_TOP_COUNT = 5;
-/** Namespace статистики програм: заміри розміру (`recordGauge`), серія — ключ програми. */
+export const MEMORY_TOTAL_STAT_NS = 'memory.total';
+export const MEMORY_TOTAL_SERIES = 'mac';
+/** Namespace статистики програм: заміри розміру (`recordGaugeSample`), серія — ключ програми. */
 export const MEMORY_APP_STAT_NS = 'memory.apps';
+export const MEMORY_GROUP_STAT_NS = 'memory.groups';
+export const memoryGroupSeriesKey = (appKey: string, groupKey: string) => `${appKey}/${groupKey}`;
+export const MEMORY_ROW_STAT_NS = 'memory.rows';
+export const memoryRowSeriesKey = (appKey: string, groupKey: string, rowId: string) => `${appKey}/${groupKey}/${rowId}`;
+export const MEMORY_OTHERS_TITLE = 'Інші';
 /** Як довго тримати порахований графік програми, перш ніж перечитати статистику. */
 export const MEMORY_APP_STATS_TTL_MS = 60_000;
 /** За яке вікно дивитись, чи програма росте. */
@@ -38,3 +45,16 @@ export const MEMORY_EVENTS_SHOWN = 50;
 export const MEMORY_QUIT_GRACE_SECONDS = 5;
 /** Назва, під якою в «Найбільше їдять» стоїть сам MaControl (сервер і воркер); його закрити не можна. */
 export const MEMORY_SELF_TITLE = 'MaControl';
+
+export const MEMORY_STAT_KINDS = {
+  [MEMORY_TOTAL_STAT_NS]: 'gauge',
+  [MEMORY_APP_STAT_NS]: 'gauge',
+  [MEMORY_GROUP_STAT_NS]: 'gauge',
+  [MEMORY_ROW_STAT_NS]: 'gauge',
+} as const;
+
+/** Джерела даних модуля (`MacModule.data`): сторінки просять їх за запитом, у стейті цих чисел немає. */
+export const MEMORY_DATA = { overview: 'overview', app: 'app', group: 'group', events: 'events' } as const;
+export type MemoryDataName = (typeof MEMORY_DATA)[keyof typeof MEMORY_DATA];
+/** Id джерела для `UiDataSpec.source` і `DataStaleEvent`: `memory.overview`. */
+export const memoryDataSource = (name: MemoryDataName) => `${MEMORY_MODULE}.${name}`;

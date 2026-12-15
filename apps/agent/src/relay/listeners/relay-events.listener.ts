@@ -1,8 +1,7 @@
-import { Inject, Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { AGENT_CONFIG, type AgentConfig } from '../../config/agent-config';
+import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { debounceTime, distinctUntilChanged, skip, type Subscription } from 'rxjs';
-import { TelegramNotificationsService } from '../../telegram/notifications';
-import { RELAY_NOTIFICATIONS } from '../constants/relay-notifications';
+import { ModuleEventsService } from '../../common/events/module-events.service';
+import { ModuleNotifyEvent } from '../../common/events/module-notify.event';
 import { RELAY_STATUS_VIEW } from '../helpers/relay-status-label';
 import { RelayStateService } from '../state/relay-state.service';
 import type { RelayStateSnapshot } from '../types/relay-status.types';
@@ -10,19 +9,15 @@ import type { RelayStateSnapshot } from '../types/relay-status.types';
 /** Короткі обриви socket.io перепідключає сам: про них не пишемо. */
 const SETTLE_MS = 10_000;
 
-/** Webhooxy реєструє свої сповіщення; тут — «relay активний або ні». Відмови й ліміти шле RelayHostService. */
+/** Подія Webhooxy «relay активний або ні». Відмови й ліміти шле RelayHostService. */
 @Injectable()
 export class RelayEventsListener implements OnModuleInit, OnModuleDestroy {
   private _subscription: Subscription | null = null;
 
   constructor(
-    @Inject(AGENT_CONFIG) config: AgentConfig,
     private readonly _relay: RelayStateService,
-    private readonly _notifications: TelegramNotificationsService,
-  ) {
-    // Webhooxy вимкнено в агенті: його сповіщень у Telegram немає.
-    if (config.webhooxy) _notifications.register(RELAY_NOTIFICATIONS);
-  }
+    private readonly _events: ModuleEventsService,
+  ) {}
 
   onModuleInit() {
     this._subscription = this._relay.state$
@@ -41,11 +36,11 @@ export class RelayEventsListener implements OnModuleInit, OnModuleDestroy {
 
   private _notify(state: RelayStateSnapshot) {
     const active = state.status === 'online';
-    this._notifications.notify({
+    this._events.notify(new ModuleNotifyEvent({
       source: 'relay',
       type: 'status',
       title: active ? '📡 Relay активний' : `📴 Relay неактивний: ${RELAY_STATUS_VIEW[state.status].label}`,
       fields: { status: state.status, reason: state.reason ?? '—' },
-    });
+    }));
   }
 }

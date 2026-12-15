@@ -1,9 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import type { GroupProviderManifest, LiveValue, SettingDefinition, SettingValue, UiPage, UiPropsBind } from '@macontrol/contracts';
+import type { GroupProviderManifest, SettingDefinition, SettingValue, UiPage } from '@macontrol/contracts';
 import type { Observable } from 'rxjs';
 import type { MacModule, ModuleContext, StatusFields } from '../modules/types/mac-module';
 import { StatsService } from '../stats';
-import { GROUPS_MODULE } from './constants/groups-module';
+import { TELEGRAM_MANAGER_SECTION, TELEGRAM_PAGE } from '../telegram/constants/telegram-pages';
+import { TelegramNotificationsService } from '../telegram/notifications';
+import { buildTelegramNotificationsPage } from '../telegram/pages/telegram-notifications-page';
+import { GROUPS_MODULE, GROUPS_PAGE } from './constants/groups-module';
 import { GROUPS_UI_NOTIFICATIONS } from './constants/groups-notifications';
 import { GROUPS_COMMANDS_KEY } from './constants/groups-settings';
 import { GROUPS_UI_STATS } from './constants/groups-stats';
@@ -14,7 +17,7 @@ import { capabilityReason } from './helpers/capability-reason';
 import { groupTopicRows } from './helpers/group-topic-rows';
 import { groupsTopicSettingSource } from './helpers/groups-topic-setting';
 import { buildGroupsListPage, groupsListLive } from './pages/groups-list-page';
-import { buildGroupsPage, groupsBindingLive, groupsPath } from './pages/groups-page';
+import { buildGroupsPage, groupsBindingLive } from './pages/groups-page';
 import { buildGroupsStatsPage } from './pages/groups-stats-page';
 import { buildGroupsTopicsPage, groupsTopicsLive } from './pages/groups-topics-page';
 import type { GroupsPageView } from './types/groups-page-view.types';
@@ -28,22 +31,21 @@ import type { GroupsPageView } from './types/groups-page-view.types';
 export class GroupsMacModule implements MacModule {
   readonly id = GROUPS_MODULE;
   readonly title = 'Групи';
-  /** Єдиний провайдер груп зараз — Telegram; з другим провайдером це піде з маніфесту конектора. */
-  readonly parent = 'telegram';
+  readonly navigation = false;
+  readonly parent = TELEGRAM_PAGE;
   readonly description = 'Сповіщення агента MaControl по топіках групи, в яку ви дозволили публікацію. Зараз — Telegram.';
   readonly icon = { symbol: 'person.3.fill', tone: 'accent' } as const;
   // Mac модулю нічого не дає.
   readonly permissions: MacModule['permissions'] = [];
   readonly notifications = GROUPS_UI_NOTIFICATIONS;
   readonly stats = GROUPS_UI_STATS;
-  /** Без Telegram-бота модуль не має чим ні слухати групу, ні писати в неї: сірий пункт меню зі стейту, не схований. */
-  readonly disabledBind: UiPropsBind = { props: { disabled: groupsPath('disabled') } };
 
   constructor(
     private readonly _groups: GroupsService,
     private readonly _binding: GroupsBindingService,
     private readonly _settings: GroupsSettingsService,
     private readonly _stats: StatsService,
+    private readonly _notifications: TelegramNotificationsService,
   ) {}
 
   /** Статичні налаштування і `topic.<source>` на кожне джерело сповіщень: нове джерело одразу отримує перемикач. */
@@ -51,27 +53,27 @@ export class GroupsMacModule implements MacModule {
     return this._settings.definitions();
   }
 
-  /** Група, запити, права, топіки: зміна в базі груп перезбирає `live.groups`. */
+  /** Група, запити, права, топіки: зміна в базі груп перезбирає `groups.view`. */
   get liveChanged$(): Observable<void> {
     return this._groups.changed$;
   }
 
-  /** Сторінки будуються завжди, навіть з вимкненим ботом: пункт меню сірий зі стейту (`live.groups.disabled`). */
+  /** Сторінки груп у розділі «Менеджер» Telegram. */
   pages(ctx: ModuleContext): UiPage[] {
     const provider = this._provider();
     return [
       buildGroupsPage(ctx, provider, (capability) => this._groups.supports(provider.id, capability)),
       buildGroupsListPage(),
       buildGroupsTopicsPage(),
+      buildTelegramNotificationsPage(ctx, this._notifications.sources(), 'topic'),
       buildGroupsStatsPage(ctx, (namespace, { granularity, from, to }) => this._stats.timeline({ namespace, granularity, from, to })),
-    ];
+    ].map((page) => ({ ...page, module: TELEGRAM_MANAGER_SECTION, parent: page.id === GROUPS_PAGE ? TELEGRAM_PAGE : GROUPS_PAGE }));
   }
 
-  /** `live.groups.*`: чи модуль сірий (без Telegram-бота), група, запити, права, список груп і топіки. */
-  live(ctx: ModuleContext): Record<string, LiveValue> {
+  /** `groups.view.*`: група, запити, права, список груп і топіки. */
+  view(ctx: ModuleContext): Record<string, unknown> {
     const view = this._view();
     return {
-      disabled: ctx.setting<boolean>('bot', 'telegram') ? null : 'Telegram-бот вимкнено',
       ...groupsBindingLive(view),
       list: groupsListLive(view),
       topics: groupsTopicsLive(ctx, view),
@@ -108,7 +110,7 @@ export class GroupsMacModule implements MacModule {
       topicsBlocker: this._groups.topicsBlocker(),
       provider,
       supports: (capability) => this._groups.supports(provider.id, capability),
-      rows: groupTopicRows(this._settings.topicSources(), this._groups.topics(), (source) => this._settings.topicEnabled(source)),
+      rows: groupTopicRows(this._settings.topicSources().filter((source) => source.declared), this._groups.topics(), (source) => this._settings.topicEnabled(source)),
     };
   }
 

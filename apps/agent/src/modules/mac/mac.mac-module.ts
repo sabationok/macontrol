@@ -1,14 +1,11 @@
 import { Injectable } from '@nestjs/common';
-import { merge } from 'rxjs';
-import type { LiveValue, SettingValue, UiPage } from '@macontrol/contracts';
-import { TelegramNotificationsService } from '../../telegram/notifications';
-import { NetworksService } from '../../networks';
+import type { SettingValue } from '@macontrol/contracts';
 import type { MacModule, ModuleContext } from '../types/mac-module';
 import { MAC_NOTIFICATIONS } from './constants/mac-notifications';
 import { macLive } from './helpers/mac-live';
 import { macStatus } from './helpers/mac-status';
 import { isMetricKey, MAC_SETTINGS } from './constants/mac-settings';
-import { buildStatusPage } from './pages/status-page';
+import { buildMacLayout } from './pages';
 
 /**
  * Системний модуль «Стан Mac»: стежить за живленням, зарядом, температурою і попереджає про них.
@@ -17,38 +14,28 @@ import { buildStatusPage } from './pages/status-page';
 @Injectable()
 export class MacStateMacModule implements MacModule {
   readonly id = 'system';
+  /** Гілка стейту — `mac` (спільний предмет); БД і дії лишаються за `system`. */
+  readonly stateKey = 'mac';
   readonly title = 'Стан Mac';
   readonly icon = { symbol: 'waveform.path.ecg', tone: 'green' } as const;
   readonly permissions: MacModule['permissions'] = ['thermalRead'];
   readonly settings = MAC_SETTINGS;
 
-  constructor(
-    notifications: TelegramNotificationsService,
-    private readonly _networks: NetworksService,
-  ) {
-    notifications.register(MAC_NOTIFICATIONS);
-  }
-
-  /** Довіру змінили або Mac перейшов в іншу мережу: «· довірена» в рядку мережі. */
-  get liveChanged$() {
-    return merge(this._networks.changed$, this._networks.currentChanged$);
-  }
+  readonly notifications = MAC_NOTIFICATIONS;
 
   status(ctx: ModuleContext) {
     return macStatus(ctx.mac);
   }
 
-  pages(ctx: ModuleContext): UiPage[] {
-    return [buildStatusPage(ctx)];
-  }
+  readonly layout = buildMacLayout;
 
-  live(ctx: ModuleContext): Record<string, LiveValue> {
-    return macLive(ctx.mac, this._networks.isCurrentTrusted);
+  view(ctx: ModuleContext): Record<string, unknown> {
+    return macLive(ctx.mac);
   }
 
   onSettingChanged(key: string, value: SettingValue, ctx: ModuleContext) {
     // Заміри пише сервер; Mac-аппці ці налаштування ні до чого.
     if (isMetricKey(key)) return;
-    ctx.sendToMac({ action: 'setting', key: `system.${key}`, value }, 'web');
+    ctx.sendToMac({ action: 'setting', key: `system.${key}`, value: value ?? undefined }, 'web');
   }
 }

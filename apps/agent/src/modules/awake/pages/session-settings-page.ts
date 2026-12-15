@@ -30,7 +30,7 @@ export function buildSessionSettingsPage(ctx: ModuleContext): UiPage {
 
 /**
  * «Від мережі · 84%»: з якого джерела Mac працює, заряд смужкою (як «Зайнято» в Памʼяті) і коли джерело змінилось.
- * Легкий рядок замість плашки (owner, 2026-12-09). Тексти й тон — з `live.awake.powerNow*`, тож сторінка не
+ * Легкий рядок замість плашки (owner, 2026-12-09). Тексти й тон — з `awake.view.powerNow*`, тож сторінка не
  * міняється від заряду; без Mac рядок схований.
  */
 function powerNowProgress(): UiProgress {
@@ -44,13 +44,13 @@ function powerNowProgress(): UiProgress {
     max: 100,
     tone: 'green',
     bind: defineProps<UiProgress>({
-      label: 'live.awake.powerNow.label',
-      hint: 'live.awake.powerNow.hint',
-      icon: 'live.awake.powerNow.icon',
-      value: 'live.awake.powerNow.value',
-      valueLabel: 'live.awake.powerNow.valueLabel',
-      tone: 'live.awake.powerNow.tone',
+      label: 'awake.view.powerNow.label',
+      hint: 'awake.view.powerNow.hint',
+      icon: 'awake.view.powerNow.icon',
+      value: 'awake.view.powerNow.value',
+      valueLabel: 'awake.view.powerNow.valueLabel',
+      tone: 'awake.view.powerNow.tone',
     }),
-    show: showWhen('system.online', 'true'),
+    show: showWhen('mac.online', 'true'),
   };
 }

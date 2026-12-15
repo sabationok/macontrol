@@ -11,6 +11,7 @@ export type AwakeTrackingPoints = (kind: 'count' | 'seconds', window: StatsPerio
 /** «Трекінг» Awake: спільний лейаут статистики — вкладки періоду, підсумок, графіки сесій і часу. */
 export function buildTrackingPage(ctx: ModuleContext, points: AwakeTrackingPoints): UiPage {
   return buildStatsPage(ctx, {
+    clientPeriod: true,
     id: AWAKE_TRACKING_PAGE,
     module: 'awake',
     title: 'Статистика',

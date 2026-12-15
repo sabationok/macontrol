@@ -1,15 +1,15 @@
 import { Injectable } from '@nestjs/common';
-import type { LiveValue, UiPage } from '@macontrol/contracts';
+import type { UiPage } from '@macontrol/contracts';
 import type { MacModule, ModuleContext } from '../types/mac-module';
 import { mediaLive } from './helpers/media-live';
 import { mediaStatus } from './helpers/media-status';
 import { buildMediaPage } from './pages/media-page';
 
-/** Модуль «Екран і звук»: гучність, вимкнення звуку і яскравість дисплея. Системні виклики робить Mac-аппка. */
+/** Модуль «Медіа»: гучність, вимкнення звуку і яскравість дисплея. Системні виклики робить Mac-аппка. */
 @Injectable()
 export class MediaMacModule implements MacModule {
   readonly id = 'media';
-  readonly title = 'Екран і звук';
+  readonly title = 'Медіа';
   readonly icon = { symbol: 'speaker.wave.2.fill', tone: 'indigo' } as const;
   readonly permissions: MacModule['permissions'] = [];
   readonly settings = [];
@@ -22,7 +22,13 @@ export class MediaMacModule implements MacModule {
     return [buildMediaPage()];
   }
 
-  live(ctx: ModuleContext): Record<string, LiveValue> {
+  /** `media.live`: сирі гучність і «без звуку» (вузол береться за `media.live.volume` і ставить гучність). */
+  live(ctx: ModuleContext): Record<string, unknown> {
+    return { volume: ctx.mac?.volume ?? null, muted: ctx.mac?.muted ?? false };
+  }
+
+  /** `media.view`: іконка гучності й стан перемикача «Без звуку». */
+  view(ctx: ModuleContext): Record<string, unknown> {
     return mediaLive(ctx.mac);
   }
 }

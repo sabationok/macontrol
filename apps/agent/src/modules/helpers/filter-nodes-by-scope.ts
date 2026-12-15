@@ -7,6 +7,9 @@ export function filterNodesByScope(nodes: UiNode[], scope: UiScope): UiNode[] {
     .filter((node) => isVisibleInScope(node, scope))
     .map((node): UiNode => {
       if (node.type === 'section') return { ...node, children: filterNodesByScope(node.children, scope) };
+      if (node.type === 'drillList') {
+        return { ...node, items: node.items.map((item) => ({ ...item, children: filterNodesByScope(item.children, scope) })) };
+      }
       if (node.type === 'tabs') return { ...node, tabs: node.tabs.map((tab) => ({ ...tab, children: filterNodesByScope(tab.children, scope) })) };
       return node;
     });

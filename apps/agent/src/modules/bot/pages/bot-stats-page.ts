@@ -25,6 +25,7 @@ export function buildBotStatsPage(ctx: ModuleContext, charts: BotCallsChartsServ
   const sources = Object.fromEntries(SOURCES.map((source) => [source, BOT_SOURCE_LABEL[source]]));
   const proxyLabels = Object.fromEntries(proxies.map((proxy) => [proxy.id, proxyLabel(proxy)]));
   return buildStatsPage(ctx, {
+    clientPeriod: true,
     id: BOT_STATS_PAGE,
     module: 'bot',
     title: 'Статистика',

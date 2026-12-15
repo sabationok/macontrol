@@ -5,7 +5,8 @@ export type ProximityWhen = 'session' | 'always';
 export interface ProximityConfig {
   enabled: boolean;
   /** Id CoreBluetooth вибраного пристрою; '' — не вибрано. */
-  device: string;
+  /** Вибраний пристрій; `null` — не вибрано. */
+  device: string | null;
   /** Поріг сигналу, dBm. */
   range: number;
   delayMs: number;

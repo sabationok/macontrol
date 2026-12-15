@@ -1,10 +1,11 @@
+import type { ProximityState } from '@macontrol/contracts';
 import { Injectable } from '@nestjs/common';
-import type { AppDicts, LiveValue, SettingDefinition, UiPage } from '@macontrol/contracts';
-import type { MacModule, ModuleContext, StatusFields } from '../modules/types/mac-module';
+import type { SettingDefinition } from '@macontrol/contracts';
+import type { MacModule, ModuleDictionaries, ModuleContext, StatusFields } from '../modules/types/mac-module';
 import { NO_DEVICE_OPTION, PROXIMITY_DEVICE_DICT, PROXIMITY_MODULE, buildProximitySettings } from './constants/proximity-settings';
-import { proximityLive } from './helpers/proximity-live';
-import { buildProximityPage } from './pages/proximity-page';
+import { proximityView } from './helpers/proximity-view';
 import { ProximityService } from './services/proximity';
+import { buildProximityLayout } from './pages';
 
 /** Модуль «Поруч»: блокує екран, коли вибраний iPhone чи Apple Watch відходить від Mac. Сканує Bluetooth воркер на запит сервера. */
 @Injectable()
@@ -21,16 +22,19 @@ export class ProximityMacModule implements MacModule {
     return buildProximitySettings(this._proximity.deviceOptions());
   }
 
-  pages(ctx: ModuleContext): UiPage[] {
-    return [buildProximityPage(ctx)];
+  readonly layout = buildProximityLayout;
+
+  live(): ProximityState['live'] {
+    const { bluetooth, target, watching, lastLockAt } = this._proximity.state;
+    return { bluetooth, rssi: target?.rssi ?? null, watching, lastLockAt };
   }
 
-  live(ctx: ModuleContext): Record<string, LiveValue> {
-    return proximityLive(this._proximity.state, ctx.settingDefinition('enabled').hint, Date.now());
+  view(ctx: ModuleContext): Record<string, unknown> {
+    return proximityView(this._proximity.state, ctx.settingDefinition('enabled').hint, Date.now());
   }
 
   /** Варіанти «Пристрою»: що видно зараз і вибраний, навіть якщо його не видно. */
-  dicts(): Partial<AppDicts> {
+  dicts(): ModuleDictionaries {
     return { options: { [PROXIMITY_DEVICE_DICT]: [NO_DEVICE_OPTION, ...this._proximity.deviceOptions()] } };
   }
 

@@ -1,23 +1,23 @@
 import { defineProps, showUnless, showWhen } from '@macontrol/contracts';
 import type { StatePath, UiItem, UiItems, UiNode, UiPage, UiQr, UiRow, UiTabs } from '@macontrol/contracts';
-import { WEB_UI_MODULE } from '../constants/web-ui';
+import { WEB_UI_DEVICES_PAGE, WEB_UI_MODULE } from '../constants/web-ui';
 import { PAIRING_CHANNELS, type PairingChannel } from '../constants/pairing-channels';
 import { webUiAction } from '../helpers/web-ui-action';
 
-/** Шлях у `live.webui.devices.<канал>` (`devicesLive`). */
-const devicesPath = (channel: PairingChannel, key: string): StatePath => `live.${WEB_UI_MODULE}.devices.${channel.mode}.${key}`;
-/** Шлях у `live.webui.pairing.<канал>`: посилання з кодом, лише Mac. */
-const pairingPath = (channel: PairingChannel, key: string): StatePath => `live.${WEB_UI_MODULE}.pairing.${channel.mode}.${key}`;
+/** Шлях у `webui.view.devices.<канал>` (`devicesView`). */
+const devicesPath = (channel: PairingChannel, key: string): StatePath => `${WEB_UI_MODULE}.view.devices.${channel.mode}.${key}`;
+/** Шлях у `webui.view.pairing.<канал>`: посилання з кодом, лише Mac. */
+const pairingPath = (channel: PairingChannel, key: string): StatePath => `${WEB_UI_MODULE}.view.pairing.${channel.mode}.${key}`;
 
 /**
  * «Пристрої»: фільтр каналу (Local | Private Networks | Proxy) вгорі прилипає і керує всім нижче — QR для нового пристрою,
  * сполучені пристрої і запити цього каналу. QR, код і відповідь на запит — лише на Mac (scope mac): одноразовий код
  * з Mac не виходить, а сполучений пристрій не керує іншими. Лише структура: стан каналу, код, пристрої й запити — з
- * `live.webui.devices` / `live.webui.pairing` (`devicesLive`).
+ * `webui.view.devices` / `webui.view.pairing` (`devicesView`).
  */
 export function buildDevicesPage(): UiPage {
   return {
-    id: 'webui-devices',
+    id: WEB_UI_DEVICES_PAGE,
     module: WEB_UI_MODULE,
     title: 'Пристрої',
     icon: { symbol: 'laptopcomputer.and.iphone', tone: 'gray' },
@@ -29,7 +29,7 @@ export function buildDevicesPage(): UiPage {
         type: 'tabs',
         sticky: true,
         value: 'local',
-        bind: defineProps<UiTabs>({ value: `live.${WEB_UI_MODULE}.channel` }),
+        bind: defineProps<UiTabs>({ value: `${WEB_UI_MODULE}.view.channel` }),
         tabs: PAIRING_CHANNELS.map((channel) => ({ id: channel.mode, label: channel.tab, children: channelNodes(channel) })),
       },
     ],

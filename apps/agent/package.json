@@ -4,10 +4,12 @@
   "private": true,
   "description": "Local Awake agent: runs as a subprocess of the Mac app, keeps history in SQLite, serves the local dashboard, publishes presence to Upstash.",
   "scripts": {
-    "build": "rm -rf dist && node scripts/check-no-raw-sql.mjs && tsc -p tsconfig.json && node scripts/bundle.mjs",
+    "build": "rm -rf dist && node scripts/check-no-raw-sql.mjs && node scripts/check-pages-pure.mjs && tsc -p tsconfig.json && node scripts/bundle.mjs",
     "start": "node dist/agent.cjs",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "check:sql": "node scripts/check-no-raw-sql.mjs"
+    "check:sql": "node scripts/check-no-raw-sql.mjs",
+    "check:pages": "node scripts/check-pages-pure.mjs",
+    "test": "node scripts/run-tests.mjs"
   },
   "dependencies": {
     "@my-nestjs-kit/sqlite": "^0.1.0",
@@ -18,7 +20,8 @@
     "reflect-metadata": "0.2.2",
     "rxjs": "7.8.2",
     "socket.io-client": "4.8.1",
-    "telegraf": "4.16.3"
+    "telegraf": "4.16.3",
+    "undici": "8.12.4"
   },
   "devDependencies": {
     "@macontrol/contracts": "workspace:*",

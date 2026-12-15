@@ -1,8 +1,9 @@
 import { Injectable } from '@nestjs/common';
+import { ModuleRef } from '@nestjs/core';
+import { moduleNotificationSources } from '../telegram/notifications/helpers/module-notification-sources';
 import type { SettingDefinition } from '@macontrol/contracts';
 import { resolveSettingValue } from '../modules/helpers/resolve-setting-value';
 import { SettingsService } from '../settings/settings.service';
-import { TelegramNotificationsService } from '../telegram/notifications';
 import { GROUPS_MODULE } from './constants/groups-module';
 import { GROUPS_COMMANDS_SETTING, GROUPS_DELIVERY_SETTING, GROUPS_FALLBACK_PRIVATE_SETTING, GROUPS_UI_SETTINGS } from './constants/groups-settings';
 import { groupsTopicSetting } from './helpers/groups-topic-setting';
@@ -18,7 +19,7 @@ import type { GroupsDeliveryMode } from './types/groups-delivery.types';
 export class GroupsSettingsService {
   constructor(
     private readonly _settings: SettingsService,
-    private readonly _notifications: TelegramNotificationsService,
+    private readonly _moduleRef: ModuleRef,
   ) {}
 
   /** Усі налаштування модуля: статичні і `topic.<source>` на кожне джерело, що може мати топік. */
@@ -28,13 +29,12 @@ export class GroupsSettingsService {
 
   /**
    * Джерела сповіщень, які можуть мати свій топік: усі з реєстру, крім тих, що йдуть лише власнику особисто
-   * (`privateOnly`). Реєстр поки названий Telegram-ним — це борг реєстру, а не залежність від Telegraf.
+   * (`privateOnly`). Джерела читаються з маніфестів.
    */
   topicSources(): GroupTopicSource[] {
-    return this._notifications
-      .sources()
-      .filter((source) => source.privateOnly !== true)
-      .map((source) => ({ id: source.id, label: source.label, viaMac: source.viaMac }));
+    return moduleNotificationSources(this._moduleRef)
+      .filter((source) => source.topicTitle === undefined ? !source.privateOnly : source.topicTitle !== null)
+      .map((source) => ({ id: source.id, label: source.topicTitle ?? source.label, viaMac: source.viaMac, declared: typeof source.topicTitle === 'string' }));
   }
 
   delivery(): GroupsDeliveryMode {
@@ -53,7 +53,8 @@ export class GroupsSettingsService {
 
   /** Чи має джерело свій топік (`topic.<source>`); вимкнено — його сповіщення йдуть у загальну стрічку групи. */
   topicEnabled(source: string): boolean {
-    return this._read(groupsTopicSetting({ id: source, label: source })) === true;
+    const topic = this.topicSources().find((item) => item.id === source);
+    return topic !== undefined && this._read(groupsTopicSetting(topic)) === true;
   }
 
   private _read(definition: SettingDefinition) {

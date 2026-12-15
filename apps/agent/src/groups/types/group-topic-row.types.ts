@@ -1,6 +1,7 @@
 /** Джерело сповіщень, якому належить топік. `viaMac` — його події шле скрипт Mac, а не агент. */
 export interface GroupTopicSource {
   id: string;
+  declared?: boolean;
   label: string;
   viaMac?: boolean;
 }

@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { secretRedactor } from '../../common/log/secret-redactor';
 import type { TelegramEnv } from '../types/telegram-env.types';
 import { parseTelegramEnv } from './parse-telegram-env';
 
@@ -19,5 +20,7 @@ export function readTelegramEnv(env: NodeJS.ProcessEnv = process.env): TelegramE
   } catch {
     return null;
   }
-  return parseTelegramEnv(text);
+  const parsed = parseTelegramEnv(text);
+  if (parsed) secretRedactor.registerSecret('TG_BOT_TOKEN', parsed.token);
+  return parsed;
 }

@@ -1,6 +1,7 @@
 import { Injectable, Logger } from '@nestjs/common';
 import { setTimeout as delay } from 'node:timers/promises';
-import { TelegramNotificationsService } from '../telegram/notifications';
+import { ModuleEventsService } from '../common/events/module-events.service';
+import { ModuleNotifyEvent } from '../common/events/module-notify.event';
 import { GROUPS_MODULE, GROUPS_TOPIC_CREATE_PAUSE_MS } from './constants/groups-module';
 import { GROUPS_NOTIFICATION } from './constants/groups-notifications';
 import { GROUPS_STAT } from './constants/groups-stats';
@@ -15,8 +16,7 @@ import type { GroupTopicsResult } from './types/group-topics-result.types';
 
 /**
  * Кроки «Груп», які ходять у конектор: прив'язка з перевіркою прав, топіки джерел, вихід із групи. Конектора не знає:
- * усе через `GroupProvider` з `GROUP_PROVIDERS`. Джерела сповіщень бере з їх реєстру (він поки що названий
- * Telegram-ним, це відомий борг реєстру, а не залежність від Telegraf).
+ * усе через `GroupProvider` з `GROUP_PROVIDERS`. Джерела сповіщень бере з маніфестів через GroupsSettingsService.
  */
 @Injectable()
 export class GroupsBindingService {
@@ -26,7 +26,7 @@ export class GroupsBindingService {
 
   constructor(
     private readonly _groups: GroupsService,
-    private readonly _notifications: TelegramNotificationsService,
+    private readonly _events: ModuleEventsService,
     private readonly _settings: GroupsSettingsService,
   ) {}
 
@@ -42,7 +42,7 @@ export class GroupsBindingService {
     const result = await this.ensureTopics();
     const group = this._groups.boundGroup();
     if (group && group.id !== previous?.id) {
-      this._notifications.notify({
+      this._events.notify(new ModuleNotifyEvent({
         source: GROUPS_MODULE,
         type: GROUPS_NOTIFICATION.bound,
         title: '👥 Публікацію в групу дозволено',
@@ -52,7 +52,7 @@ export class GroupsBindingService {
           ...(result.failed.length > 0 ? { failed: result.failed.join(', ') } : {}),
           ...(result.blocked !== null ? { blocked: result.blocked } : {}),
         },
-      });
+      }));
     }
     return result;
   }

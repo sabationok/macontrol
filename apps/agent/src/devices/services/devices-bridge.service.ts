@@ -67,7 +67,7 @@ export class DevicesBridgeService implements OnModuleInit, OnModuleDestroy {
   snapshot(): DevicesSnapshot {
     const devices = this._devices
       .findMany({}, { select: DEVICE_PUBLIC_FIELDS, order: { createdAt: 'DESC' } })
-      .map(({ label, ...device }) => ({ ...device, name: label ?? describeUserAgent(device.userAgent) }));
+      .map((device) => ({ ...device, name: device.label ?? describeUserAgent(device.userAgent) }));
     const requests = this._pairing.pendingRequests().map((request) => ({ ...request, name: describeUserAgent(request.userAgent) }));
     return { devices, requests, pairing: { local: this._localLink(), tailnet: this._tailnetLink(), remote: this._remoteLink() } };
   }

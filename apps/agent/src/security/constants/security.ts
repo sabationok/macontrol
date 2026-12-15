@@ -1,4 +1,6 @@
+import { CONNECTION_TYPE_DICT, pageId } from '@macontrol/contracts';
 import type { ChannelPolicy, CommandGroup, SecurityChannel } from '../types/security.types';
+import { TAILSCALE_LABEL, WEBHOOXY_LABEL } from '../../connections';
 
 export const SECURITY_MODULE = 'security';
 export const SECURITY_PAGE = 'security';
@@ -7,7 +9,7 @@ export const SECURITY_WINDOW = { id: 'security-channels', title: 'Безпека
 
 /** Сторінка каналу у вікні «Безпека · Канали». */
 export function channelPageId(channel: string): string {
-  return `security-ch-${channel}`;
+  return pageId(SECURITY_MODULE, 'channels', channel);
 }
 export const SECURITY_ROOT = 'all';
 
@@ -18,10 +20,10 @@ export const SECURITY_ROOT = 'all';
  */
 export const SECURITY_CHANNELS: SecurityChannel[] = [
   { id: SECURITY_ROOT, label: 'Типово', symbol: 'slider.horizontal.3' },
-  { id: 'private', label: 'Private Networks', parent: SECURITY_ROOT, symbol: 'lock.shield' },
-  { id: 'tailscale', label: 'Tailscale', parent: 'private' },
-  { id: 'proxy', label: 'Proxy', parent: SECURITY_ROOT, symbol: 'arrow.triangle.branch' },
-  { id: 'webhooxy', label: 'webhooxy', parent: 'proxy' },
+  { id: 'private', label: CONNECTION_TYPE_DICT['private-network'].label, parent: SECURITY_ROOT, symbol: 'lock.shield' },
+  { id: 'tailscale', label: TAILSCALE_LABEL, parent: 'private' },
+  { id: 'proxy', label: CONNECTION_TYPE_DICT.proxy.label, parent: SECURITY_ROOT, symbol: 'arrow.triangle.branch' },
+  { id: 'webhooxy', label: WEBHOOXY_LABEL, parent: 'proxy' },
   { id: 'webhooxy-tunnel', label: 'Тунель', parent: 'webhooxy', planned: true },
   { id: 'webhooxy-webhooks', label: 'Вебхуки', parent: 'webhooxy', planned: true },
   { id: 'telegram', label: 'Telegram', parent: SECURITY_ROOT, symbol: 'paperplane' },
@@ -30,7 +32,7 @@ export const SECURITY_CHANNELS: SecurityChannel[] = [
   { id: 'telegram-macontrol-miniapp', label: 'Mini App', parent: 'telegram-macontrol', planned: true },
   { id: 'telegram-macontrol-miniapp-vercel', label: 'з Vercel', parent: 'telegram-macontrol-miniapp', planned: true },
   { id: 'telegram-macontrol-miniapp-tailscale', label: 'з Tailscale', parent: 'telegram-macontrol-miniapp', planned: true },
-  { id: 'local', label: 'Local', parent: SECURITY_ROOT, symbol: 'wifi' },
+  { id: 'local', label: CONNECTION_TYPE_DICT.direct.label, parent: SECURITY_ROOT, symbol: 'wifi' },
   { id: 'lan', label: 'LAN', parent: 'local' },
 ];
 

@@ -1,4 +1,4 @@
-import type { LiveValue, MacState, PowerSource } from '@macontrol/contracts';
+import type { MacState, PowerSource } from '@macontrol/contracts';
 import { formatHhmm } from '../../../common/format-hhmm';
 import { formatBattery } from './format-battery';
 import { POWER_NOW_TEXT } from '../constants/awake-pages';
@@ -19,10 +19,10 @@ export class PowerSwitchTracker {
 }
 
 /**
- * `live.awake.powerNow` для рядка «Живлення» вкладки «Налаштування»: джерело, заряд смужкою, тон за зарядом на
+ * `awake.view.powerNow` для рядка «Живлення» вкладки «Налаштування»: джерело, заряд смужкою, тон за зарядом на
  * батареї (від мережі завжди зелений); без Mac — нічого (рядок схований).
  */
-export function powerNowLive(mac: MacState | null, since: string | null): Record<string, LiveValue> {
+export function powerNowLive(mac: MacState | null, since: string | null): Record<string, unknown> {
   if (!mac) return {};
   const battery = mac.power === 'BAT';
   const level = mac.battery;

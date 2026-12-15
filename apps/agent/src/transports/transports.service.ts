@@ -1,4 +1,6 @@
 import { Injectable } from '@nestjs/common';
+import { ModuleRef } from '@nestjs/core';
+import { MAC_MODULES, type MacModule } from '../modules/types/mac-module';
 import { NodesRegistry } from '@my-nestjs-kit/nodes';
 import { proxyId, type AgentProxy } from './types/agent-proxy.types';
 import type { AgentTransport } from './types/agent-transport.types';
@@ -8,20 +10,13 @@ export const TRANSPORT_HOST = 'transport';
 
 type TransportNodes = Record<string, AgentTransport>;
 
-/**
- * Реєстр транспортів Агента і проксі до них. Транспорти не реєструють себе самі: кожен клас з `@BindNode` (хост
- * `transport`) віддає `NodesRegistry`, а тут вони читаються з хоста. Проксі поки реєструються як раніше.
- */
+/** Транспорти з вузлів Nest і проксі з маніфестів. */
 @Injectable()
 export class TransportsService {
-  private readonly _proxies = new Map<string, AgentProxy>();
-
-  constructor(private readonly _nodes: NodesRegistry) {}
-
-  registerProxy(proxy: Omit<AgentProxy, 'id'>) {
-    const id = proxyId(proxy.protocol, proxy.provider);
-    this._proxies.set(id, { ...proxy, id });
-  }
+  constructor(
+    private readonly _nodes: NodesRegistry,
+    private readonly _moduleRef: ModuleRef,
+  ) {}
 
   list(): AgentTransport[] {
     const host = this._nodes.host<TransportNodes>(TRANSPORT_HOST);
@@ -29,6 +24,8 @@ export class TransportsService {
   }
 
   proxies(): AgentProxy[] {
-    return [...this._proxies.values()];
+    return this._moduleRef.get<readonly MacModule[]>(MAC_MODULES, { strict: false })
+      .flatMap((module) => module.proxies ?? [])
+      .map((proxy) => ({ ...proxy, id: proxyId(proxy.protocol, proxy.provider) }));
   }
 }

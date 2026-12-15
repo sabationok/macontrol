@@ -1,0 +1,229 @@
+import 'reflect-metadata';
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { MODULE_METADATA } from '@nestjs/common/constants';
+import type { ModuleRef } from '@nestjs/core';
+import type { StatePatch, StatTimeline, UiPageInfo, UiScope, UiShell } from '@macontrol/contracts';
+import { diffState } from '../src/app-state/helpers/diff-state';
+import { AppStateService } from '../src/app-state/services/app-state.service';
+import { DOCK_PAGE_ID } from '../src/modules/constants/dock-page';
+import { GroupsSettingsService } from '../src/groups/groups-settings.service';
+import { GroupsMacModule } from '../src/groups/groups.mac-module';
+import { PermissionsMacModule } from '../src/mac-permissions/permissions.mac-module';
+import { AwakeMacModule } from '../src/modules/awake/awake.mac-module';
+import { SleepMacModule } from '../src/modules/sleep/sleep.mac-module';
+import { BotMacModule } from '../src/modules/bot/bot.mac-module';
+import { LiveChartsService } from '../src/modules/live-charts.service';
+import { ModulesModule } from '../src/modules/modules.module';
+import { ModulesService } from '../src/modules/modules.service';
+import { MAC_MODULES, type MacModule } from '../src/modules/types/mac-module';
+import { ProximityMacModule } from '../src/proximity/proximity.mac-module';
+import { RelayMacModule } from '../src/relay/relay.mac-module';
+import { SecurityMacModule } from '../src/security/security.mac-module';
+import type { StatsService } from '../src/stats';
+import { TELEGRAM_GROUPS_MANIFEST } from '../src/telegram/groups/constants/telegram-groups-manifest';
+import { TelegramMacModule } from '../src/telegram/telegram.mac-module';
+import { TrafficMacModule } from '../src/traffic/traffic.mac-module';
+import { DEVICE_PAGE } from '../src/web-ui/constants/device-page';
+import { WebUiMacModule } from '../src/web-ui/web-ui.mac-module';
+
+type StubArguments<Args extends unknown[]> = { [K in keyof Args]?: Partial<Args[K]> };
+
+function stub<T extends abstract new (...args: never[]) => unknown>(
+  Provider: T,
+  ...args: StubArguments<ConstructorParameters<T>>
+): InstanceType<T> {
+  const Constructor = Provider as unknown as new (...values: typeof args) => InstanceType<T>;
+  return new Constructor(...args);
+}
+
+function routeRegistry() {
+  const emptyList = () => [];
+  const config = { standalone: true, webhooxy: true };
+  const connections = { types: emptyList };
+  const webStore = { state: { status: 'off' as const, site: '', prefix: '', error: null, needsOwner: false } };
+  const router = { namespaces: emptyList };
+  const botCharts = { total: emptyList, errors: emptyList, bySource: emptyList, byProxy: emptyList, legacy: emptyList, topModules: emptyList };
+  const stats: Pick<StatsService, 'timeline'> = {
+    timeline: ({ namespace, granularity, from, to }): StatTimeline => ({
+      namespace,
+      granularity,
+      from: from.toISOString(),
+      to: to.toISOString(),
+      values: [],
+      statuses: [],
+      totals: {},
+      truncated: false,
+      points: [],
+    }),
+  };
+  let registry: ModulesService;
+  const moduleRef = {
+    get: ((token: unknown) => token === MAC_MODULES ? registry.list() : registry) as ModuleRef['get'],
+  };
+
+  // Run the real page builders with empty stores. No application lifecycle hooks or external services.
+  const fixtures = new Map<Function, MacModule>([
+    [AwakeMacModule, stub(AwakeMacModule, { chartPoints: emptyList })],
+    [SleepMacModule, stub(SleepMacModule, { findMany: emptyList })],
+    [BotMacModule, stub(BotMacModule, config, router, undefined, botCharts, { list: emptyList, proxies: emptyList })],
+    [GroupsMacModule, stub(
+      GroupsMacModule,
+      { boundGroup: () => null, manifests: () => [TELEGRAM_GROUPS_MANIFEST], supports: () => true },
+      undefined,
+      stub(GroupsSettingsService, undefined, moduleRef),
+      stats,
+      { sources: emptyList },
+    )],
+    [PermissionsMacModule, stub(PermissionsMacModule, config, undefined, moduleRef)],
+    [ProximityMacModule, stub(ProximityMacModule, { deviceOptions: emptyList })],
+    [RelayMacModule, stub(RelayMacModule, config, undefined, botCharts, { findActive: () => null }, { eventPoints: emptyList })],
+    [SecurityMacModule, stub(SecurityMacModule, { resolve: () => ({ value: 'allow', from: 'root' }), ownCount: () => 0, own: () => null }, connections)],
+    [TelegramMacModule, stub(TelegramMacModule, router, botCharts, undefined, { settings: emptyList, sources: emptyList }, stats, { list: emptyList }, { configuredOwnerId: null })],
+    [TrafficMacModule, stub(TrafficMacModule, { points: emptyList }, { list: emptyList }, { list: emptyList }, { get: () => undefined })],
+    [WebUiMacModule, stub(
+      WebUiMacModule,
+      config,
+      { isSet: false },
+      { active: emptyList },
+      { devices: emptyList, pendingRequests: emptyList },
+      { keys: [], timesOf: () => ({ setAt: null, changedAt: null }), get: () => null },
+      undefined,
+      webStore,
+      { list: emptyList },
+      undefined,
+      undefined,
+      connections,
+    )],
+  ]);
+  const providers = Reflect.getMetadata(MODULE_METADATA.PROVIDERS, ModulesModule);
+  const registered: (new () => MacModule)[] = providers.find((provider: { provide?: symbol }) => provider.provide === MAC_MODULES).inject;
+  const modules = registered.map((Provider) => fixtures.get(Provider) ?? new Provider());
+  registry = stub(ModulesService, modules, config, undefined, undefined, { get: () => undefined }, undefined, undefined, new LiveChartsService(), undefined, {
+    ensure: () => {},
+    sort: (items) => items,
+  });
+  return registry;
+}
+
+function stems(label: string): string[] {
+  return (label.toLowerCase().match(/\p{L}{4,}/gu) ?? []).map((word) => Array.from(word).slice(0, 4).join(''));
+}
+
+function tabParents(shell: UiShell): Map<string, UiPageInfo> {
+  const parents = new Map<string, UiPageInfo>();
+  for (const module of shell.modules) {
+    for (const group of ['modules', 'debug']) {
+      const [first, ...tabs] = shell.pages.filter((page) => page.module === module.id && page.group === group && !page.detail && !page.window);
+      for (const tab of tabs) parents.set(tab.id, first);
+      if (group === 'modules' && first && module.parent) {
+        const parent = shell.pages.find((page) => page.module === module.parent && page.group === group && !page.detail && !page.window);
+        if (parent) parents.set(first.id, parent);
+      }
+    }
+  }
+  for (const page of shell.pages) {
+    if (!page.parent || page.detail || page.window) continue;
+    const parent = shell.pages.find((candidate) => candidate.id === page.parent);
+    if (parent) parents.set(page.id, parent);
+  }
+  return parents;
+}
+
+test('route index labels do not repeat their parent or level title', async () => {
+  const registry = routeRegistry();
+  const scopes: UiScope[] = ['all', 'local', 'mac', 'web'];
+  const violations = await Promise.all(scopes.map(async (scope) => labelViolations(await registry.buildShell(scope))));
+  const problems = [...new Set(violations.flat())];
+  assert.ok(problems.length === 0, problems.join('\n'));
+});
+
+function labelViolations(shell: UiShell): string[] {
+  const parents = tabParents(shell);
+  const pages = new Map(shell.pages.map((page) => [page.id, page]));
+  const problems: string[] = [];
+  for (const page of shell.pages) {
+    const parent = page.parent ? pages.get(page.parent) : parents.get(page.id);
+    if (parent) {
+      const parentStems = stems(parent.title);
+      // The detail breadcrumb names the record type until its device name is available.
+      const label = page.title;
+      if (!(page.id === DEVICE_PAGE && label === 'Пристрій' && parent.title === 'Пристрої') && stems(label).some((stem) => parentStems.includes(stem))) {
+        problems.push(`${page.id}: title «${label}» repeats ${parent.id} «${parent.title}»`);
+      }
+    }
+  }
+  return problems;
+}
+
+test('Telegram route index groups the Bot and Manager tabs', async () => {
+  const shell = await routeRegistry().buildShell('web');
+  assert.deepEqual(shell.modules.filter((module) => module.parent === 'telegram').map(({ title }) => title), ['Бот', 'Менеджер']);
+  assert.ok(!shell.modules.some((module) => module.id === 'groups'));
+  for (const [section, ids] of [
+    ['bot', ['overview', 'chats', 'commands', 'notifications', 'stats', 'settings']],
+    ['manager', ['overview', 'groups', 'topics', 'notifications', 'stats']],
+  ] as const) {
+    const module = `telegram.${section}`;
+    assert.deepEqual(shell.pages.filter((page) => page.module === module).map(({ id }) => id), ids.map((id) => `${module}.${id}`));
+  }
+});
+
+
+test('scoped page layouts do not inject scope notices', async () => {
+  const registry = routeRegistry();
+  for (const audience of ['local', 'mac'] as const) {
+    const { shell, pages } = await registry.buildAll(audience);
+    const scoped = new Set(shell.pages.filter(({ scope }) => scope === 'local' || scope === 'mac').map(({ id }) => id));
+    assert.ok(scoped.size > 0);
+    for (const layout of pages.filter(({ id }) => scoped.has(id))) {
+      assert.ok(!Object.hasOwn(layout.nodes, `${layout.id}.scope-note`), layout.id);
+    }
+  }
+});
+
+test('server banners follow page visibility in full state and patches', async () => {
+  const registry = routeRegistry();
+  const state = stub(
+    AppStateService,
+    { state: null },
+    { pageBanners: () => registry.pageBanners(), moduleBranches: () => ({}) },
+    undefined,
+    {
+      grants: () => ({
+        system: {
+          location: { state: 'notDetermined', via: 'privacy' },
+          bluetooth: { state: 'notDetermined', via: 'privacy' },
+          sleepControl: { state: 'missing', via: 'sudoers' },
+          thermalRead: { state: 'missing', via: 'sudoers' },
+        },
+        modules: {},
+      }),
+    },
+    { state: () => ({ pid: 1, node: '', stage: 'dev', startedAt: '', usage: { cpu: 0, rss: 0, heapUsed: 0, load: 0 }, ports: { http: 1, https: 2, tailnet: 3 } }) },
+    undefined,
+    { state: () => ({ dismissed: {} }) },
+  );
+  const before = state.full('local').state.server.banners;
+  assert.deepEqual(before, []);
+  const mac = await registry.buildShell('mac');
+  const source = registry.pageBanners();
+  assert.ok(source.some(({ scope }) => scope === 'local'));
+  assert.ok(source.some(({ scope }) => scope === 'mac'));
+  assert.ok(!source.some(({ page }) => page === DOCK_PAGE_ID));
+  assert.deepEqual(source.map(({ page }) => page), mac.pages.filter(({ scope }) => scope === 'local' || scope === 'mac').map(({ id }) => id));
+  const patches: StatePatch[] = [];
+  state.patches$.subscribe((next) => patches.push(next));
+  state.refresh();
+  assert.equal(patches.length, 1);
+  const [patch] = patches;
+  for (const scope of ['all', 'local', 'mac', 'web'] as const) {
+    const shell = await registry.buildShell(scope);
+    const eligible = scope === 'mac' ? [] : shell.pages.filter(({ scope }) => scope === 'local' || scope === 'mac');
+    const banners = state.full(scope).state.server.banners;
+    assert.deepEqual(banners.map(({ page }) => page), eligible.map(({ id }) => id));
+    assert.ok(banners.every((item) => !Object.hasOwn(item, 'scope')));
+    assert.deepEqual(state.patchFor(patch, scope).ops, [{ path: 'server.banners', value: banners }]);
+  }
+  assert.deepEqual(diffState(source, source.slice(1), 'server.banners'), [{ path: 'server.banners', value: source.slice(1) }]);
+});

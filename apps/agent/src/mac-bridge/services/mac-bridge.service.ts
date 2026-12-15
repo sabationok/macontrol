@@ -9,6 +9,12 @@ import type {
   SettingValue,
   UiEvent,
   UiLayoutRequest,
+  UiDataGet,
+  UiDataReply,
+  UiDataNotModified,
+  UiDataStale,
+  UiDataWatch,
+  UiDataUnwatch,
   UiPageLayout,
   UiLayoutUpdated,
   UiShell,
@@ -38,7 +44,7 @@ type SessionMessage = Extract<MacToAgentMessage, { type: 'session' }>['data'];
 type LogMessage = Extract<MacToAgentMessage, { type: 'log' }>['data'];
 type DevicesRequest = Extract<MacToAgentMessage, { type: 'devices' }>['data'];
 /** Що з `_send` іде аппці на сокеті (standalone); стейт і тости — окремо, `sendLive`. */
-const SOCKET_TYPES: ReadonlySet<AgentToMacMessage['type']> = new Set(['shell', 'layout.page', 'layout.notModified', 'layout.notFound', 'layout.updated']);
+const SOCKET_TYPES: ReadonlySet<AgentToMacMessage['type']> = new Set(['shell', 'layout.page', 'layout.notModified', 'layout.notFound', 'layout.updated', 'data.value', 'data.notModified', 'data.stale']);
 
 /** Поля сесій у стані Mac. */
 export type MacSessionFields = Pick<MacState, 'active' | 'until' | 'startedAt' | 'duration' | 'sleepStartedAt' | 'sleepAt'>;
@@ -57,12 +63,14 @@ export interface ServerCommand {
 const CLIENT_TYPES: ReadonlySet<MacToAgentMessage['type']> = new Set([
   'event',
   'layout.get',
+  'data.get',
+  'data.watch',
+  'data.unwatch',
   'state.get',
   'log',
   'devices',
   'relayEnv',
   'envify',
-  'trustedNetworks',
   'webhooks',
   'serverCharts',
   'proximity',
@@ -72,8 +80,6 @@ const CLIENT_TYPES: ReadonlySet<MacToAgentMessage['type']> = new Set([
 const NO_SESSIONS: MacSessionFields = { active: false, until: null, startedAt: null, duration: null, sleepStartedAt: null, sleepAt: null };
 /** Версії аппки без аппки немає. */
 const STANDALONE_APP_VERSION = 'без аппки';
-
-type TrustedNetworksRequest = Extract<MacToAgentMessage, { type: 'trustedNetworks' }>['data'];
 
 /** Mac вважається офлайн, якщо стан не приходив довше за цей час. */
 const STATE_STALE_MS = 30_000;
@@ -95,6 +101,11 @@ export class MacBridgeService implements OnModuleInit {
   readonly events$ = new Subject<UiEvent>();
   /** Аппка відкрила сторінку (`layout.get`). */
   readonly layoutRequests$ = new Subject<UiLayoutRequest>();
+  /** Аппка просить значення джерела даних (`data.get`). */
+  readonly dataRequests$ = new Subject<UiDataGet>();
+  /** Аппка підписалась / відписалась від джерел видимих вузлів. */
+  readonly dataWatch$ = new Subject<UiDataWatch>();
+  readonly dataUnwatch$ = new Subject<UiDataUnwatch>();
   /** Аппка просить повний стейт (`state.get`): щойно підключилась або побачила пропуск `rev`. */
   readonly stateRequests$ = new Subject<void>();
   /** Лише standalone: новий клієнт на сокеті; функція пише лише йому. */
@@ -107,8 +118,6 @@ export class MacBridgeService implements OnModuleInit {
   readonly relayEnvReload$ = new Subject<void>();
   /** Аппка переписала envify.env або натиснула «Оновити». */
   readonly envifyReload$ = new Subject<void>();
-  /** Аппка додала або прибрала довірену мережу. */
-  readonly trustedNetworks$ = new Subject<TrustedNetworksRequest>();
   /** Bluetooth-пристрої поруч від аппки (кожні кілька секунд, поки ввімкнено «Поруч»). */
   readonly proximity$ = new Subject<ProximityReport>();
   /** Сторінка «Сервер» відкрилась або змінився період графіків. */
@@ -191,6 +200,20 @@ export class MacBridgeService implements OnModuleInit {
     this._send({ type: 'layout.updated', data: updated });
   }
 
+  /** Відповідь на `data.get`: значення джерела. */
+  sendDataValue(reply: UiDataReply) {
+    this._send({ type: 'data.value', data: reply });
+  }
+
+  sendDataNotModified(reply: UiDataNotModified) {
+    this._send({ type: 'data.notModified', data: reply });
+  }
+
+  /** Джерело змінилось: аппка, підписана на нього, перезапитує `data.get`. */
+  sendDataStale(stale: UiDataStale) {
+    this._send({ type: 'data.stale', data: stale });
+  }
+
   sendPageNotFound(pageId: string) {
     this._send({ type: 'layout.notFound', data: { pageId } });
   }
@@ -208,10 +231,6 @@ export class MacBridgeService implements OnModuleInit {
 
   sendDevices(snapshot: DevicesSnapshot) {
     this._send({ type: 'devices', data: snapshot });
-  }
-
-  sendTrustedNetworks(ssids: string[]) {
-    this._send({ type: 'trustedNetworks', data: { ssids } });
   }
 
   sendServerCharts(charts: ServerCharts) {
@@ -317,6 +336,15 @@ export class MacBridgeService implements OnModuleInit {
       case 'layout.get':
         this.layoutRequests$.next(message.data);
         return;
+      case 'data.get':
+        this.dataRequests$.next(message.data);
+        return;
+      case 'data.watch':
+        this.dataWatch$.next(message.data);
+        return;
+      case 'data.unwatch':
+        this.dataUnwatch$.next(message.data);
+        return;
       case 'state.get':
         this.stateRequests$.next();
         return;
@@ -328,9 +356,6 @@ export class MacBridgeService implements OnModuleInit {
         return;
       case 'envify':
         this.envifyReload$.next();
-        return;
-      case 'trustedNetworks':
-        this.trustedNetworks$.next(message.data);
         return;
       case 'proximity':
         if (allowed && this._workerProximity) return;
@@ -360,6 +385,8 @@ function isWellFormed(message: unknown): message is MacToAgentMessage {
   if (DATALESS_TYPES.has(type)) return true;
   if (!data || typeof data !== 'object') return false;
   if (type === 'layout.get') return typeof (data as { pageId?: unknown }).pageId === 'string';
+  if (type === 'data.get') return typeof (data as { source?: unknown }).source === 'string';
+  if (type === 'data.watch' || type === 'data.unwatch') return Array.isArray((data as { sources?: unknown }).sources);
   return true;
 }
 

@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
-import type { UiPage } from '@macontrol/contracts';
-import type { MacModule } from '../modules/types/mac-module';
+import {
+  CONNECTION_TYPE_DICT,
+  type UiPage,
+} from '@macontrol/contracts';
+import { ConnectionsRegistry } from '../connections';
+import type { MacModule, ModuleDictionaries } from '../modules/types/mac-module';
 import { SECURITY_MODULE } from './constants/security';
 import { buildChannelPages, buildSecurityPage } from './pages/security-page';
 import { SecurityPolicyService } from './services/security-policy.service';
@@ -10,14 +14,27 @@ import { SecurityPolicyService } from './services/security-policy.service';
 export class SecurityMacModule implements MacModule {
   readonly id = SECURITY_MODULE;
   readonly title = 'Безпека';
-  readonly description = 'Які команди дозволено з кожного каналу: Tailscale, webhooxy, бота Telegram, LAN.';
+  readonly description = 'Які команди дозволено з кожного каналу: Tailscale, Webhooxy, бота Telegram, LAN.';
   readonly icon = { symbol: 'lock.shield.fill', tone: 'accent' } as const;
   readonly permissions: MacModule['permissions'] = [];
   readonly settings: MacModule['settings'] = [];
 
-  constructor(private readonly _policy: SecurityPolicyService) {}
+  constructor(
+    private readonly _policy: SecurityPolicyService,
+    private readonly _connections: ConnectionsRegistry,
+  ) {}
 
   pages(): UiPage[] {
     return [buildSecurityPage(this._policy), ...buildChannelPages(this._policy)];
+  }
+
+  /** Довідники з'єднань (`security.connection.type`, `security.connection.provider`): типи (підписи з contracts) і зареєстровані провайдери (з реєстру); сервер шле їх клієнтам. */
+  dicts(): ModuleDictionaries {
+    return {
+      options: {
+        'connection.type': this._connections.types().map((type) => ({ value: type, label: CONNECTION_TYPE_DICT[type].label })),
+        'connection.provider': this._connections.providers().map((provider) => ({ value: provider.id, label: provider.label })),
+      },
+    };
   }
 }

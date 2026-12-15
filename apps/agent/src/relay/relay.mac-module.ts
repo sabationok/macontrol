@@ -1,13 +1,15 @@
+import { RELAY_STATUS_VIEW } from './helpers/relay-status-label';
+import { RELAY_NOTIFICATIONS } from './constants/relay-notifications';
+import type { RelayState } from '@macontrol/contracts';
 import { Inject, Injectable } from '@nestjs/common';
 import { AGENT_CONFIG, type AgentConfig } from '../config/agent-config';
-import type { LiveValue, UiPage } from '@macontrol/contracts';
+import type { UiPage } from '@macontrol/contracts';
 import { BotCallsChartsService } from '../bot-journal';
-import { statsPeriodSetting } from '../stats';
 import { WebhookChartsService, WebhooksService } from '../webhooks';
 import type { MacModule, ModuleContext, StatusFields } from '../modules/types/mac-module';
 import { RELAY_PROXY_ID } from './constants/relay-proxy';
-import { RELAY_SETTINGS, RELAY_TRACKING_PAGE } from './constants/relay-settings';
-import { relayLive } from './helpers/relay-live';
+import { RELAY_SETTINGS } from './constants/relay-settings';
+import { relayView } from './helpers/relay-view';
 import { buildRelayLimitsPage } from './pages/relay-limits-page';
 import { buildRelayPage } from './pages/relay-page';
 import { buildRelaySessionsPage } from './pages/relay-sessions-page';
@@ -25,7 +27,24 @@ export class RelayMacModule implements MacModule {
   readonly icon = { symbol: 'antenna.radiowaves.left.and.right', tone: 'accent' } as const;
   readonly permissions: MacModule['permissions'] = [];
   /** Лишаються й тоді, коли webhooxy вимкнено в агенті (їх читає host): пункт меню тоді сірий. */
-  readonly settings = [...RELAY_SETTINGS, statsPeriodSetting(RELAY_TRACKING_PAGE)];
+  readonly settings = RELAY_SETTINGS;
+
+  get notifications() {
+    return this._config.webhooxy ? RELAY_NOTIFICATIONS : undefined;
+  }
+
+  get proxies(): MacModule['proxies'] {
+    if (!this._config.webhooxy) return [];
+    const status = () => {
+      const { status, reason, viewers } = this._state.state;
+      const label = RELAY_STATUS_VIEW[status].label;
+      return { online: status === 'online', hint: status === 'online' ? `${label}, сесій: ${viewers.length}` : (reason ?? label) };
+    };
+    return [
+      { protocol: 'ws', provider: 'webhooxy', via: 'web', title: 'Webhooxy WS', icon: this.icon, status },
+      { protocol: 'http', provider: 'webhooxy', via: 'web', title: 'Webhooxy HTTP', icon: this.icon, status },
+    ];
+  }
 
   constructor(
     @Inject(AGENT_CONFIG) private readonly _config: AgentConfig,
@@ -49,9 +68,14 @@ export class RelayMacModule implements MacModule {
     ];
   }
 
-  /** `live.relay.*`: стан host-а, сесії, підключення і що з лімітів діє. */
-  live(ctx: ModuleContext): Record<string, LiveValue> {
-    return relayLive(this._state.state, (key) => ctx.settingDefinition(key).hint);
+  live(): RelayState['live'] {
+    const { status, viewers } = this._state.state;
+    return { status, viewerCount: viewers.length };
+  }
+
+  /** `relay.view.*`: стан host-а, сесії, підключення і що з лімітів діє. */
+  view(ctx: ModuleContext): Record<string, unknown> {
+    return relayView(this._state.state, (key) => ctx.settingDefinition(key).hint);
   }
 
   /** Дії через проксі — з журналу бота; решта — події увімкненого вебхука relay. */

@@ -1,4 +1,4 @@
-import type { BluetoothState, LiveValue, UiIcon, UiNotice, UiStatusBadge, UiTone } from '@macontrol/contracts';
+import type { BluetoothState, UiIcon, UiNotice, UiStatusBadge, UiTone } from '@macontrol/contracts';
 import { formatClock } from '../../modules/helpers/format-clock';
 import type { ProximityState } from '../types/proximity-state.types';
 
@@ -17,11 +17,11 @@ const NO_REPORT: UiStatusBadge = { label: 'Воркер не надсилає д
 type Banner = Pick<UiNotice, 'variant' | 'icon' | 'title' | 'text'>;
 
 /**
- * `live.proximity.*`: плашка, стан Bluetooth і пристрою, стеження, останнє блокування, статистика і чи форма
+ * `proximity.view.*`: плашка, стан Bluetooth і пристрою, стеження, останнє блокування, статистика і чи форма
  * налаштувань сіра (без дозволу Bluetooth чи без BLE). `settings.hint` — підказка вмикача: причина або її звичайний
  * текст (`enabledHint`).
  */
-export function proximityLive(state: ProximityState, enabledHint: string | undefined, now: number): Record<string, LiveValue> {
+export function proximityView(state: ProximityState, enabledHint: string | undefined, now: number): Record<string, unknown> {
   const noBluetooth = state.bluetooth === 'unauthorized' || state.bluetooth === 'unsupported' ? BLUETOOTH[state.bluetooth].label : null;
   const deviceTone: UiTone = state.target && state.target.rssi >= state.config.range ? 'green' : 'orange';
   const watchingIcon: UiIcon = { symbol: 'eye', tone: state.config.enabled && state.watching ? 'accent' : 'gray' };
@@ -55,7 +55,7 @@ function banner(state: ProximityState, now: number): Banner {
     const reason = state.bluetooth === null ? NO_REPORT : BLUETOOTH[state.bluetooth];
     return warn('Блокування не працює', `Bluetooth: ${reason.label}`, reason.tone);
   }
-  if (config.device === '') return warn('Пристрій не вибрано', 'Mac не блокуватиме, доки не вибрано iPhone чи Watch', 'orange');
+  if (config.device === null) return warn('Пристрій не вибрано', 'Mac не блокуватиме, доки не вибрано iPhone чи Watch', 'orange');
   if (!state.watching) return warn('Не стежить', 'Блокування лише під час сесії', 'gray');
   const name = state.targetName ?? 'Пристрій';
   if (state.farSince === null) {
@@ -68,7 +68,7 @@ function banner(state: ProximityState, now: number): Banner {
 }
 
 function deviceValue(state: ProximityState): string {
-  if (state.config.device === '') return '';
+  if (state.config.device === null) return '';
   if (!state.target) return 'не видно';
   const rssi = Math.round(state.target.rssi);
   return `${rssi} dBm · ${rssi >= state.config.range ? 'поруч' : 'далеко'}`;
@@ -76,7 +76,7 @@ function deviceValue(state: ProximityState): string {
 
 function watchingValue(state: ProximityState): string {
   if (!state.config.enabled) return 'вимкнено';
-  if (state.config.device === '') return 'виберіть пристрій';
+  if (state.config.device === null) return 'виберіть пристрій';
   if (!state.watching) return state.config.when === 'session' ? 'чекає на сесію' : 'чекає на Bluetooth';
   return state.farSince ? `далеко з ${formatClock(state.farSince)}` : 'активне';
 }

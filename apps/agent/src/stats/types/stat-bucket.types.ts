@@ -29,14 +29,7 @@ export interface StatIncrement extends Partial<Pick<StatSeriesRef, 'subjectType'
   at?: Date;
 }
 
-/**
- * Замір миттєвої величини (CPU, пам'ять, навантаження): рушій лише сумує, тож у бакет іде `{ sum, n }`,
- * а середнє за бакет — `statGaugeAverage`. Одна одиниця на namespace, як і для лічильників.
- */
-export interface StatGaugeSample extends Omit<StatIncrement, 'metrics'> {
-  /** Назва величини → значення заміру. */
-  values: Record<string, number>;
-}
+export type { StatGaugeSample } from '../dto/stat-gauge-sample.dto';
 
 /** Тривалість, що тягнеться через кілька бакетів: рушій розкладає її по найдрібнішій гранулярності, status — секунди. */
 export interface StatDurationIncrement extends Omit<StatIncrement, 'metrics' | 'at'> {
@@ -52,4 +45,17 @@ export interface StatLocalDay {
   /** Локальна північ. */
   start: Date;
   metrics: import('@macontrol/contracts').StatMetrics;
+}
+
+export interface StatGaugePoint {
+  periodStart: string;
+  mean: number;
+  min?: number;
+  max?: number;
+  last?: number;
+}
+
+export interface StatGaugeSnapshot {
+  periodStart: string;
+  metrics: StatMetrics;
 }

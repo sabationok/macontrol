@@ -4,7 +4,7 @@ import { AGENT_CONFIG, AgentConfig } from '../../../config/agent-config';
 import { MacBridgeService } from '../../../mac-bridge/services/mac-bridge.service';
 import { MacWorkerService } from '../../../mac-worker/mac-worker.service';
 import { ModulesService } from '../../../modules/modules.service';
-import { NO_DEVICE, PROXIMITY_MODULE } from '../../constants/proximity-settings';
+import { PROXIMITY_MODULE } from '../../constants/proximity-settings';
 import { PROXIMITY_TICK_MS } from '../../constants/proximity-limits';
 import { ProximityService } from './proximity.service';
 
@@ -57,7 +57,7 @@ export class ProximityListener implements OnModuleInit, OnModuleDestroy {
   private _syncScan() {
     if (!this._config.standalone) return;
     const { enabled, device } = this._proximity.config;
-    const target = device === NO_DEVICE ? '' : device;
+    const target = device ?? '';
     const key = `${enabled}|${target}`;
     if (key === this._scan) return;
     this._scan = key;

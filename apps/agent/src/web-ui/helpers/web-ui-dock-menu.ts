@@ -1,4 +1,5 @@
-import type { UiNode } from '@macontrol/contracts';
+import { type UiNode } from '@macontrol/contracts';
+import { TAILSCALE_LABEL } from '../../connections';
 import { linkButton } from '../../modules/helpers/link-button';
 import type { WebUiAddress } from '../types/web-ui-snapshot.types';
 
@@ -8,7 +9,7 @@ import type { WebUiAddress } from '../types/web-ui-snapshot.types';
  */
 export function webUiDockMenu(addresses: WebUiAddress[]): UiNode[] {
   const url = (id: string) => addresses.find((address) => address.id === id)?.url ?? null;
-  const buttons = [linkButton('open', 'Відкрити Web UI', url('mac')), linkButton('open-tailnet', 'Відкрити через Tailscale', url('tailnet'))].filter(
+  const buttons = [linkButton('open', 'Відкрити Web UI', url('local')), linkButton('open-tailnet', `Відкрити через ${TAILSCALE_LABEL}`, url('tailnet'))].filter(
     (button) => button !== null,
   );
   return buttons.length > 0 ? [{ id: 'open', type: 'buttons', buttons }] : [];

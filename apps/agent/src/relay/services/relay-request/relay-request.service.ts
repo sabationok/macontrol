@@ -2,6 +2,7 @@ import { Inject, Injectable, Logger } from '@nestjs/common';
 import { RELAY_DEVICE_COOKIE, type AppResponse, type RelayPairPoll, type RelayViewerAccess } from '@macontrol/contracts';
 import { AGENT_CONFIG, type AgentConfig } from '../../../config/agent-config';
 import { PairingService } from '../../../devices/services/pairing.service';
+import { EntryLoginSettingsService, WEB_WEBHOOXY_CONTEXT } from '../../../web-auth';
 import { deviceViewerSub } from '../../helpers/device-viewer-sub';
 import { signViewerTicket } from '../../helpers/sign-viewer-ticket';
 import type { RelayEnv } from '../../types/relay-env.types';
@@ -25,6 +26,7 @@ export class RelayRequestService {
   constructor(
     @Inject(AGENT_CONFIG) private readonly _config: AgentConfig,
     private readonly _pairing: PairingService,
+    private readonly _entryLogin: EntryLoginSettingsService,
   ) {}
 
   handle(request: RelayHttpRequest | undefined, env: RelayEnv): RelayHttpResponse {
@@ -40,6 +42,7 @@ export class RelayRequestService {
 
   /** Код із дистанційного QR → запит «Це ви?» на Mac. Локальний код тут не приймається. */
   private _pair(request: RelayHttpRequest): RelayHttpResponse {
+    if (this._entryLogin.effective(WEB_WEBHOOXY_CONTEXT).newDevices === 'off') return fail(403, 'FORBIDDEN', 'New devices are not allowed on this entry point');
     const code = (request.body as { code?: unknown } | null)?.code;
     if (typeof code !== 'string' || code.length > 64) return fail(400, 'BAD_REQUEST');
     const requestId = this._pairing.request(code, header(request, 'user-agent'), 'remote');

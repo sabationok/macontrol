@@ -1,3 +1,4 @@
+
 /** Лічильники Telegram (namespace telegram.events): value — подія, status `count`. Ключі ті самі, що були в журналі бота. */
 export const TELEGRAM_EVENTS_STAT_NS = 'telegram.events';
 
@@ -11,4 +12,8 @@ export const TELEGRAM_METRICS = {
 export const TELEGRAM_COMMANDS_METRIC = 'src.telegram';
 
 /** Id сторінки Telegram → Статистика: на ній select періоду; префікс id її графіків. */
-export const TELEGRAM_STATS_PAGE = 'telegram-stats';
+export { TELEGRAM_STATS_PAGE } from './telegram-pages';
+
+export const TELEGRAM_STAT_KINDS = {
+  [TELEGRAM_EVENTS_STAT_NS]: 'counter',
+} as const;

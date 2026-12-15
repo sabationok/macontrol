@@ -1,5 +1,5 @@
 import { defineProps } from '@macontrol/contracts';
-import type { LiveValue, UiItemEntry, UiItems, UiPage, UiSection } from '@macontrol/contracts';
+import type { UiItemEntry, UiItems, UiPage, UiSection } from '@macontrol/contracts';
 import type { ModuleContext } from '../../modules/types/mac-module';
 import { GROUPS_MODULE, GROUPS_TOPICS_PAGE } from '../constants/groups-module';
 import { capabilityReason } from '../helpers/capability-reason';
@@ -11,8 +11,8 @@ import type { GroupTopicRow } from '../types/group-topic-row.types';
 import type { GroupsPageView } from '../types/groups-page-view.types';
 import { groupsPath } from './groups-page';
 
-/** `live.groups.topics`: назва групи і її стан у шапці, картка на кожне джерело сповіщень. */
-export function groupsTopicsLive(ctx: ModuleContext, view: GroupsPageView): Record<string, LiveValue> {
+/** `groups.view.topics`: назва групи і її стан у шапці, картка на кожне джерело сповіщень. */
+export function groupsTopicsLive(ctx: ModuleContext, view: GroupsPageView): Record<string, unknown> {
   const supported = view.supports('topics');
   const unsupported = supported ? null : capabilityReason(view.provider, 'topics');
   // Чому «Створити заново» зараз сіре для всіх джерел; null — працює.
@@ -20,32 +20,35 @@ export function groupsTopicsLive(ctx: ModuleContext, view: GroupsPageView): Reco
   return {
     title: view.group ? view.group.title : 'Публікацію не дозволено в жодну групу',
     status: { label: blocked ?? 'Топіки можна створювати', tone: blocked === null ? 'green' : view.group ? 'orange' : 'gray' },
-    items: view.rows.map((row) => topicItem(ctx, row, unsupported, blocked)),
+    items: [
+      { id: 'general', title: 'Загальний', comment: view.group?.title },
+      ...view.rows.map((row) => topicItem(ctx, row, unsupported, blocked)),
+    ],
   };
 }
 
 /**
  * Групи → Топіки: один блок з назвою групи і її станом у шапці, під ним картка на кожне джерело сповіщень — стан
  * топіка і перемикач `topic.<source>`. Конектор без топіків: усе видно сірим з причиною. Шапка і картки — з
- * `live.groups.topics` (`groupsTopicsLive`).
+ * `groups.view.topics` (`groupsTopicsLive`).
  */
 export function buildGroupsTopicsPage(): UiPage {
   return {
     id: GROUPS_TOPICS_PAGE,
     module: GROUPS_MODULE,
-    title: 'Топіки груп',
+    title: 'Топіки',
     icon: { symbol: 'text.bubble.fill', tone: 'accent' },
     group: 'modules',
     scope: 'local',
     children: [
       {
-        id: 'groups-topics-state',
+        id: 'state',
         type: 'section',
         title: 'Публікацію не дозволено в жодну групу',
         bind: defineProps<UiSection>({ title: groupsPath('topics.title'), status: groupsPath('topics.status') }),
         footer:
-          'Джерело з вимкненим перемикачем пише в General групи, а Awake і Стан Mac — у приватний чат. Вимкнення не видаляє топік у групі.',
-        children: [{ id: 'groups-topics-list', type: 'items', items: [], bind: defineProps<UiItems>({ items: groupsPath('topics.items') }) }],
+          'Джерела без окремого топіка публікують у загальний. Вимкнення не видаляє топік у групі.',
+        children: [{ id: 'state.list', type: 'items', items: [], bind: defineProps<UiItems>({ items: groupsPath('topics.items') }) }],
       },
     ],
   };

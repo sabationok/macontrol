@@ -1,24 +1,25 @@
 import { isItemArray, type StateItem, type StatePatchOp } from '@macontrol/contracts';
 
+import { PAGE_BANNERS_PATH } from '../constants/state-branch-scopes';
+
 const isObject = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 
 /**
  * Різниця двох стейтів як операції патча (скіл `sdui` «State, bind, show»): обʼєкти порівнюються по ключах углиб,
- * перехід «обʼєкт ↔ null» і обʼєкт з ключами через крапку (`dicts.options`) — одним `set`. Масив записів з `id` —
+ * перехід «обʼєкт ↔ null» — одним `set`; ключа з крапкою в стейті немає (крапка — вкладеність). Масив записів з `id` —
  * операціями `item.*` над змінними записами (owner, 2026-12-09); інший масив — одним `set`. Зниклий ключ — `set` у
  * `null`.
  */
 export function diffState(prev: unknown, next: unknown, path = ''): StatePatchOp[] {
-  // Ключ із крапкою (ID довідника `proximity.device`) шлях латки не передасть: такий обʼєкт іде одним `set`.
-  if (isObject(prev) && isObject(next) && !hasDottedKey(prev) && !hasDottedKey(next)) {
+  if (isObject(prev) && isObject(next)) {
     const keys = new Set([...Object.keys(prev), ...Object.keys(next)]);
     return [...keys].flatMap((key) =>
       diffState(prev[key], Object.hasOwn(next, key) ? next[key] : null, path ? `${path}.${key}` : key),
     );
   }
   if (JSON.stringify(prev) === JSON.stringify(next)) return [];
-  if (path && isItemArray(prev) && isItemArray(next)) {
+  if (path && path !== PAGE_BANNERS_PATH && isItemArray(prev) && isItemArray(next)) {
     const ops = diffItems(path, prev, next);
     if (ops) return ops;
   }
@@ -48,8 +49,4 @@ function diffItems(path: string, prev: StateItem[], next: StateItem[]): StatePat
   });
   // Операції важать більше за весь масив (змінилось майже все разом з новими записами) — дешевше цілим.
   return JSON.stringify(ops).length > JSON.stringify(next).length ? null : ops;
-}
-
-function hasDottedKey(value: Record<string, unknown>): boolean {
-  return Object.keys(value).some((key) => key.includes('.'));
 }

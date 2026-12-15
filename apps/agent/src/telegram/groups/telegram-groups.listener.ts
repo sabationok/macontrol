@@ -13,15 +13,15 @@ import {
   type GroupChatEntity,
   type GroupRefDto,
 } from '../../groups';
-import { ModulesService } from '../../modules/modules.service';
-import { TelegramNotificationsService, type TelegramNotification } from '../notifications';
+import { ModuleEventsService } from '../../common/events/module-events.service';
+import { ModuleNotifyEvent } from '../../common/events/module-notify.event';
+import { TelegramStateService } from '../state/telegram-state.service';
 import { encodeAction } from '../services/telegram-bot/helpers/callback-data';
 import { GROUP_LEAVE_RETRY_CHATS_LIMIT, GROUP_LEAVE_RETRY_MS, GROUP_RIGHTS_DEBOUNCE_MS } from './constants/telegram-group-guards';
 import { TELEGRAM_GROUPS_MANIFEST } from './constants/telegram-groups-manifest';
 import { ForeignNoticeThrottle } from './helpers/foreign-notice-throttle';
 import { isChatMember } from './helpers/is-chat-member';
 import { isOwnerInChat } from './helpers/is-owner-in-chat';
-import { formatTelegramTopicsEnv, telegramTopicsEnvPath, writeTelegramTopicsEnv } from './helpers/telegram-topics-env';
 import { toChatId } from './helpers/to-chat-id';
 import { toGroupBotRights } from './helpers/to-group-bot-rights';
 import { TelegramClientService } from './telegram-client.service';
@@ -36,8 +36,8 @@ interface PendingRights {
 }
 
 /**
- * Адаптер груп Telegram: переводить `my_chat_member` і службові повідомлення тем у виклики ядра груп і тримає файл
- * топіків для скрипта Mac. У групі, куди бота додали, він лишається і нічого не робить, поки власник не дозволить
+ * Адаптер груп Telegram: переводить `my_chat_member` і службові повідомлення тем у виклики ядра груп і створює топіки
+ * джерел. У групі, куди бота додали, він лишається і нічого не робить, поки власник не дозволить
  * публікацію (в аппці або в боті); власнику в приватний чат іде один рядок «бота додано» з кнопками. Виходить сам
  * лише з каналів і коли список груп без дозволу переповнено. Текст учасників сюди не потрапляє. Що сталося з групою
  * (видалили, забрали права), власник дізнається через реєстр сповіщень (джерело `groups`, з перемикачами).
@@ -46,8 +46,6 @@ interface PendingRights {
 export class TelegramGroupsListener implements OnModuleInit, OnModuleDestroy {
   private readonly _logger = new Logger(TelegramGroupsListener.name);
   private _subscriptions: Subscription[] = [];
-  /** Останній записаний текст файла топіків: ядро сповіщає про кожен запис, а файл міняється рідко. */
-  private _topicsEnv: string | null = null;
   private readonly _foreignNotices = new ForeignNoticeThrottle();
   /** Чужі чати, з яких вийти не вдалося: коли можна спробувати знову. */
   private readonly _leaveRetryAt = new Map<number, number>();
@@ -58,17 +56,14 @@ export class TelegramGroupsListener implements OnModuleInit, OnModuleDestroy {
     private readonly _binding: GroupsBindingService,
     private readonly _client: TelegramClientService,
     private readonly _settings: GroupsSettingsService,
-    private readonly _modules: ModulesService,
-    private readonly _notifications: TelegramNotificationsService,
+    private readonly _events: ModuleEventsService,
+    private readonly _state: TelegramStateService,
   ) {}
 
   onModuleInit() {
-    this._syncTopicsEnv();
-    this._subscriptions = [
-      this._groups.changed$.subscribe(() => this._syncTopicsEnv()),
-      // `groups.delivery` і `groups.topic.<source>` міняють те, що скрипт має знайти у файлі.
-      this._modules.settingChanged$.pipe(filter((change) => change.module === GROUPS_MODULE)).subscribe(() => this._syncTopicsEnv()),
-    ];
+    // Маніфести відомі на старті. Створюємо відсутні топіки, коли бот запущено.
+    const botRunning$ = this._state.state$.pipe(filter((state) => state.running));
+    this._subscriptions = [botRunning$.subscribe(() => void this._ensureTopicsWhenReady())];
   }
 
   onModuleDestroy() {
@@ -95,6 +90,12 @@ export class TelegramGroupsListener implements OnModuleInit, OnModuleDestroy {
   boundChatId(): number | string | null {
     const group = this._bound();
     return group ? toChatId(group.externalId) : null;
+  }
+
+  /** Команди модуля приймаються в його темі та в General. */
+  isCommandTopic(moduleId: string, threadId: number | undefined): boolean {
+    return threadId === undefined || threadId === 1
+      || this._groups.topics().some((topic) => topic.threadId === threadId && topic.source === moduleId);
   }
 
   /** `chat_id` прив'язаної групи для її меню команд; null — групи немає або команди в групі вимкнені. */
@@ -303,8 +304,8 @@ export class TelegramGroupsListener implements OnModuleInit, OnModuleDestroy {
   }
 
   /** Подія групи в реєстр сповіщень: перемикач і формат — справа каналу. */
-  private _notify(notification: TelegramNotification) {
-    this._notifications.notify(notification);
+  private _notify(notification: ConstructorParameters<typeof ModuleNotifyEvent>[0]) {
+    this._events.notify(new ModuleNotifyEvent(notification));
   }
 
   /** Запит власнику в приватний чат, з кнопками. Збій лише в лог: стан групи вже записано, його видно в /groups. */
@@ -318,15 +319,13 @@ export class TelegramGroupsListener implements OnModuleInit, OnModuleDestroy {
     }
   }
 
-  /** Файл для скрипта Mac: група і топіки, коли сповіщення йдуть у групу; інакше файла немає. */
-  private _syncTopicsEnv() {
-    const text = formatTelegramTopicsEnv(this._settings.delivery() === 'private' ? null : this._groups.deliveryMap());
-    if (text === this._topicsEnv) return;
+  private async _ensureTopicsWhenReady(): Promise<void> {
+    if (!this._state.state.running || !this._bound()) return;
     try {
-      writeTelegramTopicsEnv(telegramTopicsEnvPath(), text);
-      this._topicsEnv = text;
+      await this._binding.refresh();
+      if (this._groups.topicsBlocker() === null) await this._binding.ensureTopics();
     } catch (error) {
-      this._logger.warn(`Файл топіків для скрипта не записано: ${errorMessage(error)}`);
+      this._logger.warn(`Топіки джерел не створено: ${errorMessage(error)}`);
     }
   }
 }

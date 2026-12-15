@@ -1,7 +1,6 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { BehaviorSubject } from 'rxjs';
 import { AGENT_CONFIG, type AgentConfig } from '../../../config/agent-config';
-import { TransportsService } from '../../../transports';
 import { isServingPort, rootProxyTarget } from '../../helpers/is-serving-port';
 import { parseTailscaleStatus } from '../../helpers/parse-tailscale-status';
 import { findTailscaleCli, runTailscale } from '../../helpers/run-tailscale';
@@ -20,22 +19,7 @@ export class TailscaleService {
 
   constructor(
     @Inject(AGENT_CONFIG) private readonly _config: AgentConfig,
-    transports: TransportsService,
-  ) {
-    transports.registerProxy({
-      protocol: 'http',
-      provider: 'tailscale',
-      via: 'web',
-      title: 'Tailscale',
-      icon: { symbol: 'point.3.connected.trianglepath.dotted', tone: 'accent' },
-      status: () => {
-        const state = this.state;
-        if (!state.installed) return { online: false, hint: 'Tailscale не встановлено' };
-        if (!state.running) return { online: false, hint: state.error ?? 'Mac не в tailnet' };
-        return { online: state.serving, hint: state.serving && state.url ? state.url : 'serve вимкнено' };
-      },
-    });
-  }
+  ) {}
 
   get state(): TailscaleState {
     return this.state$.value;

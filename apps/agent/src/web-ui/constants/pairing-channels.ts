@@ -1,4 +1,5 @@
-import type { DevicePairingMode, UiIcon } from '@macontrol/contracts';
+import { CONNECTION_TYPE_DICT, ENTRY_POINT_DICT, type DevicePairingMode, type UiIcon } from '@macontrol/contracts';
+import { TAILSCALE_LABEL, WEBHOOXY_LABEL } from '../../connections';
 
 /** Канал сполучення: як він зветься у фільтрі, його провайдер і як з нього заходять. */
 export interface PairingChannel {
@@ -10,18 +11,18 @@ export interface PairingChannel {
 }
 
 export const PAIRING_CHANNELS: PairingChannel[] = [
-  { mode: 'local', tab: 'Local', provider: 'Довірена Wi-Fi', icon: { symbol: 'wifi', tone: 'accent' }, hint: 'Відкрий на телефоні або ноуті в тій самій Wi-Fi.' },
+  { mode: 'local', tab: ENTRY_POINT_DICT.lan.label, provider: 'Wi-Fi', icon: { symbol: 'wifi', tone: 'accent' }, hint: 'Відкрий на телефоні або ноуті в тій самій Wi-Fi: відскануй QR або сполучи кодом.' },
   {
     mode: 'tailnet',
-    tab: 'Private Networks',
-    provider: 'Tailscale',
+    tab: CONNECTION_TYPE_DICT['private-network'].label,
+    provider: TAILSCALE_LABEL,
     icon: { symbol: 'point.3.connected.trianglepath.dotted', tone: 'accent' },
     hint: 'Відкрий з будь-якої мережі на своєму пристрої з Tailscale.',
   },
   {
     mode: 'remote',
-    tab: 'Proxy',
-    provider: 'Webhooxy',
+    tab: CONNECTION_TYPE_DICT.proxy.label,
+    provider: WEBHOOXY_LABEL,
     icon: { symbol: 'antenna.radiowaves.left.and.right', tone: 'indigo' },
     hint: 'Відкрий з будь-якої мережі: вхід іде через Web UI на Vercel.',
   },
@@ -29,7 +30,6 @@ export const PAIRING_CHANNELS: PairingChannel[] = [
 
 /** Чому в каналу зараз немає посилання — словом для статусу і реченням для коментаря. */
 export const PAIRING_UNAVAILABLE: Record<string, { status: string; text: string }> = {
-  untrusted: { status: 'Недоступно', text: 'Mac не в довіреній Wi-Fi. Додай мережу на сторінці «Мережі» або обери Private Networks.' },
   noNetwork: { status: 'Недоступно', text: 'Mac не в мережі: немає адреси, за якою пристрій міг би його знайти.' },
   tailnetOff: { status: 'Вимкнено', text: 'Tailscale не запущений на Mac або вимкнений: увімкни модуль Tailscale.' },
   disabled: { status: 'Вимкнено', text: 'Webhooxy вимкнено на сервері.' },

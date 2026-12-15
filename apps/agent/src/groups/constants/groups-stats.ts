@@ -1,4 +1,3 @@
-import { STATS_PERIOD_KEY } from '../../stats';
 import type { UiModuleStats } from '../../modules/types/ui-module-stats';
 import { GROUPS_STATS_PAGE } from './groups-module';
 
@@ -53,5 +52,8 @@ export const GROUPS_UI_STATS: UiModuleStats = {
       keys: [GROUPS_STAT.topicCreated, GROUPS_STAT.foreignLeft],
     },
   ],
-  filters: { period: STATS_PERIOD_KEY },
 };
+
+export const GROUPS_STAT_KINDS = {
+  [GROUPS_EVENTS_STAT_NS]: 'counter',
+} as const;

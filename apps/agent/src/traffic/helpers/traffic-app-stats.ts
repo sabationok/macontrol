@@ -1,4 +1,4 @@
-import type { StatTimeline, UiChartPeriod, UiChartPoint } from '@macontrol/contracts';
+import { STAT_SUBJECT_NONE, type StatTimeline, type UiChartPeriod, type UiChartPoint } from '@macontrol/contracts';
 import { chartPeriodView } from '../../stats/helpers/chart-period-view';
 import { statsPeriodWindow, type StatsService } from '../../stats';
 import { MB, TRAFFIC_IN, TRAFFIC_OUT, TRAFFIC_STAT_NS } from '../constants/traffic';
@@ -25,7 +25,7 @@ function appPoints(timeline: StatTimeline, name: string): UiChartPoint[] {
 export function trafficAppStats(stats: StatsService, name: string, now = new Date()): UiChartPeriod[] {
   return PERIODS.map((period) => {
     const window = statsPeriodWindow(period.window, now);
-    const timeline = stats.timeline({ namespace: TRAFFIC_STAT_NS, granularity: window.granularity, from: window.from, to: window.to });
+    const timeline = stats.timeline({ namespace: TRAFFIC_STAT_NS, subjectType: STAT_SUBJECT_NONE, granularity: window.granularity, from: window.from, to: window.to });
     const points = appPoints(timeline, name);
     const total = points.reduce((sum, point) => sum + point.value, 0);
     const view = chartPeriodView(points, {

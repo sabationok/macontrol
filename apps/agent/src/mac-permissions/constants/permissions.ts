@@ -33,7 +33,7 @@ export const PRIVACY_ACCESS_INFO: Record<PrivacyAccessKind, PermissionInfo> = {
   location: {
     title: 'Wi-Fi (геолокація)',
     icon: { symbol: 'wifi', tone: 'accent' },
-    purpose: 'Назва мережі Wi-Fi для довірених мереж. macOS дає її лише з дозволом геолокації; координати не зберігаються.',
+    purpose: 'Назва мережі Wi-Fi для обліку трафіку. macOS дає її лише з дозволом геолокації; координати не зберігаються.',
   },
   bluetooth: {
     title: 'Bluetooth',

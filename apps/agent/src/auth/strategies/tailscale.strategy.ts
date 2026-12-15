@@ -6,7 +6,7 @@ import { readCookie } from '../../common/read-cookie';
 import { AGENT_CONFIG, AgentConfig } from '../../config/agent-config';
 import { PairingService } from '../../devices/services/pairing.service';
 import { TailscaleService } from '../../tailscale';
-import { WebSessionsService } from '../../web-auth/services/web-sessions.service';
+import { WebSessionsService } from '../../web-auth';
 import { requestPath } from '../helpers/request-path';
 import type { Principal } from '../types/principal.types';
 import { AgentToken } from './agent-token';

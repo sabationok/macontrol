@@ -10,7 +10,7 @@ const VOLUME_LEVELS = ['0', '25', '50', '75', '100'];
 const BRIGHTNESS_LEVELS = ['10', '25', '50', '75', '100'];
 
 /** Гучність, звук і яскравість. /media: головний екран, `volume` і `brightness` з рівнями на кнопках. */
-@Bot(MACONTROL_BOT, { namespace: 'media', command: 'media', description: '🔊 Екран і звук' })
+@Bot(MACONTROL_BOT, { namespace: 'media', command: 'media', description: '🔊 Медіа' })
 export class MediaBot {
   @BotAction('volume')
   volume(@BotParams('value') raw: BotParamValue | undefined, @BotCtx() ctx: ModuleContext, @BotSource() source: ModuleSource) {
@@ -36,7 +36,7 @@ export class MediaBot {
     if (!mac) return OFFLINE;
     const volume = `${percent(mac.volume)}${mac.muted ? ' (без звуку)' : ''}`;
     return {
-      text: `<b>🔊 Екран і звук</b>\nГучність: ${volume}\nЯскравість: ${percent(mac.brightness)}`,
+      text: `<b>🔊 Медіа</b>\nГучність: ${volume}\nЯскравість: ${percent(mac.brightness)}`,
       buttons: [
         [
           { label: '🔊 Гучність', go: { screen: 'volume' } },

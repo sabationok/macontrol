@@ -2,6 +2,7 @@
 export interface BotNav {
   namespace?: string;
   screen: string;
+  params?: Record<string, string>;
 }
 
 /**
@@ -10,6 +11,8 @@ export interface BotNav {
  */
 export interface BotButton {
   label: string;
+  /** Кнопка з `url` відкриває посилання. У неї немає `action` і `go`. */
+  url?: string;
   action?: string;
   params?: Record<string, string>;
   go?: BotNav;
@@ -20,4 +23,5 @@ export interface BotMenu {
   text: string;
   buttons: BotButton[][];
   back?: BotNav;
+  params?: Record<string, string>;
 }

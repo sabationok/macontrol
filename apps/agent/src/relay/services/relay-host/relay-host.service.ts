@@ -3,6 +3,7 @@ import { io, type Socket } from 'socket.io-client';
 import type { RelayHostBroadcast, RelayHostReply } from '@macontrol/contracts';
 import { BotJournalService } from '../../../bot-journal';
 import { AGENT_CONFIG, type AgentConfig } from '../../../config/agent-config';
+import { DebugRecorderService, isAuthRoute, messageKind, messageMeta, redactHeaders } from '../../../debug';
 import { StatGranularity } from '@macontrol/contracts';
 import { StatsService } from '../../../stats';
 import { AppSecretsService } from '../../../secrets';
@@ -10,14 +11,13 @@ import { WebhooksService, webhookStatSeries } from '../../../webhooks';
 import { MacBridgeService } from '../../../mac-bridge/services/mac-bridge.service';
 import { isUiEvent } from '../../../modules/helpers/is-ui-event';
 import { ModulesService } from '../../../modules/modules.service';
-import { TelegramNotificationsService } from '../../../telegram/notifications';
+import { ModuleEventsService } from '../../../common/events/module-events.service';
+import { ModuleNotifyEvent } from '../../../common/events/module-notify.event';
 import { isRemoteAllowed } from '../../../modules/bot/constants/remote-access';
-import { TransportsService } from '../../../transports';
 import { RELAY_MAX_PAYLOAD_BYTES, RELAY_RETRY_MS } from '../../constants/relay-limits';
 import { RELAY_METRICS } from '../../constants/relay-metrics';
 import { RELAY_PROXY_ID } from '../../constants/relay-proxy';
 import { buildRelayLimits, type RelayLimitsOverride } from '../../helpers/build-relay-limits';
-import { RELAY_STATUS_VIEW } from '../../helpers/relay-status-label';
 import { RelayStateService } from '../../state/relay-state.service';
 import { verifyViewerTicket } from '../../helpers/verify-viewer-ticket';
 import type { RelayEnv } from '../../types/relay-env.types';
@@ -64,28 +64,15 @@ export class RelayHostService implements OnModuleInit, OnModuleDestroy {
     private readonly _modules: ModulesService,
     private readonly _state: RelayStateService,
     private readonly _journal: BotJournalService,
-    private readonly _notifications: TelegramNotificationsService,
+    private readonly _events: ModuleEventsService,
     private readonly _secrets: AppSecretsService,
     private readonly _webhooks: WebhooksService,
     private readonly _stats: StatsService,
     private readonly _bridge: MacBridgeService,
     private readonly _requests: RelayRequestService,
     private readonly _pairing: PairingService,
-    transports: TransportsService,
-  ) {
-    // Webhooxy вимкнено в агенті: проксі на сторінці Агента не показуємо.
-    // Webhooxy вимкнено в агенті: проксі на сторінці Агента не показуємо.
-    if (_config.webhooxy) {
-      const status = () => {
-        const { status, reason, viewers } = _state.state;
-        const label = RELAY_STATUS_VIEW[status].label;
-        return { online: status === 'online', hint: status === 'online' ? `${label}, сесій: ${viewers.length}` : (reason ?? label) };
-      };
-      const icon = { symbol: 'antenna.radiowaves.left.and.right', tone: 'accent' } as const;
-      transports.registerProxy({ protocol: 'ws', provider: 'webhooxy', via: 'web', title: 'Webhooxy WS', icon, status });
-      transports.registerProxy({ protocol: 'http', provider: 'webhooxy', via: 'web', title: 'Webhooxy HTTP', icon, status });
-    }
-  }
+    private readonly _debug: DebugRecorderService,
+  ) {}
 
   get isOnline(): boolean {
     return this._socket?.connected ?? false;
@@ -157,7 +144,7 @@ export class RelayHostService implements OnModuleInit, OnModuleDestroy {
       return;
     }
     if (!this._env || !this._config.webhooxyUrl) {
-      this._setStatus('unconfigured', 'Немає вебхука relay, секретів або webhooxy для цього stage');
+      this._setStatus('unconfigured', 'Немає вебхука relay, секретів або Webhooxy для цього stage');
       return;
     }
     if (this._socket) return;
@@ -168,6 +155,7 @@ export class RelayHostService implements OnModuleInit, OnModuleDestroy {
   /** Select лімітів змінився: `relay:limits` повністю замінює override, тож шлемо всі поля разом. */
   async applyLimits() {
     if (!this.isOnline) return;
+    this._recordOut('relay:limits', 'message', this._limits());
     const reply = (await this._socket!.emitWithAck('relay:limits', { data: this._limits() })) as ServerEnvelope<Record<string, unknown> | null>;
     if (reply.statusCode === 200 && reply.data) {
       this._onEffectiveLimits(reply);
@@ -178,7 +166,7 @@ export class RelayHostService implements OnModuleInit, OnModuleDestroy {
     this._track(RELAY_METRICS.errors);
     this._state.setLimits({ error });
     this._modules.dataChanged$.next();
-    this._notifications.notify({ source: 'relay', type: 'limits', title: '⚠️ webhooxy не прийняв ліміти', fields: { error } });
+    this._events.notify(new ModuleNotifyEvent({ source: 'relay', type: 'limits', title: '⚠️ Webhooxy не прийняв ліміти', fields: { error } }));
   }
 
   /** Розсилає авторизованим viewer-ам `rev` індексу й сторінок, якщо щось змінилось; сторінки вони беруть самі. */
@@ -189,6 +177,7 @@ export class RelayHostService implements OnModuleInit, OnModuleDestroy {
     const fingerprint = JSON.stringify(data);
     if (fingerprint === this._lastRevs) return;
     if (!this._fits(data)) return;
+    this._recordOut('relay:broadcast', 'layout.stale', data);
     const reply = (await this._socket!.emitWithAck('relay:broadcast', { data })) as ServerEnvelope<unknown>;
     if (reply.statusCode === 200) this._lastRevs = fingerprint;
     else {
@@ -232,6 +221,8 @@ export class RelayHostService implements OnModuleInit, OnModuleDestroy {
     // Дані viewer-а не перевірені: виняток у слухачі socket.io поклав би весь агент, тож завжди відповідаємо в ack.
     socket.on('relay:authorize', (envelope: ServerEnvelope<AuthorizeData> | undefined, ack: Ack) => {
       if (typeof ack !== 'function') return;
+      // Квиток viewer-а — секрет: у журнал лише сам факт і рішення.
+      if (this._debug.isOn('web')) this._debug.record({ client: 'web', channel: 'webhooxy', direction: 'in', kind: 'request', name: 'relay:authorize', omitPayload: true });
       try {
         ack({ data: this._authorize(envelope?.data, env) });
       } catch (error) {
@@ -243,7 +234,12 @@ export class RelayHostService implements OnModuleInit, OnModuleDestroy {
     socket.on('relay:request', (envelope: ServerEnvelope<RelayHttpRequest> | undefined, ack: Ack) => {
       if (typeof ack !== 'function') return;
       try {
-        ack({ data: this._requests.handle(envelope?.data, env) });
+        const request = envelope?.data;
+        const startedAt = Date.now();
+        const recorded = this._recordRequest(request);
+        const reply = this._requests.handle(request, env);
+        if (recorded) this._recordReply(request!, reply, startedAt);
+        ack({ data: reply });
       } catch (error) {
         this._logger.warn(`Relay request failed: ${(error as Error).message}`);
         ack({ data: { statusCode: 500, body: { ok: false, error: { code: 'INTERNAL', message: 'Internal error' } } } });
@@ -252,9 +248,56 @@ export class RelayHostService implements OnModuleInit, OnModuleDestroy {
     socket.on('relay:message', (envelope: ServerEnvelope<unknown> | undefined, ack: Ack) => {
       if (typeof ack !== 'function') return;
       this._track(RELAY_METRICS.messages);
+      const startedAt = Date.now();
+      const meta = messageMeta(envelope?.data);
+      const recorded = this._debug.isOn('web');
+      if (recorded) this._debug.record({ client: 'web', channel: 'webhooxy', direction: 'in', kind: messageKind(meta.type), name: `relay:message ${meta.type}`, correlationId: meta.correlationId, payload: envelope?.data });
       void this._handle(envelope?.data)
         .catch((): RelayHostReply => ({ type: 'error', message: 'Internal error' }))
-        .then((data) => ack({ data }));
+        .then((data) => {
+          if (recorded) {
+            const reply = messageMeta(data);
+            this._debug.record({ client: 'web', channel: 'webhooxy', direction: 'out', kind: messageKind(reply.type), name: `relay:message ${reply.type}`, correlationId: meta.correlationId, durationMs: Date.now() - startedAt, payload: data });
+          }
+          ack({ data });
+        });
+    });
+  }
+
+  /** Debug: що агент шле в кімнату webhooxy. Транспорт не змінюється: лише запис поруч із відправкою. */
+  private _recordOut(name: string, kind: 'layout.stale' | 'message', payload: unknown) {
+    if (this._debug.isOn('web')) this._debug.record({ client: 'web', channel: 'webhooxy', direction: 'out', kind, name, payload });
+  }
+
+  /** Debug: HTTP-тунель від проксі Web UI. Тіла маршрутів входу й сполучення не пишемо, заголовки — без секретів. */
+  private _recordRequest(request: RelayHttpRequest | undefined): boolean {
+    if (!request || !this._debug.isOn('web')) return false;
+    const correlationId = typeof request.headers?.['x-request-id'] === 'string' ? request.headers['x-request-id'] : null;
+    this._debug.record({
+      client: 'web',
+      channel: 'webhooxy',
+      direction: 'in',
+      kind: 'request',
+      name: `${request.method} ${request.path}`,
+      correlationId,
+      omitPayload: isAuthRoute(request.path),
+      payload: { query: request.query, headers: redactHeaders(request.headers ?? {}), body: request.body },
+    });
+    return true;
+  }
+
+  private _recordReply(request: RelayHttpRequest, reply: { statusCode?: number; body?: unknown }, startedAt: number) {
+    this._debug.record({
+      client: 'web',
+      channel: 'webhooxy',
+      direction: 'out',
+      kind: 'response',
+      name: `${request.method} ${request.path}`,
+      correlationId: typeof request.headers?.['x-request-id'] === 'string' ? request.headers['x-request-id'] : null,
+      status: reply.statusCode ?? null,
+      durationMs: Date.now() - startedAt,
+      omitPayload: isAuthRoute(request.path),
+      payload: reply.body,
     });
   }
 
@@ -303,6 +346,7 @@ export class RelayHostService implements OnModuleInit, OnModuleDestroy {
       const deviceId = parseDeviceViewerSub(viewer.sub);
       if (deviceId === null || this._kicked.has(viewer.viewerId) || this._pairing.deviceExists(deviceId)) continue;
       this._kicked.add(viewer.viewerId);
+      this._recordOut('relay:kick', 'message', { viewerId: viewer.viewerId });
       const reply = (await this._socket!.emitWithAck('relay:kick', { data: { viewerId: viewer.viewerId } })) as ServerEnvelope<unknown>;
       this._logger.log(`Kick viewer ${viewer.viewerId} (device ${deviceId} revoked): ${reply.statusCode}`);
     }
@@ -324,7 +368,7 @@ export class RelayHostService implements OnModuleInit, OnModuleDestroy {
   /** Поля override з select-ів Webhooxy; handshake і `relay:limits` беруть одне й те саме. */
   private _limits(): RelayLimitsOverride {
     const ctx = this._modules.context('relay');
-    return buildRelayLimits((key) => ctx.setting<string>(key));
+    return buildRelayLimits((key) => ctx.setting<number | 'default' | null>(key));
   }
 
   private _onEffectiveLimits(envelope: ServerEnvelope<Record<string, unknown> | null>) {
@@ -339,7 +383,7 @@ export class RelayHostService implements OnModuleInit, OnModuleDestroy {
   private _deny(viewerId: string, reason: string) {
     this._logger.warn(`Viewer ${viewerId} denied: ${reason}`);
     this._track(RELAY_METRICS.viewerDenied);
-    this._notifications.notify({ source: 'relay', type: 'denied', title: '🚫 Viewer-а не пущено', fields: { viewerId, reason } });
+    this._events.notify(new ModuleNotifyEvent({ source: 'relay', type: 'denied', title: '🚫 Viewer-а не пущено', fields: { viewerId, reason } }));
     return { allow: false };
   }
 

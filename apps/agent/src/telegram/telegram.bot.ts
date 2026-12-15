@@ -22,16 +22,16 @@ export class TelegramBot {
     @BotParams('minutes') requested: BotParamValue | undefined,
     @BotSource() source: ModuleSource,
   ) {
-    const value = String(requested);
+    const value = Number(requested);
     if (kind !== 'awake' && kind !== 'sleep') return;
-    if (!SESSION_ENDING_LEAD_OPTIONS.some((option) => option.value === value)) return;
+    if (!SESSION_ENDING_LEAD_OPTIONS.some((option) => Number(option.value) === value)) return;
     await this._modules.dispatch({ type: 'setting', change: { module: 'telegram', key: SESSION_ENDING_LEAD_KEYS[kind], value } }, source);
   }
 
   @BotScreen()
   main(@BotCtx() ctx: ModuleContext): BotMenu {
     const kinds = Object.keys(SESSION_ENDING_LEAD_KEYS) as EndingKind[];
-    const current = (kind: EndingKind) => ctx.setting<string>(SESSION_ENDING_LEAD_KEYS[kind]);
+    const current = (kind: EndingKind) => String(ctx.setting<number>(SESSION_ENDING_LEAD_KEYS[kind]));
     const label = (kind: EndingKind) => SESSION_ENDING_LEAD_OPTIONS.find((option) => option.value === current(kind))?.label ?? current(kind);
     return {
       text: [

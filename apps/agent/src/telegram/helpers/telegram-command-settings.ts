@@ -1,3 +1,4 @@
+import { TELEGRAM_COMMANDS_PAGE } from '../constants/telegram-pages';
 import type { SettingDefinition } from '@macontrol/contracts';
 import type { BotNamespace } from '../../bot';
 import { telegramCommandSettingKey } from './telegram-command-setting-key';
@@ -9,7 +10,7 @@ export function telegramCommandSettings(namespaces: BotNamespace[]): SettingDefi
     key: telegramCommandSettingKey(ns.namespace),
     label: ns.command ? `/${ns.command}` : ns.namespace,
     hint: ns.description ?? (ns.command ? undefined : 'Лише кнопками з /start'),
-    page: 'telegram-commands',
+    page: TELEGRAM_COMMANDS_PAGE,
     default: true,
   }));
 }

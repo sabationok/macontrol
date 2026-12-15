@@ -19,7 +19,7 @@ export function untilDuration(clock: string, now: Date): string {
  * замовчуванням для поточного живлення) або «Час».
  */
 export function plannedDuration(ctx: ModuleContext, now: Date): string {
-  return ctx.setting<string>('mode') === 'time'
-    ? untilDuration(ctx.setting<string>('until'), now)
-    : ctx.sessionSetting<string>('duration');
+  return ctx.setting<string>('draft.mode') === 'until'
+    ? untilDuration(ctx.setting<string>('draft.until'), now)
+    : `${ctx.sessionSetting<number>('duration')}m`;
 }

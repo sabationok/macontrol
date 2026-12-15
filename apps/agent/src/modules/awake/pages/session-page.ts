@@ -1,3 +1,4 @@
+import { AWAKE_PAGE } from '../constants/awake-pages';
 import { defineProps, showUnless, showWhen } from '@macontrol/contracts';
 import type { UiButton, UiNode, UiPage, UiRow } from '@macontrol/contracts';
 import type { ModuleContext } from '../../types/mac-module';
@@ -6,42 +7,43 @@ import { UNTIL_OPTIONS } from '../../constants/until-options';
 import { planTabsNode } from '../../helpers/plan-tabs-node';
 import { sessionSettingsSection } from '../../helpers/power-settings-block';
 import { AWAKE_POWER_KEYS } from '../constants/awake-pages';
-import { type SessionCard, sessionBlockedRow, sessionButtons, sessionTimerNodes } from '../../helpers/session-card';
+import { type SessionCard, sessionBlockedNotice, sessionButtons, sessionTimerNodes } from '../../helpers/session-card';
 import { sleepRows } from '../helpers/sleep-row';
 
 /** Сесія йде / ні: за цією гілкою AppState перемикаються таймер, кнопки й «зараз»-дії. */
-const SESSION = 'sessions.awake';
+const SESSION = 'awake.session';
 
 /**
  * Сторінка «Сесія»: великий таймер зверху, вкладки «Період» | «Час», перемикачі старту і кнопки внизу.
- * Layout не залежить від того, чи сесія йде: що з чого видно, вирішує `show` за `sessions.awake` (скіл `sdui`
+ * Layout не залежить від того, чи сесія йде: що з чого видно, вирішує `show` за `awake.session` (скіл `sdui`
  * «State, bind, show»), тож старт, стоп і пауза міняють лише стейт. Без сесії — «Старт»; під час неї — «Стоп | Пауза»,
  * на паузі — «Стоп | Продовжити», без підтверджень. Під карткою — акордеон «Розширені налаштування» сесії.
  */
 export function buildSessionPage(ctx: ModuleContext): UiPage {
   const card: SessionCard = AWAKE_CARD;
   const session: UiNode[] = [
-    // Без дозволу на керування сном сесію не почати: кажемо чому (причину дає стейт), «Старт» сірий.
-    sessionBlockedRow('awake'),
     ...sessionTimerNodes(card),
     planTabsNode(
       'awake',
-      { key: 'duration', label: 'Тривалість', options: DURATION_OPTIONS, session: true },
-      { key: 'until', label: 'Не спати до', options: UNTIL_OPTIONS },
+      { key: 'duration', label: 'Тривалість', icon: { symbol: 'timer', tone: 'accent' }, options: DURATION_OPTIONS, session: true },
+      { key: 'draft.until', icon: { symbol: 'clock', tone: 'accent' }, label: 'Не спати до', options: UNTIL_OPTIONS },
     ),
     // Видно завжди (owner, 2026-11-28): під час сесії вони діють на «Старт», що її перезапускає.
-    ctx.settingNode('startDisplayOff'),
-    ctx.settingNode('startLock'),
+    ctx.settingNode('draft.start.display.off'),
+    ctx.settingNode('draft.start.lock'),
     sleepBlockedRow(),
     // Як у макеті: акордеон у картці сесії, між перемикачами старту і кнопками.
-    sessionSettingsSection(ctx, 'awake', AWAKE_POWER_KEYS, 'sessions.awake'),
+    sessionSettingsSection(ctx, 'awake', AWAKE_POWER_KEYS, 'awake'),
     ...sessionButtons(card),
-    { id: 'session-now', type: 'buttons', buttons: sessionNowButtons(), show: showUnless(SESSION, 'null') },
+    { id: 'now', type: 'buttons', buttons: sessionNowButtons(), show: showUnless(SESSION, 'null') },
   ];
 
   const children: UiNode[] = [
+    // Статуси — плашками згори, над карткою (owner, 2026-12-10): без дозволу на керування сном сесію не запустити
+    // (причину дає стейт, «Старт» сірий).
+    sessionBlockedNotice('awake'),
     {
-      id: 'session',
+      id: 'card',
       type: 'section',
       footer: 'Mac не засинає навіть із закритою кришкою. Сон повертається сам після таймера, при низькому заряді або перегріві, і коли ти виходиш з аппки.',
       children: session,
@@ -49,10 +51,10 @@ export function buildSessionPage(ctx: ModuleContext): UiPage {
     // Ті самі рядки, що у вкладці «Налаштування», лише для цієї сесії (без сесії — для наступної).
     // Під час сесії «Погасити зараз» уже є в картці: окремий рядок був би дублем.
     { id: 'screen', type: 'section', show: showWhen(SESSION, 'null'), children: displayOffNowRows() },
-    { id: 'state', type: 'section', title: 'Стан', show: showWhen('system.online', 'true'), children: stateRows() },
+    { id: 'state', type: 'section', title: 'Стан', show: showWhen('mac.online', 'true'), children: stateRows() },
   ];
   return {
-    id: 'session',
+    id: AWAKE_PAGE,
     module: 'awake',
     title: 'Awake',
     icon: { symbol: 'cup.and.saucer.fill', tone: 'orange' },
@@ -64,11 +66,12 @@ export function buildSessionPage(ctx: ModuleContext): UiPage {
 /** Таймер і кнопки сесії Awake. */
 const AWAKE_CARD: SessionCard = {
   module: 'awake',
-  paths: { session: SESSION, until: 'sessions.awake.until', from: 'sessions.awake.startedAt' },
+  paths: { session: SESSION, until: 'awake.session.until', from: 'awake.session.startedAt' },
   tone: 'orange',
   timerId: 'timer',
-  buttonsId: 'session-buttons',
+  buttonsId: 'buttons',
   texts: { running: 'Не спить', untilCaption: 'Не спить до', planCaption: 'Старт — до', stop: 'Стоп' },
+  duration: { key: 'duration', seconds: Object.fromEntries(DURATION_OPTIONS.map((o) => [o.value, Number(o.value) * 60])) },
 };
 
 /**
@@ -77,12 +80,12 @@ const AWAKE_CARD: SessionCard = {
  */
 function sessionNowButtons(): UiButton[] {
   return [
-    { id: 'session-display-off-now', label: 'Погасити зараз', variant: 'plain', action: { module: 'awake', name: 'displayOff' } },
-    { id: 'session-lock-now', label: 'Заблокувати зараз', variant: 'plain', action: { module: 'awake', name: 'lock' } },
+    { id: 'now.display.off', label: 'Погасити зараз', variant: 'plain', action: { module: 'awake', name: 'displayOff' } },
+    { id: 'now.lock', label: 'Заблокувати зараз', variant: 'plain', action: { module: 'awake', name: 'lock' } },
   ];
 }
 
-/** Сон вимкнено, а сесії немає (`system.sleepBlockedOutside` рахує сервер). */
+/** Сон вимкнено, а сесії немає (`mac.sleep.blockedBy` рахує сервер). */
 function sleepBlockedRow(): UiRow {
   return {
     id: 'sleep-blocked',
@@ -90,7 +93,7 @@ function sleepBlockedRow(): UiRow {
     label: 'Сон заблоковано поза аппкою',
     dot: { tone: 'red' },
     hint: 'Скрипт не працює, а сон вимкнено',
-    show: showWhen('system.sleepBlockedOutside', 'true'),
+    show: showWhen('mac.sleep.blockedBy', 'other'),
     control: {
       type: 'button',
       button: { id: 'restore-sleep', label: 'Повернути сон', variant: 'plain', action: { module: 'awake', name: 'restoreSleep' } },
@@ -104,7 +107,7 @@ function displayOffNowRows(): UiRow[] {
     id: online ? 'display-off-now' : 'display-off-now-offline',
     type: 'row',
     label: 'Погасити екран зараз',
-    show: showWhen('system.online', online ? 'true' : 'false'),
+    show: showWhen('mac.online', online ? 'true' : 'false'),
     control: {
       type: 'button',
       button: { id: 'display-off', label: 'Погасити', variant: 'plain', disabled: !online, action: { module: 'awake', name: 'displayOff' } },
@@ -113,7 +116,7 @@ function displayOffNowRows(): UiRow[] {
   return [row(true), row(false)];
 }
 
-/** Тексти зі стейту (`live.system.*`, модуль «Стан Mac»): сторінка не міняється разом із зарядом і температурою. */
+/** Тексти зі стейту (`mac.view.*`, модуль «Стан Mac»): сторінка не міняється разом із зарядом і температурою. */
 function stateRows(): UiRow[] {
   return [
     ...sleepRows(),
@@ -123,7 +126,7 @@ function stateRows(): UiRow[] {
       label: 'Батарея',
       value: '—',
       icon: { symbol: 'battery.75', tone: 'green' },
-      bind: defineProps<UiRow>({ value: 'live.system.batteryPower' }),
+      bind: defineProps<UiRow>({ value: 'mac.view.batteryPower' }),
     },
     {
       id: 'thermal',
@@ -131,7 +134,7 @@ function stateRows(): UiRow[] {
       label: 'Температура',
       value: '—',
       icon: { symbol: 'thermometer.medium', tone: 'green' },
-      bind: defineProps<UiRow>({ value: 'live.system.thermal', icon: 'live.system.thermalIcon' }),
+      bind: defineProps<UiRow>({ value: 'mac.view.thermal', icon: 'mac.view.thermalIcon' }),
     },
   ];
 }

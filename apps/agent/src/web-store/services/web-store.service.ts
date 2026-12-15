@@ -1,7 +1,8 @@
 import { randomBytes } from 'node:crypto';
 import { hostname } from 'node:os';
-import { Inject, Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
+import { Inject, Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
 import { Subject } from 'rxjs';
+import { STORE_UI_KEYS } from '@macontrol/contracts';
 import type { StoreCommand, StoreExecResponse, StorePasswordGrantBody, StoreTokenResponse } from '@macontrol/contracts';
 import { AGENT_CONFIG, AgentConfig } from '../../config/agent-config';
 import { AppSecretsService } from '../../secrets';
@@ -9,7 +10,6 @@ import {
   WEB_STORE_CLIENT_NAME,
   WEB_STORE_MIN_PASSWORD,
   WEB_STORE_PASSWORD_BYTES,
-  WEB_STORE_RETRY_MS,
   WEB_STORE_TIMEOUT_MS,
 } from '../constants/web-store';
 import { describeWebStoreError, OWNER_CODES, WebStoreError } from '../helpers/web-store-error';
@@ -24,12 +24,11 @@ import type { WebStoreState } from '../types/web-store-state.types';
  * Напрямок один: сервер → сайт. Сайт до сервера не звертається.
  */
 @Injectable()
-export class WebStoreService implements OnApplicationBootstrap, OnModuleDestroy {
+export class WebStoreService implements OnApplicationBootstrap {
   private readonly _logger = new Logger(WebStoreService.name);
   readonly changed$ = new Subject<void>();
   private _state: WebStoreState;
   private _connecting: Promise<string | null> | null = null;
-  private _retry: NodeJS.Timeout | null = null;
 
   constructor(
     @Inject(AGENT_CONFIG) private readonly _config: AgentConfig,
@@ -46,28 +45,29 @@ export class WebStoreService implements OnApplicationBootstrap, OnModuleDestroy 
     void this.connect();
   }
 
-  onModuleDestroy() {
-    if (this._retry) clearTimeout(this._retry);
-  }
-
   /** Підключитись (або перевірити підключення). Повертає токен або null; причину видно в `state`. */
   connect(): Promise<string | null> {
     this._connecting ??= this._connect().finally(() => (this._connecting = null));
     return this._connecting;
   }
 
-  /** Команди виконавця сайту в префіксі сервера. Токен відкликали — один новий вхід і повтор. */
+  /**
+   * Команди виконавця сайту в префікс сервера. Запис сам не підключає: поки зв'язок вимкнений (`off`), він
+   * пропускається без жодного запиту. Невдача вимикає зв'язок до ручного `connect()` власника (spec 4б.8).
+   */
   async exec(commands: StoreCommand[], atomic = false): Promise<StoreExecResponse> {
-    const token = this._secrets.get('webStoreToken') ?? (await this.connect());
-    if (!token) throw new Error(this._state.error ?? 'Сховище Web UI не підключене');
+    if (this._connecting) await this._connecting;
+    const token = this._secrets.get('webStoreToken');
+    if (this._state.status !== 'connected' || !token) throw new Error(this._state.error ?? 'Зв\'язок зі сховищем Web UI вимкнений');
     try {
-      return await this._post<StoreExecResponse>('/api/store/exec', { commands, atomic }, token);
+      const response = await this._post<StoreExecResponse>('/api/store/exec', { commands, atomic }, token);
+      const failed = response.results.find((item) => 'error' in item);
+      if (failed && 'error' in failed) throw new Error(failed.error);
+      return response;
     } catch (error) {
-      if (!(error instanceof WebStoreError && error.status === 401)) throw error;
-      this._dropToken();
-      const fresh = await this.connect();
-      if (!fresh) throw error;
-      return this._post<StoreExecResponse>('/api/store/exec', { commands, atomic }, fresh);
+      if (error instanceof WebStoreError && error.status === 401) this._dropToken();
+      this._switchOff(error);
+      throw error;
     }
   }
 
@@ -98,8 +98,6 @@ export class WebStoreService implements OnApplicationBootstrap, OnModuleDestroy 
   }
 
   private async _connect(): Promise<string | null> {
-    if (this._retry) clearTimeout(this._retry);
-    this._retry = null;
     if (!this._config.webUrl) {
       this._set({ status: 'off', error: null, needsOwner: false });
       return null;
@@ -115,18 +113,22 @@ export class WebStoreService implements OnApplicationBootstrap, OnModuleDestroy 
       this._set({ status: 'connected' });
       return token;
     } catch (error) {
-      const needsOwner = error instanceof WebStoreError && !!error.code && OWNER_CODES.has(error.code);
-      this._set({ status: 'error', error: describeWebStoreError(error), needsOwner });
-      this._logger.warn(`Сховище Web UI: ${describeWebStoreError(error)}`);
-      if (!needsOwner) this._retry = setTimeout(() => void this.connect(), WEB_STORE_RETRY_MS);
+      this._switchOff(error);
       return null;
     }
+  }
+
+  /** Невдалий вхід чи запис вимикає зв'язок; причина лишається в стані. Без повторів: далі лише ручний `connect()` власника. */
+  private _switchOff(error: unknown) {
+    const needsOwner = error instanceof WebStoreError && !!error.code && OWNER_CODES.has(error.code);
+    this._set({ status: 'off', error: describeWebStoreError(error), needsOwner });
+    this._logger.warn(`Сховище Web UI вимкнено: ${describeWebStoreError(error)}`);
   }
 
   /** Перевірка збереженого токена дешевою командою; 401 — токен не діє, інші помилки — нагору. */
   private async _tokenWorks(token: string): Promise<boolean> {
     try {
-      await this._post('/api/store/exec', { commands: [['EXISTS', 'alive']] }, token);
+      await this._post('/api/store/exec', { commands: [['EXISTS', STORE_UI_KEYS.shell]] }, token);
       return true;
     } catch (error) {
       if (error instanceof WebStoreError && error.status === 401) return false;

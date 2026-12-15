@@ -1,10 +1,10 @@
 import type { UiPage } from '@macontrol/contracts';
-import type { ModuleContext } from '../../modules/types/mac-module';
+import type { ModulePagesContext } from '../../modules/types/mac-module';
 import { MEMORY_MODULE, MEMORY_SETTINGS_PAGE } from '../constants/memory';
 import { MEMORY_SETTING } from '../constants/memory-settings';
 
 /** «Памʼять · Налаштування»: коли модуль вважає, що є привід попередити. */
-export function buildMemorySettingsPage(ctx: ModuleContext): UiPage {
+export function buildMemorySettingsPage(ctx: ModulePagesContext): UiPage {
   return {
     id: MEMORY_SETTINGS_PAGE,
     module: MEMORY_MODULE,
@@ -13,7 +13,12 @@ export function buildMemorySettingsPage(ctx: ModuleContext): UiPage {
     group: 'modules',
     children: [
       {
-        id: 'memory-alerts',
+        id: 'tracking',
+        type: 'section',
+        children: [ctx.settingNode(MEMORY_SETTING.planEnabled), ctx.settingNode(MEMORY_SETTING.planWatch)],
+      },
+      {
+        id: 'alerts',
         type: 'section',
         title: 'Коли попереджати',
         footer:
@@ -21,7 +26,7 @@ export function buildMemorySettingsPage(ctx: ModuleContext): UiPage {
         children: [MEMORY_SETTING.alertLevel, MEMORY_SETTING.bigApp, MEMORY_SETTING.swapAlert, MEMORY_SETTING.repeat].map((key) => ctx.settingNode(key)),
       },
       {
-        id: 'memory-close',
+        id: 'close',
         type: 'section',
         title: 'Закриття',
         footer: 'Кнопка «Закрити…» спершу закриває програму мʼяко, як ⌘Q, і чекає. Примусово — незбережене в програмі пропаде.',

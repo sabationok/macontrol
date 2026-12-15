@@ -1,0 +1,14 @@
+{
+  "ts-qr-lib": {
+    "version": "0.2.3",
+    "ref": "d8bd75e783e92ae34c7c3b24bf978282ada7a549",
+    "repo": "github.com/sabationok/ts-qr-lib",
+    "files": {
+      "src/vendor/ts-qr-lib/url.js": "dist/url.js",
+      "src/vendor/ts-qr-lib/url.d.ts": "dist/url.d.ts",
+      "src/vendor/ts-qr-lib/options.js": "dist/options.js",
+      "src/vendor/ts-qr-lib/options.d.ts": "dist/options.d.ts"
+    },
+    "note": "URL building only: the server gives clients the image URL of qr-service, no encoder is vendored"
+  }
+}

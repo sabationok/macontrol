@@ -3,6 +3,8 @@ import type { AppNextStep } from '@macontrol/contracts';
 
 export const API_ERROR_CODES = {
   unauthorized: 'UNAUTHORIZED',
+  /** Код сполучення прострочений або недійсний. */
+  pairingExpired: 'PAIRING_EXPIRED',
   /** Потрібен вхід паролем (або сполучення): відповідь несе `next`. */
   authRequired: 'AUTH_REQUIRED',
   /** Пароль Web UI не задано в «Ключах аппки» на Mac. */
@@ -17,6 +19,8 @@ export const API_ERROR_CODES = {
   invalidCommand: 'INVALID_COMMAND',
   /** Немає такої сторінки UI (модуль вимкнено, стара адреса). */
   pageNotFound: 'PAGE_NOT_FOUND',
+  /** Немає такого джерела даних (модуль вимкнено, чужий scope, стара адреса). */
+  dataNotFound: 'DATA_NOT_FOUND',
   macOffline: 'MAC_OFFLINE',
   /** Агента вимкнено на Mac: Telegram і веб не керують, сервер працює. */
   agentDisabled: 'AGENT_DISABLED',
@@ -24,6 +28,8 @@ export const API_ERROR_CODES = {
   channelForbidden: 'CHANNEL_FORBIDDEN',
   /** Запис із Web UI в режимі прев'ю (заголовок `x-macontrol-preview`): сервер лише читає. */
   previewReadonly: 'PREVIEW_READONLY',
+  /** Пристрій сполучено без «Керування»: він лише читає (перемикач на Mac). */
+  deviceViewOnly: 'DEVICE_VIEW_ONLY',
   internal: 'INTERNAL',
 } as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[keyof typeof API_ERROR_CODES];

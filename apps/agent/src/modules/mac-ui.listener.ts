@@ -1,9 +1,13 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import type { UiLayoutRequest } from '@macontrol/contracts';
+import type { UiDataGet, UiLayoutRequest } from '@macontrol/contracts';
 import { BindNode } from '@my-nestjs-kit/nodes';
 import { Subscription } from 'rxjs';
 import { MacBridgeService } from '../mac-bridge/services/mac-bridge.service';
 import { TRANSPORT_HOST } from '../transports/transports.service';
+import { DataRegistryService } from './data-registry.service';
+import { DataWatchService, MAC_WATCH_CLIENT } from './data-watch.service';
+import { DataQueryDto } from './dto/data-query.dto';
+import { parseSources } from './dto/data-watch.dto';
 import { powerSourceOf } from './helpers/setting-power';
 import { AUTO_REFRESH_PAGES_KEY } from './mac/constants/mac-settings';
 import { ModulesService } from './modules.service';
@@ -31,6 +35,8 @@ export class MacUiListener implements OnModuleInit, OnModuleDestroy {
   constructor(
     private readonly _bridge: MacBridgeService,
     private readonly _modules: ModulesService,
+    private readonly _data: DataRegistryService,
+    private readonly _watch: DataWatchService,
   ) {}
 
   status() {
@@ -44,6 +50,16 @@ export class MacUiListener implements OnModuleInit, OnModuleDestroy {
         this._open(request).catch((error: Error) => this._logger.warn(`layout.get failed: ${error.message}`)),
       ),
       this._modules.layoutChanged$.subscribe(() => void this._relayout()),
+      this._bridge.dataRequests$.subscribe((request) =>
+        this._readData(request).catch((error: Error) => this._logger.warn(`data.get failed: ${error.message}`)),
+      ),
+      this._bridge.dataWatch$.subscribe(({ sources }) => this._subscribe(() => this._watch.watch(MAC_WATCH_CLIENT, parseSources(sources)))),
+      this._bridge.dataUnwatch$.subscribe(({ sources }) => this._subscribe(() => this._watch.unwatch(MAC_WATCH_CLIENT, parseSources(sources)))),
+      // Нова аппка на сокеті нічого не пам'ятає: підписки старої не лишаються.
+      this._bridge.appConnected$.subscribe(() => this._watch.drop(MAC_WATCH_CLIENT)),
+      this._watch.stale$.subscribe(({ client, source }) => {
+        if (client === MAC_WATCH_CLIENT) this._bridge.sendDataStale({ source });
+      }),
     );
     void this._sendShell();
   }
@@ -71,6 +87,23 @@ export class MacUiListener implements OnModuleInit, OnModuleDestroy {
     this._opened.add(pageId);
     if (page.rev === ifRev) this._bridge.sendPageNotModified(pageId, page.rev);
     else this._bridge.sendPage(page);
+  }
+
+  /** `data.get`: значення джерела (scope mac) або `notModified`, коли `ifRev` збігся. Відповідь несе запит. */
+  private async _readData({ source, query, ifRev }: UiDataGet) {
+    const dto = DataQueryDto.parse(query);
+    const reply = await this._data.read(source, 'mac', dto);
+    if (reply.rev === ifRev) this._bridge.sendDataNotModified({ source, rev: reply.rev, query: dto.values });
+    else this._bridge.sendDataValue({ ...reply, query: dto.values });
+  }
+
+  /** Чужий ввід із сокета: кривий список джерел не валить сервер. */
+  private _subscribe(apply: () => void) {
+    try {
+      apply();
+    } catch (error) {
+      this._logger.warn(`data.watch rejected: ${(error as Error).message}`);
+    }
   }
 
   private async _sendShell() {

@@ -13,3 +13,7 @@ export const WEBHOOK_EVENT_LABELS: Record<string, string> = {
 
 /** Події-помилки: на картці — окремим графіком. */
 export const WEBHOOK_ERROR_EVENTS = ['relay.errors'];
+
+export const WEBHOOKS_STAT_KINDS = {
+  [WEBHOOK_EVENTS_STAT_NS]: 'counter',
+} as const;

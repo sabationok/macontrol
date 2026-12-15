@@ -107,7 +107,7 @@ export class TelegramGroupDeliveryService implements OnModuleInit, OnModuleDestr
     for (let attempt = 0; attempt < GROUP_SEND_ATTEMPTS; attempt += 1) {
       if (attempt > 0 && (!(await this._waitForSlot(queue, limit)) || this._expired(item))) return 'failed';
       if (queue.closed) return 'failed';
-      const result = await this._bot.notify(dto.html, { chatId: dto.target.chatId, threadId });
+      const result = await this._bot.notify(dto.html, { chatId: dto.target.chatId, threadId }, dto.keyboard);
       if (result.ok) {
         // У вікно ліміту йде лише прийняте повідомлення.
         queue.sentAt.push(Date.now());

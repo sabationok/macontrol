@@ -2,6 +2,7 @@ import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { distinctUntilChanged, filter, map, merge, skip, startWith, type Subscription } from 'rxjs';
 import { GROUPS_COMMANDS_KEY, GROUPS_MODULE, GroupsService } from '../../../groups';
 import { ModulesService } from '../../../modules/modules.service';
+import { TELEGRAM_MENU_BUTTON_KEY } from '../../constants/telegram-settings';
 import { TelegramGroupsListener } from '../../groups/telegram-groups.listener';
 import { TelegramBotService } from './telegram-bot.service';
 
@@ -26,8 +27,11 @@ export class TelegramBotListener implements OnModuleInit, OnModuleDestroy {
       .subscribe((change) => (change.value === true ? this._bot.start() : this._bot.stop()));
     // Перемикачі команд у модулі Telegram: меню команд Telegram оновлюється одразу.
     this._commandsSubscription = this._modules.settingChanged$
-      .pipe(filter((change) => change.module === 'telegram' && change.key.startsWith('commands.')))
-      .subscribe(() => void this._bot.refreshCommands());
+      .pipe(filter((change) => change.module === 'telegram' && (change.key.startsWith('commands.') || change.key === TELEGRAM_MENU_BUTTON_KEY)))
+      .subscribe(({ key }) => {
+        if (key === TELEGRAM_MENU_BUTTON_KEY) void this._bot.refreshMenuButton();
+        else void this._bot.refreshCommands();
+      });
     // Групу прив'язали, відв'язали, бот із неї вийшов або перемкнули `groups.commands`: меню команд групи
     // (`BotCommandScopeChat`) оновлюється.
     const commandsSwitch$ = this._modules.settingChanged$.pipe(filter((change) => change.module === GROUPS_MODULE && change.key === GROUPS_COMMANDS_KEY));

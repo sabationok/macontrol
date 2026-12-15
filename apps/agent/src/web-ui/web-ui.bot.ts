@@ -2,6 +2,7 @@ import { HttpStatus } from '@nestjs/common';
 import { ConnectionsRegistry } from '../connections';
 import { Bot, BotAction, BotParams, BotScreen, BotSource, BotVia, type BotMenu, type BotParamValue, type BotViaInfo } from '../bot';
 import { API_ERROR_CODES, AppException } from '../common/app-exception';
+import { isTelegramButtonUrl } from '../common/helpers/is-telegram-button-url';
 import { PairingService } from '../devices/services/pairing.service';
 import { MACONTROL_BOT } from '../modules/constants/macontrol-bot';
 import type { ModuleSource } from '../modules/types/module-source';
@@ -11,6 +12,7 @@ import { ENTRY_POINTS, type EntryPoint, type WebConnectionKey } from '@macontrol
 import { WebStoreService } from '../web-store';
 import { WEB_UI_MODULE } from './constants/web-ui';
 import { formatWhen } from './helpers/format-when';
+import { webUiPinLinks } from './helpers/web-ui-pin-links';
 import { webUiPinText } from './helpers/web-ui-pin-text';
 import { WebUiAddressesService } from './services/web-ui-addresses.service';
 import { WebUiPinService } from './services/web-ui-pin.service';
@@ -19,6 +21,7 @@ import { DevicesBridgeService } from '../devices/services/devices-bridge.service
 import { TelegramClientService } from '../telegram/groups/telegram-client.service';
 import { toChatId } from '../telegram/groups/helpers/to-chat-id';
 import { PAIRING_CHANNELS } from './constants/pairing-channels';
+import { DEVICE_SESSION_OPTIONS } from './constants/device-session';
 
 /**
  * Дії сторінок «Web UI». Дії сторінок приймаються лише з Mac: сполучений пристрій не має керувати іншими пристроями,
@@ -44,15 +47,22 @@ export class WebUiBot {
   @BotScreen()
   main(@BotVia() via: BotViaInfo): BotMenu {
     if (via.group !== undefined) return { text: '🌐 Адреси Web UI — лише в приватному чаті з ботом.', buttons: [] };
-    return { text: webUiPinText(this._addresses.list()), buttons: [[{ label: '📌 Закріпити заново', action: 'pin' }], [{ label: '📱 Підключити пристрій', action: 'pair' }]] };
+    const list = this._addresses.list();
+    const links = webUiPinLinks(list).filter(({ url }) => isTelegramButtonUrl(url));
+    const buttons: BotMenu['buttons'] = [];
+    for (let i = 0; i < links.length; i += 2) buttons.push(links.slice(i, i + 2));
+    buttons.push(
+      [{ label: '📌 Закріпити заново', action: 'pin' }],
+      [{ label: '📱 Підключити пристрій', action: 'pair' }],
+    );
+    return { text: webUiPinText(list), buttons };
   }
 
   /** Надіслати повідомлення з адресами заново й закріпити (старе відкріплюється). */
   @BotAction('pin')
   async pin(@BotVia() via: BotViaInfo) {
     if (via.group !== undefined) throw new AppException(API_ERROR_CODES.invalidCommand, 'Лише в приватному чаті з ботом', HttpStatus.FORBIDDEN);
-    const result = await this._pin.refresh(true);
-    if (result === 'stopped') throw new AppException(API_ERROR_CODES.invalidCommand, 'Telegram-бот не запущено');
+    this._pin.publish(true);
   }
 
   /**
@@ -217,6 +227,44 @@ export class WebUiBot {
   @BotAction('approvePairing', { touchId: 'дозволити новому пристрою доступ до MaControl' })
   approvePairing(@BotParams('id') id: BotParamValue | undefined, @BotSource() source: ModuleSource) {
     if (source === 'mac' && typeof id === 'string') this._pairing.approve(id);
+  }
+
+  /**
+   * «Керування» пристрою (перемикач на «Пристроях» і на сторінці пристрою): пристрій, сполучений чужим профілем, пише
+   * лише після цього. Touch ID — в обидва боки. Лише з Mac: інші клієнти бачать перемикач вимкненим, сервер теж відмовляє.
+   */
+  @BotAction('setDeviceControl', { touchId: 'змінити право керування пристроєм у MaControl' })
+  setDeviceControl(@BotParams('id') id: BotParamValue | undefined, @BotParams('allowed') allowed: BotParamValue | undefined, @BotSource() source: ModuleSource) {
+    if (source !== 'mac') throw this._forbidden('Змінити можна лише в аппці на Mac');
+    if (typeof id !== 'number' || typeof allowed !== 'boolean') throw new AppException(API_ERROR_CODES.invalidCommand, 'Потрібні id пристрою і allowed');
+    if (!this._pairing.setControl(id, allowed)) throw new AppException(API_ERROR_CODES.invalidCommand, 'Пристрій не знайдено');
+  }
+
+  /**
+   * Власна назва пристрою (`devices.label`, 1–40 символів) з його сторінки. Не Touch ID: назва нічого не відкриває.
+   * Право писати перевіряє сервер (view-only пристрій відповідає 403 від guard-а).
+   */
+  @BotAction('setDeviceLabel')
+  setDeviceLabel(@BotParams('id') id: BotParamValue | undefined, @BotParams('label') label: BotParamValue | undefined) {
+    if (typeof id !== 'number') throw new AppException(API_ERROR_CODES.invalidCommand, 'Потрібен id пристрою');
+    const name = typeof label === 'string' ? label.trim() : '';
+    if (name.length < 1 || name.length > 40) throw new AppException(API_ERROR_CODES.invalidCommand, 'Назва пристрою — від 1 до 40 символів');
+    if (!this._pairing.setLabel(id, name)) throw new AppException(API_ERROR_CODES.invalidCommand, 'Цей пристрій не можна перейменувати');
+  }
+
+  /**
+   * «Сесія» пристрою: «Вихід після бездіяльності» або «Пам'ятати вхід». Значення — лише з варіантів сторінки
+   * (`DEVICE_SESSION_OPTIONS`); порожнє — знову налаштування входу точки (null).
+   */
+  @BotAction('setDeviceSession')
+  setDeviceSession(@BotParams('id') id: BotParamValue | undefined, @BotParams('key') key: BotParamValue | undefined, @BotParams('value') value: BotParamValue | undefined) {
+    if (typeof id !== 'number') throw new AppException(API_ERROR_CODES.invalidCommand, 'Потрібен id пристрою');
+    if (key !== 'idleMinutes' && key !== 'rememberMinutes') throw new AppException(API_ERROR_CODES.invalidCommand, 'Невідомий параметр сесії');
+    const minutes = value === undefined || value === null || value === '' ? null : Number(value);
+    if (minutes !== null && !DEVICE_SESSION_OPTIONS[key].some((option) => option.minutes === minutes)) {
+      throw new AppException(API_ERROR_CODES.invalidCommand, 'Такого варіанта немає');
+    }
+    if (!this._pairing.setSession(id, key, minutes)) throw new AppException(API_ERROR_CODES.invalidCommand, 'Пристрій не знайдено');
   }
 
   /** «Відхилити» на запиті сполучення. Лише з Mac; без Touch ID, бо нічого не видає. */

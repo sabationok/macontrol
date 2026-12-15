@@ -84,7 +84,7 @@ function passwordForm(): NonNullable<UiMenuItem['form']> {
     title: 'Пароль Web UI',
     submit: 'Зберегти',
     fields: [
-      { name: 'password', label: 'Новий пароль', kind: 'password', required: true, minLength: MIN_PASSWORD_LENGTH, hint: `Щонайменше ${MIN_PASSWORD_LENGTH} символів` },
+      { name: 'password', label: 'Новий пароль', kind: 'password', required: true, minLength: MIN_PASSWORD_LENGTH },
       { name: 'repeat', label: 'Повторіть пароль', kind: 'password', required: true, sameAs: 'password' },
     ],
   };

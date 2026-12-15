@@ -23,9 +23,9 @@ export class MacStateListener implements OnModuleInit, OnModuleDestroy {
 
   onModuleInit() {
     this._subscriptions.push(
-      this._bridge.appConnected$.subscribe((write) => write({ type: 'state.full', data: this._state.full(SCOPE) })),
-      this._bridge.stateRequests$.subscribe(() => this._bridge.sendLive({ type: 'state.full', data: this._state.full(SCOPE) })),
-      this._state.patches$.subscribe((patch) => this._bridge.sendLive({ type: 'state.patch', data: this._state.patchFor(patch, SCOPE) })),
+      this._bridge.appConnected$.subscribe((write) => write({ type: 'state.full', data: { ...this._state.full(SCOPE), serverTime: Date.now() } })),
+      this._bridge.stateRequests$.subscribe(() => this._bridge.sendLive({ type: 'state.full', data: { ...this._state.full(SCOPE), serverTime: Date.now() } })),
+      this._state.patches$.subscribe((patch) => this._bridge.sendLive({ type: 'state.patch', data: { ...this._state.patchFor(patch, SCOPE), serverTime: Date.now() } })),
       this._notify.notify$.subscribe((notify) => this._bridge.sendLive({ type: 'notify', data: notify })),
     );
   }

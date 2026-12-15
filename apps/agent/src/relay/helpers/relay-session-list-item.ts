@@ -7,7 +7,7 @@ export function relaySessionListItem(session: RelayViewerSession): UiList['items
   return {
     id: session.viewerId,
     label: formatSessionStart(session.authorizedAt),
-    hint: [session.sub, session.origin, session.proxy !== null ? `проксі ${session.proxy || 'webhooxy'}` : null]
+    hint: [session.sub, session.origin, session.proxy !== null ? `проксі ${session.proxy || 'Webhooxy'}` : null]
       .filter((part): part is string => !!part)
       .join(' · '),
     value: session.proxy !== null ? 'proxy' : 'relay',

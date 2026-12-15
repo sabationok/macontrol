@@ -1,0 +1,159 @@
+import type { UiDonutSlice, UiList, UiStatusBadge, UiTone } from '@macontrol/contracts';
+import { MEMORY_OTHERS_TITLE, MEMORY_TOP_COUNT, memoryAppRoute, memoryGroupRoute } from '../constants/memory';
+import { memoryGroupView, memorySummaryTile, memoryUptimeHours, type MemoryRowTrendLookup } from './memory-group-view';
+import { formatHhmm } from '../../common/format-hhmm';
+import type { MemoryEventEntity } from '../entities/memory-event.entity';
+import type { MemoryEventKind } from '../types/memory-event.types';
+import type { MemoryApp, MemoryPressure } from '../types/memory-sample.types';
+import type { MemoryView } from '../types/memory-view.types';
+import type { AppTrend } from './app-trend';
+import { dayTimeLabel } from './day-time-label';
+import { formatGb, formatGbOf, toGb } from './format-gb';
+import { PRESSURE_LABEL } from './pressure';
+import { pluralUk } from './plural-uk';
+
+const TREND_LABEL: Record<AppTrend, string> = { up: 'росте', down: 'меншає', flat: 'стабільно' };
+const PROCESS_FORMS = ['процес', 'процеси', 'процесів'] as const;
+/** Програма від стількох ГБ — червоний бейдж. */
+const BIG_APP_GB = 8;
+/** Кольори шматків кола по черзі; решта й «Інші» — сірі. */
+const SLICE_TONES: UiTone[] = ['accent', 'indigo', 'green', 'yellow', 'orange'];
+const KIND_LABEL: Record<Exclude<MemoryEventKind, 'pressure'>, string> = { bigApp: 'велика програма', swapFull: 'своп', closed: 'закрито' };
+
+/** `memory.live`: сирий тиск — за ним `show` плашки й рядків. `none` — заміру ще немає. */
+export function memoryRaw({ sample }: MemoryView): { pressure: MemoryPressure | 'none' } {
+  return { pressure: sample?.pressure ?? 'none' };
+}
+
+/** Плашка тиску (`memory.overview`, частина `notice`): рівень, найбільша програма, своп, час попередження. */
+export function memoryNotice(view: MemoryView): Record<string, unknown> {
+  const pressure = view.sample?.pressure ?? 'normal';
+  return {
+    variant: pressure === 'red' ? 'error' : 'warn',
+    icon: pressure === 'red' ? { symbol: 'exclamationmark.octagon.fill', tone: 'red' } : { symbol: 'exclamationmark.triangle.fill', tone: 'yellow' },
+    title: `Тиск на памʼять: ${PRESSURE_LABEL[pressure]}`,
+    text: noticeText(view),
+  };
+}
+
+/** Смужки «Зайнято», «Своп» і «Стиснуто» (`memory.overview`); заміру немає — `null`. */
+export function memoryBars(view: MemoryView): { used: Record<string, unknown>; swap: Record<string, unknown>; compressed: Record<string, unknown> } | null {
+  const { sample } = view;
+  if (!sample) return null;
+  const swapGrowing = view.swapTrend === 'up';
+  return {
+    used: { value: toGb(sample.usedBytes), max: toGb(sample.totalBytes), valueLabel: formatGbOf(sample.usedBytes, sample.totalBytes) },
+    swap: {
+      value: toGb(sample.swapUsedBytes),
+      max: sample.swapTotalBytes > 0 ? toGb(sample.swapTotalBytes) : 1,
+      valueLabel: sample.swapTotalBytes > 0 ? `${formatGbOf(sample.swapUsedBytes, sample.swapTotalBytes)}${swapGrowing ? ' · росте' : ''}` : 'не використовується',
+    },
+    compressed: { value: formatGb(sample.compressedBytes) },
+  };
+}
+
+/** Розмір і тренд програми на картці списку: бейдж і підпис. */
+export function memoryAppBadge(view: MemoryView, item: MemoryApp): { status: UiStatusBadge; comment: string } {
+  const trend = TREND_LABEL[view.trends[item.key] ?? 'flat'];
+  const comment = item.self ? 'сервер і воркер' : item.processes > 1 ? `${item.processes} ${pluralUk(item.processes, PROCESS_FORMS)} разом · ${trend}` : trend;
+  return { status: { label: formatGb(item.bytes), tone: !item.self && toGb(item.bytes) >= BIG_APP_GB ? 'red' : 'gray' }, comment };
+}
+
+/** Рядки «Історії»: події за 30 днів, найновіші першими. */
+export function memoryEventItems(view: MemoryView): UiList['items'] {
+  return view.events.map(eventItem);
+}
+
+/** Коло «Найбільше їдять»: програми зі списку, «Інші й система» до зайнятого, решта до всієї памʼяті — «Вільно». */
+export function memoryDonut(view: MemoryView): unknown {
+  const { sample } = view;
+  if (!sample) return { slices: [], total: 1, center: '—', caption: '', free: '—' };
+  const shown = sample.top.slice(0, MEMORY_TOP_COUNT);
+  const slices: UiDonutSlice[] = shown.map((app, index) => ({
+    id: app.key,
+    label: app.title,
+    value: app.bytes,
+    valueLabel: formatGb(app.bytes),
+    tone: SLICE_TONES[index % SLICE_TONES.length],
+    open: memoryAppRoute(app.key),
+    hint: app.processes > 1 ? String(app.processes) : undefined,
+  }));
+  const rest = sample.usedBytes - shown.reduce((sum, app) => sum + app.bytes, 0);
+  if (rest > 0) slices.push({ id: 'rest', label: 'Інші й система', value: rest, valueLabel: formatGb(rest), tone: 'gray' });
+  return {
+    slices: slices,
+    total: sample.totalBytes,
+    center: formatGb(sample.usedBytes),
+    caption: `з ${formatGb(sample.totalBytes)}`,
+    free: formatGb(Math.max(0, sample.totalBytes - sample.usedBytes)),
+  };
+}
+
+/** `memory.app`: сторінка програми: разом, найбільший процес, групи списком і колом. */
+export function memoryAppDetail(app: MemoryApp, totalBytes: number, now: number): Record<string, unknown> {
+  const opens = (group: MemoryApp['groups'][number]) => (group.title !== MEMORY_OTHERS_TITLE ? { open: memoryGroupRoute(app.key, group.key) } : {});
+  const tone = (title: string, index: number): UiTone => (title === MEMORY_OTHERS_TITLE ? 'gray' : SLICE_TONES[index % SLICE_TONES.length]);
+  return {
+    // Назва й підпис списку процесів сторінки програми: сторінка — шаблон, своїх даних не має.
+    title: app.title,
+    footer: app.title === 'node' ? 'node, bun і deno — за проєктом: папкою, з якої запущено процес.' : 'Процеси з однією назвою — разом.',
+    // Плитки сторінки програми: число без одиниці (одиниця — у шапці плитки).
+    tile: memorySummaryTile(app.bytes, app.processes, memoryAppUptimeHours(app, now)),
+    total: formatGb(app.bytes),
+    totalHint: `${app.processes} ${pluralUk(app.processes, PROCESS_FORMS)}`,
+    groups: app.groups.map((group, index) => ({
+      id: group.title,
+      label: group.title,
+      value: formatGb(group.bytes),
+      tone: tone(group.title, index),
+      share: totalBytes > 0 ? group.bytes / totalBytes : 0,
+      ...opens(group),
+      hint: [`${group.processes} ${pluralUk(group.processes, PROCESS_FORMS)}`, group.largest && group.processes > 1 && group.largest.title !== group.title ? `найбільший ${group.largest.title} ${formatGb(group.largest.bytes)}` : null]
+        .filter(Boolean)
+        .join(' · '),
+    })),
+    slices: app.groups.map((group, index) => ({
+      id: group.title,
+      label: group.title,
+      value: group.bytes,
+      valueLabel: formatGb(group.bytes),
+      tone: tone(group.title, index),
+      hint: group.processes > 1 ? String(group.processes) : undefined,
+      ...opens(group),
+    })),
+  };
+}
+
+/** `memory.group`: сторінка групи процесів програми; рядки з трендами лише за запитом сторінки. Групи немає — `null`. */
+export function memoryGroupDetail(app: MemoryApp, groupKey: string, now: number, rowTrend: MemoryRowTrendLookup): Record<string, unknown> | null {
+  const group = app.groups.find((candidate) => candidate.key === groupKey);
+  if (!group) return null;
+  return memoryGroupView(group, now, group.title === MEMORY_OTHERS_TITLE ? undefined : (rowId) => rowTrend(app.key, group.key, rowId));
+}
+
+function noticeText(view: MemoryView): string {
+  const { sample } = view;
+  if (!sample) return '';
+  const parts: string[] = [];
+  const top = sample.top.find((app) => !app.self);
+  if (top) parts.push(`Найбільше їсть ${top.title}: ${formatGb(top.bytes)}.`);
+  if (sample.swapTotalBytes > 0 && sample.swapUsedBytes / sample.swapTotalBytes >= 0.7) parts.push(view.swapTrend === 'up' ? 'Своп майже повний і росте.' : 'Своп майже повний.');
+  if (view.warnedAt) parts.push(`Попередження надіслано о ${formatHhmm(view.warnedAt)}.`);
+  return parts.join(' ');
+}
+
+/** «Сьогодні 14:02 · жовтий» · «Claude 21 ГБ» · «попередження надіслано». */
+function eventItem(event: MemoryEventEntity): UiList['items'][number] {
+  const label = event.kind === 'pressure' ? PRESSURE_LABEL[event.pressure] : KIND_LABEL[event.kind];
+  return {
+    id: String(event.id),
+    label: `${dayTimeLabel(event.occurredAt)} · ${label}`,
+    value: event.appTitle && event.appBytes !== null ? `${event.appTitle} ${Math.round(toGb(event.appBytes))} ГБ` : '—',
+    hint: event.note ?? undefined,
+  };
+}
+
+/** Найстаріший процес програми, години: «3,5»; невідомо — «—». */
+export function memoryAppUptimeHours(app: MemoryApp, now: number): number | null {
+  return memoryUptimeHours(app.groups.flatMap((group) => group.members), now);
+}

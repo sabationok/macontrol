@@ -16,7 +16,7 @@ const GRANULARITIES = SESSION_STAT_GRANULARITIES.map((g) => g as StatGranularity
 @Injectable()
 export class SessionsService implements OnModuleInit {
   private readonly _logger = new Logger(SessionsService.name);
-  /** Сесію відкрито чи закрито: історія сесій у `live.awake.history` застаріла. */
+  /** Сесію відкрито чи закрито: історія сесій у `awake.view.history` застаріла. */
   readonly changed$ = new Subject<void>();
 
   constructor(

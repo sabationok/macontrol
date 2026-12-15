@@ -8,5 +8,5 @@ export const RELAY_STATUS_VIEW: Record<RelayStatus, { label: string; tone: UiTon
   online: { label: 'Активний', tone: 'green' },
   offline: { label: 'Немає зв\'язку', tone: 'orange' },
   evicted: { label: 'Кімнату зайняв інший host', tone: 'red' },
-  refused: { label: 'webhooxy відмовив', tone: 'red' },
+  refused: { label: 'Webhooxy відмовив', tone: 'red' },
 };

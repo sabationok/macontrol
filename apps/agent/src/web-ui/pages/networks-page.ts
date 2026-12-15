@@ -1,6 +1,7 @@
+import { MIN_PASSWORD_LENGTH } from '../../web-auth';
 import type { SecretSource, UiNode, UiPage } from '@macontrol/contracts';
 import { menuItem } from '../../modules/helpers/menu-item';
-import { MAC_ONLY_HINT, WEB_UI_MODULE } from '../constants/web-ui';
+import { MAC_ONLY_HINT, WEB_UI_MODULE, WEB_UI_NETWORKS_PAGE } from '../constants/web-ui';
 import { webUiAction } from '../helpers/web-ui-action';
 import type { WebStoreState } from '../../web-store';
 import type { WebUiRemoteStore, WebUiSnapshot } from '../types/web-ui-snapshot.types';
@@ -11,7 +12,7 @@ import type { WebUiRemoteStore, WebUiSnapshot } from '../types/web-ui-snapshot.t
  */
 export function buildNetworksPage(snapshot: WebUiSnapshot): UiPage {
   return {
-    id: 'webui-networks',
+    id: WEB_UI_NETWORKS_PAGE,
     module: WEB_UI_MODULE,
     title: 'Мережі',
     icon: { symbol: 'wifi', tone: 'accent' },
@@ -75,8 +76,10 @@ const WEB_STORE_STATUS: Record<WebStoreState['status'], { label: string; tone: '
   off: { label: 'Немає для цього stage', tone: 'gray' },
   connecting: { label: 'Підключення…', tone: 'orange' },
   connected: { label: 'Підключено', tone: 'green' },
-  error: { label: 'Не підключено', tone: 'red' },
 };
+
+/** Збій підключення — `off` з причиною (`error`): червоним «Не підключено», а не «Немає для цього stage». */
+const WEB_STORE_FAILED = { label: 'Не підключено', tone: 'red' } as const;
 
 /**
  * Сховище Web UI на Vercel: сервер підключає себе сам (свій префікс, згенерований пароль, токен). Тут лише стан і
@@ -94,13 +97,13 @@ function webStoreSection(store: WebStoreState): UiNode {
         title: 'Пароль префікса',
         submit: 'Зберегти',
         fields: [
-          { name: 'password', label: 'Новий пароль', kind: 'password', placeholder: 'щонайменше 12 символів', hint: 'Сайт приймає новий пароль одразу за токеном сервера.', required: true },
+          { name: 'password', label: 'Новий пароль', kind: 'password', required: true, minLength: MIN_PASSWORD_LENGTH },
           { name: 'repeat', label: 'Ще раз', kind: 'password', required: true },
         ],
       },
     }),
   ];
-  if (store.status === 'error') {
+  if (store.status === 'off' && store.error) {
     actions.push(menuItem('webui-web-store-reconnect', 'Підключити знову', webUiAction('reconnectStore', {}), { scope: 'mac', hint: MAC_ONLY_HINT }));
   }
   return {
@@ -114,7 +117,7 @@ function webStoreSection(store: WebStoreState): UiNode {
         type: 'item',
         title: store.prefix,
         icon: { symbol: 'tray.full.fill', tone: 'indigo' },
-        status: WEB_STORE_STATUS[store.status],
+        status: store.status === 'off' && store.error ? WEB_STORE_FAILED : WEB_STORE_STATUS[store.status],
         ...(site ? { tags: [{ label: site, tone: 'gray' as const }] } : {}),
         comment: store.error ?? (store.status === 'connected' ? 'Токен отримано.' : site ? 'Префікс на сайті.' : 'Для цього stage сайту немає.'),
         actions,

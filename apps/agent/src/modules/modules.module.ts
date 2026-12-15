@@ -1,6 +1,7 @@
 import { Global, Module } from '@nestjs/common';
 import { BotModule } from '../bot';
 import { GroupsMacModule } from '../groups/groups.mac-module';
+import { TelegramGroupsProviderModule } from '../telegram/groups';
 import { GroupsModule } from '../groups/groups.module';
 import { DevicesModule } from '../devices/devices.module';
 import { WebAuthModule } from '../web-auth/web-auth.module';
@@ -41,22 +42,31 @@ import { WebUiMacModule } from '../web-ui/web-ui.mac-module';
 import { WebUiModule } from '../web-ui/web-ui.module';
 import { ModulesService } from './modules.service';
 import { ModuleOrderService } from './services/module-order.service';
+import { ModuleOrderRepository } from './repositories/module-order.repository';
 import { AgentBot } from './bot/agent.bot';
+import { DataController } from './data.controller';
+import { DataRegistryService } from './data-registry.service';
+import { DataWatchService } from './data-watch.service';
 import { LayoutUpdatesService } from './layout-updates.service';
 import { LiveChartsService } from './live-charts.service';
 import { MacUiListener } from './mac-ui.listener';
 import { UiController } from './ui.controller';
 import { MAC_MODULES, type MacModule } from './types/mac-module';
+import { DebugMacModule } from '../debug';
+import { GuardMacModule } from '../guard/guard.mac-module';
 
 @Global()
 @Module({
-  imports: [BotModule, SettingsModule, SessionsModule, SleepTimersModule, LogsModule, GroupsModule, MacPermissionsModule, SecurityModule, WebUiModule, DevicesModule, WebAuthModule],
-  controllers: [UiController],
+  imports: [BotModule, SettingsModule, SessionsModule, SleepTimersModule, LogsModule, GroupsModule, TelegramGroupsProviderModule, MacPermissionsModule, SecurityModule, WebUiModule, DevicesModule, WebAuthModule],
+  controllers: [UiController, DataController],
   providers: [
     ModulesService,
+    ModuleOrderRepository,
     ModuleOrderService,
     LiveChartsService,
     LayoutUpdatesService,
+    DataRegistryService,
+    DataWatchService,
     MacUiListener,
     AwakeSessionListener,
     AwakeMacModule,
@@ -77,6 +87,7 @@ import { MAC_MODULES, type MacModule } from './types/mac-module';
     TrafficMacModule,
     MemoryMacModule,
     TailscaleMacModule,
+    GuardMacModule,
     // Дії й екрани модулів: @Bot(MACONTROL_BOT, { namespace }). Порядок — порядок команд у Telegram.
     AwakeBot,
     SleepBot,
@@ -91,9 +102,9 @@ import { MAC_MODULES, type MacModule } from './types/mac-module';
       provide: MAC_MODULES,
       useFactory: (...modules: MacModule[]) => modules,
       // GroupsMacModule і бот /groups живуть у GroupsModule (імпорт вище): тут лише місце модуля в списку.
-      inject: [AwakeMacModule, SleepMacModule, KeepersMacModule, MediaMacModule, MacStateMacModule, TelegramMacModule, GroupsMacModule, BotMacModule, WebUiMacModule, RelayMacModule, TailscaleMacModule, ProximityMacModule, TrafficMacModule, MemoryMacModule, PermissionsMacModule, SecurityMacModule],
+      inject: [AwakeMacModule, SleepMacModule, KeepersMacModule, MediaMacModule, MacStateMacModule, TelegramMacModule, GroupsMacModule, BotMacModule, WebUiMacModule, RelayMacModule, TailscaleMacModule, ProximityMacModule, TrafficMacModule, MemoryMacModule, PermissionsMacModule, SecurityMacModule, DebugMacModule, GuardMacModule],
     },
   ],
-  exports: [ModulesService, LayoutUpdatesService, LiveChartsService],
+  exports: [ModulesService, LayoutUpdatesService, LiveChartsService, DataRegistryService, DataWatchService],
 })
 export class ModulesModule {}

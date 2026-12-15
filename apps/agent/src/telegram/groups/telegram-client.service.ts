@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { TelegramError, type Telegram } from 'telegraf';
+import { readTelegramEnv } from '../helpers/read-telegram-env';
 import { describeError } from '../helpers/describe-error';
 import type { TelegramEnv } from '../types/telegram-env.types';
 import type { SendTelegramMessageDto } from './dto/send-telegram-message.dto';
@@ -13,17 +14,33 @@ import { toChatId } from './helpers/to-chat-id';
  */
 @Injectable()
 export class TelegramClientService {
+  private _configuredOwnerId = readTelegramEnv()?.chatId ?? null;
   private _api: Telegram | null = null;
+  private _username: string | null = null;
   private _env: TelegramEnv | null = null;
 
   attach(api: Telegram, env: TelegramEnv): void {
     this._api = api;
     this._env = env;
+    this._configuredOwnerId = env.chatId;
   }
 
   detach(): void {
+    this._username = null;
     this._api = null;
     this._env = null;
+  }
+
+  cacheUsername(username: string | null): void {
+    this._username = username;
+  }
+
+  get username(): string | null {
+    return this._username;
+  }
+
+  get configuredOwnerId(): string | null {
+    return this._configuredOwnerId;
   }
 
   /** Id власника (він же id його приватного чату) або null, коли бот не запущено. */

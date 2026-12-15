@@ -1,8 +1,12 @@
+import { isAdditiveStatus, statKind } from '../../constants/stat-kinds';
+import { gaugeCell, gaugeSummary, mergeGaugeMetrics, type StatGaugeSummary } from '../../helpers/merge-gauge-metrics';
+import type { GaugeTimelineQuery } from '../../query/gauge-timeline.query';
+import type { StatGaugePoint } from '../../types/stat-bucket.types';
 import { HttpStatus, Inject, Injectable, Logger, OnApplicationShutdown, OnModuleInit } from '@nestjs/common';
 import { Subject } from 'rxjs';
 import { STAT_SUBJECT_NONE, StatGranularity, type StatMetrics, type StatSeriesRef, type StatTimeline, type StatTotals } from '@macontrol/contracts';
 import { API_ERROR_CODES, AppException } from '../../../common/app-exception';
-import { STAT_DEFAULT_VALUE_LIMIT, STAT_GAUGE_COUNT, STAT_GAUGE_SUM, STAT_LIMITS, STAT_MAX_TIMELINE_POINTS, STAT_RETENTION_MS } from '../../constants/stat-limits';
+import { STAT_DEFAULT_VALUE_LIMIT, STAT_LIMITS, STAT_MAX_TIMELINE_POINTS, STAT_RETENTION_MS } from '../../constants/stat-limits';
 import { addStatMetrics } from '../../helpers/add-stat-metrics';
 import { normalizeStatKey } from '../../helpers/normalize-stat-key';
 import { statBucketKey } from '../../helpers/stat-bucket-key';
@@ -39,8 +43,9 @@ export class StatsService implements OnModuleInit, OnApplicationShutdown {
     }
   }
 
-  /** Гарячий шлях (правило 1): лише буфер. Ніколи не кидає (правило 14). */
+  /** Гарячий шлях (правило 1): лише буфер. Помилка декларації серії зупиняє запис. */
   increment(params: StatIncrement) {
+    statKind(params.namespace, 'counter');
     try {
       const series = this._seriesOf(params);
       if (!series) return;
@@ -53,25 +58,40 @@ export class StatsService implements OnModuleInit, OnApplicationShutdown {
           if (status !== null && Number.isFinite(count) && count !== 0) (delta[value] ??= {})[status] = (delta[value]?.[status] ?? 0) + count;
         }
       }
-      if (!Object.keys(delta).length) return;
-      const at = params.at ?? new Date();
-      for (const granularity of params.granularities ?? ALL_GRANULARITIES) {
-        const periodStart = statPeriodStart(at, granularity);
-        this._buffer.add(statBucketKey(series, granularity, periodStart), { ...series, granularity, periodStart }, delta);
-      }
-      this.changed$.next(series.namespace);
+      this._write(series, params, delta);
     } catch (error) {
       this._logger.warn(`stats increment dropped: ${(error as Error).message}`);
     }
   }
 
-  /** Замір миттєвої величини: `{ sum, n }` у кожен бакет; середнє рахує `statGaugeAverage`. Ніколи не кидає. */
-  recordGauge({ values, ...rest }: StatGaugeSample) {
-    const metrics: StatIncrement['metrics'] = {};
-    for (const [name, value] of Object.entries(values)) {
-      if (Number.isFinite(value)) metrics[name] = { [STAT_GAUGE_SUM]: value, [STAT_GAUGE_COUNT]: 1 };
+  private _write(series: StatSeriesRef, params: Omit<StatIncrement, 'metrics'>, delta: StatMetrics) {
+    if (!Object.keys(delta).length) return;
+    const at = params.at ?? new Date();
+    for (const granularity of params.granularities ?? ALL_GRANULARITIES) {
+      const periodStart = statPeriodStart(at, granularity);
+      this._buffer.add(statBucketKey(series, granularity, periodStart), { ...series, granularity, periodStart }, delta);
     }
-    this.increment({ ...rest, metrics });
+    this.changed$.next(series.namespace);
+  }
+
+  recordGaugeSample(params: StatGaugeSample) {
+    statKind(params.namespace, 'gauge');
+    try {
+      const series = this._seriesOf(params);
+      if (!series) return;
+      const at = params.at ?? new Date();
+      const lastAt = at.toISOString();
+      const delta: StatMetrics = {};
+      for (const [raw, value] of Object.entries(params.values)) {
+        const name = normalizeStatKey(raw, STAT_LIMITS.value);
+        if (!name || !Number.isFinite(value)) continue;
+        const cell = gaugeCell({ n: 1, sum: value, min: value, max: value, last: value, lastAt });
+        addStatMetrics(series.namespace, delta, { [name]: cell });
+      }
+      this._write(series, { ...params, at }, delta);
+    } catch (error) {
+      this._logger.warn('stats gauge dropped: ' + (error as Error).message);
+    }
   }
 
   /**
@@ -79,6 +99,7 @@ export class StatsService implements OnModuleInit, OnApplicationShutdown {
    * тож день, тиждень і місяць отримують лише свій час. Найдрібніша — щонайменше година, хвилини тут не потрібні.
    */
   incrementDuration(params: StatDurationIncrement) {
+    statKind(params.namespace, 'counter');
     const granularities = params.granularities ?? ALL_GRANULARITIES.filter((g) => g !== StatGranularity.MINUTE);
     const finest = ALL_GRANULARITIES.find((g) => granularities.includes(g)) ?? StatGranularity.HOUR;
     const { value, status = 'seconds', start, end, ...series } = params;
@@ -99,7 +120,7 @@ export class StatsService implements OnModuleInit, OnApplicationShutdown {
     for (const point of this.timeline({ ...filter, granularity: StatGranularity.HOUR, from: out[0].start, to }).points) {
       const t = new Date(point.periodStart);
       const day = out.find((d) => d.start.getFullYear() === t.getFullYear() && d.start.getMonth() === t.getMonth() && d.start.getDate() === t.getDate());
-      if (day) addStatMetrics(day.metrics, point.metrics);
+      if (day) addStatMetrics(filter.namespace, day.metrics, point.metrics);
     }
     return out;
   }
@@ -148,8 +169,7 @@ export class StatsService implements OnModuleInit, OnApplicationShutdown {
     return { today: this._seriesCells({ ...filter, from, to }), total: this._seriesCells(filter) };
   }
 
-  /** Правило 10: проєкція з SQL, top-N значень, точка на кожен бакет. */
-  timeline(filter: StatFilter & { from: Date; to: Date; limit?: number }): StatTimeline {
+  private _timelineBuckets(filter: Pick<GaugeTimelineQuery, 'subjectId' | 'subjectType' | 'from' | 'to' | 'granularity'>) {
     if (filter.subjectId !== undefined && filter.subjectType === undefined) {
       throw new AppException(API_ERROR_CODES.invalidCommand, 'subjectId requires subjectType', HttpStatus.BAD_REQUEST);
     }
@@ -157,6 +177,37 @@ export class StatsService implements OnModuleInit, OnApplicationShutdown {
     if (buckets.length > STAT_MAX_TIMELINE_POINTS) {
       throw new AppException(API_ERROR_CODES.invalidCommand, 'Timeline is too long: narrow the range or use a coarser granularity', HttpStatus.BAD_REQUEST);
     }
+    return buckets;
+  }
+
+  gaugeTimeline({ value, ...filter }: GaugeTimelineQuery): (StatGaugePoint | null)[] {
+    const buckets = this._timelineBuckets(filter);
+    const range = { ...filter, from: buckets[0] ?? filter.from };
+    statKind(filter.namespace, 'gauge');
+    const byPeriod = new Map<string, StatGaugeSummary>();
+    const collect = (period: string, metrics: StatMetrics) => {
+      const cell = metrics[value];
+      if (!cell || !(cell.n > 0)) return;
+      const current = byPeriod.get(period);
+      const next = gaugeSummary(cell);
+      byPeriod.set(period, current ? mergeGaugeMetrics(current, next) : next);
+    };
+    for (const row of this._snapshots.gaugeSnapshots(range)) collect(row.periodStart, row.metrics);
+    for (const bucket of this._buffer.pending.values()) {
+      if (this._matches(bucket, range)) collect(bucket.periodStart.toISOString(), bucket.metrics);
+    }
+    return buckets.map((bucket) => {
+      const periodStart = bucket.toISOString();
+      const sample = byPeriod.get(periodStart);
+      if (!sample) return null;
+      const { sum, n, min, max, last } = sample;
+      return { periodStart, mean: sum / n, min, max, last };
+    });
+  }
+
+  /** Правило 10: проєкція з SQL, top-N значень, точка на кожен бакет. */
+  timeline(filter: StatFilter & { from: Date; to: Date; limit?: number }): StatTimeline {
+    const buckets = this._timelineBuckets(filter);
     const from = buckets[0] ?? filter.from;
     // `limit` — top-N значень після суми, не поле запиту до знімків.
     const { limit, ...cells } = filter;
@@ -218,23 +269,26 @@ export class StatsService implements OnModuleInit, OnApplicationShutdown {
 
   /** Клітинки з підсумків плюс ще не записані дельти тих самих серій. */
   private _cells(filter: StatFilter): StatCellRow[] {
+    const kind = statKind(filter.namespace);
     const rows = this._snapshots.sumCells(filter);
     for (const bucket of this._buffer.pending.values()) {
       if (!this._matches(bucket, filter)) continue;
       const periodStart = bucket.periodStart.toISOString();
       for (const [value, statuses] of Object.entries(bucket.metrics)) {
-        for (const [status, count] of Object.entries(statuses)) rows.push({ periodStart, value, status, count });
+        for (const [status, count] of Object.entries(statuses)) if (isAdditiveStatus(kind, status)) rows.push({ periodStart, value, status, count });
       }
     }
     return rows;
   }
 
   private _seriesCells(filter: StatFilter): StatSeriesCellRow[] {
+    const kind = statKind(filter.namespace);
     const rows = this._snapshots.sumSeries(filter);
     for (const bucket of this._buffer.pending.values()) {
       if (!this._matches(bucket, filter)) continue;
       for (const [value, statuses] of Object.entries(bucket.metrics)) {
         for (const [status, count] of Object.entries(statuses)) {
+          if (!isAdditiveStatus(kind, status)) continue;
           const row = rows.find(
             (r) => r.subjectType === bucket.subjectType && r.subjectId === (bucket.subjectId ?? null) && r.seriesKey === bucket.seriesKey && r.value === value && r.status === status,
           );
@@ -257,7 +311,7 @@ export class StatsService implements OnModuleInit, OnApplicationShutdown {
     return true;
   }
 
-  private _seriesOf(params: StatIncrement): StatSeriesRef | null {
+  private _seriesOf(params: Omit<StatIncrement, 'metrics'>): StatSeriesRef | null {
     const series: StatSeriesRef = {
       namespace: params.namespace,
       subjectType: params.subjectType ?? STAT_SUBJECT_NONE,

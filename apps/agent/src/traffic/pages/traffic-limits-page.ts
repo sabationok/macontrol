@@ -1,12 +1,12 @@
-import { defineProps, showWhen } from '@macontrol/contracts';
-import type { UiItem, UiNode, UiPage, UiProgress } from '@macontrol/contracts';
+import { showWhen } from '@macontrol/contracts';
+import type { UiNode, UiPage } from '@macontrol/contracts';
 import type { ModuleContext } from '../../modules/types/mac-module';
 import { TRAFFIC_ALERT_AT, TRAFFIC_LIMIT_OPTIONS, TRAFFIC_LIMITS_PAGE, TRAFFIC_MODULE, TRAFFIC_WARN_AT } from '../constants/traffic';
 import { TRAFFIC_COSTLY_LIMIT_KEY, TRAFFIC_ECONOMY_KEY, TRAFFIC_ECONOMY_WHEN_KEY } from '../constants/traffic-settings';
 import type { TrafficAppLimitEntity } from '../entities/traffic-app-limit.entity';
-import { trafficLimitKey } from '../helpers/traffic-live';
+import { trafficData } from '../helpers/traffic-data';
+import { trafficLimitKey } from '../helpers/traffic-view';
 
-const L = 'live.traffic';
 
 /** Вибір розміру ліміту: значення з наших варіантів, а власне (з форми) — окремим пунктом, щоб select його показав. */
 function limitOptions(limitMb: number) {
@@ -17,6 +17,7 @@ function limitOptions(limitMb: number) {
 function limitRows(limit: TrafficAppLimitEntity): UiNode[] {
   const key = trafficLimitKey(limit);
   return [
+    // Статус «використано з ліміту» у рядка був цифрою в стейті; тепер його каже смуга нижче (`valueLabel` і тон). TODO(4б.5): `UiItem.data` збігається з `UiNodeBase.data`, тож джерело на item неможливе до перейменування.
     {
       id: key,
       type: 'item',
@@ -27,7 +28,6 @@ function limitRows(limit: TrafficAppLimitEntity): UiNode[] {
         options: limitOptions(limit.limitMb),
         action: { module: TRAFFIC_MODULE, name: 'setLimit', params: { id: limit.id } },
       },
-      bind: defineProps<UiItem>({ status: `${L}.${key}-status` }),
     },
     {
       id: `${key}-used`,
@@ -38,14 +38,14 @@ function limitRows(limit: TrafficAppLimitEntity): UiNode[] {
       warnAt: TRAFFIC_WARN_AT,
       alertAt: TRAFFIC_ALERT_AT,
       tone: 'green',
-      bind: defineProps<UiProgress>({ value: `${L}.${key}-used`, valueLabel: `${L}.${key}-label` }),
+      data: trafficData('limits', 'used', { id: String(limit.id) }),
     },
   ];
 }
 
 /**
  * «Трафік → Ліміти»: економ-режим, ліміт дорогих мереж і ліміти програм. Рядки лімітів — структура (з SQLite), їх
- * використання — з `live.traffic.*`.
+ * використання — з джерел `traffic.limits` і `traffic.overview`.
  */
 export function buildTrafficLimitsPage(ctx: ModuleContext, limits: TrafficAppLimitEntity[]): UiPage {
   return {
@@ -64,14 +64,14 @@ export function buildTrafficLimitsPage(ctx: ModuleContext, limits: TrafficAppLim
         children: [ctx.settingNode(TRAFFIC_ECONOMY_KEY), ctx.settingNode(TRAFFIC_ECONOMY_WHEN_KEY)],
       },
       {
-        id: 'network-limits',
+        id: 'network',
         type: 'section',
         title: 'Ліміт дорогих мереж',
         footer: 'Дорогі мережі — хотспот і мобільний інтернет: це macOS каже воркеру MaControl. Один ліміт на день на всі такі мережі.',
         children: [
           ctx.settingNode(TRAFFIC_COSTLY_LIMIT_KEY),
           {
-            id: 'net-costly-used',
+            id: 'network.costly.used',
             type: 'progress',
             label: 'Сьогодні',
             icon: { symbol: 'personalhotspot', tone: 'orange' },
@@ -80,8 +80,8 @@ export function buildTrafficLimitsPage(ctx: ModuleContext, limits: TrafficAppLim
             warnAt: TRAFFIC_WARN_AT,
             alertAt: TRAFFIC_ALERT_AT,
             tone: 'green',
-            show: showWhen(`${L}.costlyLimit`, 'on'),
-            bind: defineProps<UiProgress>({ value: `${L}.costlyUsed`, max: `${L}.costlyMax`, valueLabel: `${L}.costlyLabel` }),
+            show: showWhen('traffic.live.costlyLimit', 'true'),
+            data: trafficData('overview', 'limit'),
           },
         ],
       },
@@ -91,7 +91,7 @@ export function buildTrafficLimitsPage(ctx: ModuleContext, limits: TrafficAppLim
         title: 'Ліміти програм',
         actions: [
           {
-            id: 'add-limit',
+            id: 'limits.add',
             label: 'Додати ліміт',
             icon: { symbol: 'plus', tone: 'accent' },
             variant: 'default',
@@ -107,7 +107,7 @@ export function buildTrafficLimitsPage(ctx: ModuleContext, limits: TrafficAppLim
           },
         ],
         footer: 'Назва — як у списку «Програми сьогодні». «Без ліміту» знімає ліміт.',
-        children: limits.length ? limits.flatMap(limitRows) : [{ id: 'limits-empty', type: 'row', label: 'Лімітів немає' }],
+        children: limits.length ? limits.flatMap(limitRows) : [{ id: 'limits.empty', type: 'row', label: 'Лімітів немає' }],
       },
     ],
   };

@@ -15,6 +15,6 @@ export const AGENT_ENABLED_SETTING: SettingDefinition = {
   hint: 'Бізнес-логіка: дії й команди з Mac, Web UI і Telegram',
   icon: { symbol: 'cpu.fill', tone: 'accent' },
   scope: 'mac',
-  page: 'bot-overview',
+  page: AGENT_MODULE,
   default: true,
 };

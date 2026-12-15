@@ -1,7 +1,7 @@
 import { Logger } from '@nestjs/common';
 import type { StatGranularity, StatMetrics, StatSeriesRef } from '@macontrol/contracts';
 import Redis from 'ioredis';
-import { addStatMetrics } from '../helpers/add-stat-metrics';
+import { statKind } from '../constants/stat-kinds';
 import { statBucketKey } from '../helpers/stat-bucket-key';
 import type { StatsHotBuffer } from '../ports/stats-ports';
 import type { StatBucket } from '../types/stat-bucket.types';
@@ -21,8 +21,12 @@ const WARN_EVERY_MS = 30_000;
  */
 const SETTLE_LUA = `
 for i = 2, #ARGV, 2 do
-  local v = redis.call('HINCRBYFLOAT', KEYS[1], ARGV[i], tostring(-tonumber(ARGV[i + 1])))
-  if math.abs(tonumber(v)) < ${EPS} then redis.call('HDEL', KEYS[1], ARGV[i]) end
+  if ARGV[i + 1] == '' then
+    redis.call('HDEL', KEYS[1], ARGV[i])
+  else
+    local v = redis.call('HINCRBYFLOAT', KEYS[1], ARGV[i], tostring(-tonumber(ARGV[i + 1])))
+    if math.abs(tonumber(v)) < ${EPS} then redis.call('HDEL', KEYS[1], ARGV[i]) end
+  end
 end
 local cells = redis.call('HLEN', KEYS[1])
 if redis.call('HEXISTS', KEYS[1], '${META}') == 1 then cells = cells - 1 end
@@ -40,8 +44,8 @@ export interface RedisStatsHotBufferOptions {
 }
 
 /**
- * Гарячий буфер з журналом у Redis: кожна дельта одразу дублюється в хеш бакета (HINCRBYFLOAT), читання лишаються
- * з пам'яті. Після успішного запису в SQLite записане віднімається з журналу (settle). Після перезапуску незаписане
+ * Гарячий буфер з журналом у Redis: лічильники додаються, заміри копіюються з памʼяті, читання лишаються
+ * з пам'яті. Після успішного запису в SQLite журнал очищається (settle). Після перезапуску незаписане
  * піднімається з журналу (recover) — так зникає втрата до 60 с дельт.
  *
  * Межі: один writer-процес; якщо збій станеться між commit у SQLite і settle, ті дельти порахуються вдруге.
@@ -84,9 +88,10 @@ export class RedisStatsHotBuffer implements StatsHotBuffer {
     const pipeline = this._redis.pipeline();
     for (const [key, bucket] of taken) {
       const hashKey = this._hashKey(key);
+      const gauge = statKind(bucket.namespace) === 'gauge';
       const args: string[] = [hashKey];
       for (const [value, statuses] of Object.entries(bucket.metrics)) {
-        for (const [status, count] of Object.entries(statuses)) args.push(value + SEP + status, String(count));
+        for (const [status, count] of Object.entries(statuses)) args.push(value + SEP + status, gauge ? '' : String(count));
       }
       pipeline.eval(SETTLE_LUA, 2, hashKey, this._openKey, ...args);
     }
@@ -156,8 +161,16 @@ export class RedisStatsHotBuffer implements StatsHotBuffer {
     const pipeline = this._redis.pipeline();
     pipeline.hsetnx(hashKey, META, JSON.stringify(bucket));
     pipeline.sadd(this._openKey, hashKey);
-    for (const [value, statuses] of Object.entries(delta)) {
-      for (const [status, count] of Object.entries(statuses)) pipeline.hincrbyfloat(hashKey, value + SEP + status, count);
+    const gauge = statKind(bucket.namespace) === 'gauge';
+    const metrics = gauge ? this.pending.get(key)!.metrics : delta;
+    for (const value of Object.keys(delta)) {
+      for (const [status, count] of Object.entries(metrics[value])) {
+        // One writer queues settle synchronously before the next batch. Only
+        // additive fields can be subtracted. Gauge fields mirror the merged batch.
+        const field = value + SEP + status;
+        if (gauge) pipeline.hset(hashKey, field, count);
+        else pipeline.hincrbyfloat(hashKey, field, count);
+      }
     }
     pipeline.exec().catch((error: Error) => this._warn(`journal write skipped: ${error.message}`));
   }

@@ -41,35 +41,44 @@ export interface SleeperSession extends SessionCommon {
 }
 
 /** Налаштування, з яких будується знімок охорони; рядки — як їх зберігає модуль ('off', '10', 'critical'). */
-export interface WorkerGuardSettings {
-  awakeBatteryStop: string;
-  awakeBatteryWarn: string;
+export interface WorkerSessionsSettings {
+  /** Відсоток; `null` — не повертати. */
+  awakeBatteryStop: number | null;
+  awakeBatteryWarn: number | null;
   /** 'off' | 'serious' | 'critical' для поточного джерела живлення. */
   awakeThermalStop: string;
-  awakeDisplayOff: WorkerGuardDisplayOff;
+  awakeDisplayOff: WorkerSessionsDisplayOff;
   /** «Притемнювати на батареї»: лише значення від акумулятора. */
   awakeBatteryDim: boolean;
   /** Для поточного джерела живлення: зміна джерела — новий знімок. */
   awakeLockOnLidClose: boolean;
-  sleeperBattery: string;
+  /** Відсоток; `null` — «Ні». */
+  sleeperBattery: number | null;
   sleeperHeat: string;
+  sleeperFade: boolean;
 }
 
-/** «Гасити екран» для кожного джерела, секунди рядком; '-1' — як у системі. */
-export interface WorkerGuardDisplayOff {
-  ac: string;
-  battery: string;
+/** «Гасити екран» для кожного джерела, секунди; `null` — як у системі. */
+export interface WorkerSessionsDisplayOff {
+  ac: number | null;
+  battery: number | null;
 }
 
-export interface WorkerGuardInput {
+export interface WorkerSessionsInput {
   rev: number;
   awake: AwakeSession | null;
   sleeper: SleeperSession | null;
-  settings: WorkerGuardSettings;
+  settings: WorkerSessionsSettings;
 }
 
-/** Результат повернення сну: виконав його сервер (`sleepDisabled`) чи воркер сам (подія охорони). */
+/** Результат повернення сну від Guard. */
 export interface SleepRestoreResult {
   ok: boolean;
   error?: string;
+}
+
+/** Сповіщення про стан, що може миготіти (живлення, нагрів): таймер затримки і про що вже сказали. */
+export interface StateNoticeEntry {
+  timer: NodeJS.Timeout | null;
+  said: string | null;
 }

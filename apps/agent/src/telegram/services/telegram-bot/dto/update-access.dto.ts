@@ -9,6 +9,7 @@ export class UpdateAccessDto {
   /** Повідомлення від імені чату: анонімний адмін або канал. Особи немає. */
   senderChat?: Chat;
   isCallback!: boolean;
+  isPairMessage!: boolean;
   /** Чат — прив'язана група, в якій бот зараз є. */
   isBoundGroup!: boolean;
   /** Чи слухати команди й кнопки в прив'язаній групі. */

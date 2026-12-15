@@ -8,14 +8,16 @@ import type { TelegramRunState } from '../types/telegram-run-state.types';
  */
 @Injectable()
 export class TelegramStateService {
-  readonly state$ = new BehaviorSubject<TelegramRunState>({ running: false, since: null });
+  readonly state$ = new BehaviorSubject<TelegramRunState>({ running: false, since: null, username: null });
 
   get state(): TelegramRunState {
     return this.state$.value;
   }
 
-  setRunning(running: boolean) {
-    if (this.state$.value.running === running) return;
-    this.state$.next({ running, since: new Date().toISOString() });
+  setRunning(running: boolean, username: string | null = null) {
+    const current = this.state;
+    if (current.running === running && current.username === username) return;
+    const since = current.running === running ? current.since : new Date().toISOString();
+    this.state$.next({ running, since, username });
   }
 }

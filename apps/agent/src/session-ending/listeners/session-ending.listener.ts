@@ -3,9 +3,9 @@ import { interval, type Subscription } from 'rxjs';
 import { formatHhmm } from '../../common/format-hhmm';
 import { MacBridgeService } from '../../mac-bridge/services/mac-bridge.service';
 import { ModulesService } from '../../modules/modules.service';
-import { TelegramNotificationsService } from '../../telegram/notifications';
-import { SESSION_ENDING_NOTIFICATIONS } from '../constants/session-ending-notifications';
-import { SESSION_ENDING_LEAD_DEFAULT, SESSION_ENDING_LEAD_KEYS, SESSION_ENDING_POLL_MS } from '../constants/session-ending';
+import { ModuleEventsService } from '../../common/events/module-events.service';
+import { ModuleNotifyEvent } from '../../common/events/module-notify.event';
+import { ENDING_DEDUPE_WINDOW_SEC, SESSION_ENDING_LEAD_DEFAULT, SESSION_ENDING_LEAD_KEYS, SESSION_ENDING_POLL_MS } from '../constants/session-ending';
 import { shouldWarnEnding } from '../helpers/should-warn-ending';
 
 /** Сесія, що має кінець: ISO кінця і ISO початку (null — невідомо). */
@@ -18,7 +18,7 @@ type EndingKind = 'awake' | 'sleep';
 
 /**
  * Попередження про кінець сесії Awake і таймера сну. Стан Mac читає раз на `SESSION_ENDING_POLL_MS`;
- * сповіщення `ending.<kind>` шле через реєстр Telegram, а перемикачі й «Попереджати за» живуть у модулі telegram.
+ * сповіщення `ending.<kind>` публікує подією, а перемикачі й «Попереджати за» живуть у модулі telegram.
  */
 @Injectable()
 export class SessionEndingListener implements OnModuleInit, OnModuleDestroy {
@@ -28,11 +28,9 @@ export class SessionEndingListener implements OnModuleInit, OnModuleDestroy {
 
   constructor(
     private readonly _bridge: MacBridgeService,
-    private readonly _notifications: TelegramNotificationsService,
+    private readonly _events: ModuleEventsService,
     private readonly _modules: ModulesService,
-  ) {
-    _notifications.register(SESSION_ENDING_NOTIFICATIONS);
-  }
+  ) {}
 
   onModuleInit() {
     this._subscription = interval(SESSION_ENDING_POLL_MS).subscribe(() => this._check());
@@ -65,12 +63,13 @@ export class SessionEndingListener implements OnModuleInit, OnModuleDestroy {
     const minutes = Math.ceil((Date.parse(session.end) - now) / 60_000);
     const until = formatHhmm(session.end) ?? '—';
     const title = kind === 'awake' ? `⏳ Awake: сесія скінчиться о ${until}` : `⏳ Sleeper: Mac засне о ${until}`;
-    this._notifications.notify({ source: 'ending', type: kind, title, fields: { minutes, until } });
+    // Рестарт агента посеред вікна попередження не повторює його: ключ — вид сесії й її кінець.
+    this._events.notify(new ModuleNotifyEvent({ source: 'ending', type: kind, title, fields: { minutes, until }, dedupe: { key: `ending.${kind}|${session.end}`, windowSec: ENDING_DEDUPE_WINDOW_SEC } }));
   }
 
   /** «Попереджати за» цього виду сесії з модуля telegram; нечислове значення — за замовчуванням. */
   private _leadMinutes(kind: EndingKind): number {
-    const lead = Number(this._modules.context('telegram').setting<string>(SESSION_ENDING_LEAD_KEYS[kind]));
-    return Number.isFinite(lead) ? lead : Number(SESSION_ENDING_LEAD_DEFAULT);
+    const lead = this._modules.context('telegram').setting<number>(SESSION_ENDING_LEAD_KEYS[kind]);
+    return typeof lead === 'number' && Number.isFinite(lead) ? lead : SESSION_ENDING_LEAD_DEFAULT;
   }
 }

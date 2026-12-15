@@ -1,6 +1,5 @@
 import { defineProps, PRIVACY_ACCESS_KINDS } from '@macontrol/contracts';
 import type {
-  LiveValue,
   MacPermission,
   PermissionsSnapshot,
   PrivacyAccess,
@@ -32,32 +31,34 @@ const ACCESS_STATUS: Record<PrivacyAccess, UiStatusBadge> = {
   notDetermined: { label: 'Не запитано', tone: 'gray' },
 };
 
-/** Шлях у `live.permissions.*` (`permissionsLive`). */
-const livePath = (key: string): `live.permissions.${string}` => `live.${PERMISSIONS_MODULE}.${key}`;
+/** Шлях у `permissions.view.*` (`permissionsView`): стан і дії системних дозволів і дозволів приватності. */
+const viewPath = (key: string): `permissions.view.${string}` => `${PERMISSIONS_MODULE}.view.${key}`;
+/** Перемикач модуля: `permissions.modules.<модуль>.<дозвіл>`. */
+const modulePath = (key: string): `permissions.modules.${string}` => `${PERMISSIONS_MODULE}.modules.${key}`;
 
 /**
  * Дії дозволу macOS воркера. Запит іде лише з кнопки: «Надати…», поки не запитано; «Відкрити налаштування…» після
  * відмови (macOS удруге вікна не покаже). Видано — кнопки немає: відкликають у системних налаштуваннях.
  */
-function privacyLive(kind: PrivacyAccessKind, access: PrivacyAccess | null): Record<string, LiveValue> {
+function privacyLive(kind: PrivacyAccessKind, access: PrivacyAccess | null): Record<string, unknown> {
   const request = action('requestAccess', { access: kind });
   const actions: UiMenuItem[] =
     access === 'notDetermined'
-      ? [menuItem(`permissions-access-${kind}-request`, 'Надати…', request, { ...onlyMac, variant: 'accent' })]
+      ? [menuItem(`privacy.${kind}.request`, 'Надати…', request, { ...onlyMac, variant: 'accent' })]
       : access === 'denied' || access === 'restricted'
-        ? [menuItem(`permissions-access-${kind}-settings`, 'Відкрити налаштування…', request, onlyMac)]
+        ? [menuItem(`privacy.${kind}.settings`, 'Відкрити налаштування…', request, onlyMac)]
         : [];
   return { status: access ? ACCESS_STATUS[access] : { label: 'Невідомо', tone: 'gray' }, actions };
 }
 
 /** Стан системного дозволу і його дія: «Запит», поки не видано; «Відкликати» — сіра, поки сесія тримає сон цим правилом. */
-function systemLive(permission: MacPermission, isGranted: boolean, awakeActive: boolean): Record<string, LiveValue> {
+function systemLive(permission: MacPermission, isGranted: boolean, awakeActive: boolean): Record<string, unknown> {
   const info = PERMISSION_INFO[permission];
   return {
     status: isGranted ? { label: 'Видано', tone: 'green' } : { label: 'Немає', tone: 'gray' },
     actions: [
       isGranted
-        ? menuItem(`permissions-revoke-${permission}`, 'Відкликати', action('revoke', { permission }), {
+        ? menuItem(`revoke.${permission}`, 'Відкликати', action('revoke', { permission }), {
             ...onlyMac,
             variant: 'danger',
             confirm: {
@@ -68,44 +69,44 @@ function systemLive(permission: MacPermission, isGranted: boolean, awakeActive: 
             // Сесія тримає сон вимкненим цим самим правилом.
             disabled: permission === 'sleepControl' && awakeActive,
           })
-        : menuItem(`permissions-grant-${permission}`, 'Запит', action('grant', { permission }), { ...onlyMac, variant: 'accent' }),
+        : menuItem(`grant.${permission}`, 'Запит', action('grant', { permission }), { ...onlyMac, variant: 'accent' }),
     ],
   };
 }
 
-/**
- * `live.permissions.*`: стан і дії системних дозволів (`system.<дозвіл>`), дозволів приватності (`privacy.<вид>`) і
- * перемикачі модулів (`modules.<модуль>.<дозвіл>`: чи лишено модулю і підказка, поки в системі не видано).
- */
-export function permissionsLive(
+/** Стан і дії системних дозволів та дозволів приватності. */
+export function permissionsView(
   snapshot: PermissionsSnapshot,
   access: Record<PrivacyAccessKind, PrivacyAccess> | null,
-  modules: ModulePermissions[],
   awakeActive: boolean,
-): Record<string, LiveValue> {
+): Record<string, unknown> {
   const granted = (permission: MacPermission) => snapshot.granted.includes(permission);
-  const denied = (module: string, permission: MacPermission) =>
-    snapshot.denied.some((entry) => entry.module === module && entry.permission === permission);
   return {
     system: Object.fromEntries(MAC_PERMISSIONS.map((permission) => [permission, systemLive(permission, granted(permission), awakeActive)])),
     privacy: Object.fromEntries(PRIVACY_ACCESS_KINDS.map((kind) => [kind, privacyLive(kind, access?.[kind] ?? null)])),
-    modules: Object.fromEntries(
-      modules.map((module) => [
-        module.id,
-        Object.fromEntries(
-          module.permissions.map((permission) => {
-            const info = PERMISSION_INFO[permission];
-            const hint = granted(permission) ? info.purpose : `${info.purpose} Не діє, поки не видано в системі.`;
-            return [permission, { allowed: !denied(module.id, permission), hint }];
-          }),
-        ),
-      ]),
-    ),
   };
 }
 
+export function moduleGrants(snapshot: PermissionsSnapshot, modules: ModulePermissions[]): Record<string, unknown> {
+  const granted = (permission: MacPermission) => snapshot.granted.includes(permission);
+  const denied = (module: string, permission: MacPermission) =>
+    snapshot.denied.some((entry) => entry.module === module && entry.permission === permission);
+  return Object.fromEntries(
+    modules.map((module) => [
+      module.id,
+      Object.fromEntries(
+        module.permissions.map((permission) => {
+          const info = PERMISSION_INFO[permission];
+          const hint = granted(permission) ? info.purpose : `${info.purpose} Не діє, поки не видано в системі.`;
+          return [permission, { allowed: !denied(module.id, permission), hint }];
+        }),
+      ),
+    ]),
+  );
+}
+
 /** Картка дозволу: назва, іконка і призначення статичні; стан і дії — зі стейту. */
-function permissionItem(id: string, info: { title: string; icon: UiItem['icon']; purpose: string }, path: `live.permissions.${string}`): UiItem {
+function permissionItem(id: string, info: { title: string; icon: UiItem['icon']; purpose: string }, path: `permissions.view.${string}`): UiItem {
   return {
     id,
     type: 'item',
@@ -122,25 +123,25 @@ function permissionItem(id: string, info: { title: string; icon: UiItem['icon'];
  * можна тільки за самим Mac (кнопки зі scope mac: потрібне системне вікно пароля). «Приватність macOS» — геолокація і
  * Bluetooth воркера, з тим самим правилом: стан видно всюди, запит — лише кнопкою в аппці на Mac. Модульні секції —
  * що з виданого лишено кожному модулю; це перемикає власник з будь-якого свого клієнта. Лише структура: модулі та їхні
- * дозволи відомі на старті, стан, дії й перемикачі — з `live.permissions.*` (`permissionsLive`).
+ * дозволи відомі на старті, стан, дії й перемикачі — з `permissions.view.*` і `permissions.modules.*` (`permissionsView`).
  */
 export function buildPermissionsPage(modules: ModulePermissions[]): UiPage {
   const system: UiNode[] = MAC_PERMISSIONS.map((permission) =>
-    permissionItem(`permissions-system-${permission}`, PERMISSION_INFO[permission], livePath(`system.${permission}`)),
+    permissionItem(`system.${permission}`, PERMISSION_INFO[permission], viewPath(`system.${permission}`)),
   );
 
   const moduleSections: UiNode[] = modules
     .filter((module) => module.permissions.length > 0)
     .map((module) => ({
-      id: `permissions-module-${module.id}`,
+      id: `module.${module.id}`,
       type: 'section',
       title: module.title,
       children: module.permissions.map((permission): UiNode => {
         const info = PERMISSION_INFO[permission];
         const params = { module: module.id, permission };
-        const path = livePath(`modules.${module.id}.${permission}`);
+        const path = modulePath(`${module.id}.${permission}`);
         return {
-          id: `permissions-module-${module.id}-${permission}`,
+          id: `module.${module.id}.${permission}`,
           type: 'row',
           label: info.title,
           hint: info.purpose,
@@ -166,7 +167,7 @@ export function buildPermissionsPage(modules: ModulePermissions[]): UiPage {
     scope: 'local',
     children: [
       {
-        id: 'permissions-system',
+        id: 'system',
         type: 'section',
         title: 'Система',
         footer:
@@ -174,12 +175,12 @@ export function buildPermissionsPage(modules: ModulePermissions[]): UiPage {
         children: system,
       },
       {
-        id: 'permissions-privacy',
+        id: 'privacy',
         type: 'section',
         title: 'Приватність macOS',
         footer:
           'Дозволи macOS для MaControl Worker. Системне вікно з\'являється лише після «Надати…» в аппці на Mac; сам MaControl їх не питає.',
-        children: PRIVACY_ACCESS_KINDS.map((kind) => permissionItem(`permissions-access-${kind}`, PRIVACY_ACCESS_INFO[kind], livePath(`privacy.${kind}`))),
+        children: PRIVACY_ACCESS_KINDS.map((kind) => permissionItem(`privacy.${kind}`, PRIVACY_ACCESS_INFO[kind], viewPath(`privacy.${kind}`))),
       },
       ...moduleSections,
     ],

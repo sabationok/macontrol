@@ -29,6 +29,7 @@ const EVENT_CHARTS: { id: string; title: string; series: { metric: string; label
 /** «Трекінг»: спільний лейаут статистики — дії через webhooxy з журналу бота і події вебхука relay. */
 export function buildRelayTrackingPage(ctx: ModuleContext, points: RelayTrackingPoints): UiPage {
   return buildStatsPage(ctx, {
+    clientPeriod: true,
     id: RELAY_TRACKING_PAGE,
     module: 'relay',
     title: 'Статистика',
@@ -40,7 +41,7 @@ export function buildRelayTrackingPage(ctx: ModuleContext, points: RelayTracking
         id: 'charts',
         title: 'Графіки',
         charts: [
-          { id: 'actions', title: 'Дій через webhooxy', tone: 'accent', format: 'count', total: true, points: (window) => points.actions(window) },
+          { id: 'actions', title: 'Дій через Webhooxy', tone: 'accent', format: 'count', total: true, points: (window) => points.actions(window) },
           ...EVENT_CHARTS.map(({ id, title, series }): StatsPageChart => {
             const labels = Object.fromEntries(series.map(({ metric, label }) => [metric, label]));
             const tones = series.length > 1 ? Object.fromEntries(series.map(({ label, tone }) => [label, tone])) : undefined;

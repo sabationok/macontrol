@@ -1,16 +1,17 @@
+import { pageId } from '@macontrol/contracts';
 import type { SettingDefinition, UiOption } from '@macontrol/contracts';
 import { RELAY_MAX_PAYLOAD_BYTES, RELAY_MAX_VIEWERS } from './relay-limits';
 
-/** Значення select, з яким поле не передається: діє default webhooxy. */
+/** Варіант select, з яким поле не передається: діє default webhooxy. */
 export const RELAY_LIMIT_DEFAULT = 'default';
 
 /** Id сторінки Webhooxy: ліміти хост не дублює на «Налаштуваннях». */
 export const RELAY_PAGE = 'relay';
-export const RELAY_LIMITS_PAGE = 'relay-limits';
-export const RELAY_TRACKING_PAGE = 'relay-tracking';
-export const RELAY_SESSIONS_PAGE = 'relay-sessions';
+export const RELAY_LIMITS_PAGE = pageId(RELAY_PAGE, 'limits');
+export const RELAY_TRACKING_PAGE = pageId(RELAY_PAGE, 'tracking');
+export const RELAY_SESSIONS_PAGE = pageId(RELAY_PAGE, 'sessions');
 
-const fromWebhooxy = (label: string): UiOption => ({ value: RELAY_LIMIT_DEFAULT, label: `Як у webhooxy (${label})` });
+const fromWebhooxy = (label: string): UiOption => ({ value: RELAY_LIMIT_DEFAULT, label: `Як у Webhooxy (${label})` });
 
 /**
  * Перемикач модуля — на головній вкладці Webhooxy. Чи йде Web UI саме через нього, вибирають на Огляді Агента. Ліміти кімнати — select-и `limits.<поле RelayLimitsDef>` (docs/relay-contract.md),
@@ -34,7 +35,7 @@ export const RELAY_SETTINGS: SettingDefinition[] = [
     icon: { symbol: 'person.2.fill', tone: 'accent' },
     scope: 'mac',
     page: RELAY_LIMITS_PAGE,
-    default: String(RELAY_MAX_VIEWERS),
+    default: RELAY_MAX_VIEWERS,
     options: ['1', '2', '5', '10', '20'].map((value) => ({ value, label: value })),
   },
   {
@@ -45,7 +46,7 @@ export const RELAY_SETTINGS: SettingDefinition[] = [
     icon: { symbol: 'shippingbox.fill', tone: 'accent' },
     scope: 'mac',
     page: RELAY_LIMITS_PAGE,
-    default: String(RELAY_MAX_PAYLOAD_BYTES),
+    default: RELAY_MAX_PAYLOAD_BYTES,
     options: [
       { value: String(256 * 1024), label: '256 КБ' },
       { value: String(512 * 1024), label: '512 КБ' },

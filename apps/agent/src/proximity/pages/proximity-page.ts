@@ -1,10 +1,11 @@
 import { defineProps } from '@macontrol/contracts';
 import type { StatePath, UiItem, UiNode, UiNotice, UiPage, UiRow, UiSelect } from '@macontrol/contracts';
-import type { ModuleContext } from '../../modules/types/mac-module';
+import type { ModulePagesContext } from '../../modules/types/mac-module';
+import { onceNotice } from '../../notices';
 import { PROXIMITY_MODULE, PROXIMITY_PAGE } from '../constants/proximity-settings';
 
-/** Шлях у `live.proximity.*` (`proximityLive`). */
-const livePath = (key: string): StatePath => `live.${PROXIMITY_MODULE}.${key}`;
+/** Шлях у `proximity.view.*` (`proximityView`). */
+const livePath = (key: string): StatePath => `${PROXIMITY_MODULE}.view.${key}`;
 
 /** Налаштування на сторінці; перший — вмикач, під ним причина, коли Bluetooth немає. */
 const SETTING_KEYS = ['enabled', 'device', 'range', 'delay', 'when'] as const;
@@ -12,9 +13,9 @@ const SETTING_KEYS = ['enabled', 'device', 'range', 'delay', 'when'] as const;
 /**
  * «Поруч»: налаштування блокування і що Mac бачить зараз. Лише Mac і локальний Web UI: назви пристроїв особисті.
  * Лише структура: плашка, стан, статистика, сірі налаштування без Bluetooth і варіанти «Пристрою» — зі стейту
- * (`live.proximity.*`, довідник `proximity.device`), тож новий звіт воркера сторінку не міняє.
+ * (`proximity.view.*`, довідник `proximity.device`), тож новий звіт воркера сторінку не міняє.
  */
-export function buildProximityPage(ctx: ModuleContext): UiPage {
+export function buildProximityPage(ctx: ModulePagesContext): UiPage {
   return {
     id: PROXIMITY_PAGE,
     module: PROXIMITY_MODULE,
@@ -45,17 +46,19 @@ export function buildProximityPage(ctx: ModuleContext): UiPage {
         children: SETTING_KEYS.map((key) => settingNode(ctx, key)),
       },
       {
-        id: 'proximity-bluetooth-notice',
+        id: 'bluetooth.notice',
         type: 'notice',
         variant: 'warn',
         text: 'Спарте iPhone чи Apple Watch з Mac у Системних параметрах → Bluetooth, інакше iOS міняє адресу і Mac його губить. Розблоковує лише пароль або Apple Watch.',
+        // Порада до форми над нею, тож лишається тут; прочитав — закрив, і вона не вертається (owner, 2026-12-10).
+        ...onceNotice('proximity.bluetooth@1'),
       },
     ],
   };
 }
 
-/** Вузол налаштування, сірий зі стейту (`live.proximity.settings.locked`); у вмикача ще й підказка з причиною. */
-function settingNode(ctx: ModuleContext, key: (typeof SETTING_KEYS)[number]): UiNode {
+/** Вузол налаштування, сірий зі стейту (`proximity.view.settings.locked`); у вмикача ще й підказка з причиною. */
+function settingNode(ctx: ModulePagesContext, key: (typeof SETTING_KEYS)[number]): UiNode {
   const node = ctx.settingNode(key);
   const locked = livePath('settings.locked');
   return {
@@ -64,7 +67,7 @@ function settingNode(ctx: ModuleContext, key: (typeof SETTING_KEYS)[number]): Ui
   };
 }
 
-/** Плашка про відсутність: заголовок, текст, тон і вид — з `live.proximity.banner`. */
+/** Плашка про відсутність: заголовок, текст, тон і вид — з `proximity.view.banner`. */
 function absenceBanner(): UiNotice {
   return {
     id: 'absence-banner',

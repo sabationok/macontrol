@@ -4,4 +4,5 @@ export class FindOneDeviceQuery {
   id?: number;
   tokenHash?: string;
   via?: DevicePairingMode;
+  label?: string;
 }

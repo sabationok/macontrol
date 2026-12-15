@@ -13,7 +13,7 @@ export class MemoryStatsHotBuffer implements StatsHotBuffer {
 
   add(key: string, bucket: Omit<StatBucket, 'metrics'>, delta: StatMetrics) {
     const current = this._pending.get(key) ?? { ...bucket, metrics: {} };
-    addStatMetrics(current.metrics, delta);
+    addStatMetrics(bucket.namespace, current.metrics, delta);
     this._pending.set(key, current);
   }
 
@@ -26,7 +26,7 @@ export class MemoryStatsHotBuffer implements StatsHotBuffer {
   restore(taken: Map<string, StatBucket>) {
     for (const [key, bucket] of taken) {
       const current = this._pending.get(key);
-      if (current) addStatMetrics(bucket.metrics, current.metrics);
+      addStatMetrics(bucket.namespace, bucket.metrics, current?.metrics ?? {});
       this._pending.set(key, bucket);
     }
   }

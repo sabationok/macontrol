@@ -1,39 +1,38 @@
+import { SLEEP_TIMER_PAGE } from './sleep-pages';
 import type { SettingDefinition } from '@macontrol/contracts';
 import { UNTIL_OPTIONS } from '../../constants/until-options';
 import { SLEEP_TIMER_OPTIONS } from './sleep-timer-options';
-import { statsPeriodSetting } from '../../../stats';
 import { SLEEP_SETTINGS_PAGE, SLEEP_TRACKING_PAGE } from './sleep-pages';
 
 /** Як у сесії Awake: вкладка «Період» (через скільки) або «Час» (о котрій). */
 export const SLEEP_SETTINGS: SettingDefinition[] = [
-  statsPeriodSetting(SLEEP_TRACKING_PAGE),
   {
     type: 'select',
     key: 'minutes',
     label: 'Тривалість',
     icon: { symbol: 'timer', tone: 'indigo' },
-    default: '30',
+    default: 30,
     page: SLEEP_SETTINGS_PAGE,
     power: 'both',
     options: SLEEP_TIMER_OPTIONS,
   },
   {
     type: 'select',
-    key: 'mode',
+    key: 'draft.mode',
     label: 'Як задати таймер',
-    default: 'period',
-    page: 'sleep-timer',
+    default: 'duration',
+    page: SLEEP_TIMER_PAGE,
     options: [
-      { value: 'period', label: 'Період' },
-      { value: 'time', label: 'Час' },
+      { value: 'duration', label: 'Період' },
+      { value: 'until', label: 'Час' },
     ],
   },
   {
     type: 'select',
-    key: 'until',
+    key: 'draft.until',
     label: 'Заснути о',
     default: '01:00',
-    page: 'sleep-timer',
+    page: SLEEP_TIMER_PAGE,
     options: UNTIL_OPTIONS,
   },
   // Стишує сервер (примітив volume воркера) і повертає гучність, коли таймер скінчився, скасований чи на паузі.
@@ -56,9 +55,9 @@ export const SLEEP_SETTINGS: SettingDefinition[] = [
     icon: { symbol: 'battery.25', tone: 'orange' },
     page: SLEEP_SETTINGS_PAGE,
     power: 'battery',
-    default: '10',
+    default: 10,
     options: [
-      { value: 'off', label: 'Ні' },
+      { value: 'disabled', label: 'Ні' },
       { value: '5', label: '5%' },
       { value: '10', label: '10%' },
       { value: '15', label: '15%' },
@@ -78,7 +77,7 @@ export const SLEEP_SETTINGS: SettingDefinition[] = [
     power: 'both',
     default: 'critical',
     options: [
-      { value: 'off', label: 'Ні' },
+      { value: 'disabled', label: 'Ні' },
       { value: 'serious', label: 'Сильному' },
       { value: 'critical', label: 'Критичному' },
     ],

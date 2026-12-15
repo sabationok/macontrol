@@ -11,18 +11,16 @@ export interface ModuleSessionView {
   remainingSeconds: number | null;
 }
 
-/** Перевизначення налаштування сесії: модуль, ключ значення (`<key>Battery` — для акумулятора) і значення. */
+/** Перевизначення налаштування сесії: модуль, ключ значення (`<key>@battery` — для акумулятора) і значення. */
 export interface SessionOverrideWrite {
   module: string;
   key: string;
   value: SettingValue;
 }
 
-/**
- * Сесії модулів (Awake, Sleeper) для реєстру модулів: веде їх MacSessionsService і реєструє себе на старті
- * (`ModulesService.registerSessions`), бо він сам залежить від реєстру. Без нього (стара аппка веде сесії сама)
- * пауза і перевизначення для сесії недоступні.
- */
+/** Сесії Awake та Sleeper, доступні через порт у режимі standalone. */
+export const MODULE_SESSIONS = Symbol('MODULE_SESSIONS');
+
 export interface ModuleSessionsPort {
   /** id модулів, чиї сесії веде порт. */
   readonly modules: readonly string[];

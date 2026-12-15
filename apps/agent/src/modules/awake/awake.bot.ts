@@ -24,8 +24,8 @@ export class AwakeBot {
       typeof requested === 'string' && DURATION_PATTERN.test(requested) ? requested : plannedDuration(ctx, new Date());
     ctx.sendToMac({ action: 'start', duration }, source);
     // Перемикачі на сторінці сесії: що зробити одразу після старту. Блокування гасить і екран.
-    if (ctx.setting<boolean>('startLock')) ctx.sendToMac({ action: 'lock' }, source);
-    else if (ctx.setting<boolean>('startDisplayOff')) ctx.sendToMac({ action: 'displayOff' }, source);
+    if (ctx.setting<boolean>('draft.start.lock')) ctx.sendToMac({ action: 'lock' }, source);
+    else if (ctx.setting<boolean>('draft.start.display.off')) ctx.sendToMac({ action: 'displayOff' }, source);
   }
 
   @BotAction('stop')

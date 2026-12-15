@@ -1,14 +1,15 @@
 import { defineProps, showWhen } from '@macontrol/contracts';
-import type { SettingDefinition, SettingValue, UiNode, UiSection, UiTab, UiTabs } from '@macontrol/contracts';
+import type { SettingDefinition, SettingValue, UiNode, UiSection, UiTabs } from '@macontrol/contracts';
 import type { ModuleContext } from '../types/mac-module';
 import { buildSettingNode } from './build-setting-node';
-import { settingKeyFor, type PowerSourceKey } from './setting-power';
+import type { PowerSourceKey } from './setting-power';
+import { encodeOptionValue, optionValue } from './setting-codec';
 
 /** `defaults` — вкладка «Налаштування» модуля (значення за замовчуванням); `session` — акордеон сесії (перевизначення). */
 export type PowerBlockMode = 'defaults' | 'session';
 
 /** Гілка сесії модуля в AppState: від її фази залежить, чи можна міняти акордеон. */
-export type SessionStateBranch = 'sessions.awake' | 'sessions.sleeper';
+export type SessionStateBranch = 'awake' | 'sleep';
 
 const POWER_TABS: { id: PowerSourceKey; label: string }[] = [
   { id: 'ac', label: 'Від мережі' },
@@ -20,19 +21,18 @@ const POWER_TABS: { id: PowerSourceKey; label: string }[] = [
  * (Awake, Sleeper): сегменти «Від мережі | Від акумулятора» (`tabs` без `setting`, стоїть на поточному джерелі), у
  * кожному — рядки для цього джерела. Налаштування лише від акумулятора (`power: 'battery'`) є тільки в другому.
  * У режимі `session` вузли пишуть перевизначення (`target: 'session'`), значення — діюче для сесії, а під рядком —
- * «<значення за замовчуванням> — за замовчуванням», завжди, навіть коли воно те саме.
+ * «<значення за замовчуванням> — за замовчуванням» лише поки значення відрізняється від нього (сервер кладе підпис у стейт).
  */
 export function buildPowerSettingsBlock(ctx: ModuleContext, module: string, keys: readonly string[], mode: PowerBlockMode): UiTabs {
   const session = mode === 'session';
   return {
-    id: session ? 'session-power' : 'power',
+    id: 'power',
     type: 'tabs',
-    // Поточне джерело й «· зараз» — зі стейту: від живлення сторінка не міняється.
-    bind: defineProps<UiTabs>({ value: 'live.system.powerTab' }),
+    // Поточне джерело — зі стейту: від живлення сторінка не міняється. Крапка на його вкладці, назва без «· зараз».
+    bind: defineProps<UiTabs>({ value: 'mac.power.source', marked: 'mac.power.source' }),
     tabs: POWER_TABS.map(({ id, label }) => ({
       id,
       label,
-      ...(session ? { bind: defineProps<UiTab>({ label: `live.system.powerTabsNow.${id}` }) } : {}),
       children: keys.flatMap((key) => {
         const definition = ctx.settingDefinition(key);
         if (definition.power === 'battery' && id === 'ac') return [];
@@ -48,12 +48,14 @@ export function buildPowerSettingsBlock(ctx: ModuleContext, module: string, keys
  */
 export function sessionSettingsSection(ctx: ModuleContext, module: string, keys: readonly string[], branch: SessionStateBranch): UiSection {
   return {
-    id: 'session-settings',
+    id: 'settings',
     type: 'section',
     title: 'Розширені налаштування',
     modal: { open: 'Відкрити' },
+    // Поточне джерело живлення — мітка в шапці модалки поруч із назвою, зі стейту.
+    bind: defineProps<UiSection>({ badge: 'mac.view.powerBadge' }),
     locked: {
-      when: branch === 'sessions.awake' ? showWhen('sessions.awake.phase', 'running') : showWhen('sessions.sleeper.phase', 'running'),
+      when: showWhen(`${branch}.session.phase`, 'running'),
       hint: 'Постав на паузу, щоб змінити',
     },
     children: [buildPowerSettingsBlock(ctx, module, keys, 'session')],
@@ -65,23 +67,21 @@ export function defaultHint(definition: SettingDefinition, value: SettingValue):
   return `${valueLabel(definition, value)} — за замовчуванням`;
 }
 
+/** id вузла: `power: 'both'` стоїть у обох сегментах, тож id з джерелом; `battery` — лише в одному. Налаштування без `power` — теж. */
+function nodeId(definition: SettingDefinition, power: PowerSourceKey): string {
+  return definition.power === 'battery' ? definition.key : `${definition.key}.${power}`;
+}
+
 function defaultsNode(module: string, definition: SettingDefinition, power: PowerSourceKey): UiNode {
-  const key = settingKeyFor(definition, power);
-  // Налаштування без `power` стоїть в обох сегментах: id з джерелом, щоб не повторювався на сторінці.
-  const id = definition.power ? `${module}.${key}` : `${module}.${key}.${power}`;
-  return buildSettingNode(module, definition, { key, id });
+  return buildSettingNode(module, definition, { id: nodeId(definition, power), power });
 }
 
 function sessionNode(module: string, definition: SettingDefinition, power: PowerSourceKey): UiNode {
-  const key = settingKeyFor(definition, power);
-  return buildSettingNode(module, definition, {
-    key,
-    id: definition.power ? `session.${module}.${key}` : `session.${module}.${key}.${power}`,
-    target: 'session',
-  });
+  return buildSettingNode(module, definition, { id: nodeId(definition, power), power, target: 'session' });
 }
 
 function valueLabel(definition: SettingDefinition, value: SettingValue): string {
   if (definition.type === 'switch') return value === true ? 'Так' : 'Ні';
-  return definition.options.find((option) => option.value === String(value))?.label ?? String(value);
+  if (definition.type === 'text') return String(value);
+  return definition.options.find((option) => optionValue(definition, option) === value)?.label ?? encodeOptionValue(value);
 }

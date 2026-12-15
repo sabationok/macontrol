@@ -1,13 +1,21 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
+import { DiscoveryService } from '@nestjs/core';
 import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto';
 import { Subject } from 'rxjs';
-import type { DevicePairingMode } from '@macontrol/contracts';
+import type { DevicePairingCodeStart, DevicePairingMode, DevicePairingRequest, PairingConfirmation } from '@macontrol/contracts';
 import { API_ERROR_CODES, AppException } from '../../common/app-exception';
+import type { ClaimPairingDto } from '../dto/claim-pairing.dto';
+import type { ClaimPairingResult } from '../types/claim-pairing-result.types';
+import type { PairingAdapter } from '../types/pairing-adapter.types';
+import { PairingConfirmAdapter } from '../decorators/pairing-adapter.decorator';
+import type { PairingConfirmAdapterManifest } from '../types/pairing-confirm-adapter.types';
+import type { PairingClaimant } from '../types/pairing-claimant.types';
 import type { CreateDeviceDto } from '../dto/create-device.dto';
 import { describeUserAgent } from '../helpers/describe-user-agent';
 import { DEVICE_PUBLIC_FIELDS } from '../constants/device-public-fields';
 import { DevicesRepository } from '../repositories/devices.repository';
 import type { PairingEvent } from '../types/pairing-event.types';
+import type { DeviceSessionKey } from '../types/device-session.types';
 
 /** Код живе стільки, а попередній ще приймається один період, щоб не зламати щойно відкрите посилання. */
 const CODE_TTL_MS = 2 * 60 * 1000;
@@ -18,13 +26,14 @@ const ANSWER_TTL_MS = 60 * 1000;
 /** Сполучений пристрій, якого не бачили довше, — знову «під'єднався» (подія `connected`). */
 const RECONNECT_GAP_MS = 30 * 60 * 1000;
 
-/** Код для звірки: без схожих знаків (0/O, 1/I/L). */
-const PAIRING_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const PAIRING_CODE_ALPHABET = '0123456789';
 const PAIRING_CODE_LENGTH = 6;
 /** «Сполучити кодом» не потребує коду з QR, тож його рахуємо: стільки запитів з однієї адреси за вікно, і стільки очікуючих разом. */
 const CODE_REQUESTS_PER_CLIENT = 5;
 const CODE_REQUESTS_WINDOW_MS = 10 * 60 * 1000;
 const CODE_REQUESTS_PENDING_MAX = 3;
+const CLAIM_FAILURE_WINDOW_MS = 10 * 60 * 1000;
+const CLAIM_FAILURE_LIMIT = 20;
 /** Назва пристрою для входу паролем з браузера на цьому Mac. */
 const LOCAL_BROWSER_LABEL = 'Цей Mac';
 
@@ -53,6 +62,8 @@ interface PairingRequest {
   answeredAt?: number;
   /** Код «Сполучити кодом»: Mac показує його, щоб власник звірив з екраном пристрою. Для запиту з QR немає. */
   code?: string;
+  confirmAdapter?: PairingAdapter;
+  claimedBy?: PairingClaimant;
   /** Видається пристрою один раз, коли він забирає дозвіл. */
   token?: string;
   /** Пристрій, заведений при «Дозволити»: для першої вебсесії. */
@@ -68,6 +79,8 @@ interface PairingRequest {
 export class PairingService {
   private _codes: PairingCode[] = [];
   private _requests: PairingRequest[] = [];
+  private _claimFailures: number[] = [];
+  private _claimsBlockedUntil = 0;
   /** Коли адреса просила код сполучення (лише в пам'яті: ліміт скидається з рестартом, код живе дві хвилини). */
   private readonly _codeRequestsByClient = new Map<string, number[]>();
   /** Змінився список пристроїв або запитів: Mac-аппці треба новий знімок. */
@@ -77,10 +90,29 @@ export class PairingService {
 
   /** Таймер на шлях: коли код спливе, changed$ — сторінка «Пристрої» перебудується з новим QR. */
   private readonly _expiryTimers = new Map<DevicePairingMode, NodeJS.Timeout>();
+  /** Чи має пристрій «Керування», для guard-а на кожному записному запиті; скидається з кожною зміною пристроїв. */
+  private readonly _controlByDevice = new Map<number, boolean>();
 
   constructor(
     private readonly _devices: DevicesRepository,
-  ) {}
+    private readonly _discovery: DiscoveryService,
+  ) {
+    this.changed$.subscribe(() => this._controlByDevice.clear());
+  }
+
+  /** Mac вбудований; решта адаптерів — провайдери з `@PairingConfirmAdapter()`. */
+  confirmations(code?: string): PairingConfirmation[] {
+    const confirmations: PairingConfirmation[] = [];
+    const mac = { title: 'Mac', hint: 'Звір код у запиті «Це ви?» і натисни «Дозволити».' };
+    confirmations.push({ adapter: 'mac', ...mac });
+    const adapters = this._discovery.getProviders({ metadataKey: PairingConfirmAdapter.KEY })
+      .map(({ instance }: { instance: PairingConfirmAdapterManifest }) => instance);
+    for (const adapter of adapters) {
+      const details = adapter.confirmation(code);
+      if (details) confirmations.push({ adapter: adapter.adapter, ...details });
+    }
+    return confirmations;
+  }
 
   /** Поточний код шляху і коли його перестануть видавати (ще один період його приймають). */
   currentCodeInfo(mode: DevicePairingMode): { value: string; expiresAt: number } {
@@ -134,24 +166,54 @@ export class PairingService {
 
   /**
    * Сполучення кодом для пристрою без камери: запит одразу чекає «Дозволити» на Mac, але разом з коротким кодом,
-   * який Mac і сторінка пристрою показують обоє. Код ніде не вводиться: лише звіряється очима, тож його не вгадують.
+   * який можна звірити на Mac або підтвердити через підключений адаптер.
    * Відповідь забирається так само, як після QR (`poll`).
    */
-  requestByCode(userAgent: string | null, clientKey: string): { requestId: string; code: string } {
+  requestByCode(userAgent: string | null, clientKey: string): DevicePairingCodeStart {
+    return this._requestByCode(userAgent, clientKey, 'local');
+  }
+
+  requestByProvider(userAgent: string | null, adapter: string): DevicePairingCodeStart {
+    // Serve connects over loopback and the guard only admits the tailnet owner.
+    const provider = this.confirmations().find((entry) => entry.adapter === adapter);
+    if (!provider || provider.adapter === 'mac') {
+      throw new AppException(API_ERROR_CODES.invalidCommand, 'Pairing confirmation provider is unavailable');
+    }
+    return this._requestByCode(userAgent, 'tailnet', 'tailnet', provider.adapter);
+  }
+
+  private _requestByCode(
+    userAgent: string | null,
+    clientKey: string,
+    via: DevicePairingMode,
+    confirmAdapter?: PairingAdapter,
+  ): DevicePairingCodeStart {
     this._prune();
     const now = Date.now();
     const recent = (this._codeRequestsByClient.get(clientKey) ?? []).filter((at) => now - at < CODE_REQUESTS_WINDOW_MS);
-    const pending = this._requests.filter((candidate) => candidate.status === 'pending' && candidate.code !== undefined).length;
-    if (recent.length >= CODE_REQUESTS_PER_CLIENT || pending >= CODE_REQUESTS_PENDING_MAX) {
+    const pendingCodes = new Set(this._requests
+      .filter((candidate) => candidate.status === 'pending' && candidate.code !== undefined)
+      .map((candidate) => candidate.code));
+    if (recent.length >= CODE_REQUESTS_PER_CLIENT || pendingCodes.size >= CODE_REQUESTS_PENDING_MAX) {
       throw new AppException(API_ERROR_CODES.tooManyAttempts, 'Too many pairing requests, try again later', HttpStatus.TOO_MANY_REQUESTS);
     }
+    let code: string;
+    do {
+      code = Array.from({ length: PAIRING_CODE_LENGTH }, () => PAIRING_CODE_ALPHABET[randomInt(PAIRING_CODE_ALPHABET.length)]).join('');
+    } while (pendingCodes.has(code));
+    const confirmations = this.confirmations(code);
+    const confirm = confirmAdapter === undefined
+      ? confirmations
+      : confirmations.filter((entry) => entry.adapter === confirmAdapter);
+    if (confirm.length === 0) {
+      throw new AppException(API_ERROR_CODES.invalidCommand, 'Pairing confirmation provider is unavailable');
+    }
     this._codeRequestsByClient.set(clientKey, [...recent, now]);
-    const code = Array.from({ length: PAIRING_CODE_LENGTH }, () => PAIRING_CODE_ALPHABET[randomInt(PAIRING_CODE_ALPHABET.length)]).join('');
-    const request: PairingRequest = { id: randomBytes(16).toString('base64url'), via: 'local', userAgent, createdAt: now, status: 'pending', code };
+    const request: PairingRequest = { id: randomBytes(16).toString('base64url'), via, userAgent, createdAt: now, status: 'pending', code, confirmAdapter };
     this._requests.push(request);
     this.changed$.next();
-    this.events$.next({ type: 'requested', via: 'local', userAgent });
-    return { requestId: request.id, code };
+    this.events$.next({ type: 'requested', via, userAgent });
+    return { requestId: request.id, code, confirm };
   }
 
   /**
@@ -163,7 +225,17 @@ export class PairingService {
     const label = `${LOCAL_BROWSER_LABEL} · ${browser === 'Невідомий пристрій' ? 'браузер' : browser}`;
     const existing = this._devices.findOne({ label, via: 'local' }, { select: ['id'] });
     if (existing) return existing.id;
-    const dto: CreateDeviceDto = { tokenHash: sha256(randomBytes(32).toString('base64url')), userAgent, createdAt: new Date().toISOString(), via: 'local', label };
+    const now = new Date().toISOString();
+    const dto: CreateDeviceDto = {
+      tokenHash: sha256(randomBytes(32).toString('base64url')),
+      userAgent,
+      createdAt: now,
+      via: 'local',
+      label,
+      controlAllowedAt: now,
+      pairedBy: 'local',
+      externalId: null,
+    };
     return this._devices.create(dto).id;
   }
 
@@ -176,15 +248,16 @@ export class PairingService {
   }
 
   /** Запити, на які Mac ще не відповів. */
-  pendingRequests(): { id: string; via: DevicePairingMode; userAgent: string | null; createdAt: string; expiresAt: string; code?: string }[] {
+  pendingRequests(): Omit<DevicePairingRequest, 'name'>[] {
     this._prune();
     return this._requests
       .filter((request) => request.status === 'pending')
-      .map(({ id, via, userAgent, createdAt, code }) => ({
+      .map(({ id, via, userAgent, createdAt, code, claimedBy }) => ({
         id,
         via,
         userAgent,
         code,
+        claimedBy,
         createdAt: new Date(createdAt).toISOString(),
         expiresAt: new Date(createdAt + REQUEST_TTL_MS).toISOString(),
       }));
@@ -195,27 +268,76 @@ export class PairingService {
     this._answer(id, true);
   }
 
+  claim(dto: ClaimPairingDto): ClaimPairingResult {
+    this._prune();
+    const now = Date.now();
+    const claimsBlocked = now < this._claimsBlockedUntil;
+    if (!dto.isOwner && claimsBlocked) return { status: 'notFound' };
+    const given = Buffer.from(dto.code);
+    let request: PairingRequest | undefined;
+    for (const candidate of this._requests) {
+      if (candidate.status !== 'pending' || candidate.code === undefined) continue;
+      if (candidate.confirmAdapter && candidate.confirmAdapter !== dto.claimant.adapter) continue;
+      const code = Buffer.from(candidate.code);
+      if (code.length === given.length && timingSafeEqual(code, given)) request = candidate;
+    }
+    if (!request || request.claimedBy) {
+      if (!claimsBlocked) this._recordClaimFailure(now);
+      return { status: 'notFound' };
+    }
+
+    const { id, userAgent } = request;
+    if (dto.isOwner) {
+      return this._answer(id, true, dto.claimant) ? { status: 'approved', userAgent } : { status: 'notFound' };
+    }
+
+    request.claimedBy = { ...dto.claimant };
+    this.changed$.next();
+    return { status: 'claimed', requestId: id, userAgent };
+  }
+
+  private _recordClaimFailure(now: number): void {
+    this._claimFailures = this._claimFailures.filter((at) => now - at < CLAIM_FAILURE_WINDOW_MS);
+    this._claimFailures.push(now);
+    if (this._claimFailures.length > CLAIM_FAILURE_LIMIT) {
+      this._claimsBlockedUntil = now + CLAIM_FAILURE_WINDOW_MS;
+      this._claimFailures = [];
+    }
+  }
+
   /** «Відхилити»: запит закривається без токена. */
   deny(id: string): void {
     this._answer(id, false);
   }
 
-  private _answer(id: string, approve: boolean): void {
+  private _answer(id: string, approve: boolean, ownerClaimant?: PairingClaimant): boolean {
     this._prune();
     const request = this._requests.find((candidate) => candidate.id === id && candidate.status === 'pending');
-    if (!request) return;
-    request.answeredAt = Date.now();
+    if (!request) return false;
+    const now = Date.now();
     if (approve) {
       const token = randomBytes(32).toString('base64url');
-      const dto: CreateDeviceDto = { tokenHash: sha256(token), userAgent: request.userAgent, createdAt: new Date().toISOString(), via: request.via };
+      const createdAt = new Date(now).toISOString();
+      const claimant = ownerClaimant ?? request.claimedBy;
+      const dto: CreateDeviceDto = {
+        tokenHash: sha256(token),
+        userAgent: request.userAgent,
+        createdAt,
+        via: request.via,
+        controlAllowedAt: ownerClaimant || !claimant ? createdAt : null,
+        pairedBy: claimant?.adapter ?? 'mac',
+        externalId: claimant?.externalId ?? null,
+      };
       request.deviceId = this._devices.create(dto).id;
       request.status = 'approved';
       request.token = token;
     } else {
       request.status = 'denied';
     }
+    request.answeredAt = now;
     this.changed$.next();
-    this.events$.next({ type: approve ? 'approved' : 'denied', via: request.via, userAgent: request.userAgent });
+    this.events$.next({ type: approve ? 'approved' : 'denied', requestId: id, via: request.via, userAgent: request.userAgent });
+    return true;
   }
 
   /** Стан запиту для пристрою, що чекає. Токен віддається лише раз, далі запит зникає. */
@@ -233,6 +355,50 @@ export class PairingService {
   /** Сполучені пристрої без хешу токена, найновіші перші. */
   devices() {
     return this._devices.findMany({}, { select: DEVICE_PUBLIC_FIELDS, order: { createdAt: 'DESC' } });
+  }
+
+  devicesByProfile(adapter: PairingAdapter, externalId: number) {
+    return this._devices.findMany({ pairedBy: adapter, externalId }, { select: DEVICE_PUBLIC_FIELDS, order: { createdAt: 'DESC' } });
+  }
+
+  countByProfile(adapter: PairingAdapter, externalId: number): number {
+    return this._devices.count({ pairedBy: adapter, externalId });
+  }
+
+  /** Пристрій має «Керування» (`controlAllowedAt` не порожній). Немає такого пристрою — ні. */
+  controlAllowed(deviceId: number): boolean {
+    const cached = this._controlByDevice.get(deviceId);
+    if (cached !== undefined) return cached;
+    const device = this._devices.findOne({ id: deviceId }, { select: ['id', 'controlAllowedAt'] });
+    const allowed = device?.controlAllowedAt != null;
+    this._controlByDevice.set(deviceId, allowed);
+    return allowed;
+  }
+
+  setControl(deviceId: number, allowed: boolean): boolean {
+    const updated = this._devices.update({ id: deviceId }, { controlAllowedAt: allowed ? new Date().toISOString() : null }) > 0;
+    if (updated) this.changed$.next();
+    return updated;
+  }
+
+  /**
+   * Своя назва пристрою (`label`); null — назва з User-Agent. Пристрій «Цей Mac» не перейменовується: його `label` —
+   * ключ, за яким `localBrowserDevice` знаходить той самий браузер при повторному вході.
+   */
+  setLabel(deviceId: number, label: string): boolean {
+    const device = this._devices.findOne({ id: deviceId }, { select: ['id', 'pairedBy'] });
+    if (!device || device.pairedBy === 'local') return false;
+    const updated = this._devices.update({ id: deviceId }, { label }) > 0;
+    if (updated) this.changed$.next();
+    return updated;
+  }
+
+  /** Перевизначення «Сесії» пристрою (хвилини); null — знову налаштування входу точки. */
+  setSession(deviceId: number, key: DeviceSessionKey, minutes: number | null): boolean {
+    const patch = key === 'idleMinutes' ? { idleMinutes: minutes } : { rememberMinutes: minutes };
+    const updated = this._devices.update({ id: deviceId }, patch) > 0;
+    if (updated) this.changed$.next();
+    return updated;
   }
 
   /** Відкликання пристрою. Touch ID питає роутер бота до виклику (`revokeDevice`, `touchId`). */

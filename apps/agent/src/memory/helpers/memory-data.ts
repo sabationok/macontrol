@@ -1,0 +1,112 @@
+import type { UiDataQuery, UiItemEntry } from '@macontrol/contracts';
+import { memoryAppBadge, memoryAppDetail, memoryBars, memoryDonut, memoryEventItems, memoryGroupDetail, memoryNotice } from './memory-view';
+import type { MemoryRowTrendLookup } from './memory-group-view';
+import { memoryTopLive } from './memory-top';
+import type { MemoryClosePolicy, MemoryView } from '../types/memory-view.types';
+
+/**
+ * Значення джерела — пропи одного вузла, а вузол обирає свою частину запитом `part`: клієнт кладе `value` у вузол як є.
+ * Частини рахуються ліниво: графік і рядки з трендами не рахуються, поки їх не попросили.
+ */
+export type MemoryParts = Record<string, () => unknown>;
+
+/** Частина за запитом; невідома частина або `null` у запиті — `null` (вузол показує «немає даних»). */
+export function memoryPart(parts: MemoryParts, query: UiDataQuery): unknown {
+  const read = typeof query.part === 'string' ? parts[query.part] : undefined;
+  return read ? read() : null;
+}
+
+const str = (value: unknown): string => (typeof value === 'string' ? value : '');
+
+export interface MemoryOverviewContext {
+  view: MemoryView;
+  close: MemoryClosePolicy;
+  filter: { count: number | null; minBytes: number };
+}
+
+/** `memory.overview`: плашка, смужки, «Найбільше їдять» списком і колом. Заміру немає — смужки, список і коло `null`. */
+export function memoryOverviewParts({ view, close, filter }: MemoryOverviewContext): MemoryParts {
+  const bars = memoryBars(view);
+  const top = () => {
+    if (!view.sample) return null;
+    const badges = new Map(view.sample.top.map((app) => [app.key, memoryAppBadge(view, app)]));
+    return memoryTopLive(view.sample.top, (key) => badges.get(key) ?? {}, close, filter);
+  };
+  const entries = (scope: 'web' | 'mac') => () => {
+    const live = top();
+    return live ? { items: live[scope] as UiItemEntry[] } : null;
+  };
+  return {
+    notice: () => memoryNotice(view),
+    used: () => bars?.used ?? null,
+    swap: () => bars?.swap ?? null,
+    compressed: () => bars?.compressed ?? null,
+    'top.web': entries('web'),
+    'top.mac': entries('mac'),
+    'top.more': () => {
+      const more = top()?.more;
+      return typeof more === 'string' ? { label: more } : null;
+    },
+    'top.donut': () => {
+      if (!view.sample) return null;
+      const donut = memoryDonut(view) as { slices: unknown[]; total: number; center: string; caption: string; free: string };
+      return { slices: donut.slices, total: donut.total, center: donut.center, caption: donut.caption, restValueLabel: donut.free };
+    },
+  };
+}
+
+function summaryParts(detail: Record<string, unknown>): MemoryParts {
+  const tile = detail.tile as { bytes: string; processes: string; uptime: string };
+  return {
+    'tile.bytes': () => ({ value: tile.bytes }),
+    'tile.processes': () => ({ value: tile.processes }),
+    'tile.uptime': () => ({ value: tile.uptime }),
+  };
+}
+
+/** `memory.app` `{ key, part }`: плитки, графік, процеси групами списком і колом. Програми немає в замірі — `null`. */
+export function memoryAppParts(view: MemoryView, query: UiDataQuery, now: number, stats: (key: string, now: number) => unknown): MemoryParts | null {
+  const app = view.sample?.top.find((candidate) => candidate.key === str(query.key));
+  if (!app) return null;
+  const detail = memoryAppDetail(app, view.sample?.totalBytes ?? 0, now);
+  return {
+    ...summaryParts(detail),
+    stats: () => ({ periods: stats(app.key, now) }),
+    'groups.footer': () => ({ footer: detail.footer }),
+    'groups.list': () => ({ items: detail.groups }),
+    'groups.donut': () => ({ slices: detail.slices, center: detail.total, caption: detail.totalHint }),
+  };
+}
+
+/** `memory.group` `{ key, group, part }`: плитки, графік, склад, процеси списком і колом; тренди рядків — лише тут. */
+export function memoryGroupParts(
+  view: MemoryView,
+  query: UiDataQuery,
+  now: number,
+  stats: (appKey: string, groupKey: string, now: number) => unknown,
+  rowTrend: MemoryRowTrendLookup,
+): MemoryParts | null {
+  const app = view.sample?.top.find((candidate) => candidate.key === str(query.key));
+  if (!app) return null;
+  const groupKey = str(query.group);
+  const detail = memoryGroupDetail(app, groupKey, now, rowTrend);
+  if (!detail) return null;
+  return {
+    ...summaryParts(detail),
+    stats: () => ({ periods: stats(app.key, groupKey, now) }),
+    own: () => ({ value: detail.own, hint: detail.ownHint }),
+    tooling: () => ({ value: detail.tooling, hint: detail.toolingHint }),
+    'processes.list': () => ({ items: detail.items }),
+    'processes.donut': () => ({ slices: detail.slices, center: detail.total, caption: detail.totalHint }),
+  };
+}
+
+/** `memory.events`: рядки «Історії». */
+export function memoryEventsValue(view: MemoryView): { items: unknown[] } {
+  return { items: memoryEventItems(view) };
+}
+
+/** Назви програм і їхніх груп для заголовка сторінки-шаблону (`memory.view.names`): рядки, не числа. */
+export function memoryNames(view: MemoryView): Record<string, { title: string; groups: Record<string, string> }> {
+  return Object.fromEntries((view.sample?.top ?? []).map((app) => [app.key, { title: app.title, groups: Object.fromEntries(app.groups.map((group) => [group.key, group.title])) }]));
+}

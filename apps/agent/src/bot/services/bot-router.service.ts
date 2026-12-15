@@ -4,7 +4,7 @@ import { DiscoveryService, MetadataScanner, Reflector } from '@nestjs/core';
 import { ExternalContextCreator, type ParamsFactory } from '@nestjs/core/helpers/external-context-creator';
 import { API_ERROR_CODES } from '../../common/app-exception';
 import { OwnerProofService } from '../../owner-proof';
-import { BOT_ACTION_METADATA, BOT_ACTION_TOUCH_ID_METADATA, BOT_CONTEXT_TYPE, BOT_METADATA, BOT_SCREEN_METADATA } from '../constants/bot-metadata';
+import { BOT_ACTION_METADATA, type BotActionMetadata, BOT_CONTEXT_TYPE, BOT_METADATA, BOT_SCREEN_METADATA } from '../constants/bot-metadata';
 import type { BotArgs } from '../types/bot-args.types';
 import type { BotMenu } from '../types/bot-menu.types';
 import type { BotNamespace } from '../types/bot-options.types';
@@ -46,13 +46,17 @@ export class BotRouterService implements OnModuleInit {
       const { instance, metatype } = wrapper;
       if (!instance || !metatype || !wrapper.isDependencyTreeStatic()) continue;
       const meta = this._reflector.get<BotNamespace | undefined>(BOT_METADATA, metatype);
-      if (meta) this._register(meta, instance as object);
+      if (meta) this._collectRoutes(meta, instance as object);
     }
   }
 
   /** Namespace-и бота в порядку реєстрації: для меню команд і стартового екрана. */
   namespaces(bot: string): BotNamespace[] {
     return [...(this._bots.get(bot)?.values() ?? [])].map((routes) => routes.meta);
+  }
+
+  hasRootScreen(bot: string, namespace: string): boolean {
+    return this._routes(bot, namespace)?.screens.has('') ?? false;
   }
 
   hasAction(bot: string, namespace: string, name: string): boolean {
@@ -91,7 +95,7 @@ export class BotRouterService implements OnModuleInit {
     return this._bots.get(bot)?.get(namespace);
   }
 
-  private _register(meta: BotNamespace, instance: object) {
+  private _collectRoutes(meta: BotNamespace, instance: object) {
     const namespaces = this._bots.get(meta.bot) ?? new Map<string, NamespaceRoutes>();
     this._bots.set(meta.bot, namespaces);
     if (namespaces.has(meta.namespace)) throw new Error(`Duplicate @Bot namespace ${meta.bot}:${meta.namespace}`);
@@ -101,7 +105,7 @@ export class BotRouterService implements OnModuleInit {
     const prototype = Object.getPrototypeOf(instance) as Record<string, (...args: unknown[]) => unknown>;
     for (const methodName of this._scanner.getAllMethodNames(prototype)) {
       const method = prototype[methodName];
-      const action = this._reflector.get<string | undefined>(BOT_ACTION_METADATA, method);
+      const action = this._reflector.get<BotActionMetadata | undefined>(BOT_ACTION_METADATA, method);
       const screen = this._reflector.get<string | undefined>(BOT_SCREEN_METADATA, method);
       if (action === undefined && screen === undefined) continue;
       const handler = this._contextCreator.create(
@@ -116,9 +120,8 @@ export class BotRouterService implements OnModuleInit {
         BOT_CONTEXT_TYPE,
       ) as Handler;
       if (action !== undefined) {
-        this._add(routes.actions, action, handler, meta, 'action');
-        const touchId = this._reflector.get<string | undefined>(BOT_ACTION_TOUCH_ID_METADATA, method);
-        if (touchId !== undefined) routes.touchId.set(action, touchId);
+        this._add(routes.actions, action.name, handler, meta, 'action');
+        if (action.touchId) routes.touchId.set(action.name, action.touchId);
       }
       if (screen !== undefined) this._add(routes.screens, screen, handler, meta, 'screen');
     }

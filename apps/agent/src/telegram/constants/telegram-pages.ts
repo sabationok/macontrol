@@ -1,0 +1,10 @@
+export const TELEGRAM_PAGE = 'telegram';
+export const TELEGRAM_BOT_SECTION = 'telegram.bot';
+export const TELEGRAM_MANAGER_SECTION = 'telegram.manager';
+export const TELEGRAM_OVERVIEW_PAGE = 'telegram.bot.overview';
+export const TELEGRAM_CHATS_PAGE = 'telegram.bot.chats';
+export const TELEGRAM_COMMANDS_PAGE = 'telegram.bot.commands';
+export const TELEGRAM_NOTIFICATIONS_PAGE = 'telegram.bot.notifications';
+export const TELEGRAM_STATS_PAGE = 'telegram.bot.stats';
+export const TELEGRAM_SETTINGS_PAGE = 'telegram.bot.settings';
+export const TELEGRAM_TOPIC_NOTIFICATIONS_PAGE = 'telegram.manager.notifications';

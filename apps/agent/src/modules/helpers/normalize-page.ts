@@ -36,6 +36,14 @@ export function normalizePage(page: UiPage, onNode?: OnPageNode): UiPageLayout {
       if (node.type === 'section') {
         const { id: _id, children, ...props } = node;
         walk(children, add(id, parent.id, props));
+      } else if (node.type === 'drillList') {
+        const { id: _id, items, ...props } = node;
+        const row = add(id, parent.id, props);
+        for (const { id: value, children, ...item } of items) {
+          const itemId = claim(id, `${node.id}.${value}`);
+          row.children.push(itemId);
+          walk(children, add(itemId, id, { ...item, type: 'drillItem', value }));
+        }
       } else if (node.type === 'tabs') {
         const { id: _id, tabs, ...props } = node;
         const row = add(id, parent.id, props);
@@ -52,7 +60,7 @@ export function normalizePage(page: UiPage, onNode?: OnPageNode): UiPageLayout {
     }
   };
 
-  const root = add(page.id, null, { type: 'page' });
+  const root = add(page.id, null, { type: 'page', ...(page.filter ? { filter: page.filter } : {}) });
   walk(page.children, root);
 
   const rev = createHash('sha1').update(JSON.stringify(rows)).digest('hex').slice(0, 16);

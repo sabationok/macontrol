@@ -2,7 +2,7 @@ import { defineProps } from '@macontrol/contracts';
 import type { UiList, UiPage } from '@macontrol/contracts';
 import { RELAY_SESSIONS_PAGE } from '../constants/relay-settings';
 
-/** «Сесії»: viewer-и, що підключались до кімнати webhooxy. Рядки — з `live.relay.sessions`. */
+/** «Сесії»: viewer-и, що підключались до кімнати webhooxy. Рядки — з `relay.view.sessions`. */
 export function buildRelaySessionsPage(): UiPage {
   return {
     id: RELAY_SESSIONS_PAGE,
@@ -18,7 +18,7 @@ export function buildRelaySessionsPage(): UiPage {
         type: 'section',
         title: 'Сесії',
         children: [
-          { id: 'viewers', type: 'list', items: [], empty: 'Ще ніхто не підключався', bind: defineProps<UiList>({ items: 'live.relay.sessions' }) },
+          { id: 'viewers', type: 'list', items: [], empty: 'Ще ніхто не підключався', bind: defineProps<UiList>({ items: 'relay.view.sessions' }) },
         ],
       },
     ],

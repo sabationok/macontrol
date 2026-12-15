@@ -5,7 +5,7 @@ import { RELAY_PAGE } from '../constants/relay-settings';
 /**
  * Головна вкладка Webhooxy: стан host-а, URL і зауваги про ключі. Самі ключі — нативна форма SwiftUI над цією сторінкою. Ліміти, трекінг і сесії — дочірні вкладки; сповіщення — Telegram → Сповіщення.
  * Перемикач модуля — тут; чи агент з ним працює, вмикають на Огляді Агента (перемикач «Webhooxy»). Стан, сесії й
- * підключення — з `live.relay.*` (`relayLive`).
+ * підключення — з `relay.view.*` (`relayView`).
  */
 export function buildRelayPage(enabledNode: UiNode): UiPage {
   return {
@@ -21,7 +21,7 @@ export function buildRelayPage(enabledNode: UiNode): UiPage {
         id: 'host',
         type: 'section',
         title: 'Host',
-        footer: 'Проксі до Web UI: агент тримає кімнату в webhooxy, Web UI підключається до неї за квитком. Працює, коли модуль увімкнено і на Огляді Агента ввімкнено «Webhooxy».',
+        footer: 'Проксі до Web UI: агент тримає кімнату в Webhooxy, Web UI підключається до неї за квитком. Працює, коли модуль увімкнено і на Огляді Агента ввімкнено «Webhooxy».',
         children: [
           enabledNode,
           {
@@ -29,23 +29,23 @@ export function buildRelayPage(enabledNode: UiNode): UiPage {
             type: 'item',
             title: 'Host',
             status: { label: '—', tone: 'gray' },
-            bind: defineProps<UiItem>({ status: 'live.relay.host.status', comment: 'live.relay.host.comment' }),
+            bind: defineProps<UiItem>({ status: 'relay.view.host.status', comment: 'relay.view.host.comment' }),
           },
-          { id: 'viewers', type: 'row', label: 'Сесій зараз', value: '0', bind: defineProps<UiRow>({ value: 'live.relay.viewers' }) },
+          { id: 'viewers', type: 'row', label: 'Сесій зараз', value: '0', bind: defineProps<UiRow>({ value: 'relay.view.viewers' }) },
           // Підключення: URL webhooxy цього stage і чого бракує. Значення секретів тут не показуються.
           {
             id: 'url',
             type: 'row',
             label: 'URL',
-            show: showUnless('live.relay.url', 'null'),
-            bind: defineProps<UiRow>({ value: 'live.relay.url.value', hint: 'live.relay.url.hint' }),
+            show: showUnless('relay.view.url', 'null'),
+            bind: defineProps<UiRow>({ value: 'relay.view.url.value', hint: 'relay.view.url.hint' }),
           },
           {
             id: 'missing',
             type: 'row',
             label: 'Бракує',
-            show: showUnless('live.relay.missing', 'null'),
-            bind: defineProps<UiRow>({ value: 'live.relay.missing.value', hint: 'live.relay.missing.hint' }),
+            show: showUnless('relay.view.missing', 'null'),
+            bind: defineProps<UiRow>({ value: 'relay.view.missing.value', hint: 'relay.view.missing.hint' }),
           },
           // TODO(webhooxy): сюди рядок «Токен воркспейсу» (стан, «Змінити» з формою, Touch ID), як «Ключ JWT» на
           // «Web UI → Вхід». Поки токен задається на «Підключенні» → «Ключі аппки».

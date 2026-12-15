@@ -1,13 +1,12 @@
 import { defineProps } from '@macontrol/contracts';
-import type { UiDonut, UiList, UiPage, UiPageInfo, UiRow } from '@macontrol/contracts';
-import { MEMORY_APP_PAGE, MEMORY_GROUP_PAGE, MEMORY_GROUP_PARAMS, MEMORY_MODULE } from '../constants/memory';
-
-const live = (field: string) => `live.memory.apps.{key}.group.{group}.${field}` as const;
+import type { UiPage, UiPageInfo } from '@macontrol/contracts';
+import { MEMORY_APP_PAGE, MEMORY_DATA, MEMORY_GROUP_PAGE, MEMORY_GROUP_PARAMS, MEMORY_MODULE } from '../constants/memory';
+import { memoryData, memorySummaryNodes } from './memory-app-page';
 
 /**
- * Шаблон сторінки групи процесів програми (`memory-app-group/<key>/<group>`): разом, сам застосунок проти обгорток і
- * вочерів, далі процеси списком або колом. Однакові обгортки — один рядок з лічильником. Збирається раз; назва й
- * цифри — з `live.memory.apps.<key>.group.<group>.*` за параметрами роуту. Лише web, як і сторінка програми.
+ * Шаблон сторінки групи процесів програми (`memory-app-group/<key>/<group>`): плитки, статистика, сам застосунок і
+ * вочерів, далі процеси списком або колом. Однакові обгортки — один рядок з лічильником. Збирається раз; назва зі
+ * стейту (`memory.view.names`), цифри — з джерела `memory.group` за параметрами роуту. Mac-аппка кола не малює: там лише список.
  */
 export function buildMemoryGroupPage(): UiPage {
   const id = MEMORY_GROUP_PAGE;
@@ -19,34 +18,36 @@ export function buildMemoryGroupPage(): UiPage {
     group: 'modules',
     parent: MEMORY_APP_PAGE,
     detail: true,
-    scope: 'web',
     params: [...MEMORY_GROUP_PARAMS],
-    bind: defineProps<UiPageInfo>({ title: live('title') }),
+    filter: { key: '{key}', group: '{group}' },
+    bind: defineProps<UiPageInfo>({ title: 'memory.view.names.{key}.groups.{group}' }),
     children: [
+      ...memorySummaryNodes(MEMORY_DATA.group),
       {
-        id: `${id}-now`,
+        id: 'parts',
         type: 'section',
-        title: 'Зараз',
+        title: 'Склад',
         children: [
-          { id: `${id}-total`, type: 'row', label: 'Разом', bind: defineProps<UiRow>({ value: live('total'), hint: live('totalHint') }) },
-          { id: `${id}-own`, type: 'row', label: 'Сам застосунок', bind: defineProps<UiRow>({ value: live('own'), hint: live('ownHint') }) },
-          { id: `${id}-tooling`, type: 'row', label: 'Обгортки й вочери', bind: defineProps<UiRow>({ value: live('tooling'), hint: live('toolingHint') }) },
+          { id: 'own', type: 'row', label: 'Сам застосунок', data: memoryData('group', 'own') },
+          { id: 'tooling', type: 'row', label: 'Обгортки й вочери', data: memoryData('group', 'tooling') },
         ],
       },
       {
-        id: `${id}-processes`,
+        id: 'processes',
         type: 'section',
         title: 'Процеси',
-        footer: 'Однакові обгортки (pnpm, dev-dashboard) — одним рядком з кількістю. Папка — відносно кореня проєкту.',
+        footer: 'Однакові обгортки (pnpm) — одним рядком з кількістю. Папка — відносно кореня проєкту.',
         children: [
           {
-            id: `${id}-view`,
+            id: 'view',
             type: 'tabs',
+            scope: 'web',
             tabs: [
-              { id: 'list', label: 'Список', children: [{ id: `${id}-list`, type: 'list', items: [], empty: 'Воркер ще не прислав процеси', bind: defineProps<UiList>({ items: live('items') }) }] },
-              { id: 'donut', label: 'Коло', children: [{ id: `${id}-donut`, type: 'donut', slices: [], bind: defineProps<UiDonut>({ slices: live('slices'), center: live('total'), caption: live('totalHint') }) }] },
+              { id: 'list', label: 'Список', children: [{ id: 'processes.list', type: 'list', items: [], empty: 'Воркер ще не прислав процеси', data: memoryData('group', 'processes.list') }] },
+              { id: 'donut', label: 'Коло', children: [{ id: 'processes.donut', type: 'donut', slices: [], data: memoryData('group', 'processes.donut') }] },
             ],
           },
+          { id: 'processes.list.mac', type: 'list', scope: 'mac', items: [], empty: 'Воркер ще не прислав процеси', data: memoryData('group', 'processes.list') },
         ],
       },
     ],

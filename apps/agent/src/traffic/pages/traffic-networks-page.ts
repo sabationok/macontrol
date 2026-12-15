@@ -1,12 +1,10 @@
-import { defineProps } from '@macontrol/contracts';
-import type { UiList, UiPage } from '@macontrol/contracts';
+import type { UiPage } from '@macontrol/contracts';
 import { TRAFFIC_MODULE, TRAFFIC_NETWORKS_PAGE } from '../constants/traffic';
-
-const L = 'live.traffic';
+import { trafficData } from '../helpers/traffic-data';
 
 /**
  * «Трафік → Мережі»: де Mac зараз і всі мережі, де він був. Обидва списки — компонент `list`, рядки з
- * `live.traffic.networksCurrent` / `networksKnown` (`trafficNetworksLive`); рядок відкриває сторінку мережі.
+ * джерела `traffic.networks` (частини `current` і `known`); рядок відкриває сторінку мережі.
  */
 export function buildTrafficNetworksPage(): UiPage {
   return {
@@ -17,20 +15,20 @@ export function buildTrafficNetworksPage(): UiPage {
     group: 'modules',
     children: [
       {
-        id: 'networks-now',
+        id: 'now',
         type: 'section',
         title: 'Зараз',
         children: [
-          { id: 'networks-current', type: 'list', items: [], empty: 'Mac зараз не в мережі', bind: defineProps<UiList>({ items: `${L}.networksCurrent` }) },
+          { id: 'now.current', type: 'list', items: [], empty: 'Mac зараз не в мережі', data: trafficData('networks', 'current') },
         ],
       },
       {
-        id: 'networks-known',
+        id: 'known',
         type: 'section',
         title: 'Відомі мережі',
         footer: 'Кожна мережа, де був Mac, зʼявляється тут сама. Одна мережа — один рядок, навіть якщо в неї кілька назв Wi-Fi чи точок доступу. Дві різні мережі з однаковою назвою — два рядки.',
         children: [
-          { id: 'networks-list', type: 'list', items: [], empty: 'Інших мереж ще не було', bind: defineProps<UiList>({ items: `${L}.networksKnown` }) },
+          { id: 'known.list', type: 'list', items: [], empty: 'Інших мереж ще не було', data: trafficData('networks', 'known') },
         ],
       },
     ],

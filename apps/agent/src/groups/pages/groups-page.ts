@@ -1,5 +1,5 @@
 import { defineProps, showUnless } from '@macontrol/contracts';
-import type { GroupBotRights, GroupCapability, GroupProviderManifest, LiveValue, UiItemEntry, UiItems, UiPage, UiSection, UiText } from '@macontrol/contracts';
+import type { GroupBotRights, GroupCapability, GroupProviderManifest, UiItemEntry, UiItems, UiPage, UiSection, UiText } from '@macontrol/contracts';
 import { menuItem } from '../../modules/helpers/menu-item';
 import type { ModuleContext } from '../../modules/types/mac-module';
 import { GROUP_CAPABILITY_LABEL } from '../constants/groups-capabilities';
@@ -11,14 +11,14 @@ import type { GroupsPageView } from '../types/groups-page-view.types';
 
 const action = (name: string, params?: Record<string, string>) => ({ module: GROUPS_MODULE, name, ...(params ? { params } : {}) });
 
-/** Шлях у `live.groups.*` (`groupsLive`). */
-export const groupsPath = (key: string): `live.groups.${string}` => `live.${GROUPS_MODULE}.${key}`;
+/** Шлях у `groups.view.*` (`groupsLive`). */
+export const groupsPath = (key: string): `groups.view.${string}` => `${GROUPS_MODULE}.view.${key}`;
 
 /**
- * `live.groups.binding` і `live.groups.rights` для «Груп»: картка стану групи з її діями, запити, чому кнопки сірі,
+ * `groups.view.binding` і `groups.view.rights` для «Груп»: картка стану групи з її діями, запити, чому кнопки сірі,
  * права бота і підпис під ними.
  */
-export function groupsBindingLive(view: GroupsPageView): Record<string, LiveValue> {
+export function groupsBindingLive(view: GroupsPageView): Record<string, unknown> {
   const { group, provider } = view;
   const online = group !== null && group.leftAt === null;
   const topics = view.supports('topics');
@@ -75,29 +75,28 @@ export function groupsBindingLive(view: GroupsPageView): Record<string, LiveValu
 /**
  * «Групи»: група з дозволом на публікацію, список груп без дозволу, права бота з тим, що дає кожне, налаштування доставки і адмін-кнопки. Те, чого конектор
  * не задекларував у маніфесті, видно сірим з причиною і не викликається. Лише структура: група, запити і права — з
- * `live.groups.*` (`groupsBindingLive`); конектор і його можливості — з маніфесту, він реєструється на старті.
+ * `groups.view.*` (`groupsBindingLive`); конектор і його можливості — з маніфесту, він реєструється на старті.
  */
 export function buildGroupsPage(ctx: ModuleContext, provider: GroupProviderManifest, supports: (capability: GroupCapability) => boolean): UiPage {
   const commands = supports('commands');
   return {
     id: GROUPS_PAGE,
     module: GROUPS_MODULE,
-    title: 'Групи',
+    title: 'Менеджер',
     icon: { symbol: 'person.3.fill', tone: 'accent' },
     group: 'modules',
-    // Прив'язка і топіки — справа адміна: через Vercel їх не віддаємо.
-    scope: 'local',
     children: [
       {
-        id: 'groups-binding',
+        id: 'binding',
         type: 'section',
+        scope: 'local',
         title: 'Куди публікувати',
         footer:
-          'Додайте бота адміном у супергрупу з увімкненими темами: вона з\'явиться тут. Бот у групі нічого не робить, поки ви не дозволите публікацію; дозволена група одна. Усі групи за станом — на вкладці «Список груп». Те саме — командою /groups у приватному чаті з ботом.',
+          'Додайте бота адміном у супергрупу з увімкненими темами: вона з\'явиться тут. Бот у групі нічого не робить, поки ви не дозволите публікацію; дозволена група одна. Усі групи за станом — на вкладці «Групи». Те саме — командою /groups у приватному чаті з ботом.',
         children: [
-          { id: 'groups-binding-list', type: 'items', items: [], bind: defineProps<UiItems>({ items: groupsPath('binding.items') }) },
+          { id: 'binding.list', type: 'items', items: [], bind: defineProps<UiItems>({ items: groupsPath('binding.items') }) },
           {
-            id: 'groups-buttons-reason',
+            id: 'binding.reason',
             type: 'text',
             text: '',
             tone: 'gray',
@@ -107,15 +106,17 @@ export function buildGroupsPage(ctx: ModuleContext, provider: GroupProviderManif
         ],
       },
       {
-        id: 'groups-rights',
+        id: 'rights',
         type: 'section',
+        scope: 'local',
         title: 'Права бота',
         bind: defineProps<UiSection>({ footer: groupsPath('rights.footer') }),
-        children: [{ id: 'groups-rights-list', type: 'items', items: [], bind: defineProps<UiItems>({ items: groupsPath('rights.items') }) }],
+        children: [{ id: 'rights.list', type: 'items', items: [], bind: defineProps<UiItems>({ items: groupsPath('rights.items') }) }],
       },
       {
-        id: 'groups-delivery',
+        id: 'delivery',
         type: 'section',
+        scope: 'local',
         title: 'Доставка',
         footer: 'Запасний приватний чат спрацьовує, коли відправка в групу не вдалась. Якщо групи немає зовсім, сповіщення йдуть у приватний чат завжди.',
         children: [
@@ -125,13 +126,14 @@ export function buildGroupsPage(ctx: ModuleContext, provider: GroupProviderManif
         ],
       },
       {
-        id: 'groups-capabilities',
+        id: 'capabilities',
         type: 'section',
+        scope: 'local',
         title: `Конектор ${provider.title}`,
         footer: `Ліміт провайдера: ${provider.limits.messagesPerMinute} повідомлень на хвилину в одну групу.`,
         children: [
           {
-            id: 'groups-capabilities-list',
+            id: 'capabilities.list',
             type: 'list',
             items: (Object.keys(GROUP_CAPABILITY_LABEL) as (keyof typeof GROUP_CAPABILITY_LABEL)[]).map((capability) => ({
               id: capability,

@@ -1,15 +1,16 @@
 import { defineProps, showUnless } from '@macontrol/contracts';
-import type { LiveValue, UiItem, UiNode, UiPage, UiStatusBadge } from '@macontrol/contracts';
+import { TAILSCALE_LABEL } from '../../connections';
+import type { UiItem, UiNode, UiPage, UiStatusBadge } from '@macontrol/contracts';
 import { settingControl } from '../../modules/helpers/menu-item';
 import { TAILSCALE_MODULE, TAILSCALE_PAGE } from '../constants/tailscale-settings';
 import type { TailscaleState } from '../types/tailscale-state.types';
 
-/** Шлях у `live.tailscale.*` (`tailscaleLive`). */
-const livePath = (key: string): `live.tailscale.${string}` => `live.${TAILSCALE_MODULE}.${key}`;
+/** Шлях у `tailscale.view.*` (`tailscaleView`). */
+const livePath = (key: string): `tailscale.view.${string}` => `${TAILSCALE_MODULE}.view.${key}`;
 
 /** Стан Tailscale одним рядком: від «не встановлено» до «не піднявся serve». «Web UI працює» сюди не входить: це не стан модуля. */
-function tailnetLive(state: TailscaleState, active: boolean): Record<string, LiveValue> | null {
-  const item = (label: string, tone: 'gray' | 'orange', comment?: string): Record<string, LiveValue> => ({
+function tailnetLive(state: TailscaleState, active: boolean): Record<string, unknown> | null {
+  const item = (label: string, tone: 'gray' | 'orange', comment?: string): Record<string, unknown> => ({
     status: { label, tone },
     ...(comment ? { comment } : {}),
   });
@@ -20,10 +21,10 @@ function tailnetLive(state: TailscaleState, active: boolean): Record<string, Liv
 }
 
 /**
- * `live.tailscale.*`: стан модуля (`module`: «Працює» лише коли serve справді віддає https), рядок tailnet (`tailnet`,
+ * `tailscale.view.*`: стан модуля (`module`: «Працює» лише коли serve справді віддає https), рядок tailnet (`tailnet`,
  * null — усе гаразд) і адреса (`address`, null — поки Mac не в tailnet).
  */
-export function tailscaleLive(state: TailscaleState, enabled: boolean, active: boolean): Record<string, LiveValue> {
+export function tailscaleView(state: TailscaleState, enabled: boolean, active: boolean): Record<string, unknown> {
   const module: UiStatusBadge = !enabled
     ? { label: 'Вимкнено', tone: 'gray' }
     : state.serving
@@ -39,7 +40,7 @@ export function tailscaleLive(state: TailscaleState, enabled: boolean, active: b
 /**
  * Головна вкладка Tailscale: перемикач модуля, стан tailnet і адреса. Чи йде Web UI саме через Tailscale,
  * вмикають на Огляді Агента («Віддалений доступ», перемикачі); вимкнений тут модуль там сірий. Стан і адреса — з
- * `live.tailscale.*` (`tailscaleLive`).
+ * `tailscale.view.*` (`tailscaleView`).
  */
 export function buildTailscalePage(enabledNode: UiNode): UiPage {
   const control = settingControl(enabledNode);
@@ -59,7 +60,7 @@ export function buildTailscalePage(enabledNode: UiNode): UiPage {
   return {
     id: TAILSCALE_PAGE,
     module: TAILSCALE_MODULE,
-    title: 'Tailscale',
+    title: TAILSCALE_LABEL,
     icon: { symbol: 'point.3.connected.trianglepath.dotted', tone: 'accent' },
     group: 'modules',
     scope: 'mac',
@@ -67,7 +68,7 @@ export function buildTailscalePage(enabledNode: UiNode): UiPage {
       {
         id: 'tailscale',
         type: 'section',
-        title: 'Tailscale',
+        title: TAILSCALE_LABEL,
         footer: 'Web UI і сполучення з твоїх пристроїв у tailnet з будь-якої мережі: https на *.ts.net з власним портом через tailscale serve.',
         children: [
           moduleRow,

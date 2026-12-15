@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import type { ServerCharts, ServerChartsTick, StatsPeriod, UiChart } from '@macontrol/contracts';
+import { TAILSCALE_LABEL } from '../../../connections';
+import { type ServerCharts, type ServerChartsTick, type StatsPeriod, type UiChart } from '@macontrol/contracts';
 import { MacBridgeService } from '../../../mac-bridge/services/mac-bridge.service';
 import {
   counterChartPoints,
@@ -20,7 +21,7 @@ import {
   SERVER_STARTS_STAT_NS,
 } from '../../constants/server-stats';
 
-const PATHS = { loopback: 'Цей Mac', lan: 'Wi-Fi', tailnet: 'Tailscale' };
+const PATHS = { loopback: 'Цей Mac', lan: 'Wi-Fi', tailnet: TAILSCALE_LABEL };
 const ERRORS = { '4xx': '4xx', '5xx': '5xx' };
 /** Частини MaControl на графіку процесора: замір → назва серії. */
 const MACONTROL_PARTS = { server: 'Сервер', worker: 'Воркер', app: 'Аппка' };

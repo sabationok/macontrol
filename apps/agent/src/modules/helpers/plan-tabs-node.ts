@@ -1,9 +1,11 @@
-import type { UiNode, UiOption, UiRow } from '@macontrol/contracts';
+import type { UiIcon, UiNode, UiOption, UiRow } from '@macontrol/contracts';
 
 /** Рядок вибору всередині вкладки: ключ налаштування модуля, підпис і варіанти. */
 export interface PlanTabField {
   key: string;
   label: string;
+  /** Плитка іконки тримає висоту рядка: підпис значення під назвою зʼявляється без стрибка (owner, 2026-12-10). */
+  icon: UiIcon;
   options: UiOption[];
   /**
    * Перевизначення для сесії, а не значення за замовчуванням: рядок показує діюче значення для поточного джерела
@@ -19,9 +21,10 @@ export interface PlanTabField {
 export function planTabsNode(module: string, period: PlanTabField, time: PlanTabField): UiNode {
   // Значення рядків і вкладки контроли читають зі стейту за своїм `setting` (owner, 2026-12-05).
   const row = (field: PlanTabField): UiRow => ({
-    id: `plan-${field.key}`,
+    id: `plan.${field.key}`,
     type: 'row',
     label: field.label,
+    icon: field.icon,
     control: {
       type: 'select',
       options: field.options,
@@ -32,10 +35,10 @@ export function planTabsNode(module: string, period: PlanTabField, time: PlanTab
   return {
     id: 'plan',
     type: 'tabs',
-    setting: { module, key: 'mode' },
+    setting: { module, key: 'draft.mode' },
     tabs: [
-      { id: 'period', label: 'Період', children: [row(period)] },
-      { id: 'time', label: 'Час', children: [row(time)] },
+      { id: 'duration', label: 'Період', children: [row(period)] },
+      { id: 'until', label: 'Час', children: [row(time)] },
     ],
   };
 }

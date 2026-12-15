@@ -1,5 +1,7 @@
+import { ModuleEventsModule } from './common/events/module-events.module';
 import { Module } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
+import { DebugModule } from './debug';
 import { NodesModule } from '@my-nestjs-kit/nodes';
 import { AuthModule } from './auth/auth.module';
 import { GlobalExceptionFilter } from './common/global-exception.filter';
@@ -11,10 +13,11 @@ import { StatsModule } from './stats';
 import { SecretsModule } from './secrets';
 import { WebhooksModule } from './webhooks';
 import { TailscaleModule } from './tailscale';
+import { ConnectionsModule } from './connections';
 import { ServerInfoModule } from './server-info';
 import { ProximityModule } from './proximity';
 import { TrafficModule } from './traffic';
-import { NetworksModule } from './networks';
+import { NoticesModule } from './notices';
 import { MemoryModule } from './memory';
 import { KeepersModule } from './modules/keepers/keepers.module';
 import { LogsModule } from './logs/logs.module';
@@ -40,18 +43,22 @@ import { WebStoreModule } from './web-store';
 @Module({
   imports: [
     NodesModule.forRoot(),
+    ModuleEventsModule,
     ConfigModule,
     DatabaseModule,
+    // Журнал Debug (global): рекордери каналів беруть його з будь-якого модуля.
+    DebugModule,
     MacBridgeModule,
     EnvifyModule,
     SecretsModule,
     WebStoreModule,
     StatsModule,
     WebhooksModule,
+    ConnectionsModule,
     TailscaleModule,
     ServerInfoModule,
     ProximityModule,
-    NetworksModule,
+    NoticesModule,
     TrafficModule,
     MemoryModule,
     KeepersModule,

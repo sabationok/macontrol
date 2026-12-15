@@ -6,7 +6,7 @@ import type { ModuleContext } from '../../types/mac-module';
  * для поточного живлення) або до часу з вкладки «Час».
  */
 export function plannedMinutes(ctx: ModuleContext, now: Date): number {
-  return ctx.setting<string>('mode') === 'time'
-    ? minutesUntil(ctx.setting<string>('until'), now)
-    : Number(ctx.sessionSetting<string>('minutes'));
+  return ctx.setting<string>('draft.mode') === 'until'
+    ? minutesUntil(ctx.setting<string>('draft.until'), now)
+    : ctx.sessionSetting<number>('minutes');
 }

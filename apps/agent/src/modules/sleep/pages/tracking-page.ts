@@ -13,6 +13,7 @@ export function buildSleepTrackingPage(ctx: ModuleContext, timers: () => SleepTi
   const inWindow = (window: { from: Date; to: Date }) =>
     timers().filter((timer) => new Date(timer.startedAt) >= window.from && new Date(timer.startedAt) < window.to);
   return buildStatsPage(ctx, {
+    clientPeriod: true,
     id: SLEEP_TRACKING_PAGE,
     module: 'sleep',
     title: 'Статистика',

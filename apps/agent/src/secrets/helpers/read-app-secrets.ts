@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
 import type { SecretKeyInfo, SecretSource } from '@macontrol/contracts';
+import { secretRedactor } from '../../common/log/secret-redactor';
 import { unquoteEnvValue } from '../../telegram/helpers/unquote-env-value';
 import { APP_SECRET_KEYS, type AppSecretField } from '../constants/app-secret-keys';
 
@@ -32,6 +33,7 @@ export function readEnvFile(path: string): Map<string, string> {
     const match = LINE_PATTERN.exec(line);
     if (match) values.set(match[1], unquoteEnvValue(match[2]));
   }
+  secretRedactor.registerFromEnv(Object.fromEntries(values));
   return values;
 }
 
@@ -54,6 +56,7 @@ export function readAppSecrets(envify: Readonly<Record<string, string>>, env: No
     for (const [from, get] of sources) {
       const value = names.map(get).find(Boolean);
       if (value) {
+        secretRedactor.registerSecret(names[0], value);
         values[field] = value;
         source = from;
         break;

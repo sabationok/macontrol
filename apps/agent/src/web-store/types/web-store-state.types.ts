@@ -1,5 +1,5 @@
 /** Стан підключення сервера до сховища Web UI на Vercel; його показує розділ «Web UI» на Mac. */
-export type WebStoreStatus = 'off' | 'connecting' | 'connected' | 'error';
+export type WebStoreStatus = 'off' | 'connecting' | 'connected';
 
 export interface WebStoreState {
   status: WebStoreStatus;

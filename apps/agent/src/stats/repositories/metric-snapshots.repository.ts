@@ -1,3 +1,4 @@
+import { isAdditiveStatus, statKind } from '../constants/stat-kinds';
 import { EntityRepository, LessThan, MoreThanOrEqual, SqliteRepository, type SqliteWhereBuilder, type SqliteWhereQuery } from '@my-nestjs-kit/sqlite';
 import { MetricSnapshotEntity } from '../entities/metric-snapshot.entity';
 import type { UpsertMetricSnapshotDto } from '../dto/upsert-metric-snapshot.dto';
@@ -30,7 +31,7 @@ export class MetricSnapshotsRepository extends SqliteRepository<MetricSnapshotEn
           periodStart: bucket.periodStart.toISOString(),
         };
         const existing = this.findOne(key, { select: ['metrics'] });
-        const dto: UpsertMetricSnapshotDto = { ...key, metrics: addStatMetrics(existing?.metrics ?? {}, bucket.metrics), updatedAt: at };
+        const dto: UpsertMetricSnapshotDto = { ...key, metrics: addStatMetrics(bucket.namespace, existing?.metrics ?? {}, bucket.metrics), updatedAt: at };
         this.upsert(dto, { conflict: ['namespace', 'subjectType', 'subjectId', 'seriesKey', 'granularity', 'periodStart'], update: ['metrics', 'updatedAt'] });
       }
     });
@@ -38,6 +39,7 @@ export class MetricSnapshotsRepository extends SqliteRepository<MetricSnapshotEn
 
   /** Сума клітинок value × status за бакетами. */
   sumCells(filter: StatFilter): StatCellRow[] {
+    const kind = statKind(filter.namespace);
     return this._qb('m')
       .jsonEach('v', 'm.metrics')
       .jsonEach('s', 'v.value')
@@ -45,11 +47,13 @@ export class MetricSnapshotsRepository extends SqliteRepository<MetricSnapshotEn
       .sum('s.value', 'count')
       .applyQuery(filter)
       .groupBy('m.periodStart', 'v.key', 's.key')
-      .getRawMany<StatCellRow>();
+      .getRawMany<StatCellRow>()
+      .filter((row) => isAdditiveStatus(kind, row.status));
   }
 
   /** Сума за весь діапазон з розрізом по серіях (subject, seriesKey): для лічильників з кількома вимірами. */
   sumSeries(filter: StatFilter): StatSeriesCellRow[] {
+    const kind = statKind(filter.namespace);
     return this._qb('m')
       .jsonEach('v', 'm.metrics')
       .jsonEach('s', 'v.value')
@@ -58,6 +62,7 @@ export class MetricSnapshotsRepository extends SqliteRepository<MetricSnapshotEn
       .applyQuery(filter)
       .groupBy('m.subjectType', 'm.subjectId', 'm.seriesKey', 'v.key', 's.key')
       .getRawMany<StatSeriesCellRow>()
+      .filter((row) => isAdditiveStatus(kind, row.status))
       .map((row) => ({ ...row, subjectId: row.subjectId === '' ? null : row.subjectId }));
   }
 

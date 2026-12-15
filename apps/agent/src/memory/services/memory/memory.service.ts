@@ -1,27 +1,39 @@
 import { HttpStatus, Inject, Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
-import { Subject, type Subscription } from 'rxjs';
+import { randomUUID } from 'node:crypto';
+import { Subject, Subscription } from 'rxjs';
 import { UiNotifyService } from '../../../app-state/services/ui-notify.service';
 import { API_ERROR_CODES, AppException } from '../../../common/app-exception';
 import { AGENT_CONFIG, type AgentConfig } from '../../../config/agent-config';
 import { MacWorkerService } from '../../../mac-worker/mac-worker.service';
 import type { ModuleSource } from '../../../modules/types/module-source';
 import { SettingsService } from '../../../settings/settings.service';
-import { TelegramNotificationsService } from '../../../telegram/notifications';
-import { StatsService } from '../../../stats';
-import type { UiChartPeriod } from '@macontrol/contracts';
-import { MEMORY_APP_STAT_NS, MEMORY_APP_STATS_TTL_MS, MEMORY_EVENTS_KEEP_DAYS, MEMORY_EVENTS_SHOWN, MEMORY_MODULE, MEMORY_QUIT_GRACE_SECONDS, MEMORY_STALE_MS, MEMORY_TREND_WINDOW_MS } from '../../constants/memory';
+import { ModuleEventsService } from '../../../common/events/module-events.service';
+import { DataStaleEvent } from '../../../common/events/data-stale.event';
+import { ModuleNotifyEvent } from '../../../common/events/module-notify.event';
+import { TelegramNoticeDedupeService } from '../../../telegram/notifications';
+import { gaugeChartPoints, statGaugeAverage, statPeriodStart, StatsService } from '../../../stats';
+import { MEMORY_REPORT_INTERVAL_MS, StatGranularity, type MemoryFastReport, type MemoryPlan, type MemoryReportPressure, type SettingValue, type UiChartPeriod } from '@macontrol/contracts';
+import { MEMORY_DATA, memoryDataSource, type MemoryDataName, MEMORY_APP_STAT_NS, MEMORY_APP_STATS_TTL_MS, MEMORY_EVENTS_KEEP_DAYS, MEMORY_EVENTS_SHOWN, MEMORY_GROUP_STAT_NS, MEMORY_MODULE, MEMORY_OTHERS_TITLE, MEMORY_QUIT_GRACE_SECONDS, MEMORY_ROW_STAT_NS, MEMORY_STALE_MS, MEMORY_TOTAL_SERIES, MEMORY_TOTAL_STAT_NS, MEMORY_TREND_WINDOW_MS, memoryGroupSeriesKey, memoryRowSeriesKey } from '../../constants/memory';
 import { MEMORY_NOTIFICATION, type MemoryNotificationType } from '../../constants/memory-notifications';
-import { MEMORY_OFF, MEMORY_SETTING, MEMORY_SETTINGS, MEMORY_TOP_ALL } from '../../constants/memory-settings';
-import { memoryAppStats } from '../../helpers/memory-app-stats';
+import { MEMORY_ALERT_DISABLED, MEMORY_SETTING, MEMORY_SETTINGS } from '../../constants/memory-settings';
+import { memoryAppStats, memoryGroupStats } from '../../helpers/memory-app-stats';
 import { CreateMemoryEventDto } from '../../dto/create-memory-event.dto';
 import { appTrend, type AppPoint } from '../../helpers/app-trend';
 import { formatGb } from '../../helpers/format-gb';
-import { memorySampleFromReport } from '../../helpers/memory-sample-from-report';
+import { memoryGroupRows, type MemoryRowTrend } from '../../helpers/memory-group-view';
+import { isCompleteMemorySample, memorySampleFromReport } from '../../helpers/memory-sample-from-report';
 import { PRESSURE_GENITIVE, PRESSURE_LABEL, pressureRank } from '../../helpers/pressure';
 import { MemoryEventsRepository } from '../../repositories/memory-events.repository';
 import type { MemoryEventKind } from '../../types/memory-event.types';
 import type { MemoryApp, MemoryPressure, MemorySample } from '../../types/memory-sample.types';
 import type { MemoryClosePolicy, MemoryView } from '../../types/memory-view.types';
+
+const PRESSURE_RANK: Record<MemoryReportPressure, number> = { normal: 0, warning: 1, critical: 2 };
+
+const TOTAL_FIELDS = {
+  usedBytes: 'used', cachedBytes: 'cache', compressedBytes: 'compressed', wiredBytes: 'wired',
+  freeBytes: 'free', swapUsedBytes: 'swap.used', swapTotalBytes: 'swap.total',
+} as const;
 
 const SOURCE_LABEL: Record<ModuleSource, string> = { mac: 'Mac', web: 'Web UI', telegram: 'Telegram' };
 
@@ -35,7 +47,10 @@ export class MemoryService implements OnModuleInit, OnModuleDestroy {
   /** Змінились живі значення (новий замір, подія): стейт перезбирається. */
   readonly changed$ = new Subject<void>();
   private readonly _logger = new Logger(MemoryService.name);
-  private _subscription: Subscription | null = null;
+  private readonly _subscription = new Subscription();
+  private _tracking = true;
+  private _pressure: MemoryReportPressure = 'normal';
+  private _spike: string | undefined;
   /** Звіт застарів (воркер не працює чи ще не вміє `memory`): замір прибирається. */
   private _staleTimer: NodeJS.Timeout | null = null;
   private _sample: MemorySample | null = null;
@@ -50,13 +65,16 @@ export class MemoryService implements OnModuleInit, OnModuleDestroy {
   private readonly _lastNotified = new Map<string, number>();
   private _events: MemoryView['events'] = [];
   /** Графіки програм: ключ → періоди й коли пораховано (`MEMORY_APP_STATS_TTL_MS`). */
+  private readonly _groupStats = new Map<string, { at: number; periods: UiChartPeriod[] }>();
   private readonly _appStats = new Map<string, { at: number; periods: UiChartPeriod[] }>();
+  private readonly _rowTrends = new Map<string, { at: number; trend: MemoryRowTrend | null }>();
 
   constructor(
     @Inject(AGENT_CONFIG) private readonly _config: AgentConfig,
     private readonly _repo: MemoryEventsRepository,
     private readonly _settings: SettingsService,
-    private readonly _notifications: TelegramNotificationsService,
+    private readonly _moduleEvents: ModuleEventsService,
+    private readonly _dedupe: TelegramNoticeDedupeService,
     private readonly _worker: MacWorkerService,
     private readonly _uiNotify: UiNotifyService,
     private readonly _stats: StatsService,
@@ -65,12 +83,42 @@ export class MemoryService implements OnModuleInit, OnModuleDestroy {
   onModuleInit() {
     this._repo.delete({ occurredBefore: new Date(Date.now() - MEMORY_EVENTS_KEEP_DAYS * 86_400_000).toISOString() });
     this._loadEvents();
-    this._subscription = this._worker.memory$.subscribe((report) => this._onReport(memorySampleFromReport(report, new Date())));
+    this._subscription.add(this._worker.memory$.subscribe((report) => {
+      if (!this._tracking) return;
+      if (report.spike && report.spike.id === this._spike) {
+        this._spike = undefined;
+        this.configureTracking();
+      }
+      const sample = memorySampleFromReport(report, new Date());
+      if (isCompleteMemorySample(sample)) this._onReport(sample);
+    }));
+    this._subscription.add(this._worker.memoryFast$.subscribe((report) => this._onFastReport(report)));
+    this.configureTracking();
   }
 
   onModuleDestroy() {
-    this._subscription?.unsubscribe();
+    this._subscription.unsubscribe();
     if (this._staleTimer) clearTimeout(this._staleTimer);
+  }
+
+  configureTracking() {
+    this._tracking = this._setting(MEMORY_SETTING.planEnabled) !== false;
+    if (!this._tracking) {
+      this._pressure = 'normal';
+      this._spike = undefined;
+      if (this._staleTimer) clearTimeout(this._staleTimer);
+      if (this._sample) this._setSample(null);
+    }
+    const attention = this._pressure !== 'normal';
+    const watch = String(this._setting(MEMORY_SETTING.planWatch))
+      .split(/[,\n]/).map((entry) => entry.trim()).filter(Boolean);
+    const config: MemoryPlan = {
+      fastMs: attention ? 2_000 : 5_000,
+      fullMs: attention ? 5_000 : MEMORY_REPORT_INTERVAL_MS,
+      watch,
+      spike: this._spike,
+    };
+    this._worker.configurePlugin({ id: MEMORY_MODULE, enabled: this._tracking, config });
   }
 
   view(): MemoryView {
@@ -88,7 +136,7 @@ export class MemoryService implements OnModuleInit, OnModuleDestroy {
   topFilter(): { count: number | null; minBytes: number } {
     const count = this._setting(MEMORY_SETTING.topCount);
     const min = Number(this._setting(MEMORY_SETTING.topMin));
-    return { count: count === MEMORY_TOP_ALL ? null : Number(count) || null, minBytes: Number.isFinite(min) ? min * 1024 ** 3 : 0 };
+    return { count: typeof count === 'number' && count > 0 ? count : null, minBytes: Number.isFinite(min) ? min * 1024 ** 3 : 0 };
   }
 
   /** Графік програми за періоди; перечитує статистику не частіше `MEMORY_APP_STATS_TTL_MS`. */
@@ -100,10 +148,47 @@ export class MemoryService implements OnModuleInit, OnModuleDestroy {
     return periods;
   }
 
+  groupStats(appKey: string, groupKey: string, now = Date.now()): UiChartPeriod[] {
+    const key = memoryGroupSeriesKey(appKey, groupKey);
+    const cached = this._groupStats.get(key);
+    if (cached && now - cached.at < MEMORY_APP_STATS_TTL_MS) return cached.periods;
+    const periods = memoryGroupStats(this._stats, appKey, groupKey, new Date(now));
+    this._groupStats.set(key, { at: now, periods });
+    return periods;
+  }
+
+  rowTrend(appKey: string, groupKey: string, rowId: string, now = Date.now()): MemoryRowTrend | null {
+    const seriesKey = memoryRowSeriesKey(appKey, groupKey, rowId);
+    const cached = this._rowTrends.get(seriesKey);
+    if (cached && now - cached.at < MEMORY_APP_STATS_TTL_MS) return cached.trend;
+
+    const granularity = StatGranularity.MINUTE;
+    const minute = 60_000;
+    const current = statPeriodStart(new Date(now), granularity).getTime();
+    const timeline = this._stats.timeline({
+      namespace: MEMORY_ROW_STAT_NS,
+      seriesKey,
+      granularity,
+      from: new Date(current - 59 * minute),
+      to: new Date(current + minute),
+    });
+    const points = gaugeChartPoints({
+      ...timeline,
+      points: timeline.points.filter((point) => statGaugeAverage(point.metrics, 'bytes') !== null),
+    }, 'bytes');
+    const trend = points.length < 2 ? null : {
+      fromBytes: points[0].value,
+      toBytes: points[points.length - 1].value,
+      peakBytes: Math.max(...points.map((point) => point.value)),
+    };
+    this._rowTrends.set(seriesKey, { at: now, trend });
+    return trend;
+  }
+
   /** Як закривати: скільки чекати мʼякого закриття і чи потім примусово (налаштування `close.*`). */
   closePolicy(): MemoryClosePolicy {
     const wait = Number(this._setting(MEMORY_SETTING.closeWait));
-    return { waitSeconds: Number.isFinite(wait) && wait > 0 ? wait : MEMORY_QUIT_GRACE_SECONDS, force: this._setting(MEMORY_SETTING.closeForce) !== 'false' };
+    return { waitSeconds: Number.isFinite(wait) && wait > 0 ? wait : MEMORY_QUIT_GRACE_SECONDS, force: this._setting(MEMORY_SETTING.closeForce) !== false };
   }
 
   /**
@@ -132,13 +217,50 @@ export class MemoryService implements OnModuleInit, OnModuleDestroy {
     if (this._sample) this._setSample({ ...this._sample, top: this._sample.top.filter((candidate) => candidate.key !== key) });
   }
 
+  /** Загальні показники пишемо лише з memory.fast, навіть коли тиск не змінився. */
+  private _onFastReport(report: MemoryFastReport) {
+    if (!this._tracking) return;
+    const values: Record<string, number> = {};
+    for (const key of Object.keys(TOTAL_FIELDS) as (keyof typeof TOTAL_FIELDS)[]) {
+      const value = report[key];
+      if (value !== undefined && Number.isFinite(value) && !report.unavailable?.includes(key)) {
+        values[TOTAL_FIELDS[key]] = value;
+      }
+    }
+    const pressure = report.unavailable?.includes('pressure') ? undefined : report.pressure;
+    if (pressure && Number.isFinite(PRESSURE_RANK[pressure])) values.pressure = PRESSURE_RANK[pressure];
+    if (Object.keys(values).length) {
+      const at = report.sampledAt && !report.unavailable?.includes('sampledAt') ? Date.parse(report.sampledAt) : NaN;
+      this._stats.recordGaugeSample({
+        namespace: MEMORY_TOTAL_STAT_NS, seriesKey: MEMORY_TOTAL_SERIES,
+        at: Number.isFinite(at) ? new Date(at) : new Date(), values,
+      });
+    }
+    if (!pressure || values.pressure === undefined || pressure === this._pressure) return;
+    if (PRESSURE_RANK[pressure] > PRESSURE_RANK[this._pressure]) this._spike = randomUUID();
+    this._pressure = pressure;
+    this.configureTracking();
+  }
+
   private _onReport(sample: MemorySample) {
     if (this._staleTimer) clearTimeout(this._staleTimer);
     this._staleTimer = setTimeout(() => this._setSample(null), MEMORY_STALE_MS);
     this._staleTimer.unref();
     this._track(sample);
-    // Розмір кожної програми — замір у статистику: з нього графік на її сторінці.
-    for (const app of sample.top) this._stats.recordGauge({ namespace: MEMORY_APP_STAT_NS, seriesKey: app.key, at: new Date(sample.at), values: { bytes: app.bytes } });
+    const at = new Date(sample.at);
+    for (const [key, cached] of this._rowTrends) {
+      if (at.getTime() - cached.at >= MEMORY_APP_STATS_TTL_MS) this._rowTrends.delete(key);
+    }
+    for (const app of sample.top) {
+      this._stats.recordGaugeSample({ namespace: MEMORY_APP_STAT_NS, seriesKey: app.key, at, values: { bytes: app.bytes } });
+      for (const group of app.groups) {
+        if (group.title === MEMORY_OTHERS_TITLE) continue;
+        this._stats.recordGaugeSample({ namespace: MEMORY_GROUP_STAT_NS, seriesKey: memoryGroupSeriesKey(app.key, group.key), at, values: { bytes: group.bytes } });
+        for (const row of memoryGroupRows(group)) {
+          this._stats.recordGaugeSample({ namespace: MEMORY_ROW_STAT_NS, seriesKey: memoryRowSeriesKey(app.key, group.key, row.id), at, values: { bytes: row.bytes } });
+        }
+      }
+    }
     this._evaluate(sample);
     this._setSample(sample);
   }
@@ -146,6 +268,12 @@ export class MemoryService implements OnModuleInit, OnModuleDestroy {
   private _setSample(sample: MemorySample | null) {
     this._sample = sample;
     this.changed$.next();
+    // Новий замір: змінились усі джерела, що з нього рахуються (історія подій — окремо, у `_record`).
+    for (const name of [MEMORY_DATA.overview, MEMORY_DATA.app, MEMORY_DATA.group]) this._publishStale(name);
+  }
+
+  private _publishStale(name: MemoryDataName) {
+    this._moduleEvents.publish(DataStaleEvent.type, new DataStaleEvent(memoryDataSource(name)));
   }
 
   /** Заміри для трендів: лише за вікно, лише програми, що зараз у списку. */
@@ -189,7 +317,7 @@ export class MemoryService implements OnModuleInit, OnModuleDestroy {
     if (this._elevatedSince === null) this._elevatedSince = now;
     if (rose) this._elevatedMax = level;
     const threshold = this._setting(MEMORY_SETTING.alertLevel);
-    const wanted = threshold !== MEMORY_OFF && pressureRank(level) >= pressureRank(threshold as MemoryPressure);
+    const wanted = threshold !== MEMORY_ALERT_DISABLED && pressureRank(level) >= pressureRank(threshold as MemoryPressure);
     // Новий підйом — завжди сповіщення (якщо поріг дозволяє); той самий рівень — не частіше за «Повторювати».
     const sent = wanted && (rose || this._due('pressure', now)) && this._send(level === 'red' ? MEMORY_NOTIFICATION.pressureRed : MEMORY_NOTIFICATION.pressureYellow, 'pressure', now, {
       title: `${level === 'red' ? '🟥' : '🟨'} Тиск на памʼять: ${PRESSURE_LABEL[level]}`,
@@ -203,8 +331,8 @@ export class MemoryService implements OnModuleInit, OnModuleDestroy {
   /** Програма більша за «Програма більша за»: попередження не частіше за «Повторювати» на кожну програму. */
   private _evaluateBigApps(sample: MemorySample, now: number) {
     const limit = this._setting(MEMORY_SETTING.bigApp);
-    if (limit === MEMORY_OFF) return;
-    const bytes = Number(limit) * 1024 ** 3;
+    if (typeof limit !== 'number') return;
+    const bytes = limit * 1024 ** 3;
     for (const app of sample.top) {
       if (app.self || app.bytes < bytes) continue;
       const sent = this._due(`app:${app.key}`, now) && this._send(MEMORY_NOTIFICATION.bigApp, `app:${app.key}`, now, {
@@ -219,9 +347,9 @@ export class MemoryService implements OnModuleInit, OnModuleDestroy {
   /** Своп заповнений на «Своп заповнений на» відсотків. */
   private _evaluateSwap(sample: MemorySample, now: number) {
     const limit = this._setting(MEMORY_SETTING.swapAlert);
-    if (limit === MEMORY_OFF || sample.swapTotalBytes <= 0) return;
+    if (typeof limit !== 'number' || sample.swapTotalBytes <= 0) return;
     const percent = (sample.swapUsedBytes / sample.swapTotalBytes) * 100;
-    if (percent < Number(limit)) {
+    if (percent < limit) {
       this._lastNotified.delete('swap');
       return;
     }
@@ -242,7 +370,10 @@ export class MemoryService implements OnModuleInit, OnModuleDestroy {
   /** Шле подію в месенджери; чи її приймати, вирішує кожен месенджер сам (перемикач на «Сповіщеннях»). */
   private _send(type: MemoryNotificationType, key: string, now: number, message: { title: string; body?: string; fields: Record<string, string | number> }): boolean {
     this._lastNotified.set(key, now);
-    this._notifications.notify({ source: MEMORY_MODULE, type, ...message });
+    // Те саме попередження після рестарту: «Повторювати не частіше» переживає його (SQLite), у журнал воно теж не йде.
+    const dedupe = { key: `${MEMORY_MODULE}.${type}|${key}`, windowSec: Number(this._setting(MEMORY_SETTING.repeat)) * 60 };
+    if (this._dedupe.isRecent(dedupe, now)) return false;
+    this._moduleEvents.notify(new ModuleNotifyEvent({ source: MEMORY_MODULE, type, ...message, dedupe }));
     return true;
   }
 
@@ -257,6 +388,7 @@ export class MemoryService implements OnModuleInit, OnModuleDestroy {
     };
     this._repo.create(dto);
     this._loadEvents();
+    this._publishStale(MEMORY_DATA.events);
   }
 
   private _loadEvents() {
@@ -264,8 +396,8 @@ export class MemoryService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** Збережене значення або за замовчуванням з визначення. */
-  private _setting(key: string): string {
+  private _setting(key: string): SettingValue {
     const stored = this._settings.get(MEMORY_MODULE, key);
-    return String(stored ?? MEMORY_SETTINGS.find((setting) => setting.key === key)?.default);
+    return stored !== undefined ? stored : (MEMORY_SETTINGS.find((setting) => setting.key === key)?.default ?? null);
   }
 }

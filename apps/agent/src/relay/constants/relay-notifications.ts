@@ -7,6 +7,6 @@ export const RELAY_NOTIFICATIONS: TelegramNotificationSource = {
   events: [
     { type: 'status', label: 'Relay активний або ні', icon: { symbol: 'antenna.radiowaves.left.and.right', tone: 'accent' } },
     { type: 'denied', label: 'Viewer-а не пущено', icon: { symbol: 'hand.raised.fill', tone: 'accent' }, default: false },
-    { type: 'limits', label: 'webhooxy не прийняв ліміти', icon: { symbol: 'slider.horizontal.3', tone: 'accent' } },
+    { type: 'limits', label: 'Webhooxy не прийняв ліміти', icon: { symbol: 'slider.horizontal.3', tone: 'accent' } },
   ],
 };

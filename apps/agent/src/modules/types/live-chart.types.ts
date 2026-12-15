@@ -6,6 +6,8 @@ import type { StatsChartPeriod, StatsPeriodWindow } from '../../stats';
  * через неї все вікно періоду, LiveChartsService — лише поточний бакет для тіка.
  */
 export interface LiveChartSpec extends Omit<UiChart, 'type' | 'unit' | 'points'> {
+  /** Ключ у `charts.<модуль>.<ключ>` AppState: без крапок, унікальний у модулі. Без нього — id вузла. */
+  key?: string;
   period: StatsChartPeriod;
   points(window: StatsPeriodWindow): UiChartPoint[];
 }

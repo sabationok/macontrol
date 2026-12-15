@@ -1,6 +1,5 @@
 import type { SelectSetting, SettingDefinition, SwitchSetting } from '@macontrol/contracts';
-import { statsPeriodSetting } from '../../stats';
-import { GROUPS_PAGE, GROUPS_STATS_PAGE } from './groups-module';
+import { GROUPS_PAGE } from './groups-module';
 
 export const GROUPS_DELIVERY_KEY = 'delivery';
 export const GROUPS_FALLBACK_PRIVATE_KEY = 'fallbackPrivate';
@@ -56,5 +55,4 @@ export const GROUPS_UI_SETTINGS: SettingDefinition[] = [
   GROUPS_DELIVERY_SETTING,
   GROUPS_FALLBACK_PRIVATE_SETTING,
   GROUPS_COMMANDS_SETTING,
-  statsPeriodSetting(GROUPS_STATS_PAGE),
 ];

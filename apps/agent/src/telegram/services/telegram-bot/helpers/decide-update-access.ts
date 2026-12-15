@@ -2,10 +2,10 @@ import type { UpdateAccessDto } from '../dto/update-access.dto';
 import { isOwnerChat, isOwnerUser } from './is-owner-chat';
 
 /**
- * `handle` — команда чи кнопка йде далі; `topicService` — лише стан топіка в ядро груп; `refuse` — чужа кнопка,
+ * `handle` — команда чи кнопка йде далі; `pair` — лише сполучення в приватному чаті; `topicService` — лише стан топіка в ядро груп; `refuse` — чужа кнопка,
  * відповідь «Недоступно»; `silent` — нічого, навіть відповіді.
  */
-export type UpdateAccess = 'handle' | 'topicService' | 'refuse' | 'silent';
+export type UpdateAccess = 'handle' | 'pair' | 'topicService' | 'refuse' | 'silent';
 
 /**
  * Хто може говорити з ботом. Приватний чат власника — як завжди. Прив'язана група — лише власник і лише від себе
@@ -14,6 +14,7 @@ export type UpdateAccess = 'handle' | 'topicService' | 'refuse' | 'silent';
  */
 export function decideUpdateAccess(dto: UpdateAccessDto): UpdateAccess {
   if (isOwnerChat(dto.chat, dto.from, dto.ownerId)) return 'handle';
+  if (dto.chat?.type === 'private' && dto.from?.id === dto.chat.id && !dto.isCallback && dto.isPairMessage) return 'pair';
   if (dto.isBoundGroup) {
     if (dto.isTopicService) return 'topicService';
     if (dto.groupCommands && dto.senderChat === undefined && isOwnerUser(dto.from, dto.ownerId)) return 'handle';

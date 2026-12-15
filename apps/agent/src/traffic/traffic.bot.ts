@@ -2,10 +2,11 @@ import { HttpStatus } from '@nestjs/common';
 import { Bot, BotAction, BotParams, type BotParamValue } from '../bot';
 import { API_ERROR_CODES, AppException } from '../common/app-exception';
 import { MACONTROL_BOT } from '../modules/constants/macontrol-bot';
-import { TRAFFIC_LIMIT_OFF, TRAFFIC_MODULE, trafficAppKey } from './constants/traffic';
+import { TRAFFIC_LIMIT_DISABLED, TRAFFIC_MODULE, trafficAppKey } from './constants/traffic';
 import { TrafficLimitsService } from './services/traffic-limits.service';
 import { TrafficService } from './services/traffic.service';
-import { NETWORK_COST_VALUES, NETWORK_KIND_LABEL, NETWORK_KIND_NONE, NetworksService, type NetworkCost, type NetworkKind } from '../networks';
+import { NETWORK_COST_VALUES, NETWORK_KIND_LABEL, NETWORK_KIND_NONE, type NetworkCost, type NetworkKind } from './constants/networks';
+import { NetworksService } from './services/networks.service';
 
 /** Назва мережі від власника: не довша, щоб влазила в рядок меню. */
 const MAX_NETWORK_NAME = 40;
@@ -77,7 +78,7 @@ export class TrafficBot {
   setAppLimit(@BotParams('key') key: BotParamValue | undefined, @BotParams('value') value: BotParamValue | undefined) {
     const name = typeof key === 'string' ? this._appName(key) : null;
     if (!name) throw invalid('Немає такої програми');
-    if (value !== TRAFFIC_LIMIT_OFF) return this._limits.save({ app: name, limitMb: parseLimitMb(value) });
+    if (value !== TRAFFIC_LIMIT_DISABLED) return this._limits.save({ app: name, limitMb: parseLimitMb(value) });
     const existing = this._limits.list().find((limit) => limit.app === name);
     if (existing) this._limits.remove({ id: existing.id });
   }
@@ -86,7 +87,7 @@ export class TrafficBot {
   @BotAction('setLimit')
   setLimit(@BotParams('id') id: BotParamValue | undefined, @BotParams('value') value: BotParamValue | undefined) {
     if (typeof id !== 'number') throw invalid('Немає ліміту');
-    if (value === TRAFFIC_LIMIT_OFF) this._limits.remove({ id });
+    if (value === TRAFFIC_LIMIT_DISABLED) this._limits.remove({ id });
     else this._limits.resize({ id, limitMb: parseLimitMb(value) });
   }
 

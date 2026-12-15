@@ -29,13 +29,6 @@ export interface UiStatsChart {
   keys?: string[];
 }
 
-/** Фільтри сторінки статистики. `period` — ключ select-а періоду (`statsPeriodSetting(<page>)`). */
-export interface UiStatsFilters {
-  period: string;
-  subject?: boolean;
-  seriesKey?: boolean;
-}
-
 /**
  * Декларація статистики модуля для UI: не код запису, а опис того, що існує. Сторінка статистики будується з неї
  * (`buildStatsCharts`), запис лишається в сервісах модуля. Кожен ключ, який сервіс пише, задекларований тут.
@@ -45,5 +38,4 @@ export interface UiModuleStats {
   page: string;
   namespaces: UiStatsNamespace[];
   charts: UiStatsChart[];
-  filters: UiStatsFilters;
 }

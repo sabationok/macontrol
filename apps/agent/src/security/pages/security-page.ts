@@ -98,7 +98,7 @@ function channelSection(channel: SecurityChannel, policy: SecurityPolicyService)
     parent ? `Без свого значення вузол бере його від «${parent.label}».` : 'Значення для всіх каналів, де не задано своє.',
   ].filter(Boolean).join(' ');
   return {
-    id: `${channel.id}-commands`,
+    id: 'commands',
     type: 'section',
     title: channel.label,
     footer,
@@ -106,7 +106,7 @@ function channelSection(channel: SecurityChannel, policy: SecurityPolicyService)
       const own = policy.own(channel.id, group.id);
       const inherited = parent ? policy.resolve(parent.id, group.id) : null;
       return {
-        id: `${channel.id}-${group.id}`,
+        id: `commands.${group.id}`,
         type: 'row',
         label: group.label,
         control: {

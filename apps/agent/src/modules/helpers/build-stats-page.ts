@@ -1,12 +1,12 @@
 import { defineProps } from '@macontrol/contracts';
-import type { UiChart, UiChartPoint, UiIcon, UiNode, UiPage, UiRow, UiTone } from '@macontrol/contracts';
-import { STATS_PAGE_PERIODS, STATS_PERIOD_KEY, statsPeriodWindow, type StatsPagePeriod, type StatsPeriodWindow } from '../../stats';
+import type { StatePath, UiChart, UiChartPoint, UiIcon, UiNode, UiPage, UiRow, UiTone } from '@macontrol/contracts';
+import { STATS_PAGE_PERIODS, STATS_PERIOD_DEFAULT, statsPeriodWindow, type StatsPagePeriod, type StatsPeriodWindow } from '../../stats';
 import type { ModuleContext } from '../types/mac-module';
 import { formatDuration } from './format-duration';
 
 /** Графік сторінки статистики: опис вузла і точки для вікна періоду вкладки. */
 export interface StatsPageChart {
-  /** Локальний id: вузол стане `<page>-<id>-<period>`. */
+  /** Локальний id: вузол стане `<period>.<id>`, ключ стану графіка — `<page>-<id>-<period>`. */
   id: string;
   title: string;
   tone?: UiTone;
@@ -36,8 +36,8 @@ export interface StatsPageSpec {
   title: string;
   icon: UiIcon;
   scope?: UiPage['scope'];
-  /** Ключ select-а з вибраною вкладкою (`statsPeriodSetting(page, key)` у налаштуваннях модуля). */
-  periodKey?: string;
+  /** Вибір періоду належить клієнту. */
+  clientPeriod: true;
   sections: StatsPageSection[];
   /** Додаткові рядки «Підсумку» з сум (за id графіка), напр. «У середньому». Id рядка — локальний: період додається сам. */
   summary?: (totals: StatsPageTotals, window: StatsPeriodWindow) => UiRow[];
@@ -46,12 +46,11 @@ export interface StatsPageSpec {
 }
 
 /**
- * Спільний лейаут статистики й трекінгу: прилиплі вкладки періоду (Сьогодні · Дні · Тижні · Місяці) пишуть
- * налаштування сторінки; у кожній вкладці — «Підсумок» і секції графіків. Вкладки зібрані всі, тож перемикання
+ * Спільний лейаут статистики й трекінгу: прилиплі вкладки періоду (Сьогодні · Дні · Тижні · Місяці).
+ * У кожній вкладці — «Підсумок» і секції графіків. Вкладки зібрані всі, тож перемикання
  * миттєве і у вебі; графіки Mac живі (ctx.liveChart). Списки (історія) — окремою сторінкою, не тут.
  */
 export function buildStatsPage(ctx: ModuleContext, spec: StatsPageSpec): UiPage {
-  const key = spec.periodKey ?? STATS_PERIOD_KEY;
   return {
     id: spec.id,
     module: spec.module,
@@ -61,19 +60,20 @@ export function buildStatsPage(ctx: ModuleContext, spec: StatsPageSpec): UiPage 
     ...(spec.scope ? { scope: spec.scope } : {}),
     children: [
       {
-        id: `${spec.id}-period`,
+        id: 'period',
         type: 'tabs',
         sticky: true,
-        setting: { module: spec.module, key },
+        // Вкладка періоду — стан вигляду клієнта (owner, 2026-12-10): вузол несе лише початкове значення.
+        value: STATS_PERIOD_DEFAULT,
         tabs: STATS_PAGE_PERIODS.map(({ value, label }) => ({ id: value, label, children: periodNodes(ctx, spec, value) })),
       },
     ],
   };
 }
 
-/** Рядок «Підсумку»: значення — зі стейту (`live.<модуль>.summary.<сторінка>-<період>.<рядок>`). */
-function boundRow(row: UiRow, id: string, path: `live.${string}`): UiRow {
-  return { ...row, id, value: row.value ?? '—', bind: defineProps<UiRow>({ value: `${path}.${row.id}` }) };
+/** Рядок «Підсумку»: значення — зі стейту (`<модуль>.view.summary.<сторінка>-<період>.<рядок>`). */
+function boundRow(row: UiRow, id: string, path: `${string}.view.summary.${string}`): UiRow {
+  return { ...row, id, value: row.value ?? '—', bind: defineProps<UiRow>({ value: `${path}.${row.id}` as StatePath }) };
 }
 
 /** Сума точок графіка за вікно; `duration` — словом, інакше числом. */
@@ -90,14 +90,14 @@ function periodNodes(ctx: ModuleContext, spec: StatsPageSpec, period: StatsPageP
     const nodes = charts.map((chart) => {
       const { id, total: _total, points, ...node } = chart;
       if (chart.total) totalCharts.push(chart);
-      return ctx.liveChart({ ...node, id: `${spec.id}-${id}-${period}`, period, points });
+      return ctx.liveChart({ ...node, id: `${period}.${id}`, key: `${spec.id}-${id}-${period}`, period, points });
     });
     return {
-      id: `${spec.id}-${section.id}-${period}`,
+      id: `${period}.${section.id}`,
       type: 'section',
       ...(section.title ? { title: section.title } : {}),
       ...(section.footer ? { footer: section.footer } : {}),
-      children: nodes.length ? nodes : [{ id: `${spec.id}-${section.id}-${period}-empty`, type: 'text', text: section.empty ?? 'Даних немає', tone: 'gray' }],
+      children: nodes.length ? nodes : [{ id: `${period}.${section.id}.empty`, type: 'text', text: section.empty ?? 'Даних немає', tone: 'gray' }],
     };
   });
 
@@ -118,15 +118,15 @@ function periodNodes(ctx: ModuleContext, spec: StatsPageSpec, period: StatsPageP
   const totalRows = totalCharts.map((chart) =>
     boundRow(
       { id: `total-${chart.id}`, type: 'row', label: typeof chart.total === 'string' ? chart.total : chart.title },
-      `${spec.id}-total-${chart.id}-${period}`,
+      `${period}.total.${chart.id}`,
       path,
     ),
   );
   // Які додаткові рядки є, вирішує `summary` один раз; їхні значення — зі стейту.
-  const extra = compute().rows.map((row) => boundRow(row, `${spec.id}-${row.id}-${period}`, path));
+  const extra = compute().rows.map((row) => boundRow(row, `${period}.summary.${row.id}`, path));
   const rows = [...totalRows, ...extra];
   const summary: UiNode[] = rows.length
-    ? [{ id: `${spec.id}-summary-${period}`, type: 'section', title: 'Підсумок', ...(spec.footer ? { footer: spec.footer } : {}), children: rows }]
+    ? [{ id: `${period}.summary`, type: 'section', title: 'Підсумок', ...(spec.footer ? { footer: spec.footer } : {}), children: rows }]
     : [];
   return [...summary, ...sections];
 }

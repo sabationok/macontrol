@@ -14,6 +14,7 @@ const STATS: { metric: string; label: string; tone: UiTone }[] = [
 /** Telegram → Статистика: спільний лейаут статистики, графік і сума на кожен лічильник Telegram. */
 export function buildTelegramStatsPage(ctx: ModuleContext, points: (metric: string, window: StatsPeriodWindow) => UiChartPoint[]): UiPage {
   return buildStatsPage(ctx, {
+    clientPeriod: true,
     id: TELEGRAM_STATS_PAGE,
     module: 'telegram',
     title: 'Статистика',

@@ -1,17 +1,19 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { Inject, Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import type { Subscription } from 'rxjs';
+import { DataStaleEvent } from '../../common/events/data-stale.event';
+import { ModuleEventsService } from '../../common/events/module-events.service';
 import { AGENT_CONFIG, type AgentConfig } from '../../config/agent-config';
-import type { LiveValue, SettingDefinition, SettingValue, UiPage } from '@macontrol/contracts';
+import type { SettingDefinition, SettingValue, UiPage } from '@macontrol/contracts';
 import { BotRouterService } from '../../bot';
 import { BotCallsChartsService, BotJournalService } from '../../bot-journal';
 import { BOT_EVENTS_PAGE_LIMIT } from '../../bot-journal/constants/bot-journal-limits';
-import { TelegramNotificationsService } from '../../telegram/notifications';
-import { statsPeriodSetting } from '../../stats';
 import { TransportsService } from '../../transports';
 import { MACONTROL_BOT } from '../constants/macontrol-bot';
+import type { ModuleDataSource } from '../types/module-data';
+import { BOT_DATA, botDataSource } from './constants/bot-data';
 import type { MacModule, ModuleContext, StatusFields } from '../types/mac-module';
 import { AGENT_ENABLED_SETTING } from './constants/agent-enabled';
 import { BOT_NOTIFICATIONS } from './constants/bot-notifications';
-import { BOT_STATS_PAGE } from './constants/bot-stats-page';
 import { REMOTE_ACCESS_SETTINGS, remotePathOf, type RemotePath } from './constants/remote-access';
 import { botJournalLive, buildBotJournalPage } from './pages/bot-journal-page';
 import { botOverviewLive, buildBotOverviewPage } from './pages/bot-overview-page';
@@ -23,12 +25,15 @@ import { buildBotStatsPage } from './pages/bot-stats-page';
  * перемикачі самих шляхів — у модулях tailscale і relay, команди Telegram — у модулі Telegram. Сповіщення Агента реєструє в Telegram.
  */
 @Injectable()
-export class BotMacModule implements MacModule {
+export class BotMacModule implements MacModule, OnModuleInit, OnModuleDestroy {
+  private _subscription: Subscription | null = null;
   readonly id = 'bot';
   readonly title = 'Агент';
   readonly icon = { symbol: 'cpu.fill', tone: 'accent' } as const;
   readonly permissions: MacModule['permissions'] = [];
-  readonly settings: SettingDefinition[] = [AGENT_ENABLED_SETTING, ...REMOTE_ACCESS_SETTINGS, statsPeriodSetting(BOT_STATS_PAGE)];
+  readonly settings: SettingDefinition[] = [AGENT_ENABLED_SETTING, ...REMOTE_ACCESS_SETTINGS];
+
+  readonly notifications = BOT_NOTIFICATIONS;
 
   constructor(
     @Inject(AGENT_CONFIG) private readonly _config: AgentConfig,
@@ -36,10 +41,8 @@ export class BotMacModule implements MacModule {
     private readonly _journal: BotJournalService,
     private readonly _calls: BotCallsChartsService,
     private readonly _transports: TransportsService,
-    notifications: TelegramNotificationsService,
-  ) {
-    notifications.register(BOT_NOTIFICATIONS);
-  }
+    private readonly _events: ModuleEventsService,
+  ) {}
 
   pages(ctx: ModuleContext): UiPage[] {
     const proxies = this._transports.proxies();
@@ -50,13 +53,26 @@ export class BotMacModule implements MacModule {
     ];
   }
 
-  /** `live.bot.*`: стан транспортів і проксі з викликами за сьогодні, сірі шляхи «Віддаленого доступу», журнал. */
-  live(ctx: ModuleContext): Record<string, LiveValue> {
-    const proxies = this._transports.proxies();
-    return {
-      ...botOverviewLive(this._transports.list(), proxies, this._journal.metrics(), this._remoteAvailability(ctx)),
-      journal: botJournalLive(this._journal.findEvents({ pagination: { limit: BOT_EVENTS_PAGE_LIMIT } }), proxies),
-    };
+  /** `bot.view.*`: стан транспортів і проксі з викликами за сьогодні, сірі шляхи «Віддаленого доступу». */
+  view(ctx: ModuleContext): Record<string, unknown> {
+    return botOverviewLive(this._transports.list(), this._transports.proxies(), this._journal.metrics(), this._remoteAvailability(ctx));
+  }
+
+  /** Журнал викликів: рядки лише за запитом сторінки «Журнал». Не стейт. */
+  readonly data: ModuleDataSource[] = [
+    {
+      name: BOT_DATA.journal,
+      scope: 'all',
+      build: () => ({ items: botJournalLive(this._journal.findEvents({ pagination: { limit: BOT_EVENTS_PAGE_LIMIT } }), this._transports.proxies()) }),
+    },
+  ];
+
+  onModuleInit() {
+    this._subscription = this._journal.changed$.subscribe(() => this._events.publish(DataStaleEvent.type, new DataStaleEvent(botDataSource(BOT_DATA.journal))));
+  }
+
+  onModuleDestroy() {
+    this._subscription?.unsubscribe();
   }
 
   /** Недоступний шлях не вмикається й в обхід UI (Telegram, старий клієнт); вимкнути можна завжди. */

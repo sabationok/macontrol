@@ -1,15 +1,15 @@
-import { defineProps } from '@macontrol/contracts';
 import type { SessionRecord, UiList, UiPage } from '@macontrol/contracts';
 import { TRACKING_HISTORY_LIMIT } from '../constants/session-limits';
+import { AWAKE_DATA, awakeDataSource } from '../constants/awake-data';
 import { AWAKE_HISTORY_PAGE } from '../constants/awake-pages';
 import { sessionListItem } from '../helpers/session-list-item';
 
-/** `live.awake.history`: останні сесії рядками списку. */
+/** `awake.history`: останні сесії рядками списку. */
 export function awakeHistoryLive(sessions: SessionRecord[], now: Date): UiList['items'] {
   return sessions.map((session) => sessionListItem(session, now));
 }
 
-/** «Історія сесій»: список останніх сесій, окремо від графіків трекінгу. Рядки — з `live.awake.history`. */
+/** «Історія сесій»: список останніх сесій, окремо від графіків трекінгу. Рядки — з `awake.history`. */
 export function buildAwakeHistoryPage(): UiPage {
   return {
     id: AWAKE_HISTORY_PAGE,
@@ -27,7 +27,7 @@ export function buildAwakeHistoryPage(): UiPage {
             id: 'sessions',
             type: 'list',
             items: [],
-            bind: defineProps<UiList>({ items: 'live.awake.history' }),
+            data: { source: awakeDataSource(AWAKE_DATA.history) },
             empty: 'Ще не було жодної сесії',
           },
         ],

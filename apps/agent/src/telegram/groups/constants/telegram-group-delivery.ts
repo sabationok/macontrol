@@ -12,6 +12,3 @@ export const GROUP_RETRY_AFTER_CAP_MS = 60_000;
 
 /** Скільки сповіщення може чекати в черзі групи; старіше вже не шлеться в групу, а йде запасним шляхом. */
 export const GROUP_QUEUE_TTL_MS = 120_000;
-
-/** Файл із групою і топіками для скрипта Mac (`Resources/awake`), поруч із telegram.env. Секретів у ньому немає. */
-export const TELEGRAM_TOPICS_ENV_FILE = 'telegram-topics.env';

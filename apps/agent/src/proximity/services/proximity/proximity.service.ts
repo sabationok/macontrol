@@ -4,7 +4,7 @@ import type { NearbyDevice, ProximityReport, UiOption } from '@macontrol/contrac
 import { LogsService } from '../../../logs/logs.service';
 import { MacBridgeService } from '../../../mac-bridge/services/mac-bridge.service';
 import { SettingsService } from '../../../settings/settings.service';
-import { NO_DEVICE, PROXIMITY_MODULE } from '../../constants/proximity-settings';
+import { PROXIMITY_MODULE } from '../../constants/proximity-settings';
 import { PROXIMITY_LOCKS_KEEP_DAYS, PROXIMITY_RSSI_STEP, PROXIMITY_STALE_MS } from '../../constants/proximity-limits';
 import { ProximityLocksRepository } from '../../repositories/proximity-locks.repository';
 import type { ProximityConfig, ProximityState, ProximityStats } from '../../types/proximity-state.types';
@@ -71,7 +71,7 @@ export class ProximityService {
     const options = [...devices]
       .sort((a, b) => b.rssi - a.rssi)
       .map((nearby) => ({ value: nearby.id, label: `${nearby.name} · ${Math.round(nearby.rssi)} dBm` }));
-    if (device !== NO_DEVICE && !devices.some((nearby) => nearby.id === device)) {
+    if (device !== null && !devices.some((nearby) => nearby.id === device)) {
       options.unshift({ value: device, label: `${this._savedName() ?? 'Пристрій'} · не видно` });
     }
     return options;
@@ -144,7 +144,7 @@ export class ProximityService {
 
   /** Стежимо, лише коли є що й навіщо: увімкнено, вибрано пристрій, Bluetooth працює, звіт свіжий, сесія (якщо так задано). */
   private _isWatching(config: ProximityConfig, now: number): boolean {
-    if (!config.enabled || config.device === NO_DEVICE) return false;
+    if (!config.enabled || config.device === null) return false;
     if (!this._isFresh(now) || this._report?.bluetooth !== 'on') return false;
     return config.when === 'always' || this._bridge.state?.active === true;
   }
@@ -154,11 +154,11 @@ export class ProximityService {
   }
 
   private _target(config: ProximityConfig, devices: NearbyDevice[]): NearbyDevice | null {
-    return config.device === NO_DEVICE ? null : (devices.find((device) => device.id === config.device) ?? null);
+    return config.device === null ? null : (devices.find((device) => device.id === config.device) ?? null);
   }
 
   private _targetName(config: ProximityConfig, devices: NearbyDevice[]): string | null {
-    if (config.device === NO_DEVICE) return null;
+    if (config.device === null) return null;
     return this._target(config, devices)?.name ?? this._savedName();
   }
 

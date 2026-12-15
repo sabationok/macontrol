@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { randomBytes } from 'node:crypto';
 import { Subject } from 'rxjs';
-import { TelegramNotificationsService } from '../../../telegram/notifications';
+import { ModuleEventsService } from '../../../common/events/module-events.service';
+import { ModuleNotifyEvent } from '../../../common/events/module-notify.event';
 import { KEEPERS_MODULE, KEEPERS_RECENT_LIMIT } from '../constants/keepers';
 import { KEEPERS_NOTIFICATION } from '../constants/keepers-notifications';
 import type { CreateKeeperRequestDto } from '../dto/create-keeper-request.dto';
@@ -29,7 +30,7 @@ export class KeeperRequestsService {
   constructor(
     private readonly _requests: KeeperRequestsRepository,
     private readonly _rules: KeeperRulesService,
-    private readonly _notifications: TelegramNotificationsService,
+    private readonly _events: ModuleEventsService,
   ) {}
 
   /** Запити, що чекають відповіді власника. */
@@ -63,7 +64,7 @@ export class KeeperRequestsService {
     const created = this._requests.create({ ...dto, app, token: randomBytes(24).toString('base64url') });
     if (decision === 'allow') return { request: this._allow(created, policy), created: true };
     if (decision === 'deny') return { request: this._deny(created), created: true };
-    this._notifications.notify({
+    this._events.notify(new ModuleNotifyEvent({
       source: KEEPERS_MODULE,
       type: KEEPERS_NOTIFICATION.request,
       title: `✋ ${created.title} просить тримати Mac без сну`,
@@ -73,7 +74,7 @@ export class KeeperRequestsService {
         ...(created.holdMinutes ? { Скільки: `${created.holdMinutes} хв` } : {}),
         Звідки: created.via === 'app' ? 'запит через MaControl' : 'сам блокує сон (macOS)',
       },
-    });
+    }));
     this.changed$.next();
     return { request: created, created: true };
   }
@@ -122,13 +123,13 @@ export class KeeperRequestsService {
     if (!expired.length) return;
     this._end(expired, 'expired');
     for (const request of expired) {
-      this._notifications.notify({
+      this._events.notify(new ModuleNotifyEvent({
         source: KEEPERS_MODULE,
         type: KEEPERS_NOTIFICATION.expired,
         title: `⏱ ${request.title} більше не тримає Mac`,
         body: 'Вийшов час, який MaControl дав на цей запит.',
         fields: {},
-      });
+      }));
     }
     this.changed$.next();
   }

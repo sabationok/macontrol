@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import { secretRedactor } from '../../common/log/secret-redactor';
 import { unquoteEnvValue } from '../../telegram/helpers/unquote-env-value';
 
 const DEFAULT_PATH = join(homedir(), '.config/awake/envify.env');
@@ -14,7 +15,10 @@ export function readEnvifyToken(env: NodeJS.ProcessEnv = process.env): string | 
   try {
     const match = TOKEN_LINE.exec(readFileSync(env.MACONTROL_ENVIFY_ENV || DEFAULT_PATH, 'utf8'));
     const token = match ? unquoteEnvValue(match[1]) : '';
-    if (token) return token;
+    if (token) {
+      secretRedactor.registerSecret('ENVIFY_TOKEN', token);
+      return token;
+    }
   } catch {
     // Файлу немає: Envify не підключено.
   }

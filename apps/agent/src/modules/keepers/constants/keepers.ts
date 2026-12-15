@@ -1,3 +1,4 @@
+import { pageId } from '@macontrol/contracts';
 /** Id модуля і його сторінки. */
 export const KEEPERS_MODULE = 'keepers';
 
@@ -20,8 +21,8 @@ export const KEEPER_SYSTEM_TYPES: readonly string[] = ['PreventUserIdleSystemSle
 export const KEEPER_DISPLAY_TYPES: readonly string[] = ['PreventUserIdleDisplaySleep', 'NoDisplaySleepAssertion'];
 
 /** Сторінки «Програми» (запити й дозволи) і «Правила». */
-export const KEEPERS_APPS_PAGE = 'keepers-apps';
-export const KEEPERS_RULES_PAGE = 'keepers-rules';
+export const KEEPERS_APPS_PAGE = pageId(KEEPERS_MODULE, 'apps');
+export const KEEPERS_RULES_PAGE = pageId(KEEPERS_MODULE, 'rules');
 
 /** Як часто перевіряти, чи не вийшов час дозволеного утримання. */
 export const KEEPERS_EXPIRY_TICK_MS = 30_000;

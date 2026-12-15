@@ -1,7 +1,7 @@
 import { Inject, Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { loadavg } from 'node:os';
 import { Subject, Subscription } from 'rxjs';
-import { StatGranularity, type CpuReport, type ServerInfo, type ServerState, type ServerStats, type ServerUsage } from '@macontrol/contracts';
+import { StatGranularity, type CpuReport, type ServerInfo, type ServerProcessState, type ServerStats, type ServerUsage } from '@macontrol/contracts';
 import { AGENT_CONFIG, type AgentConfig } from '../../../config/agent-config';
 import { MacBridgeService } from '../../../mac-bridge/services/mac-bridge.service';
 import { MacWorkerService } from '../../../mac-worker/mac-worker.service';
@@ -31,7 +31,7 @@ const GAUGE_GRANULARITIES = [StatGranularity.MINUTE, StatGranularity.HOUR, StatG
 export class ServerInfoService implements OnModuleInit, OnModuleDestroy {
   /** Новий замір: AppState перезбирає гілку `server`. */
   readonly changed$ = new Subject<void>();
-  private _state: ServerState | null = null;
+  private _state: ServerProcessState | null = null;
   private readonly _startedAt = new Date().toISOString();
   private _timer?: NodeJS.Timeout;
   /** Точка відліку CPU: споживання рахуємо між знімками. Живе число «Сервера»; у статистику процесор пише воркер. */
@@ -64,7 +64,7 @@ export class ServerInfoService implements OnModuleInit, OnModuleDestroy {
   }
 
   /** Останній замір для AppState; до першого — свіжий. */
-  state(): ServerState {
+  state(): ServerProcessState {
     if (!this._state) {
       const { pid, node, stage, startedAt, usage, ports } = this.snapshot();
       this._state = { pid, node, stage, startedAt, usage, ports };
@@ -115,10 +115,10 @@ export class ServerInfoService implements OnModuleInit, OnModuleDestroy {
     this._state = { pid, node, stage, startedAt, usage, ports };
     this.changed$.next();
     const { rss, heapUsed, load } = snapshot.usage;
-    if (this._recording('memory')) this._stats.recordGauge({ namespace: SERVER_MEMORY_STAT_NS, granularities: GAUGE_GRANULARITIES, values: { rss, heap: heapUsed } });
-    if (this._recording('load')) this._stats.recordGauge({ namespace: SERVER_LOAD_STAT_NS, granularities: GAUGE_GRANULARITIES, values: { load } });
+    if (this._recording('memory')) this._stats.recordGaugeSample({ namespace: SERVER_MEMORY_STAT_NS, granularities: GAUGE_GRANULARITIES, values: { rss, heap: heapUsed } });
+    if (this._recording('load')) this._stats.recordGaugeSample({ namespace: SERVER_LOAD_STAT_NS, granularities: GAUGE_GRANULARITIES, values: { load } });
     const thermal = this._bridge.state?.thermal;
-    if (thermal && this._recording('thermal')) this._stats.recordGauge({ namespace: SERVER_THERMAL_STAT_NS, granularities: GAUGE_GRANULARITIES, values: { level: THERMAL_LEVEL[thermal] } });
+    if (thermal && this._recording('thermal')) this._stats.recordGaugeSample({ namespace: SERVER_THERMAL_STAT_NS, granularities: GAUGE_GRANULARITIES, values: { level: THERMAL_LEVEL[thermal] } });
     // Графіки освіжаються, лише коли хоч один замір записано (процесор — у `_recordCpu`).
     if ((['memory', 'load', 'thermal'] as MetricKind[]).some((kind) => this._recording(kind))) this._charts.tick();
   }
@@ -127,7 +127,7 @@ export class ServerInfoService implements OnModuleInit, OnModuleDestroy {
   private _recordCpu({ total, macontrol }: CpuReport) {
     if (!this._recording('cpu')) return;
     const { server, worker, app } = macontrol;
-    this._stats.recordGauge({ namespace: MAC_CPU_STAT_NS, granularities: GAUGE_GRANULARITIES, values: { total, server, worker, app } });
+    this._stats.recordGaugeSample({ namespace: MAC_CPU_STAT_NS, granularities: GAUGE_GRANULARITIES, values: { total, server, worker, app } });
     this._charts.tick();
   }
 
@@ -135,7 +135,7 @@ export class ServerInfoService implements OnModuleInit, OnModuleDestroy {
   private _recording(kind: MetricKind): boolean {
     const mode = this._settings.get('system', METRIC_KEYS[kind]) ?? METRICS_TRACKING.session;
     if (mode === METRICS_TRACKING.always) return true;
-    if (mode === METRICS_TRACKING.off) return false;
+    if (mode === METRICS_TRACKING.disabled) return false;
     const mac = this._bridge.state;
     return mac?.active === true || !!mac?.sleepAt;
   }

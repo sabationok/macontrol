@@ -1,5 +1,6 @@
+import { WEB_AUTH_NOTIFICATIONS } from './constants/web-auth-notifications';
 import { Inject, Injectable } from '@nestjs/common';
-import type { LiveValue, UiNode, UiPage } from '@macontrol/contracts';
+import type { UiNode, UiPage } from '@macontrol/contracts';
 import { AGENT_CONFIG, AgentConfig } from '../config/agent-config';
 import { describeUserAgent } from '../devices/helpers/describe-user-agent';
 import { DevicesBridgeService } from '../devices/services/devices-bridge.service';
@@ -14,19 +15,22 @@ import { DashboardPasswordService, EntryLoginSettingsService, WebSessionsService
 import { WebStoreService } from '../web-store';
 import { WebUiAddressesService } from './services/web-ui-addresses.service';
 import { WEB_UI_ICON, WEB_UI_MODULE } from './constants/web-ui';
-import { WEB_UI_SETTINGS } from './constants/web-ui-settings';
-import { devicesLive } from './helpers/devices-live';
+import { devicesView } from './helpers/devices-view';
+import { deviceDicts, deviceViews } from './helpers/device-page';
+import type { ModuleDictionaries } from '../modules/types/mac-module';
+import { LinkedProfilesService } from '../devices/services/linked-profiles.service';
+import type { PairingAdapter } from '../devices/types/pairing-adapter.types';
 import { webUiDockMenu } from './helpers/web-ui-dock-menu';
 import { buildDevicesPage } from './pages/devices-page';
+import { buildDevicePage } from './pages/device-page';
 import { ConnectionsRegistry } from '../connections';
-import { buildLoginPage, sessionsLive } from './pages/login-page';
-import { WEB_UI_SESSIONS_SORT_KEY, type WebUiSessionsSort } from './constants/web-ui-settings';
+import { buildLoginPage, sessionsView } from './pages/login-page';
 import { buildNetworksPage } from './pages/networks-page';
-import { buildOverviewPage, overviewLive } from './pages/overview-page';
+import { buildOverviewPage, overviewView } from './pages/overview-page';
 import type { WebUiSnapshot, WebUiSessionRow } from './types/web-ui-snapshot.types';
 
 /**
- * Модуль «Web UI»: усе про вебінтерфейс в одному місці — адреси, збірка, вхід, довірені мережі, пристрої.
+ * Модуль «Web UI»: усе про вебінтерфейс в одному місці — адреси, збірка, вхід і пристрої.
  * Нових даних не заводить: читає сервіси, які ними вже володіють.
  */
 @Injectable()
@@ -36,7 +40,9 @@ export class WebUiMacModule implements MacModule {
   readonly description = 'Вебінтерфейс MaControl: де він відкривається, хто увійшов і які пристрої сполучені.';
   readonly icon = WEB_UI_ICON;
   readonly permissions: MacModule['permissions'] = [];
-  readonly settings: MacModule['settings'] = WEB_UI_SETTINGS;
+  readonly settings: MacModule['settings'] = [];
+
+  readonly notifications = WEB_AUTH_NOTIFICATIONS;
 
   constructor(
     @Inject(AGENT_CONFIG) private readonly _config: AgentConfig,
@@ -50,34 +56,51 @@ export class WebUiMacModule implements MacModule {
     private readonly _owner: OwnerProofService,
     private readonly _entryLogin: EntryLoginSettingsService,
     private readonly _connections: ConnectionsRegistry,
+    private readonly _profiles: LinkedProfilesService,
   ) {}
 
-  /** Адреси або їхні версії змінилися (LAN, Tailscale, запис деплою): `live.webui.addresses` і меню Dock. */
+  /** Адреси або їхні версії змінилися (LAN, Tailscale, запис деплою): `webui.view.addresses` і меню Dock. */
   get liveChanged$() {
     return merge(this._addresses.changed$, this._entryLogin.changed$, this._owner.changed$, this._secrets.changed$).pipe(map(() => undefined));
   }
 
   pages(ctx: ModuleContext): UiPage[] {
     const snapshot = this._snapshot(ctx);
-    return [buildOverviewPage(snapshot.addresses, ctx.settingNode('heartbeat'), this._connections), buildLoginPage(snapshot, ctx.settingNode(WEB_UI_SESSIONS_SORT_KEY)), buildNetworksPage(snapshot), buildDevicesPage()];
+    return [buildOverviewPage(snapshot.addresses, this._connections), buildLoginPage(), buildNetworksPage(snapshot), buildDevicesPage(), buildDevicePage()];
   }
 
-  /** `live.webui.*`: адреси і збірка, пристрої, запити й код сполучення — без перезбирання сторінок. */
-  live(ctx: ModuleContext): Record<string, LiveValue> {
+  /** `webui.device.<id>.<поле>`: дії сторінки пристрою (назва, сесія, відкликання) — по одному пристрою. */
+  dicts(): ModuleDictionaries {
+    return deviceDicts(this._devicesBridge.snapshot().devices);
+  }
+
+  /** `webui.live`: підтвердження Touch ID для захищеної дії; Mac відкриває форму, коли воно з'явилось. */
+  live(): Record<string, unknown> {
+    return { proof: (this._owner.latest ? { id: this._owner.latest.id, action: this._owner.latest.action, expiresAt: this._owner.latest.expiresAt } : null) };
+  }
+
+  /** `webui.view.*`: адреси і збірка, пристрої, запити й код сполучення — без перезбирання сторінок. */
+  view(ctx: ModuleContext): Record<string, unknown> {
     return {
-      sessions: sessionsLive(this._sessionRows(), ctx.setting<WebUiSessionsSort>(WEB_UI_SESSIONS_SORT_KEY), (key) => this._connections.label(key)) as unknown as LiveValue,
-      ...overviewLive(this._addresses.list(), this._entryLogin, this._connections),
+      sessions: sessionsView(this._sessionRows(), (key) => this._connections.label(key)),
+      ...overviewView(this._addresses.list(), this._entryLogin, this._connections),
       // Пароль і ключ JWT: рядок «Пароль і ключі» тягне стан звідси (статус, чіп, час, пункт дії).
-      password: passwordRowState(this._secretInput('dashboardPassword', this._password.isSet, 'MACONTROL_DASHBOARD_PASSWORD')) as unknown as LiveValue,
-      jwtKey: jwtRowState(this._secretInput('jwtKey', !!this._secrets.get('jwtKey'), 'MACONTROL_JWT_KEY')) as unknown as LiveValue,
-      // Підтвердження Touch ID для захищеної дії; Mac відкриває форму, коли воно з'явилось.
-      proof: (this._owner.latest ? { id: this._owner.latest.id, action: this._owner.latest.action, expiresAt: this._owner.latest.expiresAt } : null) as LiveValue,
-      ...devicesLive(this._devicesBridge.snapshot()),
+      password: passwordRowState(this._secretInput('dashboardPassword', this._password.isSet, 'MACONTROL_DASHBOARD_PASSWORD')),
+      jwtKey: jwtRowState(this._secretInput('jwtKey', !!this._secrets.get('jwtKey'), 'MACONTROL_JWT_KEY')),
+      ...devicesView(this._devicesBridge.snapshot(), (adapter, externalId) => this._profileName(adapter, externalId)),
+      device: deviceViews(this._devicesBridge.snapshot().devices, (adapter, externalId) => this._profileName(adapter, externalId), (context) => this._entryLogin.effective(context)),
     };
   }
 
   dockMenu(): UiNode[] {
     return webUiDockMenu(this._addresses.list());
+  }
+
+  /** Ім'я профілю мессенджера, що сполучив пристрій: «@username» або ім'я. Лише читання, профілі веде модуль пристроїв. */
+  private _profileName(adapter: PairingAdapter, externalId: number): string | null {
+    const profile = this._profiles.findByExternal(adapter, externalId);
+    if (!profile) return null;
+    return profile.username ? `@${profile.username}` : profile.name;
   }
 
   private _secretInput(field: 'dashboardPassword' | 'jwtKey', configured: boolean, name: string) {

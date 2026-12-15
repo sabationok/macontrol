@@ -4,4 +4,5 @@ export class FindOneWebSessionQuery {
   deviceId?: number;
   /** `false` — невідкликана. */
   revoked?: boolean;
+  entry?: string;
 }

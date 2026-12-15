@@ -1,5 +1,7 @@
 import type { SettingDefinition, UiTone } from '@macontrol/contracts';
 
+import type { MessagingPlace } from '../../../modules/types/module-messaging';
+
 /** Одна подія джерела: перемикач `events.<source>.<type>` у Telegram → Сповіщення. */
 export interface TelegramNotificationEvent {
   type: string;
@@ -7,10 +9,14 @@ export interface TelegramNotificationEvent {
   icon: { symbol: string; tone: UiTone };
   /** Без значення — увімкнено. */
   default?: boolean;
+  /** Дозволені місця й початкові значення для декларацій messaging. */
+  places?: MessagingPlace[];
+  defaults?: Partial<Record<MessagingPlace, boolean>>;
+  privateOnly?: boolean;
 }
 
 /**
- * Джерело сповіщень у Telegram: модуль реєструє себе сам і далі лише кличе `notify`.
+ * Джерело сповіщень у Telegram: модуль декларує його в маніфесті.
  * `viaMac` — події шле скрипт Mac-аппки, а не агент: перемикачі йдуть у його telegram.env.
  * `settings` — додаткові налаштування джерела (напр. «Попереджати за»), що їх показує вкладка джерела на Сповіщеннях.
  * Ключі повного вигляду (`events.<source>.<name>`), без `page`: сторінку службі Сповіщень задає сама.
@@ -20,6 +26,8 @@ export interface TelegramNotificationSource {
   id: string;
   label: string;
   viaMac?: boolean;
+  /** Назва власного топіка. null означає General, undefined зберігає стару поведінку. */
+  topicTitle?: string | null;
   privateOnly?: boolean;
   settings?: SettingDefinition[];
   events: TelegramNotificationEvent[];
@@ -29,14 +37,4 @@ export interface TelegramNotificationSource {
    * вкладки не має.
    */
   tabOf?: Record<string, string>;
-}
-
-/** Що агент хоче сказати в Telegram; формат повідомлення і перевірку перемикача робить Telegram. */
-export interface TelegramNotification {
-  source: string;
-  type: string;
-  title: string;
-  /** Звичайний текст під заголовком (напр. список змін збірки). */
-  body?: string;
-  fields: Record<string, string | number>;
 }

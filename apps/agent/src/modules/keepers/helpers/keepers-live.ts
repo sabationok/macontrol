@@ -1,32 +1,39 @@
-import type { LiveValue, MacState, UiList } from '@macontrol/contracts';
+import type { MacState, UiList } from '@macontrol/contracts';
 import { formatHhmm } from '../../../common/format-hhmm';
+import type { DataParts } from '../../helpers/data-part';
 import type { Keeper } from '../types/keeper.types';
 import { keepersSummary } from './keepers-summary';
 
 const KIND_LABEL: Record<Keeper['kind'], string> = { system: 'система', display: 'екран' };
 
 /**
- * `live.keepers.*`: усе, що на сторінці «Keepers» міняється під час роботи (хто тримає, статуси сесій, список
- * сторонніх). `keepers` — усі сторонні для списку, `counted` — ті, на кого MaControl зважає (без «Заборонити»).
- * Сторінка лише підписана на ці шляхи, тож новий процес у списку не перебудовує її.
+ * `keepers.view.*`: стан Keepers, що міняється під час роботи (хто тримає, статуси сесій). `counted` — ті сторонні,
+ * на кого MaControl зважає (без «Заборонити»). Сторінка лише підписана на ці шляхи.
  */
-export function keepersLive(mac: MacState | null, keepers: Keeper[], counted: Keeper[]): Record<string, LiveValue> {
+export function keepersLive(mac: MacState | null, counted: Keeper[]): Record<string, unknown> {
   const names = keepersSummary(mac, counted);
   const awake = mac?.active === true;
   const sleeper = mac?.sleepAt ?? null;
-  const items: UiList['items'] = keepers.map((keeper) => ({
-    id: keeper.id,
-    label: keeper.process,
-    value: KIND_LABEL[keeper.kind],
-    hint: `з ${sinceLabel(keeper.since)} · ${keeper.reason} · pid ${keeper.pid}`,
-  }));
   return {
     status: names.length > 0 ? { label: 'Не засне сам', tone: 'green' } : { label: 'Може заснути', tone: 'gray' },
     comment: names.length > 0 ? `Тримають: ${names.join(', ')}` : 'Зараз його ніхто не тримає',
     awake: { label: awake ? (mac?.until ? `до ${formatHhmm(mac.until)}` : 'йде') : 'немає', tone: awake ? 'green' : 'gray' },
     sleeper: { label: sleeper ? `засне о ${formatHhmm(sleeper)}` : 'немає', tone: sleeper ? 'indigo' : 'gray' },
-    othersTitle: `Інші процеси · ${keepers.length}`,
-    items,
+  };
+}
+
+/** Джерело `keepers.others`: заголовок з лічильником (`title`) і рядки сторонніх процесів, що тримають Mac (`items`). */
+export function keepersOthersParts(keepers: Keeper[]): DataParts {
+  return {
+    title: () => ({ title: `Інші процеси · ${keepers.length}` }),
+    items: () => ({
+      items: keepers.map<UiList['items'][number]>((keeper) => ({
+        id: keeper.id,
+        label: keeper.process,
+        value: KIND_LABEL[keeper.kind],
+        hint: `з ${sinceLabel(keeper.since)} · ${keeper.reason} · pid ${keeper.pid}`,
+      })),
+    }),
   };
 }
 

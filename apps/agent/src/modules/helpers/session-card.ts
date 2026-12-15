@@ -1,5 +1,5 @@
 import { defineProps, showUnless, showWhen } from '@macontrol/contracts';
-import type { SessionCardState, SessionPlan, SessionStartState, StatePath, UiButton, UiButtons, UiRow, UiTimer, UiTone } from '@macontrol/contracts';
+import type { SessionCardState, SessionPlan, SessionStartState, StatePath, UiButton, UiButtons, UiNotice, UiTimer, UiTimerSource, UiTone } from '@macontrol/contracts';
 import type { ModuleContext } from '../types/mac-module';
 
 /**
@@ -7,23 +7,23 @@ import type { ModuleContext } from '../types/mac-module';
  * тож layout сторінки не залежить від того, чи сесія йде.
  */
 export interface SessionStatePaths {
-  session: 'sessions.awake' | 'sessions.sleeper';
+  session: 'awake.session' | 'sleep.session';
   until: StatePath;
   from: StatePath;
 }
 
 /** Шляхи фази й залишку сесії (пауза) у гілці `session`. */
 export function sessionPhasePaths(session: SessionStatePaths['session']) {
-  return session === 'sessions.awake'
+  return session === 'awake.session'
     ? {
-        running: showWhen('sessions.awake.phase', 'running'),
-        paused: showWhen('sessions.awake.phase', 'paused'),
-        remaining: 'sessions.awake.remainingSeconds' as const,
+        running: showWhen('awake.session.phase', 'running'),
+        paused: showWhen('awake.session.phase', 'paused'),
+        remaining: 'awake.session.remainingSeconds' as const,
       }
     : {
-        running: showWhen('sessions.sleeper.phase', 'running'),
-        paused: showWhen('sessions.sleeper.phase', 'paused'),
-        remaining: 'sessions.sleeper.remainingSeconds' as const,
+        running: showWhen('sleep.session.phase', 'running'),
+        paused: showWhen('sleep.session.phase', 'paused'),
+        remaining: 'sleep.session.remainingSeconds' as const,
       };
 }
 
@@ -31,14 +31,14 @@ export function sessionPhasePaths(session: SessionStatePaths['session']) {
 export interface SessionRunButtons {
   module: string;
   session: SessionStatePaths['session'];
-  /** id групи, поки сесія йде; група на паузі — `<id>-paused`. */
+  /** id групи, поки сесія йде; група на паузі — `<id>.paused`. */
   id: string;
   stop: string;
 }
 
 /**
  * Таймер і кнопки сесії модуля (Awake, Sleeper): однакова поведінка, різні тексти й колір. Що з них видно, вирішує
- * стейт: `live.<module>.card` (`sessionCardLive`) і гілка сесії; layout від стану Mac не залежить.
+ * стейт: `<module>.view.card` (`sessionCardLive`) і гілка сесії; layout від стану Mac не залежить.
  */
 export interface SessionCard {
   module: string;
@@ -54,20 +54,20 @@ export interface SessionCard {
     planCaption: string;
     stop: string;
   };
+  /**
+   * Рядок «Тривалість» над «Старт» (чернетка сесії, `target: 'session'`): ключ і секунди кожного варіанта. Таймер без
+   * сесії бере тривалість звідси одразу після вибору, до запиту на сервер.
+   */
+  duration: { key: string; seconds: Record<string, number> };
 }
 
-/** Шлях `live.<module>.<key>` картки сесії. */
-function livePath(module: string, key: 'card' | 'plan' | 'start' | 'blocked'): StatePath {
-  return `live.${module}.${key}`;
-}
-
-/** Картку показано, коли `live.<module>.card` — `state`. */
-function cardShow(module: string, state: SessionCardState) {
-  return showWhen(livePath(module, 'card'), state);
+/** Шлях `<module>.view.<key>` картки сесії. */
+function viewPath(module: string, key: 'card' | 'plan' | 'start' | 'blocked'): StatePath {
+  return `${module}.view.${key}` as StatePath;
 }
 
 /**
- * Живі значення картки сесії (`live.<module>.card`, `.plan`, `.start`, `.blocked`): яку картку показати, що запустить
+ * Живі значення картки сесії (`<module>.view.card`, `.plan`, `.start`, `.blocked`): яку картку показати, що запустить
  * «Старт», чи його можна натиснути і чому ні. Дозвіл рахується тут, а не в layout: layout збирається раз, а воркер
  * звітує дозволи вже після старту сервера. Час кінця плану рахує таймер клієнта, тож щохвилини тут нічого не міняється.
  */
@@ -81,60 +81,69 @@ export function sessionCardLive(
   return { card: hasSession ? 'session' : online ? 'idle' : 'offline', plan, start, blocked };
 }
 
-/** Рядок «Сесію не запустити» з причиною (`live.<module>.blocked`); без причини його не видно. */
-export function sessionBlockedRow(module: string): UiRow {
+/**
+ * Плашка «Сесію не запустити» з причиною (`<module>.view.blocked`) згори сторінки, над карткою; без причини її не
+ * видно. Статус, а не рядок налаштувань.
+ */
+export function sessionBlockedNotice(module: string): UiNotice {
   return {
     id: 'no-permission',
-    type: 'row',
-    label: 'Сесію не запустити',
-    dot: { tone: 'red' },
-    show: showUnless(livePath(module, 'blocked'), 'null'),
-    bind: defineProps<UiRow>({ hint: livePath(module, 'blocked') }),
+    type: 'notice',
+    variant: 'warn',
+    icon: { symbol: 'lock.fill', tone: 'red' },
+    title: 'Сесію не запустити',
+    text: '',
+    show: showUnless(viewPath(module, 'blocked'), 'null'),
+    bind: defineProps<UiNotice>({ text: viewPath(module, 'blocked') }),
   };
 }
 
 /** План «Старту»: вкладка «Час» — кінець о `until`, інакше — тривалість. */
 export function sessionPlan(ctx: ModuleContext, seconds: () => number): SessionPlan {
-  return ctx.setting<string>('mode') === 'time' ? { clock: ctx.setting<string>('until') } : { seconds: seconds() };
+  return ctx.setting<string>('draft.mode') === 'until' ? { clock: ctx.setting<string>('draft.until') } : { seconds: seconds() };
 }
 
 /**
- * Три таймери, видно один: Mac офлайн — сірий «—»; без сесії — план «Старту» (тривалість і кінець за годинником
- * клієнта); поки сесія йде — відлік, кінець і початок зі стейту.
+ * Один таймер картки (owner, 2026-12-10): джерела чисел — дані, перше з умовою, що збігається зі стейтом. Сесія йде —
+ * відлік зі стейту; пауза — застиглий залишок; без сесії — план «Старту» (тривалість з форми старту, кінець за
+ * годинником клієнта); Mac офлайн — сірий «—».
  */
 export function sessionTimerNodes(card: SessionCard): UiTimer[] {
   const { paths, timerId: id, module } = card;
-  return [
-    { id: `${id}-offline`, type: 'timer', value: '—', caption: 'Mac офлайн', tone: 'gray', show: cardShow(module, 'offline') },
+  const phase = sessionPhasePaths(paths.session);
+  const sources: UiTimerSource[] = [
     {
-      id: `${id}-idle`,
-      type: 'timer',
-      value: '—',
-      planCaption: card.texts.planCaption,
-      tone: 'gray',
-      show: cardShow(module, 'idle'),
-      bind: defineProps<UiTimer>({ plan: livePath(module, 'plan') }),
-    },
-    {
-      // Йде і на паузі: на паузі `until` — null, рендерер показує застиглий `remainingSeconds`.
-      id,
-      type: 'timer',
-      value: card.texts.running,
-      untilCaption: card.texts.untilCaption,
+      when: phase.running,
       tone: card.tone,
-      show: showUnless(paths.session, 'null'),
-      bind: defineProps<UiTimer>({ until: paths.until, from: paths.from, remainingSeconds: sessionPhasePaths(paths.session).remaining }),
+      variant: { kind: 'countdown', until: paths.until, from: paths.from, caption: card.texts.untilCaption, value: card.texts.running },
     },
+    { when: phase.paused, tone: card.tone, variant: { kind: 'paused', remaining: phase.remaining } },
+    {
+      // Not «idle» but «not offline»: a stopped session goes straight to the plan, even for the one patch where the
+      // card still says `session` while the session is gone.
+      when: showUnless(viewPath(module, 'card'), 'offline'),
+      tone: 'gray',
+      variant: {
+        kind: 'plan',
+        plan: viewPath(module, 'plan'),
+        caption: card.texts.planCaption,
+        draft: { module, key: card.duration.key, target: 'session', power: 'current' },
+        seconds: card.duration.seconds,
+      },
+    },
+    { tone: 'gray', variant: { kind: 'fixed', value: '—', caption: 'Mac офлайн' } },
   ];
+  return [{ id, type: 'timer', value: '—', sources }];
 }
 
 /** «Старт» без сесії і сірий «Старт», поки Mac офлайн або бракує дозволу (недоступне видно сірим, не ховається). */
 export function sessionStartButtons(module: string, id: string): UiButtons[] {
-  const start = (disabled: boolean): UiButton => ({ id: 'start', label: 'Старт', variant: 'filled', disabled, action: { module, name: 'start' } });
-  const startShow = (state: SessionStartState) => showWhen(livePath(module, 'start'), state);
+  // Вибори рядків сесії (тривалість, розширені) до старту живуть у клієнті й ідуть разом зі «Старт» (`draft`).
+  const start = (disabled: boolean): UiButton => ({ id: 'start', label: 'Старт', variant: 'filled', disabled, draft: true, action: { module, name: 'start' } });
+  const startShow = (state: SessionStartState) => showWhen(viewPath(module, 'start'), state);
   return [
     { id, type: 'buttons', buttons: [start(false)], show: startShow('enabled') },
-    { id: `${id}-disabled`, type: 'buttons', buttons: [start(true)], show: startShow('disabled') },
+    { id: `${id}.disabled`, type: 'buttons', buttons: [start(true)], show: startShow('disabled') },
   ];
 }
 
@@ -146,7 +155,7 @@ export function sessionButtons(card: SessionCard): UiButtons[] {
   const { module, paths } = card;
   return [
     ...sessionStartButtons(module, card.buttonsId),
-    ...sessionRunButtons({ module, session: paths.session, id: `${card.buttonsId}-run`, stop: card.texts.stop }),
+    ...sessionRunButtons({ module, session: paths.session, id: `${card.buttonsId}.run`, stop: card.texts.stop }),
   ];
 }
 
@@ -160,11 +169,13 @@ export function sessionRunButtons(spec: SessionRunButtons): UiButtons[] {
     id: 'resume',
     label: 'Продовжити',
     variant: 'filled',
+    // На паузі розширені налаштування теж чернетка клієнта: йдуть разом із «Продовжити».
+    draft: true,
     action: { module, name: 'resume' },
   };
   return [
     { id: spec.id, type: 'buttons', buttons: [stop, pause], show: phase.running },
-    { id: `${spec.id}-paused`, type: 'buttons', buttons: [stop, resume], show: phase.paused },
+    { id: `${spec.id}.paused`, type: 'buttons', buttons: [stop, resume], show: phase.paused },
   ];
 }
 

@@ -1,3 +1,4 @@
+import type { InlineKeyboardMarkup } from 'telegraf/types';
 import type { GroupTarget } from '../../../groups';
 
 export class DeliverGroupMessageDto {
@@ -5,4 +6,5 @@ export class DeliverGroupMessageDto {
   /** Джерело сповіщення: за ним шукається новий топік, якщо старий видалили. */
   source!: string;
   html!: string;
+  keyboard?: InlineKeyboardMarkup;
 }

@@ -1,12 +1,10 @@
 import { ENTRY_POINTS, ENTRY_POINT_DICT, defineProps } from '@macontrol/contracts';
-import type { UiItem, UiItemEntry, UiItems, UiNode, UiPage } from '@macontrol/contracts';
+import type { UiItem, UiItemEntry, UiItems, UiNode, UiPage, UiSection } from '@macontrol/contracts';
 import { menuItem } from '../../modules/helpers/menu-item';
-import { WEB_UI_MODULE, MAC_ONLY_HINT } from '../constants/web-ui';
+import { WEB_UI_LOGIN_PAGE, WEB_UI_MODULE, MAC_ONLY_HINT } from '../constants/web-ui';
 import { formatWhen } from '../helpers/format-when';
-import { jwtRowState, passwordRowState } from '../helpers/secret-row';
 import { webUiAction } from '../helpers/web-ui-action';
-import { WEB_UI_SESSIONS_SORT_KEY, type WebUiSessionsSort } from '../constants/web-ui-settings';
-import type { WebUiSessionRow, WebUiSnapshot } from '../types/web-ui-snapshot.types';
+import type { WebUiSessionRow } from '../types/web-ui-snapshot.types';
 
 /** Підпис з'єднання `web` («тип · провайдер»): його дає `ConnectionsRegistry.label`. */
 export type ConnectionLabelOf = (key: string | null) => string | null;
@@ -15,28 +13,26 @@ const ENTRY_LABELS: Record<string, string> = Object.fromEntries(ENTRY_POINTS.map
 
 /**
  * «Вхід»: пароль і ключ JWT одним рядком кожен (стан, «Задати» / «Змінити» з інлайн-формою, лише на Mac — стан
- * тягнеться з `live.webui.password` / `live.webui.jwtKey`, тож рядок оновлюється без перезбирання сторінки), і
+ * тягнеться з `webui.view.password` / `webui.view.jwtKey`, тож рядок оновлюється без перезбирання сторінки), і
  * активні вебсесії, розкладені за каналом входу. Завершити чужу сесію можна лише з Mac.
  */
-export function buildLoginPage(snapshot: WebUiSnapshot, sortNode: UiNode): UiPage {
+export function buildLoginPage(): UiPage {
   return {
-    id: 'webui-login',
+    id: WEB_UI_LOGIN_PAGE,
     module: WEB_UI_MODULE,
     title: 'Вхід',
     icon: { symbol: 'key.fill', tone: 'orange' },
     group: 'modules',
     scope: 'local',
     children: [
-      secretsSection(snapshot),
-      sessionsSection(sortNode),
+      secretsSection(),
+      sessionsSection(),
     ],
   };
 }
 
 /** Секція «Пароль і ключі»: кожен рядок — свій секрет, без спільного підвалу (підказки — у своєму рядку). */
-function secretsSection(snapshot: WebUiSnapshot): UiNode {
-  const password = passwordRowState({ configured: snapshot.passwordSet, source: snapshot.passwordSource, times: snapshot.passwordTimes });
-  const jwt = jwtRowState({ configured: snapshot.jwtKey.configured, source: snapshot.jwtKey.source, times: snapshot.jwtKeyTimes });
+function secretsSection(): UiNode {
   return {
     id: 'password',
     type: 'section',
@@ -47,41 +43,45 @@ function secretsSection(snapshot: WebUiSnapshot): UiNode {
         type: 'item',
         title: 'Пароль Web UI',
         icon: { symbol: 'key.fill', tone: 'orange' },
-        status: password.status,
-        tags: password.tags,
-        comment: password.comment,
-        actions: password.actions,
-        bind: defineProps<UiItem>({ status: 'live.webui.password.status', tags: 'live.webui.password.tags', comment: 'live.webui.password.comment', actions: 'live.webui.password.actions' }),
+        status: { label: '—', tone: 'gray' },
+        tags: [],
+        actions: [],
+        bind: defineProps<UiItem>({ status: 'webui.view.password.status', tags: 'webui.view.password.tags', comment: 'webui.view.password.comment', actions: 'webui.view.password.actions' }),
       },
       {
         id: 'password.jwt',
         type: 'item',
         title: 'Ключ JWT',
         icon: { symbol: 'signature', tone: 'indigo' },
-        status: jwt.status,
-        tags: jwt.tags,
-        comment: jwt.comment,
-        actions: jwt.actions,
-        bind: defineProps<UiItem>({ status: 'live.webui.jwtKey.status', tags: 'live.webui.jwtKey.tags', comment: 'live.webui.jwtKey.comment', actions: 'live.webui.jwtKey.actions' }),
+        status: { label: '—', tone: 'gray' },
+        tags: [],
+        actions: [],
+        bind: defineProps<UiItem>({ status: 'webui.view.jwtKey.status', tags: 'webui.view.jwtKey.tags', comment: 'webui.view.jwtKey.comment', actions: 'webui.view.jwtKey.actions' }),
       },
     ],
   };
 }
 
 /** «Сесії · N»: один список від сервера; вигляд «Вкладки» (канал › шлях) чи «Список» обирає й памʼятає клієнт. */
-function sessionsSection(sortNode: UiNode): UiNode {
+function sessionsSection(): UiNode {
   return {
     id: 'sessions',
     type: 'section',
     title: 'Сесії',
-    bind: { props: { title: 'live.webui.sessions.title' } },
+    bind: defineProps<UiSection>({ title: 'webui.view.sessions.title' }),
     children: [
-      sortNode,
       {
         id: 'sessions.list',
         type: 'items',
         items: [],
         empty: 'Зараз ніхто не увійшов.',
+        sorting: {
+          fields: [
+            { label: 'Останній запит', by: 'data.lastActiveAt', order: 'desc' },
+            { label: 'Пристрій', by: 'title', order: 'asc' },
+            { label: 'Скоро згасне', by: 'data.expiresAt', order: 'asc' },
+          ],
+        },
         groupBy: {
           by: 'data.entry',
           labels: ENTRY_LABELS,
@@ -89,21 +89,15 @@ function sessionsSection(sortNode: UiNode): UiNode {
           counts: true,
           views: { tabs: 'Вкладки', list: 'Список', tag: 'data.place' },
         },
-        bind: defineProps<UiItems>({ items: 'live.webui.sessions.items' }),
+        bind: defineProps<UiItems>({ items: 'webui.view.sessions.items' }),
       },
     ],
   };
 }
 
-const SORTS: Record<WebUiSessionsSort, (a: WebUiSessionRow, b: WebUiSessionRow) => number> = {
-  active: (a, b) => b.lastActiveAt.localeCompare(a.lastActiveAt),
-  device: (a, b) => a.deviceName.localeCompare(b.deviceName, 'uk'),
-  expires: (a, b) => (a.expiresAt ?? '9').localeCompare(b.expiresAt ?? '9'),
-};
-
-/** `live.webui.sessions`: заголовок з кількістю і записи в порядку з налаштування; вхід і вихід — патчі за `id`. */
-export function sessionsLive(sessions: WebUiSessionRow[], sort: WebUiSessionsSort, connectionLabel: ConnectionLabelOf): { title: string; items: UiItemEntry[] } {
-  const items = [...sessions].sort(SORTS[sort] ?? SORTS.active).map((session): UiItemEntry => {
+/** `webui.view.sessions`: заголовок з кількістю і записи за останнім запитом (інші порядки обирає клієнт з `sorting` вузла); вхід і вихід — патчі за `id`. */
+export function sessionsView(sessions: WebUiSessionRow[], connectionLabel: ConnectionLabelOf): { title: string; items: UiItemEntry[] } {
+  const items = [...sessions].sort((a, b) => b.lastActiveAt.localeCompare(a.lastActiveAt)).map((session): UiItemEntry => {
     const connection = connectionLabel(session.connection);
     return {
       id: `webui-session-${session.id}`,
@@ -111,7 +105,7 @@ export function sessionsLive(sessions: WebUiSessionRow[], sort: WebUiSessionsSor
       icon: { symbol: 'person.badge.key.fill', tone: 'accent' },
       status: { label: 'Активна', tone: 'green' },
       comment: session.expiresAt ? `Запит ${formatWhen(session.lastActiveAt)} · згасне ${formatWhen(session.expiresAt)}, якщо не буде запитів` : `Запит ${formatWhen(session.lastActiveAt)}`,
-      data: { entry: session.entry, connection: session.connection, place: connection ? `${ENTRY_LABELS[session.entry]} › ${connection}` : ENTRY_LABELS[session.entry] },
+      data: { entry: session.entry, lastActiveAt: session.lastActiveAt, expiresAt: session.expiresAt, connection: session.connection, place: connection ? `${ENTRY_LABELS[session.entry]} › ${connection}` : ENTRY_LABELS[session.entry] },
       actions: [
         menuItem(`webui-session-end-${session.id}`, 'Завершити', webUiAction('endSession', { id: session.id }), {
           variant: 'danger',

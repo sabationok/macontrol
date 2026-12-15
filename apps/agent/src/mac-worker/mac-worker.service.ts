@@ -6,20 +6,30 @@ import { createInterface } from 'node:readline';
 import { BehaviorSubject, Subject } from 'rxjs';
 import type {
   CpuReport,
+  GuardApply,
+  GuardChangeEvent,
   GuardEvent,
+  GuardLeaseState,
+  GuardRelease,
+  GuardSnapshot,
+  GuardState,
+  MemoryFastReport,
   MemoryReport,
+  PluginConfig,
+  PluginStatus,
   WorkerNotice,
   ProximityReport,
   ServerToWorkerMessage,
   TrafficReport,
   WorkerAction,
-  WorkerGuard,
   WorkerHello,
   WorkerResult,
   WorkerState,
   WorkerToServerMessage,
 } from '@macontrol/contracts';
 import { AGENT_CONFIG, AgentConfig } from '../config/agent-config';
+import { messageMeta } from '../debug/helpers/message-kind';
+import { DebugRecorderService } from '../debug/services/debug-recorder.service';
 
 /** Пауза перед новим запуском воркера, якщо він завершився або його файла немає. */
 const RESTART_MS = 3_000;
@@ -41,18 +51,32 @@ export class MacWorkerService implements OnApplicationShutdown {
   /** null — воркер не запущений або ще не дав стану. */
   readonly state$ = new BehaviorSubject<WorkerState | null>(null);
   /**
-   * Воркер (пере)запустився: стан сканування в ньому скинуто, сервер має повторити свої запити. У `hello` — його кеш
-   * охорони й непідтверджені події: сервер записує події, підтверджує їх і шле свій знімок.
+   * Воркер (пере)запустився: стан сканування в ньому скинуто, сервер має повторити свої запити.
    */
   readonly started$ = new Subject<WorkerHello>();
+  /** Знімок окремого guard після підключення та повтору непідтверджених подій. */
+  readonly guardState$ = new Subject<GuardState>();
   /** Воркер сам завершив сесію за знімком охорони. Сервер записує подію і підтверджує `ackGuard`. */
   readonly guardEvents$ = new Subject<GuardEvent>();
+  readonly guardChanges$ = new Subject<GuardChangeEvent>();
+  private _guardLeases: GuardLeaseState[] = [];
+  /** Оренди охорони, як вона їх востаннє повідомила. */
+  get guardLeases(): readonly GuardLeaseState[] {
+    return this._guardLeases;
+  }
+  private readonly _guardHeartbeat = setInterval(() => {
+    if (this._guardLeases.length) this._write({ type: 'guard.ping', data: {} });
+  }, 60_000).unref();
   /** Дія чи спостереження воркера під час Awake: сервер пише журнал і Telegram. */
   readonly notices$ = new Subject<WorkerNotice>();
   /** Bluetooth-пристрої поруч, поки сервер увімкнув `bluetoothScan`. */
   readonly proximity$ = new Subject<ProximityReport>();
-  /** Звіт про памʼять (модуль «Памʼять»): раз на `MEMORY_REPORT_INTERVAL_MS`. */
+  /** Повний звіт про памʼять (модуль «Памʼять»). */
   readonly memory$ = new Subject<MemoryReport>();
+  readonly memoryFast$ = new Subject<MemoryFastReport>();
+  readonly pluginStatus$ = new BehaviorSubject<ReadonlyMap<string, PluginStatus>>(new Map());
+  private readonly _pluginConfigs = new Map<string, PluginConfig>();
+  private _workerReady = false;
   /** Звіт трафіку процесів (модуль «Трафік»): раз на `TRAFFIC_REPORT_INTERVAL_MS`. Воркер до 0.6.0 не шле. */
   readonly traffic$ = new Subject<TrafficReport>();
   /** Процесор Mac (воркер 0.7.0+), раз на `CPU_REPORT_INTERVAL_MS`. */
@@ -64,7 +88,10 @@ export class MacWorkerService implements OnApplicationShutdown {
   /** Типи рядків, яких цей сервер не знає (воркер новіший): кожен лише раз у журнал. */
   private readonly _unknownTypes = new Set<string>();
 
-  constructor(@Inject(AGENT_CONFIG) private readonly _config: AgentConfig) {}
+  constructor(
+    @Inject(AGENT_CONFIG) private readonly _config: AgentConfig,
+    private readonly _debug: DebugRecorderService,
+  ) {}
 
   start() {
     if (this._process || this._stopping) return;
@@ -83,6 +110,9 @@ export class MacWorkerService implements OnApplicationShutdown {
     child.on('error', (error) => this._logger.error(`worker failed to start: ${error.message}`));
     child.on('close', (code) => {
       this._process = null;
+      this._workerReady = false;
+      this._guardLeases = [];
+      this.pluginStatus$.next(new Map());
       this.state$.next(null);
       this._failPending('worker exited');
       if (this._stopping) return;
@@ -93,7 +123,11 @@ export class MacWorkerService implements OnApplicationShutdown {
 
   /** Виконати примітив. Не кидає: збій приходить як `ok: false`. */
   run(action: WorkerAction, value?: number | boolean, name?: string, timeoutMs = REQUEST_TIMEOUT_MS): Promise<WorkerResult> {
-    const id = randomUUID();
+    return this._request({ type: 'request', data: { id: randomUUID(), action, value, name } }, timeoutMs);
+  }
+
+  private _request(message: Extract<ServerToWorkerMessage, { type: 'request' | 'guard.apply' | 'guard.release' }>, timeoutMs: number): Promise<WorkerResult> {
+    const { id } = message.data;
     const child = this._process;
     if (!child) return Promise.resolve({ id, ok: false, error: 'worker is not running' });
     return new Promise((resolve) => {
@@ -102,13 +136,20 @@ export class MacWorkerService implements OnApplicationShutdown {
         resolve({ id, ok: false, error: 'worker did not answer' });
       }, timeoutMs);
       this._pending.set(id, { resolve, timer });
-      this._write({ type: 'request', data: { id, action, value, name } });
+      this._write(message);
     });
   }
 
-  /** Знімок охорони сесій. Без воркера не шле: після його `hello` сервер надішле знімок знову. */
-  sendGuard(guard: WorkerGuard) {
-    this._write({ type: 'guard', data: guard });
+  sendGuard(guard: GuardSnapshot) {
+    this._write({ type: 'guard.snapshot', data: guard });
+  }
+
+  applyGuard(change: Omit<GuardApply, 'id'>): Promise<WorkerResult> {
+    return this._request({ type: 'guard.apply', data: { ...change, id: randomUUID() } }, 15_000);
+  }
+
+  releaseGuard(change: Omit<GuardRelease, 'id'>): Promise<WorkerResult> {
+    return this._request({ type: 'guard.release', data: { ...change, id: randomUUID() } }, 15_000);
   }
 
   /** Подію записано: воркер прибирає її з кешу. */
@@ -116,8 +157,14 @@ export class MacWorkerService implements OnApplicationShutdown {
     this._write({ type: 'guardAck', data: { id } });
   }
 
+  configurePlugin(config: PluginConfig, replay = true) {
+    if (replay) this._pluginConfigs.set(config.id, config);
+    if (this._workerReady) this._write({ type: 'plugin.config', data: config });
+  }
+
   onApplicationShutdown() {
     this._stopping = true;
+    clearInterval(this._guardHeartbeat);
     // Закритий stdin — сигнал воркеру завершитись (з активною охороною він доохороняє сам, «сиротою»).
     this._process?.stdin.end();
   }
@@ -125,7 +172,15 @@ export class MacWorkerService implements OnApplicationShutdown {
   private _write(message: ServerToWorkerMessage) {
     const child = this._process;
     if (!child || child.stdin.destroyed) return;
+    this._record('out', message);
     child.stdin.write(`${JSON.stringify(message)}\n`);
+  }
+
+  /** Debug: stdin / stdout воркера, лише поки діє сесія саме для воркера (стан іде часто). */
+  private _record(direction: 'in' | 'out', message: ServerToWorkerMessage | WorkerToServerMessage) {
+    if (!this._debug.isOn('worker')) return;
+    const meta = messageMeta(message);
+    this._debug.record({ client: 'worker', channel: 'ipc', direction, kind: 'message', name: meta.type, correlationId: meta.correlationId, payload: message });
   }
 
   private _retry() {
@@ -148,11 +203,24 @@ export class MacWorkerService implements OnApplicationShutdown {
       this._logger.warn(`bad line from worker: ${line.slice(0, 200)}`);
       return;
     }
+    this._record('in', message);
     switch (message.type) {
       case 'hello':
+        this._workerReady = true;
         this._logger.log(`worker ${message.data.version} started, pid ${message.data.pid}`);
-        // Старий воркер (до 0.3.0) не має охорони: hello без guard / pending.
-        this.started$.next({ ...message.data, guard: message.data.guard ?? null, pending: message.data.pending ?? [] });
+        for (const config of this._pluginConfigs.values()) this._write({ type: 'plugin.config', data: config });
+        this.started$.next({ ...message.data, pending: message.data.pending ?? [] });
+        return;
+      case 'guard.leases':
+        this._guardLeases = message.data.leases;
+        return;
+      case 'guard.change':
+        this.guardChanges$.next(message.data);
+        return;
+      case 'guard.state':
+        this._guardLeases = message.data.leases ?? [];
+        if (this._guardLeases.length) this._write({ type: 'guard.ping', data: {} });
+        this.guardState$.next(message.data);
         return;
       case 'guardEvent':
         this.guardEvents$.next(message.data);
@@ -165,6 +233,22 @@ export class MacWorkerService implements OnApplicationShutdown {
         return;
       case 'memory':
         this.memory$.next(message.data);
+        return;
+      case 'memory.fast':
+        this.memoryFast$.next(message.data);
+        return;
+      case 'plugin.status': {
+        const statuses = new Map(this.pluginStatus$.value);
+        statuses.set(message.data.id, message.data);
+        this.pluginStatus$.next(statuses);
+        const { id, state, version, error } = message.data;
+        const text = `plugin ${id}: ${state}${version ? ` (${version})` : ''}${error ? `: ${error}` : ''}`;
+        if (state === 'crashed') this._logger.warn(text);
+        else this._logger.log(text);
+        return;
+      }
+      case 'plugin.error':
+        this._logger.warn(`plugin ${message.data.id}: ${message.data.error}`);
         return;
       case 'traffic':
         this.traffic$.next(message.data);

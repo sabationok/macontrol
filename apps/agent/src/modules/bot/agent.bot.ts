@@ -9,8 +9,8 @@ export class AgentBot {
 
   /** `ids` — id модулів через кому в новому порядку; невідомі відкидаються, пропущені стають у кінець. */
   @BotAction('reorderModules')
-  reorderModules(@BotParams('ids') ids: BotParamValue | undefined) {
+  async reorderModules(@BotParams('ids') ids: BotParamValue | undefined) {
     if (typeof ids !== 'string') throw new Error('Потрібен порядок модулів');
-    this._modules.reorder(ids.split(',').map((id) => id.trim()).filter(Boolean));
+    await this._modules.reorder(ids.split(',').map((id) => id.trim()).filter(Boolean));
   }
 }

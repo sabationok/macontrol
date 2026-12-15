@@ -12,7 +12,7 @@ const RETENTION_MS = 30 * 24 * 60 * 60 * 1000;
 @Injectable()
 export class LogsService implements OnModuleInit, OnModuleDestroy {
   private _pruneTimer?: NodeJS.Timeout;
-  /** Новий запис: «Журнал» (`live.awake.log`) застарів. */
+  /** Новий запис: «Журнал» (`awake.view.log`) застарів. */
   readonly changed$ = new Subject<void>();
 
   constructor(private readonly _logs: LogsRepository) {}

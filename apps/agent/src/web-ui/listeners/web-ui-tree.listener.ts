@@ -2,7 +2,7 @@ import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { merge, Subscription } from 'rxjs';
 import { PairingService } from '../../devices/services/pairing.service';
 import { ModulesService } from '../../modules/modules.service';
-import { WebSessionsService } from '../../web-auth/services/web-sessions.service';
+import { WebSessionsService } from '../../web-auth';
 import { WebStoreService } from '../../web-store';
 
 /** Змінились пристрої, запити сполучення, вебсесії чи підключення до сховища → сторінки «Web UI» перебудовуються в усіх клієнтів. */

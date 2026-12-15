@@ -1,6 +1,6 @@
 import type { StatGranularity, StatMetrics } from '@macontrol/contracts';
 import type { StatCellRow, StatSeriesCellRow } from '../types/stat-cell.types';
-import type { StatBucket, StatFilter } from '../types/stat-bucket.types';
+import type { StatBucket, StatFilter, StatGaugeSnapshot } from '../types/stat-bucket.types';
 
 /** DI-токени портів статистики. Адаптер вибирає модуль за конфігом (`MACONTROL_STATS_HOT_BUFFER`). */
 export const STATS_HOT_BUFFER = Symbol('STATS_HOT_BUFFER');
@@ -30,6 +30,8 @@ export interface StatsHotBuffer {
 export interface StatsSnapshotStore {
   /** Додає дельти до бакетів однією транзакцією (додавання, не заміна). */
   addBatch(buckets: StatBucket[], at: string): void;
+  /** Читаємо окремі знімки, щоб зберегти екстремуми й час кожної серії. */
+  gaugeSnapshots(filter: StatFilter): StatGaugeSnapshot[];
   /** Клітинки value × status за бакетами. */
   sumCells(filter: StatFilter): StatCellRow[];
   /** Клітинки з розрізом по серіях. */

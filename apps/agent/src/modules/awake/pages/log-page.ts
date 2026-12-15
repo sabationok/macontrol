@@ -1,9 +1,10 @@
-import { defineProps } from '@macontrol/contracts';
+import { AWAKE_DATA, awakeDataSource } from '../constants/awake-data';
+import { AWAKE_LOG_PAGE } from '../constants/awake-pages';
 import type { LogRecord, UiList, UiPage } from '@macontrol/contracts';
 import { formatClock } from '../../helpers/format-clock';
 import { isToday } from '../helpers/is-today';
 
-/** `live.awake.log`: записи журналу рядками списку; дата — лише не за сьогодні. */
+/** `awake.log`: записи журналу рядками списку; дата — лише не за сьогодні. */
 export function awakeLogLive(logs: LogRecord[], now: Date): UiList['items'] {
   return logs.map((log) => ({
     id: String(log.id),
@@ -13,10 +14,10 @@ export function awakeLogLive(logs: LogRecord[], now: Date): UiList['items'] {
   }));
 }
 
-/** Сторінка «Журнал» системна: видна і на Mac, і у вебі, тож без scope local. Рядки — з `live.awake.log`. */
+/** Сторінка «Журнал» системна: видна і на Mac, і у вебі, тож без scope local. Рядки — з `awake.log`. */
 export function buildLogPage(): UiPage {
   return {
-    id: 'log',
+    id: AWAKE_LOG_PAGE,
     module: 'awake',
     title: 'Журнал',
     icon: { symbol: 'list.bullet.rectangle', tone: 'gray' },
@@ -30,7 +31,7 @@ export function buildLogPage(): UiPage {
             id: 'logs',
             type: 'list',
             items: [],
-            bind: defineProps<UiList>({ items: 'live.awake.log' }),
+            data: { source: awakeDataSource(AWAKE_DATA.log) },
             empty: 'Записів ще немає',
           },
         ],
