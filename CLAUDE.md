@@ -179,6 +179,12 @@ from the branch `dev` only. Decided by the owner, 2026-12-05:
   folder and agent port, so a second copy fails, or a session kills the runner's server while freeing the port.
   Without the runner the scripts fall back to ports 47810–47812 and 3219.
 
+## Static web first, then the app (owner, 2026-12-15)
+
+The static Web UI that the dev server shares (local and LAN, from `agent-dev/web`) is the main place where the owner
+reviews changes, from the phone. Every owner-visible change goes there first (`pnpm agent:dev:web`); the Mac app is
+built only after that, and it bundles exactly that web build (`scripts/build-mac.sh` runs `agent-dev.sh web` itself).
+
 ## Server separately from the app in dev
 
 The app looks for the server in `~/Library/Application Support/MaControl/agent-dev/` first (dev / preview builds

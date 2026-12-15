@@ -45,14 +45,23 @@ STAGE="${MACONTROL_STAGE:-dev}"; [ "${RELEASE:-0}" = "1" ] && STAGE="${MACONTROL
 # The app carries its own server: the worker bundle Contents/Library/Helpers/MaControlWorker.app
 # (scripts/build-worker.sh; it owns the Bluetooth and Location grants) and
 # Contents/Resources/agent/{agent.cjs,web,build-info.json} (as scripts/build-agent.sh). WEB_OUT is the static
-# Web UI to bundle; apps/web/out (built with build:local when missing).
+# Web UI to bundle. Not given (owner, 2026-12-15): `scripts/agent-dev.sh web` rebuilds the agent and apps/web/out and
+# updates the static web the dev server shares, so the app bundles exactly the web the owner reviews. STAGE=production
+# has no agent-dev folder: apps/web/out is always rebuilt with build:local. An explicit WEB_OUT is bundled as is.
+WEB_OUT_GIVEN="${WEB_OUT:+1}"
 WEB_OUT="${WEB_OUT:-$ROOT/apps/web/out}"
 server_parts() {
   (cd "$ROOT" && WORKER_ID="$SERVER_ID" bash scripts/build-worker.sh >/dev/null)
-  if [ "${SKIP_AGENT_BUILD:-0}" != "1" ]; then
+  if [ "${SKIP_AGENT_BUILD:-0}" != "1" ] && { [ -n "$WEB_OUT_GIVEN" ] || [ "$STAGE" = "production" ]; }; then
     (cd "$ROOT" && pnpm install --frozen-lockfile >/dev/null && pnpm --filter @macontrol/agent build >/dev/null)
   fi
-  [ -d "$WEB_OUT" ] || (cd "$ROOT" && pnpm --filter @macontrol/web build:local >/dev/null)
+  if [ -z "$WEB_OUT_GIVEN" ]; then
+    if [ "$STAGE" = "production" ]; then
+      (cd "$ROOT" && pnpm --filter @macontrol/web build:local >/dev/null)
+    else
+      (cd "$ROOT" && bash scripts/agent-dev.sh web >/dev/null)
+    fi
+  fi
 }
 APP="$OUT/$FILE.app"
 server_parts
