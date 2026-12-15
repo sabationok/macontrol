@@ -9,8 +9,8 @@ public struct QrCode: View {
     private let matrix: QrMatrix?
     private let padding: CGFloat
 
-    /// `padding` is the white margin around the code (10 in a card, 14 when zoomed, as on the web).
-    public init(_ text: String, padding: CGFloat = 10) {
+    /// `padding` is the white margin around the drawing (7 pt in a card, 9 pt when zoomed).
+    public init(_ text: String, padding: CGFloat = 7) {
         self.matrix = QrMatrix.make(from: text)
         self.padding = padding
     }
@@ -68,8 +68,8 @@ struct QrMatrix {
 }
 
 enum QrDrawing {
-    /// Quiet zone in modules around the code, as the QR standard asks.
-    private static let quiet = 4
+    /// Quiet zone drawn inside the code box, in addition to the view's white padding.
+    private static let quiet = 3
 
     static func draw(_ matrix: QrMatrix, into context: GraphicsContext, size: CGSize) {
         let n = matrix.size
@@ -112,27 +112,33 @@ enum QrDrawing {
     }
 }
 
-/// QR in a card (`.u-qr`): a 160 pt thumbnail centred with 18 pt around it and a caption; a click opens it at
-/// 340 pt in a sheet with «Закрити» (Escape closes it too). The pointer is a pointing hand over the thumbnail.
+/// QR in a card (`.u-qr`): a 184 pt code with 7 pt of white padding per side (198 pt total),
+/// centred across the full width with 18 pt around it and a caption. A click opens a 374 pt square
+/// with 9 pt of white padding per side in a sheet with
+/// «Закрити» (Escape closes it too). The pointer is a pointing hand over the thumbnail.
 public struct QrCard: View {
     private let value: String
     private let caption: String?
+    private let size: CGFloat
     @State private var zoomed = false
     @State private var hovering = false
     @Environment(\.umbra) private var theme
 
-    public init(_ value: String, caption: String? = "Натисни, щоб збільшити") {
+    /// `size` is the drawing box, excluding the view's white padding.
+    public init(_ value: String, caption: String? = "Натисни, щоб збільшити", size: CGFloat = 184) {
         self.value = value
         self.caption = caption
+        self.size = size
     }
 
     public var body: some View {
         let p = theme.palette
         VStack(spacing: 8) {
             Button { zoomed = true } label: {
-                QrCode(value).frame(width: 160, height: 160)
+                QrCode(value).frame(width: size + 14, height: size + 14)
             }
             .buttonStyle(.plain)
+            .fixedSize()
             .scaleEffect(hovering ? 1.03 : 1)
             .animation(Motion.ease, value: hovering)
             .onHover { inside in
@@ -144,8 +150,8 @@ public struct QrCard: View {
                 Text(caption).font(Font.xs).foregroundStyle(p.fg3).multilineTextAlignment(.center)
             }
         }
-        .frame(maxWidth: .infinity)
         .padding(18)
+        .frame(maxWidth: .infinity, alignment: .center)
         .sheet(isPresented: $zoomed) {
             QrZoom(value: value) { zoomed = false }
                 .environment(\.umbra, theme)
@@ -161,7 +167,7 @@ struct QrZoom: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
             Text("QR-код").font(.system(size: 15, weight: .semibold)).foregroundStyle(theme.palette.fg)
-            QrCode(value, padding: 14).frame(width: 340, height: 340)
+            QrCode(value, padding: 9).frame(width: 374, height: 374)
             HStack {
                 Spacer()
                 Button("Закрити", action: close).buttonStyle(.umbra()).keyboardShortcut(.cancelAction)

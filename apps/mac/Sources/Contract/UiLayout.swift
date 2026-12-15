@@ -4,8 +4,14 @@ import Foundation
 // таблицю рядків (`UiPageLayout`); аппка збирає вузли лише сторінки на екрані (`UiPageLayout.nodes()`), малює їх і
 // повертає UiEvent. Жодної логіки модулів тут немає.
 
+/// A tone this client does not know is gray, not a failed tree.
 enum UiTone: String, Codable {
     case accent, green, orange, red, gray, indigo, yellow
+
+    init(from decoder: Decoder) throws {
+        let raw = try decoder.singleValueContainer().decode(String.self)
+        self = UiTone(rawValue: raw) ?? .gray
+    }
 }
 
 struct UiIcon: Codable, Hashable {
@@ -58,6 +64,8 @@ struct UiButton: Codable, Hashable, Identifiable {
     var variant: Variant?
     var disabled: Bool?
     var confirm: String?
+    /// «Старт» / «Продовжити»: шле разом із дією чернетку сесії свого модуля (`SessionDraft`, `UiEvent.value`).
+    var draft: Bool?
 
     /// `href` як URL, коли це абсолютна `http(s)` адреса з хостом (як `isLinkHref` контракту), інакше nil.
     var link: URL? {
@@ -72,6 +80,8 @@ struct UiOption: Codable, Hashable {
     var label: String
     /// Опцію видно, але вибрати не можна (транспорт, вимкнений у своєму модулі).
     var disabled: Bool?
+    /// Пояснення під вибором, коли саме ця опція вибрана.
+    var note: String?
 }
 
 /// Яке значення пише налаштування: `session` — перевизначення лише для сесії модуля, не значення за замовчуванням.
@@ -119,6 +129,14 @@ enum UiControl: Decodable, Hashable {
     case slider(value: Double, min: Double, max: Double, step: Double?, disabled: Bool, action: UiAction)
     case button(UiButton)
 
+    /// The setting the control writes, if any.
+    var setting: UiSettingRef? {
+        switch self {
+        case .toggle(_, _, let setting, _, _), .select(_, _, _, let setting, _, _): setting
+        default: nil
+        }
+    }
+
     private enum Keys: String, CodingKey { case type, value, disabled, setting, on, off, options, button, action, min, max, step, presentation }
 
     init(from decoder: Decoder) throws {
@@ -165,6 +183,137 @@ struct UiListItem: Codable, Hashable, Identifiable {
     var share: Double?
     /// Коротка мітка біля назви.
     var chip: String?
+    /// Сторінка, яку відкриває рядок (`UiPage.detail`). Mac поки не відкриває сторінок-шаблонів: поле лише читається.
+    var open: String?
+    /// Сирі значення рядка для сортування (`sorts[].by` = `data.total`); не малюються.
+    var data: [String: JSONValue]?
+}
+
+/// Список рядків (`type: 'list'`): записи, текст для порожнього, порядки на вибір над списком.
+struct UiList: Decodable, Hashable {
+    var id: String
+    var items: [UiListItem]
+    var empty: String?
+    /// Сегмент «порядок» над списком, коли їх два і більше; вибраний — стан клієнта, спершу перший.
+    var sorts: [UiItems.Sort]?
+
+    private enum Keys: String, CodingKey { case id, items, empty, sorts }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: Keys.self)
+        id = try c.decode(String.self, forKey: .id)
+        // A list bound to a state path that is null (not counted yet) is drawn empty, not a broken page.
+        items = ((try? c.decodeIfPresent([Lossy<UiListItem>].self, forKey: .items)) ?? nil)?.compactMap(\.value) ?? []
+        empty = try c.decodeIfPresent(String.self, forKey: .empty)
+        sorts = (try? c.decodeIfPresent([UiItems.Sort].self, forKey: .sorts)) ?? nil
+    }
+}
+
+/// One element of an array that decodes on its own: a broken entry becomes nil instead of failing the whole array.
+struct Lossy<T: Decodable>: Decodable {
+    var value: T?
+    init(from decoder: Decoder) throws { value = try? T(from: decoder) }
+}
+
+/// One node of a node array: a node that fails to decode becomes `.unknown(id)` (the renderer refetches or skips it),
+/// and only a node without an id is dropped. One broken node never fails its page, section or tab.
+struct LossyNode: Decodable {
+    var node: UiNode?
+    private enum IdKey: String, CodingKey { case id }
+    init(from decoder: Decoder) throws {
+        if let ok = try? UiNode(from: decoder) {
+            node = ok
+        } else {
+            node = (try? decoder.container(keyedBy: IdKey.self).decode(String.self, forKey: .id)).map { UiNode.unknown(id: $0) }
+        }
+    }
+}
+
+/// `children` / tab nodes decoded node by node (`LossyNode`).
+@propertyWrapper
+struct LossyNodes: Decodable, Hashable {
+    var wrappedValue: [UiNode]
+    init(wrappedValue: [UiNode]) { self.wrappedValue = wrappedValue }
+    init(from decoder: Decoder) throws {
+        var c = try decoder.unkeyedContainer()
+        var out: [UiNode] = []
+        while !c.isAtEnd { if let node = try c.decode(LossyNode.self).node { out.append(node) } }
+        wrappedValue = out
+    }
+}
+
+/// Поля запису за шляхом (`title`, `data.total`) для сортування, груп і пошуку списків.
+protocol UiRecordFields {
+    var data: [String: JSONValue]? { get }
+    /// Власне поле запису, не з `data`.
+    func field(_ name: String) -> JSONValue?
+}
+
+extension UiRecordFields {
+    /// `readStatePath` від запису: `data.<ключ>` — з `data`, інакше власне поле; nil — немає або null.
+    func value(at path: String) -> JSONValue? {
+        let keys = path.split(separator: ".", omittingEmptySubsequences: false).map(String.init)
+        guard let first = keys.first else { return nil }
+        var node: JSONValue?
+        if first == "data" {
+            node = data.map(JSONValue.object)
+        } else {
+            node = field(first)
+        }
+        for key in keys.dropFirst() {
+            guard case .object(let object)? = node else { return nil }
+            node = object[key]
+        }
+        if case .null? = node { return nil }
+        return node
+    }
+
+    /// `String(value ?? '')` вебу: рядок для груп і пошуку.
+    func text(at path: String) -> String {
+        switch value(at: path) {
+        case .string(let s)?: s
+        case .number(let n)?: n.rounded() == n && abs(n) < 1e15 ? String(Int(n)) : String(n)
+        case .bool(let b)?: b ? "true" : "false"
+        default: ""
+        }
+    }
+}
+
+extension UiListItem: UiRecordFields {
+    func field(_ name: String) -> JSONValue? {
+        switch name {
+        case "id": .string(id)
+        case "label": .string(label)
+        case "hint": hint.map(JSONValue.string)
+        case "value": value.map(JSONValue.string)
+        case "tone": tone.map(JSONValue.string)
+        case "share": share.map(JSONValue.number)
+        case "chip": chip.map(JSONValue.string)
+        case "open": open.map(JSONValue.string)
+        default: nil
+        }
+    }
+}
+
+/// `sortItems` вебу: за шляхом `by`, `desc` — навпаки; без значення — у кінці; числа — як числа, решта — за
+/// абеткою (uk).
+func sortRecords<T: UiRecordFields>(_ items: [T], by sort: UiItems.Sort) -> [T] {
+    let desc = sort.order == "desc"
+    let locale = Locale(identifier: "uk_UA")
+    return items.enumerated().sorted { a, b in
+        let x = a.element.value(at: sort.by), y = b.element.value(at: sort.by)
+        let order: ComparisonResult
+        switch (x, y) {
+        case (nil, nil): order = .orderedSame
+        case (nil, _): return false
+        case (_, nil): return true
+        case (.number(let l)?, .number(let r)?): order = l < r ? .orderedAscending : l > r ? .orderedDescending : .orderedSame
+        default:
+            order = a.element.text(at: sort.by).compare(b.element.text(at: sort.by), locale: locale)
+        }
+        if order == .orderedSame { return a.offset < b.offset }
+        return desc ? order == .orderedDescending : order == .orderedAscending
+    }.map(\.element)
 }
 
 /// Вузол сторінки (id — id рядка з сервера). Невідомий тип стає `.unknown`, щоб нова версія агента не ламала старий рендерер.
@@ -175,27 +324,42 @@ indirect enum UiNode: Decodable, Identifiable, Hashable {
     case toggle(id: String, label: String, hint: String?, icon: UiIcon?, setting: UiSettingRef, value: Bool, disabled: Bool)
     case select(id: String, label: String, hint: String?, icon: UiIcon?, setting: UiSettingRef, value: String, options: [UiOption], disabled: Bool)
     case buttons(id: String, buttons: [UiButton])
-    case list(id: String, items: [UiListItem], empty: String?)
+    case list(UiList)
     case text(id: String, text: String, tone: UiTone?)
-    case tabs(id: String, tabs: [UiTab], value: String?, setting: UiSettingRef?)
+    /// `marked`: the tab with a dot (the current power source), from the state; labels never carry status.
+    case tabs(id: String, tabs: [UiTab], value: String?, setting: UiSettingRef?, marked: String?)
     case timer(UiTimer)
     case chart(UiChart)
     case item(UiItem)
+    case items(UiItems)
     case notice(UiNotice)
     case separator(id: String, word: String?)
-    case qr(id: String, value: String, expiresAt: Date?)
+    /// `imageUrl`: the code drawn by the QR service (the server builds the address); nil → drawn locally from `value`.
+    case qr(id: String, value: String, imageUrl: URL?, expiresAt: Date?)
     case input(UiInput)
     case progress(UiProgress)
+    /// JsonViewer: `value` (from `bind.props.value`) or, with `source`, this client's own copy of what the server sent.
+    case json(UiJson)
+    /// A list with filters on the left, the selected row's `detail` as JSON on the right.
+    case masterDetail(UiMasterDetail)
+    /// Groups as a segmented control, the group's options as a select, then the option's detail and the hint.
+    case picker(UiPicker)
+    /// Rows that open their own content in place (a back button returns to the list); the open item is view state.
+    case drillList(UiDrillList)
+    /// Ring of slices with a centre text and a legend.
+    case donut(UiDonut)
     case unknown(id: String)
 
     var id: String {
         switch self {
         case .toggle(let id, _, _, _, _, _, _), .select(let id, _, _, _, _, _, _, _),
-             .buttons(let id, _), .list(let id, _, _), .text(let id, _, _), .tabs(let id, _, _, _), .separator(let id, _), .qr(let id, _, _),
+             .buttons(let id, _), .text(let id, _, _), .tabs(let id, _, _, _, _), .separator(let id, _), .qr(let id, _, _, _),
              .unknown(let id):
             id
         case .section(let section): section.id
         case .item(let item): item.id
+        case .items(let items): items.id
+        case .list(let list): list.id
         case .notice(let notice): notice.id
         case .row(let row): row.id
         case .status(let status): status.id
@@ -203,11 +367,16 @@ indirect enum UiNode: Decodable, Identifiable, Hashable {
         case .chart(let chart): chart.id
         case .input(let input): input.id
         case .progress(let progress): progress.id
+        case .json(let json): json.id
+        case .masterDetail(let md): md.id
+        case .picker(let picker): picker.id
+        case .drillList(let drill): drill.id
+        case .donut(let donut): donut.id
         }
     }
 
     private enum Keys: String, CodingKey {
-        case type, id, title, footer, children, word, expiresAt, label, hint, icon, module, key, value, options, disabled, buttons, items, empty, text, tone, tabs, setting, target
+        case type, id, title, footer, children, word, expiresAt, imageUrl, label, hint, icon, module, key, value, options, disabled, buttons, items, empty, text, tone, tabs, setting, target, power, marked
     }
 
     init(from decoder: Decoder) throws {
@@ -217,7 +386,8 @@ indirect enum UiNode: Decodable, Identifiable, Hashable {
         /// `switch` / `select` nodes carry `module`, `key` and `target` flat.
         func settingRef() throws -> UiSettingRef {
             UiSettingRef(module: try c.decode(String.self, forKey: .module), key: try c.decode(String.self, forKey: .key),
-                         target: (try? c.decodeIfPresent(String.self, forKey: .target)).flatMap(UiSettingTarget.init(rawValue:)))
+                         target: (try? c.decodeIfPresent(String.self, forKey: .target)).flatMap(UiSettingTarget.init(rawValue:)),
+                         power: (try? c.decodeIfPresent(String.self, forKey: .power)).flatMap(UiSettingPower.init(rawValue:)))
         }
         switch try c.decode(String.self, forKey: .type) {
         case "section":
@@ -242,35 +412,265 @@ indirect enum UiNode: Decodable, Identifiable, Hashable {
         case "buttons":
             self = .buttons(id: id, buttons: try c.decode([UiButton].self, forKey: .buttons))
         case "list":
-            self = .list(id: id, items: try c.decode([UiListItem].self, forKey: .items),
-                         empty: try c.decodeIfPresent(String.self, forKey: .empty))
+            self = .list(try UiList(from: decoder))
         case "text":
             self = .text(id: id, text: try c.decode(String.self, forKey: .text),
                          tone: try c.decodeIfPresent(UiTone.self, forKey: .tone))
         case "tabs":
-            self = .tabs(id: id, tabs: try c.decode([UiTab].self, forKey: .tabs),
+            self = .tabs(id: id, tabs: try c.decode([Lossy<UiTab>].self, forKey: .tabs).compactMap(\.value),
                          value: try c.decodeIfPresent(String.self, forKey: .value),
-                         setting: try c.decodeIfPresent(UiSettingRef.self, forKey: .setting))
+                         setting: try c.decodeIfPresent(UiSettingRef.self, forKey: .setting),
+                         marked: try c.decodeIfPresent(String.self, forKey: .marked))
         case "timer":
             self = .timer(try UiTimer(from: decoder))
         case "chart":
             self = .chart(try UiChart(from: decoder))
         case "item":
             self = .item(try UiItem(from: decoder))
+        case "items":
+            self = .items(try UiItems(from: decoder))
         case "notice":
             self = .notice(try UiNotice(from: decoder))
         case "separator":
             self = .separator(id: id, word: try c.decodeIfPresent(String.self, forKey: .word))
         case "qr":
             self = .qr(id: id, value: try c.decode(String.self, forKey: .value),
+                       imageUrl: (try c.decodeIfPresent(String.self, forKey: .imageUrl)).flatMap(URL.init(string:)),
                        expiresAt: try c.decodeIfPresent(Date.self, forKey: .expiresAt))
         case "input":
             self = .input(try UiInput(from: decoder))
         case "progress":
             self = .progress(try UiProgress(from: decoder))
+        case "json":
+            self = .json(try UiJson(from: decoder))
+        case "masterDetail":
+            self = .masterDetail(try UiMasterDetail(from: decoder))
+        case "picker":
+            self = .picker(try UiPicker(from: decoder))
+        case "drillList":
+            self = .drillList(try UiDrillList(from: decoder))
+        case "donut":
+            self = .donut(try UiDonut(from: decoder))
         default:
             self = .unknown(id: id)
         }
+    }
+}
+
+/// `UiPicker`: one option of a group. A status tone this client does not know is gray; unknown fields are ignored.
+struct UiPickerOption: Decodable, Hashable {
+    struct Status: Hashable {
+        var label: String
+        var tone: UiTone
+    }
+
+    var value: String
+    var label: String
+    var status: Status?
+    var info: String?
+
+    private enum Keys: String, CodingKey { case value, label, status, info }
+    private enum StatusKeys: String, CodingKey { case label, tone }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: Keys.self)
+        value = try c.decode(String.self, forKey: .value)
+        label = try c.decode(String.self, forKey: .label)
+        info = try? c.decodeIfPresent(String.self, forKey: .info)
+        if let s = try? c.nestedContainer(keyedBy: StatusKeys.self, forKey: .status), let text = try? s.decode(String.self, forKey: .label) {
+            let tone = (try? s.decodeIfPresent(String.self, forKey: .tone)).flatMap { $0 }.flatMap(UiTone.init(rawValue:)) ?? .gray
+            status = Status(label: text, tone: tone)
+        }
+    }
+}
+
+struct UiPickerGroup: Decodable, Hashable {
+    var value: String
+    var label: String
+    var options: [UiPickerOption]
+
+    private enum Keys: String, CodingKey { case value, label, options }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: Keys.self)
+        value = try c.decode(String.self, forKey: .value)
+        label = try c.decode(String.self, forKey: .label)
+        options = ((try? c.decode([Lossy<UiPickerOption>].self, forKey: .options)) ?? []).compactMap(\.value)
+    }
+}
+
+/// Вузол `picker`: два рівні вибору (група, варіант) — лише стан перегляду, `selected` — з чого почати.
+struct UiPicker: Decodable, Hashable {
+    struct Selected: Decodable, Hashable {
+        var group: String
+        var option: String
+    }
+
+    var id: String
+    var label: String?
+    var selected: Selected
+    var groups: [UiPickerGroup]
+    var hint: String?
+    /// Gears by `<group>.<option>`: the chosen option's gear is `actions[key]`; an option with no entry has none.
+    var actions: [String: UiMenuItem]?
+
+    private enum Keys: String, CodingKey { case id, label, selected, groups, hint, actions }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: Keys.self)
+        id = try c.decode(String.self, forKey: .id)
+        label = try? c.decodeIfPresent(String.self, forKey: .label)
+        selected = try c.decode(Selected.self, forKey: .selected)
+        groups = try c.decode([Lossy<UiPickerGroup>].self, forKey: .groups).compactMap(\.value)
+        hint = try? c.decodeIfPresent(String.self, forKey: .hint)
+        actions = try? c.decodeIfPresent([String: UiMenuItem].self, forKey: .actions)
+    }
+}
+
+/// Вузол `json`: значення або джерело — власна копія клієнта (`state`, `index`, `pages`).
+struct UiJson: Decodable, Hashable {
+    enum Source: String, Decodable { case state, index, pages }
+    var id: String
+    var value: JSONValue?
+    var source: Source?
+    var empty: String?
+
+    private enum Keys: String, CodingKey { case id, value, source, empty }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: Keys.self)
+        id = try c.decode(String.self, forKey: .id)
+        value = try? c.decodeIfPresent(JSONValue.self, forKey: .value)
+        // A source this client does not know shows no copy (and the empty text), not a failed node.
+        source = ((try? c.decodeIfPresent(String.self, forKey: .source)) ?? nil).flatMap(Source.init(rawValue:))
+        empty = try? c.decodeIfPresent(String.self, forKey: .empty)
+    }
+}
+
+/// Вузол `masterDetail`: рядки з полями для фільтрів і JSON для панелі деталей. Фільтри, пауза, очищення й вибір —
+/// стан перегляду клієнта; підписи — від сервера.
+struct UiMasterDetail: Decodable, Hashable {
+    struct Item: Decodable, Hashable, Identifiable {
+        var id: String
+        var label: String
+        var hint: String?
+        var value: String?
+        var tone: UiTone?
+        var chip: String?
+        var data: [String: String]?
+        var detail: JSONValue?
+    }
+    struct Filter: Decodable, Hashable { var key: String; var label: String; var options: [UiOption] }
+    struct Labels: Decodable, Hashable {
+        var pause = "Пауза"
+        var resume = "Продовжити"
+        var clear = "Очистити"
+        static let standard = Labels()
+
+        private enum Keys: String, CodingKey { case pause, resume, clear }
+        init() {}
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: Keys.self)
+            pause = ((try? c.decodeIfPresent(String.self, forKey: .pause)) ?? nil) ?? pause
+            resume = ((try? c.decodeIfPresent(String.self, forKey: .resume)) ?? nil) ?? resume
+            clear = ((try? c.decodeIfPresent(String.self, forKey: .clear)) ?? nil) ?? clear
+        }
+    }
+    var id: String
+    var items: [Item]
+    var filters: [Filter]
+    var labels: Labels
+    var empty: String?
+    var detailEmpty: String?
+
+    private enum Keys: String, CodingKey { case id, items, filters, labels, empty, detailEmpty }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: Keys.self)
+        id = try c.decode(String.self, forKey: .id)
+        // A list bound to a path that is not there yet is drawn empty; a broken row is skipped, not the page.
+        items = ((try? c.decodeIfPresent([Lossy<Item>].self, forKey: .items)) ?? nil)?.compactMap(\.value) ?? []
+        filters = (try? c.decodeIfPresent([Filter].self, forKey: .filters)) ?? nil ?? []
+        labels = ((try? c.decodeIfPresent(Labels.self, forKey: .labels)) ?? nil) ?? .standard
+        empty = try c.decodeIfPresent(String.self, forKey: .empty)
+        detailEmpty = try c.decodeIfPresent(String.self, forKey: .detailEmpty)
+    }
+}
+
+/// Елемент вузла `drillList`: рядок списку і вміст, що відкривається всередині.
+struct UiDrillListItem: Decodable, Hashable, Identifiable {
+    var id: String
+    var title: String
+    var subtitle: String?
+    var end: UiStatusBadge?
+    @LossyNodes var children: [UiNode]
+
+    private enum Keys: String, CodingKey { case id, title, subtitle, end, children }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: Keys.self)
+        id = try c.decode(String.self, forKey: .id)
+        title = try c.decode(String.self, forKey: .title)
+        subtitle = try? c.decodeIfPresent(String.self, forKey: .subtitle)
+        end = try? c.decodeIfPresent(UiStatusBadge.self, forKey: .end)
+        children = (try? c.decode(LossyNodes.self, forKey: .children))?.wrappedValue ?? []
+    }
+}
+
+/// Вузол `drillList`: `open` — елемент, з якого почати (інакше список).
+struct UiDrillList: Decodable, Hashable {
+    var id: String
+    var items: [UiDrillListItem]
+    var open: String?
+
+    private enum Keys: String, CodingKey { case id, items, open }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: Keys.self)
+        id = try c.decode(String.self, forKey: .id)
+        items = ((try? c.decode([Lossy<UiDrillListItem>].self, forKey: .items)) ?? []).compactMap(\.value)
+        open = try? c.decodeIfPresent(String.self, forKey: .open)
+    }
+}
+
+/// Частка вузла `donut`. `open` — сторінка, куди веде рядок легенди; невідомий тон — сірий.
+struct UiDonutSlice: Decodable, Hashable, Identifiable {
+    var id: String
+    var label: String
+    var value: Double
+    var valueLabel: String
+    var tone: UiTone
+    var open: String?
+    var hint: String?
+
+    private enum Keys: String, CodingKey { case id, label, value, valueLabel, tone, open, hint }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: Keys.self)
+        id = try c.decode(String.self, forKey: .id)
+        label = try c.decode(String.self, forKey: .label)
+        value = try c.decode(Double.self, forKey: .value)
+        valueLabel = try c.decode(String.self, forKey: .valueLabel)
+        tone = (try? c.decodeIfPresent(UiTone.self, forKey: .tone)) ?? .gray
+        open = try? c.decodeIfPresent(String.self, forKey: .open)
+        hint = try? c.decodeIfPresent(String.self, forKey: .hint)
+    }
+}
+
+/// Вузол `donut`: кільце з часток, текст у центрі, легенда; `total` більший за суму дає рядок «решта».
+struct UiDonut: Decodable, Hashable {
+    var id: String
+    var slices: [UiDonutSlice]
+    var total: Double?
+    var center: String?
+    var caption: String?
+    var restLabel: String?
+    var restValueLabel: String?
+
+    private enum Keys: String, CodingKey { case id, slices, total, center, caption, restLabel, restValueLabel }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: Keys.self)
+        id = try c.decode(String.self, forKey: .id)
+        slices = ((try? c.decode([Lossy<UiDonutSlice>].self, forKey: .slices)) ?? []).compactMap(\.value)
+        total = try? c.decodeIfPresent(Double.self, forKey: .total)
+        center = try? c.decodeIfPresent(String.self, forKey: .center)
+        caption = try? c.decodeIfPresent(String.self, forKey: .caption)
+        restLabel = try? c.decodeIfPresent(String.self, forKey: .restLabel)
+        restValueLabel = try? c.decodeIfPresent(String.self, forKey: .restValueLabel)
     }
 }
 
@@ -278,7 +678,7 @@ indirect enum UiNode: Decodable, Identifiable, Hashable {
 struct UiTab: Decodable, Hashable, Identifiable {
     var id: String
     var label: String
-    var children: [UiNode]
+    @LossyNodes var children: [UiNode]
 }
 
 struct UiRow: Decodable, Hashable {
@@ -293,6 +693,8 @@ struct UiRow: Decodable, Hashable {
     var countdownTo: Date?
     var control: UiControl?
     var compare: UiCompare?
+    /// Одиниця значення («МБ»): плитка ставить її дрібно біля назви, рядок — після значення.
+    var unit: String?
 }
 
 /// Comparison with the previous period of the same size.
@@ -310,9 +712,42 @@ struct UiChart: Decodable, Hashable {
         var start: Date
         var value: Double
         var series: String?
+        /// Стрибок: стовпчик одної серії малюється червоним.
+        var mark: Bool?
     }
     enum Unit: String, Decodable { case minute, hour, day, week, month }
     enum Format: String, Decodable { case count, duration, bytes, percent, number }
+    /// Пунктир середнього з підписом.
+    struct Average: Decodable, Hashable { var value: Double; var label: String }
+    /// Метрика графіка за його період: назва і вже відформатоване значення.
+    struct Metric: Decodable, Hashable { var label: String; var value: String }
+    /// Подія за період (стрибок): рядок під метриками.
+    struct Insight: Decodable, Hashable { var id: String; var title: String; var text: String?; var tone: UiTone? }
+    /// Період: сегмент над графіком; дані всіх періодів уже у вузлі.
+    struct Period: Decodable, Hashable, Identifiable {
+        var id: String
+        var label: String
+        var unit: Unit
+        var points: [Point]
+        var average: Average?
+        var metrics: [Metric]?
+        var insights: [Insight]?
+        var empty: String?
+
+        private enum Keys: String, CodingKey { case id, label, unit, points, average, metrics, insights, empty }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: Keys.self)
+            id = try c.decode(String.self, forKey: .id)
+            label = try c.decode(String.self, forKey: .label)
+            unit = (try? c.decodeIfPresent(Unit.self, forKey: .unit)) ?? nil ?? .day
+            points = ((try? c.decodeIfPresent([Lossy<Point>].self, forKey: .points)) ?? nil)?.compactMap(\.value) ?? []
+            average = (try? c.decodeIfPresent(Average.self, forKey: .average)) ?? nil
+            metrics = (try? c.decodeIfPresent([Metric].self, forKey: .metrics)) ?? nil
+            insights = (try? c.decodeIfPresent([Insight].self, forKey: .insights)) ?? nil
+            empty = try? c.decodeIfPresent(String.self, forKey: .empty)
+        }
+    }
 
     var id: String
     var title: String
@@ -322,6 +757,32 @@ struct UiChart: Decodable, Hashable {
     var tones: [String: UiTone]?
     var format: Format?
     var limit: Double?
+    var average: Average?
+    var metrics: [Metric]?
+    var insights: [Insight]?
+    var periods: [Period]?
+    /// Період, вибраний спершу; без нього — перший.
+    var period: String?
+
+    private enum Keys: String, CodingKey { case id, title, unit, points, tone, tones, format, limit, average, metrics, insights, periods, period }
+
+    /// Lenient for the newer fields and for points bound to a state path that is null: a chart never blanks the page.
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: Keys.self)
+        id = try c.decode(String.self, forKey: .id)
+        title = try c.decode(String.self, forKey: .title)
+        unit = (try? c.decodeIfPresent(Unit.self, forKey: .unit)) ?? nil ?? .day
+        points = ((try? c.decodeIfPresent([Lossy<Point>].self, forKey: .points)) ?? nil)?.compactMap(\.value) ?? []
+        tone = (try? c.decodeIfPresent(UiTone.self, forKey: .tone)) ?? nil
+        tones = (try? c.decodeIfPresent([String: UiTone].self, forKey: .tones)) ?? nil
+        format = (try? c.decodeIfPresent(Format.self, forKey: .format)) ?? nil
+        limit = (try? c.decodeIfPresent(Double.self, forKey: .limit)) ?? nil
+        average = (try? c.decodeIfPresent(Average.self, forKey: .average)) ?? nil
+        metrics = (try? c.decodeIfPresent([Metric].self, forKey: .metrics)) ?? nil
+        insights = (try? c.decodeIfPresent([Insight].self, forKey: .insights)) ?? nil
+        periods = ((try? c.decodeIfPresent([Lossy<Period>].self, forKey: .periods)) ?? nil)?.compactMap(\.value)
+        period = try? c.decodeIfPresent(String.self, forKey: .period)
+    }
 }
 
 struct UiTimer: Decodable, Hashable {
@@ -336,10 +797,50 @@ struct UiTimer: Decodable, Hashable {
     /// Session on pause: the remaining time, drawn frozen (H:MM:SS) while `until` is null; bound from
     /// `sessions.<module>.remainingSeconds`.
     var remainingSeconds: Double?
-    /// No `until` and no pause: what «Старт» would run (`live.<module>.plan`). The renderer draws its length
+    /// No `until` and no pause: what «Старт» would run (`<module>.view.plan`). The renderer draws its length
     /// (H:MM:00) and «<planCaption> HH:MM» on this Mac's clock instead of `value` / `caption`.
     var plan: SessionPlan?
     var planCaption: String?
+    /// `UiTimer.sources` after `AppStateJSON.resolve`: the source that matched the state, its paths already read.
+    /// Present → the fields above (but `value` as a fallback) are not used.
+    var source: UiTimerSource?
+    /// The raw `sources` (only whether they came): with them but no `source` (no state yet) the node shows `value`.
+    var sources: [JSONValue]?
+}
+
+/// The matched `UiTimerSource` with the values of its state paths (`variant.kind` plus its fields, flattened).
+struct UiTimerSource: Decodable, Hashable {
+    enum Kind: String, Decodable { case countdown, paused, plan, fixed }
+    /// Unknown kind from a newer server → nil, drawn as the node's `value`.
+    var kind: Kind?
+    var tone: UiTone?
+    var caption: String?
+    var value: String?
+    /// countdown: the end and the start, read from the state (null without a session).
+    var until: Date?
+    var from: Date?
+    /// paused: the frozen remaining seconds.
+    var remaining: Double?
+    /// plan: the server's plan, the draft row it may be overridden by, and seconds per option value.
+    var plan: SessionPlan?
+    var draft: UiSettingRef?
+    var seconds: [String: Double]?
+
+    private enum Key: String, CodingKey { case kind, tone, caption, value, until, from, remaining, plan, draft, seconds }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: Key.self)
+        kind = ((try? c.decodeIfPresent(String.self, forKey: .kind)) ?? nil).flatMap(Kind.init(rawValue:))
+        tone = try? c.decodeIfPresent(UiTone.self, forKey: .tone)
+        caption = try? c.decodeIfPresent(String.self, forKey: .caption)
+        value = try? c.decodeIfPresent(String.self, forKey: .value)
+        until = (try? c.decodeIfPresent(Date.self, forKey: .until)) ?? nil
+        from = (try? c.decodeIfPresent(Date.self, forKey: .from)) ?? nil
+        remaining = try? c.decodeIfPresent(Double.self, forKey: .remaining)
+        plan = try? c.decodeIfPresent(SessionPlan.self, forKey: .plan)
+        draft = try? c.decodeIfPresent(UiSettingRef.self, forKey: .draft)
+        seconds = try? c.decodeIfPresent([String: Double].self, forKey: .seconds)
+    }
 }
 
 /// What «Старт» would run: a length, or an end on the clock (`{seconds}` / `{clock: "HH:MM"}` on the wire).
@@ -440,9 +941,9 @@ struct UiStatus: Decodable, Hashable {
 
 /// Сторінка в індексі роутів: без вузлів, вони приходять окремо (`layout.get` → `UiPageLayout`).
 struct UiPageInfo: Decodable, Hashable, Identifiable {
-    enum Group: String, Decodable { case modules, system }
+    enum Group: String, Decodable { case modules, system, debug }
     /// `UiScope`: who may see and use the page. `local` — the web shows it only on the local network.
-    enum Scope: String, Decodable { case all, local, mac }
+    enum Scope: String, Decodable { case all, local, mac, web }
     var id: String
     var module: String
     var title: String
@@ -457,6 +958,12 @@ struct UiPageInfo: Decodable, Hashable, Identifiable {
     var tab: String?
     var status: UiStatusBadge?
     var muted: Bool?
+    /// Детальна сторінка (програма в «Памʼяті»): ні в меню, ні у вкладках; відкривається з `open`, у крихтах — після `parent`.
+    var detail: Bool?
+    /// Шаблон сторінки запису: імена параметрів роуту по порядку (`<id>/<p1>/<p2>`, `Route.parse`).
+    var params: [String]?
+    /// Пропи сторінки зі стейту (`{props: {title: path}}`), шлях може мати `{ключ}` параметрів.
+    var bind: JSONValue?
 }
 
 /// `UiWindowButton.window`: id вікна і його заголовок.
@@ -479,7 +986,7 @@ struct UiModuleInfo: Decodable, Hashable, Identifiable {
 
 /// Індекс роутів: меню, крихти, заголовки. `rev` міняється разом зі змістом.
 struct UiShell: Decodable, Hashable {
-    /// Чи Mac онлайн і його назва — у стейті (`system.online`, `system.host`).
+    /// Чи Mac онлайн і його назва — у стейті (`mac.online`, `mac.host`).
     struct App: Decodable, Hashable {
         var title: String
     }
@@ -487,6 +994,16 @@ struct UiShell: Decodable, Hashable {
     var modules: [UiModuleInfo]
     var app: App
     var pages: [UiPageInfo]
+
+    private enum Keys: String, CodingKey { case rev, modules, app, pages }
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: Keys.self)
+        rev = try c.decode(String.self, forKey: .rev)
+        app = try c.decode(App.self, forKey: .app)
+        // A module or a page of a kind this client does not know (a new group or scope) is skipped, not the whole shell.
+        modules = try c.decode([Lossy<UiModuleInfo>].self, forKey: .modules).compactMap(\.value)
+        pages = try c.decode([Lossy<UiPageInfo>].self, forKey: .pages).compactMap(\.value)
+    }
 }
 
 /// Сторінка на дроті: рядки за `id` з `children` і `parentId`, `rev` — хеш змісту. `node` рядка тримаємо сирим JSON,
@@ -518,9 +1035,12 @@ struct UiPageLayout: Decodable, Hashable {
         func build(_ id: String) -> JSONValue? {
             guard let row = nodes[id], case .object(let raw) = row.node, case .string(let type)? = raw["type"],
                   AppStateJSON.isShown(state, raw["show"]) else { return nil }
+            // A closed one-time notice (`once`) is not drawn, like a node whose `show` fails.
+            if type == "notice", case .string(let once)? = raw["once"],
+               AppStateJSON.read(state, "notices.dismissed.\(once)") == .bool(true) { return nil }
             var props = AppStateJSON.resolve(raw, state)
             switch type {
-            case "page", "tab":
+            case "page", "tab", "drillItem":
                 return nil
             case "section":
                 let present = row.children.filter { nodes[$0] != nil }
@@ -530,12 +1050,31 @@ struct UiPageLayout: Decodable, Hashable {
                     props["locked"] = nil
                 }
                 props["children"] = .array(row.children.compactMap(build))
+            case "items":
+                // `missing`: the list's state path holds nothing (or null) yet; the renderer shows `missing.text`.
+                if let state, case .object(let bind)? = raw["bind"], case .object(let map)? = bind["props"],
+                   case .string(let path)? = map["items"] {
+                    let value = AppStateJSON.read(state, path)
+                    if value == nil || value == .null { props["loaded"] = .bool(false) }
+                }
             case "tabs":
                 props["tabs"] = .array(row.children.compactMap { tabId -> JSONValue? in
                     guard let tab = nodes[tabId], case .object(let raw) = tab.node, raw["type"] == .string("tab") else { return nil }
                     let t = AppStateJSON.resolve(raw, state)
                     return .object(["id": t["value"] ?? .string(tabId), "label": t["label"] ?? .string(""),
                                     "children": .array(tab.children.compactMap(build))])
+                })
+            case "drillList":
+                // The items are child rows of type `drillItem`: the row's `value` is the item id, its children the content.
+                props["items"] = .array(row.children.compactMap { itemId -> JSONValue? in
+                    guard let item = nodes[itemId], case .object(let raw) = item.node, raw["type"] == .string("drillItem"),
+                          AppStateJSON.isShown(state, raw["show"]) else { return nil }
+                    var t = AppStateJSON.resolve(raw, state)
+                    t["id"] = t["value"] ?? .string(itemId)
+                    t["type"] = nil
+                    t["value"] = nil
+                    t["children"] = .array(item.children.compactMap(build))
+                    return .object(t)
                 })
             default:
                 break
@@ -544,7 +1083,7 @@ struct UiPageLayout: Decodable, Hashable {
             return .object(props)
         }
         let list = JSONValue.array((nodes[root]?.children ?? []).compactMap(build))
-        return try UiLayoutDecoder.decoder.decode([UiNode].self, from: JSONEncoder().encode(list))
+        return try UiLayoutDecoder.decoder.decode([LossyNode].self, from: JSONEncoder().encode(list)).compactMap(\.node)
     }
 }
 
@@ -587,9 +1126,35 @@ enum JSONValue: Codable, Hashable {
     }
 }
 
+/// `UiSettingChange`: одна зміна налаштування, що йде на сервер.
+struct UiSettingChange: Encodable, Hashable {
+    let module: String
+    let key: String
+    let value: UiScalar
+    let target: UiSettingTarget?
+    let power: UiSettingPower?
+
+    init(_ ref: UiSettingRef, _ value: UiScalar) {
+        module = ref.module
+        key = ref.key
+        self.value = value
+        target = ref.target
+        power = ref.power
+    }
+
+    init(module: String, key: String, value: UiScalar, target: UiSettingTarget?, power: UiSettingPower?) {
+        self.module = module
+        self.key = key
+        self.value = value
+        self.target = target
+        self.power = power
+    }
+}
+
 /// Що рендерер повертає агенту.
 enum UiEvent: Encodable {
-    case action(UiAction)
+    /// `value` — чернетка сесії з «Старт» / «Продовжити» (`UiButton.draft`): сервер пише її в сесію перед дією.
+    case action(UiAction, value: [UiSettingChange] = [])
     /// `UiSettingChange`; `target: .session` — an override for the module's session, not the default.
     case setting(module: String, key: String, value: UiScalar, target: UiSettingTarget? = nil, power: UiSettingPower? = nil)
 
@@ -598,18 +1163,18 @@ enum UiEvent: Encodable {
         .setting(module: ref.module, key: ref.key, value: value, target: ref.target, power: ref.power)
     }
 
-    private enum Keys: String, CodingKey { case type, action, change }
-    private struct Change: Encodable { let module: String; let key: String; let value: UiScalar; let target: UiSettingTarget?; let power: UiSettingPower? }
+    private enum Keys: String, CodingKey { case type, action, change, value }
 
     func encode(to encoder: Encoder) throws {
         var c = encoder.container(keyedBy: Keys.self)
         switch self {
-        case .action(let action):
+        case .action(let action, let value):
             try c.encode("action", forKey: .type)
             try c.encode(action, forKey: .action)
+            if !value.isEmpty { try c.encode(value, forKey: .value) }
         case .setting(let module, let key, let value, let target, let power):
             try c.encode("setting", forKey: .type)
-            try c.encode(Change(module: module, key: key, value: value, target: target, power: power), forKey: .change)
+            try c.encode(UiSettingChange(module: module, key: key, value: value, target: target, power: power), forKey: .change)
         }
     }
 }

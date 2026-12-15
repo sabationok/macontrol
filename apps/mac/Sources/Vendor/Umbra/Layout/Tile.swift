@@ -36,15 +36,18 @@ public struct Tile: View {
     private let value: String
     private let label: String
     private let compare: Compare?
+    private let unit: String?
     private let previousPrefix: String
     private let newText: String
     @Environment(\.umbra) private var theme
 
-    public init(value: String, label: String, compare: Compare? = nil,
+    /// `unit` — the value's unit («МБ»), small next to the label (`.u-tile-unit`).
+    public init(value: String, label: String, compare: Compare? = nil, unit: String? = nil,
                 previousPrefix: String = "минулий:", newText: String = "нове") {
         self.value = value
         self.label = label
         self.compare = compare
+        self.unit = unit
         self.previousPrefix = previousPrefix
         self.newText = newText
     }
@@ -75,11 +78,16 @@ public struct Tile: View {
                 }
             }
             Spacer(minLength: 0)
-            Text(label)
-                .font(.system(size: 11))
-                .foregroundStyle(p.fg3)
-                .lineLimit(2)
-                .padding(.top, 4)
+            HStack(alignment: .firstTextBaseline, spacing: 4) {
+                Text(label)
+                    .font(.system(size: 11))
+                    .foregroundStyle(p.fg3)
+                    .lineLimit(2)
+                if let unit {
+                    Text(unit).font(.system(size: 9.5)).foregroundStyle(p.fg3).lineLimit(1).fixedSize()
+                }
+            }
+            .padding(.top, 4)
         }
         .padding(.horizontal, 14)
         .padding(.vertical, 12)

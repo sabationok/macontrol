@@ -3,11 +3,10 @@ import SwiftUI
 
 /// Port of `web/src/shell/app-shell.tsx`. Same parts in the same order:
 /// - sidebar `.s-side`: host block, module menu with chevrons, the «Система» group, the source plaque at the bottom;
-/// - top band `.s-top`: h1 (the top menu item);
-/// - `.s-crumbs` below the second level only;
+/// - top band `.s-top`: the top menu item, or the crumbs and current level in one header line as on the web;
 /// - the level's NavTabs `.s-tabs`;
 /// - `SourceBanner`;
-/// - content `.s-content`: max-width 760, 18 pt between blocks, `PageNodes`.
+/// - content `.s-content`: max-width 760, 18 pt between blocks, `PageNodes` followed by page notices.
 /// The menu comes from `Lib/SidebarSections.swift` (`sidebarSections` / `pathTo` / `levelOf`).
 struct AppShell: View {
     @ObservedObject var server: ServerConnection
@@ -39,11 +38,12 @@ struct AppShell: View {
         let path = pathToPage(sections, page, index)
         let level = detail ? (level: nil, tabs: []) : levelOf(path)
         let tabs = level.tabs
-        // The header always names the top menu item (module or system page); the tabs under it are the navigation
-        // inside. Crumbs only below the second level: their own row between header and tabs, module → tab level.
+        // As on the web, the first two levels show the top menu item's title.
+        // Deeper levels show the path from the module to the tab level in the header line.
         let top = path.first
         let levelAt = level.level.flatMap { l in path.firstIndex { $0.page.id == l.page.id } } ?? -1
         let crumbs = levelAt > 0 ? Array(path[...levelAt]) : []
+        let crumbLevel = crumbs.last?.page
         let labelOf = moduleLabels(server.shell, sections)
         // Titles of template pages come from the state (`bind` with `{key}`): one index entry serves every record.
         let titleOf = { (p: UiPageInfo) -> String in
@@ -51,14 +51,15 @@ struct AppShell: View {
                   case .string(let path)? = props["title"], case .string(let title)? = AppStateJSON.read(server.appState, path) else { return p.title }
             return title
         }
-        // A detail page: the header is its title, the crumbs the path to it (the module's first page gives two
-        // crumbs, the module and the page itself, both leading to it), back goes one step up.
-        let detailCrumbs: [Crumb] = detail ? path.dropLast().enumerated().flatMap { i, node -> [Crumb] in
-            let id = routeOf(node.page)
+        // Each ancestor gets one link. Template parents use their own params from the current route.
+        let detailCrumbs: [Crumb] = detail ? path.dropLast().compactMap { node in
+            guard (node.page.params ?? []).allSatisfy({ params[$0] != nil }) else { return nil }
             let label = node.page.detail == true ? titleOf(node.page) : labelOf(node.page)
-            let own = node.page.tab ?? node.page.title
-            return i == 0 && label != own ? [Crumb(id: id, title: label), Crumb(id: id, title: own)] : [Crumb(id: id, title: label)]
+            return Crumb(id: routeOf(node.page), title: label)
         } : []
+        let ancestors = detail ? detailCrumbs : crumbs.dropLast().map {
+            Crumb(id: routeOf($0.page), title: labelOf($0.page))
+        }
 
         Shell(chrome: .unifiedToolbar) {
             Sidebar(groups: navGroups(sections, labelOf), selection: $hash) {
@@ -70,8 +71,13 @@ struct AppShell: View {
             }
         } header: { ctx in
             if detail, let page {
-                Header(titleOf(page), crumbs: detailCrumbs,
-                       onBack: detailCrumbs.last.map { up in { hash = up.id } },
+                Header(titleOf(page), crumbs: ancestors,
+                       onBack: ancestors.last.map { up in { hash = up.id } },
+                       onMenu: ctx.compact ? ctx.toggleSidebar : nil,
+                       onCrumb: { hash = $0.id })
+            } else if let crumbLevel {
+                Header(labelOf(crumbLevel), crumbs: ancestors,
+                       onBack: ancestors.last.map { up in { hash = up.id } },
                        onMenu: ctx.compact ? ctx.toggleSidebar : nil,
                        onCrumb: { hash = $0.id })
             } else {
@@ -79,14 +85,9 @@ struct AppShell: View {
                        onMenu: ctx.compact ? ctx.toggleSidebar : nil)
             }
         } bar: { _ in
-            VStack(alignment: .leading, spacing: 0) {
-                if !crumbs.isEmpty {
-                    Breadcrumbs(crumbs.map { Crumb(id: $0.page.id, title: labelOf($0.page)) }) { hash = $0.id }
-                }
-                if !tabs.isEmpty, let id = page?.id {
-                    NavTabs(selection: Binding(get: { id }, set: { hash = $0 }),
-                                 options: tabs.map { Option($0.id, $0.tab ?? $0.title) })
-                }
+            if !tabs.isEmpty, let id = page?.id {
+                NavTabs(selection: Binding(get: { id }, set: { hash = $0 }),
+                        options: tabs.map { Option($0.id, $0.tab ?? $0.title) })
             }
         } content: { _ in
             VStack(alignment: .leading, spacing: 18) {
@@ -103,9 +104,11 @@ struct AppShell: View {
                     AppearanceSection(theme: Binding(get: { theme }, set: { storedTheme = $0.rawValue }))
                     TimerSection()
                 }
-                if page != nil, let current, let content = server.pages[current] {
-                    // Where the page is seen (scope) comes from the server as a notice on top of the page.
-                    PageNodes(nodes: content.nodes, send: server.send)
+                if let page, let current, let content = server.pages[current] {
+                    PageNodes(nodes: content.nodes, send: server.send, pageId: page.id)
+                    ForEach(PageBanner.forPage(page.id, in: server.appState)) { banner in
+                        Notice(tone: banner.tone, symbol: banner.symbol, title: banner.text)
+                    }
                 } else if server.connected, page.map({ !server.missing.contains($0.id) }) ?? true {
                     PageWaiting(label: page == nil ? "Чекаю дані від сервера…" : "Чекаю сторінку від сервера…")
                 }

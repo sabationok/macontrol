@@ -19,18 +19,21 @@ final class SocketLink: @unchecked Sendable {
         thread.start()
     }
 
-    func send(_ line: Data) {
+    /// false — the line did not go out (no socket, or the write failed).
+    @discardableResult
+    func send(_ line: Data) -> Bool {
         lock.lock(); let s = fd; lock.unlock()
-        guard s >= 0 else { return }
+        guard s >= 0 else { return false }
         var data = line
         data.append(0x0A)
-        data.withUnsafeBytes { raw in
+        return data.withUnsafeBytes { raw in
             var offset = 0
             while offset < raw.count {
                 let n = Darwin.write(s, raw.baseAddress! + offset, raw.count - offset)
-                if n <= 0 { return }
+                if n <= 0 { return false }
                 offset += n
             }
+            return true
         }
     }
 

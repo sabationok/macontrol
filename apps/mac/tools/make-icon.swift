@@ -1,14 +1,14 @@
 // Малює іконку MaControl за сіткою macOS (полотно 1024, форма 824 з відступом 100, радіус 185)
 // і збирає Resources/AppIcon.icns з усіма розмірами 16…512 @1x/@2x.
 // Запуск:  swift tools/make-icon.swift [концепт] [--preview <файл.png>]
-//   концепт: moon (обраний, за замовчуванням: куля Umbra у фазі місяця) | orb | orb-light | mac | power | dial
+//   концепт: power (обраний, за замовчуванням) | moon | orb | orb-light | mac | dial
 //   — решта лишені для порівняння
 //   --preview: лише PNG 1024 для перегляду, .icns не чіпається.
 // Без SF Symbols: Apple забороняє їх в іконках аппок, тому все намальовано кривими.
 import AppKit
 
 let args = Array(CommandLine.arguments.dropFirst())
-let concept = args.first { !$0.hasPrefix("--") && !$0.hasSuffix(".png") } ?? "moon"
+let concept = args.first { !$0.hasPrefix("--") && !$0.hasSuffix(".png") } ?? "power"
 let previewPath = args.firstIndex(of: "--preview").map { args[$0 + 1] }
 
 func rgb(_ hex: UInt32, _ a: CGFloat = 1) -> CGColor {
@@ -85,23 +85,24 @@ func base(_ k: Canvas, top: CGColor, bottom: CGColor, highlight: CGFloat = 0.16)
 
 // MARK: концепти
 
-/// Знак живлення, що світиться, і орбіта з пристроями: Mac у центрі, Web UI і Telegram навколо.
+/// Помаранчева кнопка живлення, як у бічному меню Web UI.
 func drawPower(_ k: Canvas) {
-    base(k, top: rgb(0x232B55), bottom: rgb(0x0B0E1F))
-    k.radial(bodyPath, [rgb(0x3B4BC8, 0.55), rgb(0x3B4BC8, 0)], center: C, radius: 420)
-    // орбіта
-    let orbit = CGPath(ellipseIn: CGRect(x: 512 - 340, y: 512 - 340, width: 680, height: 680), transform: nil)
-    k.cg.saveGState(); k.cg.addPath(orbit); k.cg.setStrokeColor(white(0.14)); k.cg.setLineWidth(6); k.cg.strokePath()
-    k.cg.restoreGState()
-    let deg: (CGFloat) -> CGPoint = { a in CGPoint(x: 512 + 340 * cos(a * .pi / 180), y: 512 + 340 * sin(a * .pi / 180)) }
-    k.solid(circle(deg(35), 30), rgb(0x5EF2C6), glow: rgb(0x5EF2C6, 0.9), glowBlur: 30)
-    k.solid(circle(deg(215), 22), rgb(0xFFB547), glow: rgb(0xFFB547, 0.9), glowBlur: 26)
-    // знак живлення
-    let ringColors = [rgb(0x47E3FF), rgb(0x8C5CFF)]
-    k.stroke(arc(C, 210, from: 58, to: 122, clockwise: true), width: 74, ringColors,
-             from: CGPoint(x: 512, y: 740), to: CGPoint(x: 512, y: 290), glow: rgb(0x47E3FF, 0.85), glowBlur: 46)
-    k.stroke(line(CGPoint(x: 512, y: 520), CGPoint(x: 512, y: 760)), width: 74, ringColors,
-             from: CGPoint(x: 512, y: 740), to: CGPoint(x: 512, y: 290), glow: rgb(0x47E3FF, 0.85), glowBlur: 46)
+    base(k, top: rgb(0x202023), bottom: rgb(0x1B1B1E), highlight: 0)
+    let accent: UInt32 = 0xFF9B2F
+    let top = CGPoint(x: C.x, y: body.maxY)
+    let bottom = CGPoint(x: C.x, y: body.minY)
+    let border = CGPath(roundedRect: body.insetBy(dx: 5, dy: 5), cornerWidth: 180, cornerHeight: 180, transform: nil)
+    let borderColor = rgb(accent, 0.4)
+    k.stroke(border, width: 10, [borderColor, borderColor], from: top, to: bottom)
+
+    // Lucide Power: сітка 24, центр дуги (12, 13), радіус 9.
+    let unit: CGFloat = 440 / 24
+    let ringCenter = CGPoint(x: C.x, y: C.y - unit)
+    let glyph = CGMutablePath()
+    glyph.addPath(arc(ringCenter, 9 * unit, from: 45, to: 135, clockwise: true))
+    glyph.addPath(line(CGPoint(x: C.x, y: C.y + 10 * unit), C))
+    let glyphColor = rgb(accent)
+    k.stroke(glyph, width: 64, [glyphColor, glyphColor], from: top, to: bottom)
 }
 
 /// Циферблат таймера: дуга прогресу від заходу до ночі, місяць у центрі — «не спати» і «заснути за таймером».

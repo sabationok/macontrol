@@ -20,7 +20,7 @@ struct RunnableAction {
     var auth: String?
 }
 
-/// The server's Touch ID grant for one protected action (`live.<module>.proof`): sent back with the form as `proof`.
+/// The server's Touch ID grant for one protected action (`<module>.live.proof`): sent back with the form as `proof`.
 struct OwnerProof: Hashable {
     var module: String
     var action: String

@@ -1,7 +1,8 @@
 import SwiftUI
 
 public extension View {
-    /// Centred dialog (`.u-dialog`) over a blurred scrim. Escape or a click on the scrim closes it.
+    /// Centred dialog over a blurred scrim, in the `Modal` shell (header with close, body, footer), as tall as its
+    /// content. Escape (cancel), the close button or a click on the scrim closes it.
     /// Actions are usually `Button`s with `.umbra(...)` styles, the main one last.
     func umbraDialog<Body: View, Actions: View>(
         isPresented: Binding<Bool>,
@@ -9,7 +10,9 @@ public extension View {
         @ViewBuilder content: @escaping () -> Body,
         @ViewBuilder actions: @escaping () -> Actions
     ) -> some View {
-        overlay {
+        // What lies under an open dialog leaves Escape to it (`Modal` drops its own shortcut while covered).
+        environment(\.umbraModalCovered, isPresented.wrappedValue)
+        .overlay {
             if isPresented.wrappedValue {
                 DialogOverlay(isPresented: isPresented, title: title, content: content, actions: actions)
                     .transition(.opacity)
@@ -33,24 +36,26 @@ struct DialogOverlay<Body: View, Actions: View>: View {
                 .background(.ultraThinMaterial.opacity(theme.translucent ? 0.6 : 0))
                 .ignoresSafeArea()
                 .onTapGesture { isPresented = false }
-            VStack(alignment: .leading, spacing: 16) {
-                Text(title).font(.system(size: 15, weight: .semibold))
-                content()
-                    .font(.system(size: 12))
-                    .foregroundStyle(p.fg2)
-                    .lineSpacing(3)
-                    .fixedSize(horizontal: false, vertical: true)
-                HStack(spacing: 8) {
-                    Spacer(minLength: 0)
-                    actions()
+            // The shared modal shell: header with close, body, footer with the actions; Escape and a click on the scrim
+            // close it. A dialog without content (a bare question) has no body zone.
+            Group {
+                if Body.self == EmptyView.self {
+                    Modal(title, onClose: { isPresented = false }, content: { EmptyView() }, actions: actions)
+                } else {
+                    Modal(title, onClose: { isPresented = false }) {
+                        content()
+                            .font(.system(size: 12))
+                            .foregroundStyle(p.fg2)
+                            .lineSpacing(3)
+                    } actions: {
+                        actions()
+                    }
                 }
             }
-            .padding(22)
-            .frame(maxWidth: 420, alignment: .leading)
+            .environment(\.umbraModalCovered, false)
+            .fixedSize(horizontal: false, vertical: true)
             .umbraSurface(.overlay, radius: Radius.lg)
             .padding(16)
-            .onExitCommand { isPresented = false }
-            .accessibilityAddTraits(.isModal)
         }
     }
 }

@@ -1,28 +1,63 @@
 import Charts
 import SwiftUI
 
-/// One bar (or a segment of a stacked bar): bucket start, value, series ("" for a single series).
+/// One bar (or a segment of a stacked bar): bucket start, value, series ("" for a single series). `mark` — a jump:
+/// a single-series bar is drawn in `danger`.
 public struct ChartPoint: Hashable {
     public var start: Date
     public var value: Double
     public var series: String
+    public var mark: Bool
 
-    public init(start: Date, value: Double, series: String = "") {
+    public init(start: Date, value: Double, series: String = "", mark: Bool = false) {
         self.start = start
         self.value = value
         self.series = series
+        self.mark = mark
+    }
+}
+
+/// A metric of the chart over its period (`.u-chart-metrics`): a small label over a bold value, already formatted.
+public struct ChartMetric: Hashable {
+    public var label: String
+    public var value: String
+    public init(_ label: String, _ value: String) {
+        self.label = label
+        self.value = value
+    }
+}
+
+/// An event of the period (`.u-chart-insights`): a toned dot, a bold title and the text.
+public struct ChartInsight: Hashable, Identifiable {
+    public var id: String
+    public var title: String
+    public var text: String?
+    public var tone: Tone
+    public init(id: String, title: String, text: String? = nil, tone: Tone = .red) {
+        self.id = id
+        self.title = title
+        self.text = text
+        self.tone = tone
     }
 }
 
 /// Bar chart over time (`.u-chart`): title with the hovered (or last) bucket and its total on the right, bars 120 pt
-/// high with hairlines at 25 / 50 / 75 %, an optional dashed limit, the first and last bucket under the bars and a
-/// legend for stacked series. The host formats bucket labels and values; the chart only draws.
+/// high with hairlines at 25 / 50 / 75 %, an optional dashed limit and dashed average, the first and last bucket under
+/// the bars (the average's label between them), a legend for stacked series, metrics and insights under it.
+/// With periods the head holds a segmented switch and the bucket line moves under the head; the host owns the
+/// selection and passes the chosen period's points. The host formats bucket labels and values; the chart only draws.
 public struct Chart: View {
     private let title: String
     private let points: [ChartPoint]
     private let tones: [String: Tone]
     private let tone: Tone
     private let limit: Double?
+    private let average: (value: Double, label: String)?
+    private let metrics: [ChartMetric]
+    private let insights: [ChartInsight]
+    private let empty: String?
+    private let periods: [Option<String>]
+    private let period: Binding<String>?
     private let bucketLabel: (Date) -> String
     private let valueLabel: (Double) -> String
     @State private var hover: Int?
@@ -31,13 +66,22 @@ public struct Chart: View {
     private static let fallback: [Tone] = [.accent, .indigo, .green, .yellow, .red]
 
     public init(_ title: String, points: [ChartPoint], tone: Tone = .accent, tones: [String: Tone] = [:],
-                limit: Double? = nil, bucketLabel: @escaping (Date) -> String,
+                limit: Double? = nil, average: (value: Double, label: String)? = nil, metrics: [ChartMetric] = [],
+                insights: [ChartInsight] = [], empty: String? = nil,
+                periods: [Option<String>] = [], period: Binding<String>? = nil,
+                bucketLabel: @escaping (Date) -> String,
                 valueLabel: @escaping (Double) -> String) {
         self.title = title
         self.points = points
         self.tone = tone
         self.tones = tones
         self.limit = limit
+        self.average = average
+        self.metrics = metrics
+        self.insights = insights
+        self.empty = empty
+        self.periods = periods
+        self.period = period
         self.bucketLabel = bucketLabel
         self.valueLabel = valueLabel
     }
@@ -67,61 +111,43 @@ public struct Chart: View {
         let index = Dictionary(uniqueKeysWithValues: starts.enumerated().map { ($1, $0) })
         // One pass over the points (was a filter per bucket); series once, not per bar.
         let totals = Self.totals(points, index, starts.count)
-        let top = max(1, limit ?? 0, totals.max() ?? 0) * 1.04
+        let marked = Set(points.filter(\.mark).compactMap { index[$0.start] })
+        let top = max(1, limit ?? 0, average?.value ?? 0, totals.max() ?? 0) * 1.04
         let shown = hover ?? (starts.isEmpty ? nil : starts.count - 1)
         let series = series
+        let switchable = periods.count > 1 && period != nil
+        let pick = shown.map { "\(bucketLabel(starts[$0])) · \(valueLabel(totals[$0]))" }
 
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline, spacing: 10) {
+            HStack(alignment: switchable ? .center : .firstTextBaseline, spacing: 10) {
                 Text(title).font(.system(size: 13, weight: .semibold)).foregroundStyle(p.fg)
                 Spacer(minLength: 0)
-                Text(shown.map { "\(bucketLabel(starts[$0])) · \(valueLabel(totals[$0]))" }
-                     ?? valueLabel(totals.reduce(0, +)))
-                    .font(Font.xs.monospacedDigit())
-                    .foregroundStyle(p.fg3)
-            }
-            Charts.Chart {
-                ForEach([0.25, 0.5, 0.75], id: \.self) { f in
-                    RuleMark(y: .value("grid", top * f))
-                        .lineStyle(StrokeStyle(lineWidth: 0.5))
-                        .foregroundStyle(p.line)
-                }
-                ForEach(points, id: \.self) { point in
-                    let i = index[point.start] ?? 0
-                    BarMark(x: .value("bucket", String(i)), y: .value("value", point.value), width: .ratio(0.62))
-                        .foregroundStyle(toneOf(point.series, in: series).color(p))
-                        .cornerRadius(1.5)
-                        .opacity(hover == nil || hover == i ? 1 : 0.45)
-                }
-                if let limit {
-                    RuleMark(y: .value("limit", limit))
-                        .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
-                        .foregroundStyle(p.danger)
+                if switchable, let period {
+                    Segmented(selection: Binding(get: { period.wrappedValue }, set: { hover = nil; period.wrappedValue = $0 }),
+                              options: periods)
+                        .fixedSize()
+                } else {
+                    Text(pick ?? valueLabel(totals.reduce(0, +)))
+                        .font(Font.xs.monospacedDigit())
+                        .foregroundStyle(p.fg3)
                 }
             }
-            .chartXScale(domain: starts.indices.map(String.init))
-            .chartYScale(domain: 0...top)
-            .chartXAxis(.hidden)
-            .chartYAxis(.hidden)
-            .chartLegend(.hidden)
-            .chartOverlay { proxy in
-                Rectangle().fill(.clear).contentShape(Rectangle())
-                    .onContinuousHover { phase in
-                        switch phase {
-                        case .active(let at): hover = proxy.value(atX: at.x, as: String.self).flatMap(Int.init)
-                        case .ended: hover = nil
-                        }
-                    }
+            if switchable, let pick {
+                Text(pick).font(Font.xs.monospacedDigit()).foregroundStyle(p.fg3)
             }
-            .frame(height: 120)
-            .accessibilityLabel(title)
-            HStack {
-                Text(starts.first.map(bucketLabel) ?? "")
-                Spacer()
-                Text(starts.last.map(bucketLabel) ?? "")
+            if starts.isEmpty, let empty {
+                EmptyState(empty, symbol: "tray")
+            } else {
+                bars(p, starts: starts, index: index, marked: marked, top: top, series: series)
+                HStack {
+                    Text(starts.first.map(bucketLabel) ?? "")
+                    Spacer()
+                    if let average { Text("┄ \(average.label)"); Spacer() }
+                    Text(starts.last.map(bucketLabel) ?? "")
+                }
+                .font(.system(size: 10).monospacedDigit())
+                .foregroundStyle(p.fg3)
             }
-            .font(.system(size: 10).monospacedDigit())
-            .foregroundStyle(p.fg3)
             if series.count > 1 {
                 HStack(spacing: 12) {
                     ForEach(series, id: \.self) { s in
@@ -134,8 +160,75 @@ public struct Chart: View {
                 .font(Font.xs)
                 .foregroundStyle(p.fg2)
             }
+            if !metrics.isEmpty {
+                HStack(alignment: .top, spacing: 18) {
+                    ForEach(metrics, id: \.self) { m in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(m.label).font(Font.xs).foregroundStyle(p.fg3)
+                            Text(m.value).font(.system(size: 13, weight: .semibold).monospacedDigit()).foregroundStyle(p.fg)
+                        }
+                    }
+                    Spacer(minLength: 0)
+                }
+            }
+            if !insights.isEmpty {
+                VStack(alignment: .leading, spacing: 6) {
+                    ForEach(insights) { insight in
+                        HStack(alignment: .firstTextBaseline, spacing: 6) {
+                            Circle().fill(insight.tone.color(p)).frame(width: 7, height: 7)
+                            Text(insight.title).font(.system(size: 12, weight: .semibold)).foregroundStyle(p.fg)
+                            if let text = insight.text { Text(text).font(.system(size: 12)).foregroundStyle(p.fg2) }
+                        }
+                    }
+                }
+            }
         }
         .padding(14)
+    }
+
+    private func bars(_ p: Palette, starts: [Date], index: [Date: Int], marked: Set<Int>, top: Double,
+                      series: [String]) -> some View {
+        Charts.Chart {
+            ForEach([0.25, 0.5, 0.75], id: \.self) { f in
+                RuleMark(y: .value("grid", top * f))
+                    .lineStyle(StrokeStyle(lineWidth: 0.5))
+                    .foregroundStyle(p.line)
+            }
+            ForEach(points, id: \.self) { point in
+                let i = index[point.start] ?? 0
+                let fill = marked.contains(i) && series.count == 1 ? Tone.red : toneOf(point.series, in: series)
+                BarMark(x: .value("bucket", String(i)), y: .value("value", point.value), width: .ratio(0.62))
+                    .foregroundStyle(fill.color(p))
+                    .cornerRadius(1.5)
+                    .opacity(hover == nil || hover == i ? 1 : 0.45)
+            }
+            if let average {
+                RuleMark(y: .value("average", average.value))
+                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
+                    .foregroundStyle(p.fg3)
+            }
+            if let limit {
+                RuleMark(y: .value("limit", limit))
+                    .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
+                    .foregroundStyle(p.danger)
+            }
+        }
+        .chartXScale(domain: starts.indices.map(String.init))
+        .chartYScale(domain: 0...top)
+        .chartXAxis(.hidden)
+        .chartYAxis(.hidden)
+        .chartLegend(.hidden)
+        .chartOverlay { proxy in
+            Rectangle().fill(.clear).contentShape(Rectangle())
+                .onContinuousHover { phase in
+                    switch phase {
+                    case .active(let at): hover = proxy.value(atX: at.x, as: String.self).flatMap(Int.init)
+                    case .ended: hover = nil
+                    }
+                }
+        }
+        .frame(height: 120)
+        .accessibilityLabel(title)
     }
 }
 

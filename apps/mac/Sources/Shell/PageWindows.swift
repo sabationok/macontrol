@@ -86,7 +86,7 @@ struct PageWindowView: View {
             VStack(alignment: .leading, spacing: 18) {
                 SourceBanner(server: server)
                 if let page, let content = server.pages[page.id] {
-                    PageNodes(nodes: content.nodes, send: server.send)
+                    PageNodes(nodes: content.nodes, send: server.send, pageId: page.id)
                 } else if let page, server.missing.contains(page.id) {
                     EmptyState("Сторінки вже немає", symbol: "questionmark")
                 } else if server.connected {

@@ -26,6 +26,7 @@ private struct FlipCard: View {
     let ink: Color
     @Environment(\.umbra) private var theme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.sduiMotion) private var motion
     /// Static lower half: the old digit until the lower flap has landed.
     @State private var lower: Character
     @State private var upFlap: Character?
@@ -55,7 +56,6 @@ private struct FlipCard: View {
                     .rotation3DEffect(.degrees(downAngle), axis: (1, 0, 0), anchor: .top, perspective: 0.5)
                     .brightness(0.3 * downAngle / 90)
             }
-            Rectangle().fill(theme.palette.bgSolid).frame(height: 1.5)
         }
         .frame(width: size.width, height: size.height)
         .onChange(of: ch) { old, new in flip(from: old, to: new) }
@@ -72,14 +72,19 @@ private struct FlipCard: View {
             .frame(width: size.width, height: size.height)
             .frame(height: size.height / 2, alignment: top ? .top : .bottom)
             .clipped()
-            .background(LinearGradient(colors: top ? [p.surface3, p.surface2.opacity(0.9)] : [p.surface2, p.surface2.opacity(0.85)],
-                                       startPoint: .top, endPoint: .bottom), in: shape)
+            .background {
+                LinearGradient(colors: top ? [p.surface3, p.surface2.opacity(0.9)] : [p.surface2, p.surface2.opacity(0.85)],
+                               startPoint: .top, endPoint: .bottom)
+                    .overlay(alignment: top ? .bottom : .top) {
+                        Rectangle().fill(p.bgSolid).frame(height: 0.75)
+                    }
+            }
             .clipShape(shape)
             .frame(height: size.height, alignment: top ? .top : .bottom)
     }
 
     private func flip(from old: Character, to new: Character) {
-        guard !reduceMotion else { lower = new; return }
+        guard !reduceMotion, motion else { lower = new; upFlap = nil; downFlap = nil; return }
         upFlap = old
         upAngle = 0
         downFlap = new

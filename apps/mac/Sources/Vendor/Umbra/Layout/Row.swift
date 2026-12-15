@@ -29,7 +29,8 @@ public struct RowIcon: View {
 }
 
 /// Row (`.u-row`): icon, label with hint, value and/or a trailing control. `prominent` is the large first row
-/// of a module page. `error` replaces the hint and is drawn in danger.
+/// of a module page. `error` replaces the hint and is drawn in danger. `reserveHint` keeps the height of a label with
+/// a hint line even when there is none (a setting row whose caption comes and goes), the text centred in it.
 public struct Row<Control: View>: View {
     private let label: String
     private let hint: String?
@@ -38,11 +39,12 @@ public struct Row<Control: View>: View {
     private let symbol: String?
     private let tone: Tone?
     private let prominent: Bool
+    private let reserveHint: Bool
     private let control: Control
     @Environment(\.umbra) private var theme
 
     public init(_ label: String, hint: String? = nil, error: String? = nil, value: String? = nil,
-                symbol: String? = nil, tone: Tone? = nil, prominent: Bool = false,
+                symbol: String? = nil, tone: Tone? = nil, prominent: Bool = false, reserveHint: Bool = false,
                 @ViewBuilder control: () -> Control) {
         self.label = label
         self.hint = hint
@@ -51,6 +53,7 @@ public struct Row<Control: View>: View {
         self.symbol = symbol
         self.tone = tone
         self.prominent = prominent
+        self.reserveHint = reserveHint
         self.control = control()
     }
 
@@ -60,12 +63,23 @@ public struct Row<Control: View>: View {
             if let symbol {
                 RowIcon(symbol, tone: tone, size: prominent ? 38 : 26)
             }
-            VStack(alignment: .leading, spacing: 3) {
-                Text(label)
-                    .font(.system(size: prominent ? 15 : 12, weight: prominent ? .semibold : .regular))
-                    .foregroundStyle(p.fg)
-                if let note = error ?? hint {
-                    Text(note).font(Font.xs).foregroundStyle(error != nil ? p.danger : p.fg3).lineSpacing(2)
+            ZStack(alignment: .leading) {
+                if reserveHint {
+                    // As tall as one label line plus one hint line: the real text is centred in it.
+                    VStack(alignment: .leading, spacing: 3) {
+                        Text(" ").font(.system(size: prominent ? 15 : 12))
+                        Text(" ").font(Font.xs)
+                    }
+                    .hidden()
+                    .accessibilityHidden(true)
+                }
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(label)
+                        .font(.system(size: prominent ? 15 : 12, weight: prominent ? .semibold : .regular))
+                        .foregroundStyle(p.fg)
+                    if let note = error ?? hint {
+                        Text(note).font(Font.xs).foregroundStyle(error != nil ? p.danger : p.fg3).lineSpacing(2)
+                    }
                 }
             }
             .fixedSize(horizontal: false, vertical: true)

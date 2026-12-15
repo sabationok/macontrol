@@ -48,24 +48,34 @@ public extension Notice where Actions == EmptyView {
 }
 
 /// Empty state (`.u-empty`): centred muted icon and text.
-public struct EmptyState: View {
+public struct EmptyState<Action: View>: View {
     private let text: String
     private let symbol: String
+    private let action: Action
     @Environment(\.umbra) private var theme
 
-    public init(_ text: String, symbol: String = "info.circle") {
+    /// `action` — an optional button under the text (reload, say).
+    public init(_ text: String, symbol: String = "info.circle", @ViewBuilder action: () -> Action) {
         self.text = text
         self.symbol = symbol
+        self.action = action()
     }
 
     public var body: some View {
         VStack(spacing: 10) {
             Image(systemName: symbol).font(.system(size: 26, weight: .light)).frame(width: 34, height: 34)
             Text(text).font(.system(size: 12)).multilineTextAlignment(.center)
+            if Action.self != EmptyView.self { action.padding(.top, 4) }
         }
         .foregroundStyle(theme.palette.fg3)
         .frame(maxWidth: .infinity)
         .padding(.vertical, 28)
         .padding(.horizontal, 16)
+    }
+}
+
+public extension EmptyState where Action == EmptyView {
+    init(_ text: String, symbol: String = "info.circle") {
+        self.init(text, symbol: symbol) { EmptyView() }
     }
 }

@@ -17,12 +17,15 @@ struct SidebarSection: Hashable {
 }
 
 /// A module is its first page, the module's other pages are its children; system pages follow as their own
-/// group. Empty groups are dropped. Module order comes from `shell.modules`.
+/// group, then the Debug pages. Empty groups are dropped. Module order comes from `shell.modules`.
 func sidebarSections(_ shell: UiShell?) -> [SidebarSection] {
     // Сторінки окремих вікон (`window`) у меню не йдуть: їх відкриває кнопка вікна.
     let pages = (shell?.pages ?? []).filter { $0.window == nil }
     let modules = shell?.modules ?? []
-    func pagesOf(_ id: String) -> [UiPageInfo] { pages.filter { $0.module == id && $0.group == .modules } }
+    // Detail pages (an app in «Памʼять») have no menu item and no tab: the parent page's cards lead to them.
+    func pagesOf(_ id: String, _ group: UiPageInfo.Group = .modules) -> [UiPageInfo] {
+        pages.filter { $0.module == id && $0.group == group && $0.detail != true }
+    }
     // A module with `parent` (Групи → Telegram) has no item of its own: its pages are the provider's children,
     // after the provider's own pages.
     func moduleNode(_ id: String) -> [SidebarNode] {
@@ -33,11 +36,18 @@ func sidebarSections(_ shell: UiShell?) -> [SidebarSection] {
     }
     let nodes = modules.filter { $0.parent == nil }.flatMap { moduleNode($0.id) }
     // A system page with `parent` is its parent's child, like a module's pages: «Налаштування» → «Вигляд».
-    let systemPages = pages.filter { $0.group == .system }
+    let systemPages = pages.filter { $0.group == .system && $0.detail != true }
     let system = systemPages.filter { $0.parent == nil }.map { page in
         SidebarNode(page: page, children: systemPages.filter { $0.parent == page.id }.map { SidebarNode(page: $0, children: []) })
     }
-    return [SidebarSection(key: "modules", nodes: nodes), SidebarSection(key: "system", nodes: system)]
+    // Debug pages of every module (the server's Debug module): first page is the entry, the rest its children.
+    let debug = modules.flatMap { module -> [SidebarNode] in
+        let own = pagesOf(module.id, .debug)
+        guard let page = own.first else { return [] }
+        return [SidebarNode(page: page, children: own.dropFirst().map { SidebarNode(page: $0, children: []) })]
+    }
+    return [SidebarSection(key: "modules", nodes: nodes), SidebarSection(key: "system", nodes: system),
+            SidebarSection(key: "debug", nodes: debug)]
         .filter { !$0.nodes.isEmpty }
 }
 
@@ -45,6 +55,15 @@ func sidebarSections(_ shell: UiShell?) -> [SidebarSection] {
 func sidebarPages(_ sections: [SidebarSection]) -> [UiPageInfo] {
     func walk(_ node: SidebarNode) -> [UiPageInfo] { [node.page] + node.children.flatMap(walk) }
     return sections.flatMap { $0.nodes.flatMap(walk) }
+}
+
+/// `pathToPage`: the path of a page from the index. A detail page comes after its `parent`'s path and has no tabs;
+/// the parent may be a detail page too (group → app → «Огляд»), then the path goes up through the index.
+func pathToPage(_ sections: [SidebarSection], _ page: UiPageInfo?, _ pages: [UiPageInfo]) -> [SidebarNode] {
+    guard let page, page.detail == true, let parentId = page.parent else { return pathTo(sections, page?.id) }
+    let parentPage = pages.first { $0.id == parentId && $0.detail == true }
+    let parent = if let parentPage, parentPage.id != page.id { pathToPage(sections, parentPage, pages) } else { pathTo(sections, parentId) }
+    return parent.isEmpty ? [] : parent + [SidebarNode(page: page, children: [])]
 }
 
 /// Path from the root to page `id`: [module, …, the page]; empty when there is no such page.

@@ -28,8 +28,8 @@ final class ServerConnection: ObservableObject {
     @Published var toasts: [Toast] = []
     /// Pages the server changed while «Автооновлення UI» is off: they show «Оновити» until asked again.
     @Published private(set) var stale: Set<String> = []
-    /// `system.online` / `system.host` from AppState, for the sidebar.
-    /// The owner's Touch ID grant (`live.<module>.proof`) the server last issued; nil once used or expired.
+    /// `mac.online` / `mac.host` from AppState, for the sidebar.
+    /// The owner's Touch ID grant (`<module>.live.proof`) the server last issued; nil once used or expired.
     @Published private(set) var proof: OwnerProof?
     @Published private(set) var macOnline = false
     @Published private(set) var macHost = "Mac"
@@ -351,17 +351,17 @@ final class ServerConnection: ObservableObject {
         DebugReporter.shared.sync(next)
         let grant = Self.proofIn(next)
         if proof != grant { proof = grant }
-        let online = AppStateJSON.read(next, "system.online") == .bool(true)
+        let online = AppStateJSON.read(next, "mac.online") == .bool(true)
         if macOnline != online { macOnline = online }
-        if case .string(let host) = AppStateJSON.read(next, "system.host"), macHost != host { macHost = host }
+        if case .string(let host) = AppStateJSON.read(next, "mac.host"), macHost != host { macHost = host }
         layouts.keys.forEach(render)
     }
 
-    /// The first `live.<module>.proof` object of the state, if the server has one.
+    /// The first `<module>.live.proof` object of the state, if the server has one.
     private static func proofIn(_ state: JSONValue) -> OwnerProof? {
-        guard case .object(let root) = state, case .object(let live)? = root["live"] else { return nil }
-        for (module, value) in live.sorted(by: { $0.key < $1.key }) {
-            guard case .object(let node) = value, case .object(let grant)? = node["proof"],
+        guard case .object(let root) = state else { return nil }
+        for module in root.keys.sorted() {
+            guard case .object(let grant)? = AppStateJSON.read(state, "\(module).live.proof"),
                   case .string(let action)? = grant["action"], case .string(let id)? = grant["id"] else { continue }
             return OwnerProof(module: module, action: action, id: id)
         }

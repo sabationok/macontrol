@@ -20,6 +20,7 @@ private struct WheelDigit: View {
     let ch: Character
     let ink: Color
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.sduiMotion) private var motion
     @State private var old: Character?
     /// 0: the old character in view, 1: the new one.
     @State private var progress = 1.0
@@ -35,7 +36,7 @@ private struct WheelDigit: View {
         .frame(height: height, alignment: .top)
         .clipped()
         .onChange(of: ch) { previous, _ in
-            guard !reduceMotion else { return }
+            guard !reduceMotion, motion else { old = nil; progress = 1; return }
             old = previous
             progress = 0
             // Next run loop turn, so the jump to 0 is drawn before the animated move to 1.

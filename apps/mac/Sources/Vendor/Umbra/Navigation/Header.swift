@@ -52,22 +52,26 @@ public struct Header<Trailing: View>: View {
                         .foregroundStyle(p.fg3)
                         .frame(width: 14, height: 14)
                 }
-                // Title and chip let clicks through to the drag area behind them, like a native title.
-                Text(title)
-                    .font(.system(size: 18, weight: .semibold))
-                    .tracking(-0.18)
-                    .lineLimit(1)
-                    .allowsHitTesting(false)
-                // `.u-chip` right after the title (the page's scope, «лише в локальній мережі»).
-                if let chip { Chip(chip).padding(.leading, 4).allowsHitTesting(false) }
+                HStack(spacing: 6) {
+                    Text(title)
+                        .font(.system(size: 18, weight: .semibold))
+                        .tracking(-0.18)
+                        .lineLimit(1)
+                    // `.u-chip` right after the title (the page's scope, «лише в локальній мережі»).
+                    if let chip { Chip(chip).padding(.leading, 4) }
+                }
+                .allowsHitTesting(false)
+                .frame(height: Layout.headerHeight)
+                .background { WindowDragArea() }
             }
             .padding(.leading, onBack == nil && onMenu == nil ? 0 : 2)
             .layoutPriority(1)
             Spacer(minLength: 0)
+                .frame(height: Layout.headerHeight)
+                .background { WindowDragArea() }
             trailing
         }
         .frame(height: Layout.headerHeight)
-        .background { WindowDragArea() }
     }
 }
 

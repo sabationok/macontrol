@@ -64,10 +64,16 @@ enum DockMenu {
     }
 
     /// «Не спить до 14:30» while the end is known (from state), else the timer's text («Не спить»).
+    /// A timer with `sources` (owner, 2026-12-10): the matched countdown gives its caption and end; any other source
+    /// (pause) shows the timer's text, as before.
     private static func timerText(_ timer: UiTimer) -> String {
-        guard let until = timer.until else { return timer.value }
         let formatter = DateFormatter()
         formatter.dateFormat = "HH:mm"
+        if let source = timer.source {
+            guard source.kind == .countdown, let until = source.until else { return timer.value }
+            return "\(source.caption ?? source.value ?? timer.value) \(formatter.string(from: until))"
+        }
+        guard let until = timer.until else { return timer.value }
         return "\(timer.untilCaption ?? timer.value) \(formatter.string(from: until))"
     }
 

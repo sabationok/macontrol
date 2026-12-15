@@ -10,19 +10,19 @@ enum AppStateJSON {
     static func read(_ state: JSONValue?, _ path: String) -> JSONValue? {
         var node = state
         for key in path.split(separator: ".", omittingEmptySubsequences: false) {
-            guard case .object(let object)? = node, let next = object[String(key)] else { return nil }
+            guard !forbidden.contains(String(key)), case .object(let object)? = node, let next = object[String(key)] else { return nil }
             node = next
         }
         return node
     }
 
     /// `readShowPath`: like `read`, but a null on the way is the value null, not a broken path (no session:
-    /// `sessions.awake.phase` with `sessions.awake` = null reads as null, so phase nodes hide without a session).
+    /// `awake.session.phase` with `awake.session` = null reads as null, so phase nodes hide without a session).
     static func readShow(_ state: JSONValue?, _ path: String) -> JSONValue? {
         var node = state
         for key in path.split(separator: ".", omittingEmptySubsequences: false) {
             if case .null? = node { return .null }
-            guard case .object(let object)? = node, let next = object[String(key)] else { return nil }
+            guard !forbidden.contains(String(key)), case .object(let object)? = node, let next = object[String(key)] else { return nil }
             node = next
         }
         return node
@@ -80,21 +80,31 @@ enum AppStateJSON {
         }
     }
 
-    /// `settingStatePath`: where the value a setting control writes lives in the state; the control reads it there,
-    /// so a layout carries no value and a change comes as `state.patch` only. Session entries are `{value, hint}`.
-    static func settingPath(_ ref: [String: JSONValue]) -> String? {
-        guard case .string(let module)? = ref["module"], case .string(let key)? = ref["key"] else { return nil }
-        guard ref["target"] == .string("session") else { return "modules.\(module).\(key)" }
-        return "\(ref["power"] == .string("current") ? "sessionSettingsNow" : "sessionSettings").\(module).\(key)"
-    }
-
-    /// `readSetting`: the value (and for a session its hint) of a setting; nil — not in the state yet.
+    /// Settings are nested by key. Session controls read the draft until a session starts.
     static func readSetting(_ state: JSONValue?, _ ref: [String: JSONValue]) -> (value: JSONValue, hint: JSONValue?)? {
-        guard let path = settingPath(ref), let found = read(state, path), found != .null else { return nil }
-        guard ref["target"] == .string("session") else { return (found, nil) }
-        guard case .object(let entry) = found, let value = entry["value"] else { return nil }
-        if case .string? = entry["hint"] { return (value, entry["hint"]) }
-        return (value, nil)
+        guard case .string(let moduleId)? = ref["module"], case .string(let key)? = ref["key"] else { return nil }
+        let module = moduleId == "system" ? "mac" : moduleId
+        let suffix: String
+        switch ref["power"] {
+        case .string("ac")?: suffix = ".ac"
+        case .string("battery")?: suffix = ".battery"
+        case .string("current")?: suffix = read(state, "mac.power.source") == .string("battery") ? ".battery" : ".ac"
+        default: suffix = ""
+        }
+        let path = key + suffix
+        let session = ref["target"] == .string("session") && !key.hasPrefix("draft.")
+        let found: JSONValue?
+        if key.hasPrefix("draft.") {
+            found = read(state, "\(module).\(path)")
+        } else if session {
+            found = read(state, "\(module).session.settings.\(path)") ?? read(state, "\(module).draft.settings.\(path)")
+        } else {
+            found = read(state, "\(module).settings.\(path)")
+        }
+        guard let found else { return nil }
+        let hint = session ? read(state, "\(module).view.settings.\(key).hint") : nil
+        if case .object(let object) = found, let on = object["on"] { return (on, hint) }
+        return (found, hint)
     }
 
     /// A select shows strings: a number or a bool from the state becomes its text, as `String(value)` on the web.
@@ -102,6 +112,7 @@ enum AppStateJSON {
         switch value {
         case .number(let n): return .string(n.rounded() == n ? String(Int(n)) : String(n))
         case .bool(let b): return .string(b ? "true" : "false")
+        case .null: return .string("null")
         default: return value
         }
     }
@@ -128,11 +139,13 @@ enum AppStateJSON {
         return next
     }
 
-    /// A dictionary of `dicts.options` / `dicts.actions` by id; nil — no such dictionary (the layout's own values stay).
+    /// The dictionary id is `<module>.<key>`.
     private static func dictEntry(_ state: JSONValue, _ kind: String, _ id: JSONValue?) -> [JSONValue]? {
-        guard case .string(let id)? = id, !forbidden.contains(id),
-              case .object(let dicts)? = read(state, "dicts"), case .object(let table)? = dicts[kind],
-              case .array(let entry)? = table[id] else { return nil }
+        guard case .string(let id)? = id, let dot = id.firstIndex(of: "."), dot != id.startIndex else { return nil }
+        let moduleId = id[..<dot]
+        let module = moduleId == "system" ? "mac" : String(moduleId)
+        let key = id[id.index(after: dot)...]
+        guard !key.isEmpty, case .array(let entry)? = read(state, "\(module).\(kind).\(key)") else { return nil }
         return entry
     }
 
@@ -185,18 +198,57 @@ enum AppStateJSON {
                 })
             }
         }
-        guard case .array(let actions)? = next["actions"] else { return next }
-        next["actions"] = .array(actions.map { item in
-            guard case .object(var o) = item, case .object(var form)? = o["form"], case .array(let fields)? = form["fields"] else { return item }
+        if case .array(let actions)? = next["actions"] {
+            next["actions"] = .array(actions.map { resolveFormValues($0, state, params) })
+        }
+        // A row's gear and a picker's gears (`actions` keyed `<group>.<option>`): form fields take their values from the state.
+        if case .object? = next["gear"], let gear = next["gear"] { next["gear"] = resolveFormValues(gear, state, params) }
+        if next["type"] == .string("picker"), case .object(let table)? = next["actions"] {
+            next["actions"] = .object(table.mapValues { resolveFormValues($0, state, params) })
+        }
+        return next
+    }
+
+    /// `resolveFormValues`: the fields of an action's form with `bind` take their value (a string or a number as text) and
+    /// `subtitleBind` fills the subtitle, both from the state.
+    private static func resolveFormValues(_ item: JSONValue, _ state: JSONValue, _ params: [String: JSONValue]) -> JSONValue {
+        guard case .object(var o) = item, case .object(var form)? = o["form"] else { return item }
+        if case .array(let fields)? = form["fields"] {
             form["fields"] = .array(fields.map { field in
                 guard case .object(var f) = field, case .string(let path)? = f["bind"],
-                      case .string(let value)? = read(state, fillPath(path, params)) else { return field }
-                f["value"] = .string(value)
+                      let value = read(state, fillPath(path, params)) else { return field }
+                switch value {
+                case .string, .number: f["value"] = text(value)
+                default: return field
+                }
                 return .object(f)
             })
-            o["form"] = .object(form)
-            return .object(o)
-        })
+        }
+        if case .string(let path)? = form["subtitleBind"], case .string(let subtitle)? = read(state, fillPath(path, params)) {
+            form["subtitle"] = .string(subtitle)
+        }
+        o["form"] = .object(form)
+        return .object(o)
+    }
+
+    /// A timer with `sources` (owner, 2026-12-10): the first source whose `when` matches the state (as `show`; none —
+    /// always) goes into `source`, with its state paths already read (`until`, `from`, `remaining`, `plan`). The
+    /// renderer's `TimerModel` then needs no state, only the session draft and the clock.
+    private static func resolveTimerSource(_ props: [String: JSONValue], _ state: JSONValue) -> [String: JSONValue] {
+        guard props["type"] == .string("timer"), case .array(let sources)? = props["sources"] else { return props }
+        let picked = sources.first { source in
+            guard case .object(let o) = source else { return false }
+            return o["when"] == nil || isShown(state, o["when"])
+        }
+        guard case .object(let source)? = picked, case .object(let variant)? = source["variant"] else { return props }
+        var resolved = variant
+        if let tone = source["tone"] { resolved["tone"] = tone }
+        for (field, key) in [("until", "until"), ("from", "from"), ("remaining", "remaining"), ("plan", "plan")] {
+            guard case .string(let path)? = variant[field] else { continue }
+            resolved[key] = read(state, path) ?? .null
+        }
+        var next = props
+        next["source"] = .object(resolved)
         return next
     }
 
@@ -205,7 +257,7 @@ enum AppStateJSON {
     /// a switch's `value` / `disabled` and a button's `disabled`.
     static func resolve(_ raw: [String: JSONValue], _ state: JSONValue?) -> [String: JSONValue] {
         guard let state else { return raw }
-        let props = resolveDict(resolveSetting(raw, state), state)
+        let props = resolveTimerSource(resolveDict(resolveSetting(raw, state), state), state)
         guard case .object(let bind)? = props["bind"] else { return props }
         var next = props
         // A row or item with a control: `value` goes into the control (a select with an action), as on the web.
@@ -268,9 +320,10 @@ struct StatePatchOp: Decodable, Hashable {
     }
 }
 
-/// `StateFull` / `StatePatch` on the socket (`{"type":"state.full","data":{rev,state}}`).
-struct StateFullMessage: Decodable { var rev: Int; var state: JSONValue }
-struct StatePatchMessage: Decodable { var rev: Int; var ops: [StatePatchOp] }
+/// `StateFull` / `StatePatch` on the socket (`{"type":"state.full","data":{rev,state,serverTime}}`). `serverTime`: the
+/// server's clock in unix ms at sending (`ServerClock`).
+struct StateFullMessage: Decodable { var rev: Int; var state: JSONValue; var serverTime: Double? }
+struct StatePatchMessage: Decodable { var rev: Int; var ops: [StatePatchOp]; var serverTime: Double? }
 
 /// `UiNotify`: a toast the server decided on (session restarted, stopped).
 struct UiNotify: Decodable, Hashable {
