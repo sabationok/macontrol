@@ -19,7 +19,7 @@ const NO_BODY = new Uint8Array();
 
 /**
  * Захист LAN-запитів за конфігом сервера (`docs/lan-channel-spec.md`): `sign` за замовчуванням, винятки — `@Protect`.
- * Mac і tailnet проходять як були. Іде після `AuthGuard`; після успіху кладе в запит `protectedDevice`.
+ * Mac і tailnet проходять як були. Іде після `AuthGuard`; після успіху кладе в запит `protectedDevice` і відмічає пристрій «щойно бачений» (після перерви — подія `connected`).
  */
 @Injectable()
 export class ProtectionGuard implements CanActivate {
@@ -44,6 +44,7 @@ export class ProtectionGuard implements CanActivate {
     const deviceId = mode === 'encrypt' ? this._open(req) : this._verify(req);
     const principal = req.auth?.principal;
     if (principal && 'deviceId' in principal && principal.deviceId !== deviceId) throw invalid();
+    this._pairing.touchLocalDevice(deviceId);
     req.protectedDevice = deviceId;
     return true;
   }

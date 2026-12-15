@@ -8,7 +8,7 @@ import { pathForNext } from '@/live/redirects/next-step';
 import { safeNextPath } from '@/live/redirects/safe-next';
 import { SoloPage } from '@/shell/solo-page';
 import { Button, Field, Panel, Section, Select, TextInput } from '@sabationok/umbra-ui';
-import { channelKeys } from '@/live/channel/channel-keys';
+import { deviceKeys } from '@/live/protection/device-keys';
 import { isTailnetHost } from '@/live/tailnet-host';
 import { webAuthApi } from './web-auth-api';
 
@@ -44,8 +44,8 @@ export interface LoginTarget {
 const AGENT_TARGET: LoginTarget = {
   login: async ({ password, idleMinutes }) => {
     const challenge = await webAuthApi.challenge();
-    // LAN: канал уже звірений з ключем сервера з QR, тож і підпис лише для цього Mac.
-    const serverKey = isTailnetHost() ? null : channelKeys.serverKey();
+    // LAN: запити вже звірені з ключем сервера з QR, тож і підпис лише для цього Mac.
+    const serverKey = isTailnetHost() ? null : deviceKeys.serverKey();
     const proof = await signChallenge(password, challenge, {
       expectPurpose: 'signin',
       expectSubject: 'owner',

@@ -1,5 +1,5 @@
 import type { AppNextStep, AppResponse } from '@macontrol/contracts';
-import { channelFetch } from '@/live/channel/channel-fetch';
+import { protectedFetch } from '@/live/protection/protected-fetch';
 import { isTailnetHost } from '@/live/tailnet-host';
 
 /** Помилка API агента: код, HTTP-статус і, якщо агент його дав, наступний крок. */
@@ -14,7 +14,8 @@ export interface Tagged<T> {
 /**
  * Запит до API агента: успіх — data, помилка — виняток з кодом і HTTP-статусом.
  * base — проксі перед сервером (Web UI прев'ю: `/api/server`); порожній — сам агент на тому ж сайті: Tailscale —
- * HttpOnly-кукі `mc_*`, будь-яка інша адреса (LAN, цей Mac) — шифрований канал, без жодного відкритого запиту до API.
+ * HttpOnly-кукі `mc_*`, будь-яка інша адреса (LAN, цей Mac) — `protectedFetch`: режим кожного маршруту (відкрито, підпис, шифр) дає
+ * конфіг сервера.
  */
 export async function callAgent<T>(path: string, init: RequestInit = {}, base = ''): Promise<T> {
   return parse<T>(await request(path, init, base));
@@ -50,7 +51,7 @@ function request(path: string, init: RequestInit, base: string) {
   const headers = new Headers(init.headers);
   for (const [name, value] of extraHeaders) headers.set(name, value);
   headers.set('Content-Type', 'application/json');
-  if (!base && !isTailnetHost()) return channelFetch(path, { ...init, headers });
+  if (!base && !isTailnetHost()) return protectedFetch(path, { ...init, headers });
   return fetch(`${base}${path}`, { ...init, headers });
 }
 

@@ -1,18 +1,18 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import { generateDeviceKey } from '@macontrol/channel';
-import { channelKeys } from '@/live/channel/channel-keys';
-import { resetChannel } from '@/live/channel/channel-fetch';
+import { deviceKeys } from '@/live/protection/device-keys';
+import { resetProtection } from '@/live/protection/protected-fetch';
 import { requestPairing, takePairingLink } from './request-pairing';
 
 /** waiting: код прийнято, чекаємо «Дозволити» на Mac; denied: на Mac відхилили. */
 export type PairingStatus = 'checking' | 'paired' | 'unpaired' | 'failed' | 'waiting' | 'denied';
 
-const isPaired = () => channelKeys.device() !== null;
+const isPaired = () => deviceKeys.device() !== null;
 
 /**
  * Сполучення в LAN: код із QR і ключ сервера (`#k=`) → новий ключ пристрою, його публічна частина йде з кодом →
- * «Дозволити» на Mac → id пристрою і перша сесія. Далі кожен канал пристрій підписує цим ключем.
+ * «Дозволити» на Mac → id пристрою і перша сесія. Далі кожен запит пристрій підписує цим ключем.
  */
 export function useDevicePairing() {
   const [status, setStatus] = useState<PairingStatus>('checking');
@@ -26,11 +26,10 @@ export function useDevicePairing() {
     let cancelled = false;
     (async () => {
       // QR іншого Mac (інший ключ сервера): старе сполучення і сесія тут нічого не дають.
-      if (serverKey && serverKey !== channelKeys.serverKey()) {
-        channelKeys.setServerKey(serverKey);
-        channelKeys.forgetDevice();
-        channelKeys.setSession(null);
-        resetChannel();
+      if (serverKey && serverKey !== deviceKeys.serverKey()) {
+        deviceKeys.setServerKey(serverKey);
+        deviceKeys.forgetDevice();
+        resetProtection();
       }
       // Новий ключ живе лише тут, поки Mac не скаже «Дозволити»: невдала спроба не ламає старе сполучення.
       const device = generateDeviceKey();
@@ -41,9 +40,9 @@ export function useDevicePairing() {
         });
         if (!poll) return;
         if (poll.status === 'approved' && poll.deviceId != null) {
-          channelKeys.saveDevice({ ...device, deviceId: poll.deviceId });
-          // Далі — канал, підписаний ключем пристрою; сесію з відповіді він уже зберіг.
-          resetChannel();
+          deviceKeys.saveDevice({ ...device, deviceId: poll.deviceId });
+          // Далі запити підписує ключ пристрою.
+          resetProtection();
           setStatus('paired');
         } else {
           setStatus(isPaired() ? 'paired' : poll.status === 'denied' ? 'denied' : 'failed');
@@ -59,11 +58,10 @@ export function useDevicePairing() {
     };
   }, []);
 
-  /** Забути пристрій у цьому браузері: ключ, сесія, канал. На Mac його відкликають окремо. */
+  /** Забути пристрій у цьому браузері: ключ і конфіг захисту. На Mac його відкликають окремо. */
   const forget = useCallback(() => {
-    channelKeys.forgetDevice();
-    channelKeys.setSession(null);
-    resetChannel();
+    deviceKeys.forgetDevice();
+    resetProtection();
     setStatus('unpaired');
   }, []);
 

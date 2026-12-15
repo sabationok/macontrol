@@ -30,7 +30,6 @@ export class WebAuthController {
    * ключ сам і шле лише підпис. Лише сполучений пристрій (Tailscale: `mc_device`; LAN: заголовок `x-mc-device`).
    */
   @Principals('web-device', 'web')
-  @Protect('plain')
   @Post('challenge')
   @HttpCode(HttpStatus.OK)
   async challenge(@CurrentAuth() auth: AuthContext): Promise<AppResponse<WebSignChallenge>> {

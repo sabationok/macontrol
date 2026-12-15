@@ -4,7 +4,7 @@ import { hkdf } from '@noble/hashes/hkdf.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { randomBytes } from '@noble/hashes/utils.js';
 import { decodeBase64Url, encodeBase64Url, utf8, type Bytes } from './bytes.js';
-import { generateKeyPair } from './handshake.js';
+import { generateKeyPair } from './server-key.js';
 
 /** Версія формату зашифрованого значення сховища. */
 export const STORE_SEAL_PREFIX = 'mcs1';
