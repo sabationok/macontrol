@@ -1,0 +1,148 @@
+<!doctype html><html lang="uk"><head><meta charset="utf-8"><title>Середовища — макет</title><style>
+:root{--card:#161616;--line:#262626;--mut:#8a8a8a;--acc:#ff9f2e;--new:#3d8bff;--mov:#b46bff;--del:#ff5a4e;--ok:#34c759}
+*{box-sizing:border-box}
+body{margin:0;background:#000;color:#f2f2f2;font:14px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;width:2128px;height:900px;overflow:hidden}
+.wrap{display:grid;grid-template-columns:repeat(4,500px);gap:24px;padding:28px}
+h1{font-size:19px;margin:0 0 12px}
+h1 small{color:var(--mut);font-size:12px;font-weight:400;margin-left:8px}
+h2{font-size:11px;letter-spacing:.12em;color:var(--mut);margin:18px 0 8px;text-transform:uppercase}
+h2:first-of-type{margin-top:4px}
+.card{background:var(--card);border-radius:12px;overflow:hidden}
+.row{display:flex;align-items:center;gap:10px;padding:11px 14px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.t{flex:1;min-width:0}
+.s{color:var(--mut);font-size:12px;margin-top:2px}
+.def{color:#9ad;font-size:12px;margin-top:2px}
+.sel{background:#2a2a2a;border-radius:7px;padding:4px 10px;font-size:13px;white-space:nowrap}
+.sel i{font-style:normal;color:var(--mut);margin-left:6px;font-size:11px}
+.tg{width:34px;height:20px;border-radius:10px;background:var(--acc);position:relative;flex:none}
+.tg:after{content:"";position:absolute;right:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff}
+.tg.off{background:#3a3a3a}.tg.off:after{right:auto;left:2px}
+.b{font-size:10px;border-radius:4px;padding:1px 5px;margin-left:6px;color:#fff;vertical-align:middle;white-space:nowrap}
+.new{background:var(--new)}.mov{background:var(--mov)}
+.hl-new{outline:2px solid var(--new);outline-offset:-2px;border-radius:12px}
+.gone{opacity:.45}
+.note{color:var(--mut);font-size:12px;margin:10px 2px;line-height:1.5}
+.hint{color:var(--mut);font-size:12px;padding:6px 14px 0 60px;line-height:1.45}
+.ico{width:34px;height:34px;border-radius:9px;background:#2a2a2a;display:flex;align-items:center;justify-content:center;flex:none}
+.ico svg{width:18px;height:18px;stroke:#d8d8d8;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.status{font-size:11px;border-radius:5px;padding:2px 7px;white-space:nowrap}
+.st-ok{background:rgba(52,199,89,.16);color:var(--ok)}
+.st-idle{background:#2a2a2a;color:var(--mut)}
+.addr{flex:1;min-width:0;background:#0b0b0b;border:1px solid var(--line);border-radius:7px;padding:6px 9px;font:12px ui-monospace,Menlo,monospace;color:#cfd8e3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btn-ic{width:30px;height:30px;border-radius:7px;background:#2a2a2a;display:flex;align-items:center;justify-content:center;flex:none;position:relative}
+.btn-ic svg{width:15px;height:15px;stroke:#d8d8d8;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.btn-ic.hl{outline:2px solid var(--new);outline-offset:1px}
+.btn-ic .b{position:absolute;top:-8px;right:-14px;margin:0;font-size:9px;padding:0 4px;line-height:14px}
+.btn-ic.hl .b{background:var(--new)}
+.btn-ic.hl{outline:2px solid var(--new);outline-offset:0}
+.fields{display:flex;gap:6px;align-items:center;padding:0 14px 0 60px}
+.fields .btn-ic{margin-left:0}
+.entry{border-top:1px solid var(--line)}
+.entry:first-child{border-top:0}
+.entry .row{border-top:0;padding-bottom:6px}
+.entry{padding-bottom:10px}
+.stage{position:relative;border-radius:12px;overflow:hidden;height:800px;background:#050505}
+.bgpage{padding:14px;opacity:.9}
+.bgpage .card{margin-bottom:0}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.62);border-radius:12px}
+.modal{position:absolute;left:16px;right:16px;top:18px;background:#1a1a1a;border-radius:14px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.6)}
+.m-h{display:flex;align-items:center;gap:8px;padding:14px 16px 10px}
+.m-h .title{font-size:16px;font-weight:600;flex:1}
+.m-h .x{color:var(--mut);font-size:16px;padding:0 4px}
+.m-sub{color:var(--mut);font:11px ui-monospace,Menlo,monospace;padding:0 16px 10px}
+.m-sec{padding:0 6px}
+.m-sec h2{margin:12px 8px 4px}
+.m-sec .card{background:#161616}
+.lbl{padding:10px 14px 4px;font-size:13px}
+.seg{display:flex;background:#0b0b0b;border-radius:8px;padding:3px;margin:4px 14px 0}
+.seg span{flex:1;text-align:center;padding:6px 6px;border-radius:6px;color:#bbb;font-size:12px;white-space:nowrap}
+.seg .on{background:#3a3a3a;color:#fff}
+.seghint{color:var(--mut);font-size:12px;padding:6px 14px 12px;line-height:1.45}
+.m-foot{display:flex;justify-content:flex-end;gap:8px;padding:12px 14px;border-top:1px solid var(--line);background:#161616}
+.m-foot span{padding:6px 14px;border-radius:7px;font-size:13px;background:#2a2a2a;white-space:nowrap}
+.m-foot .go{background:#8a5a2a;color:#fff}
+.notice{margin:2px 14px 12px;background:#1b2535;border-left:3px solid var(--new);border-radius:7px;padding:8px 10px;color:#b9c7dc;font-size:12px;line-height:1.45}
+.danger{background:transparent;border:1px solid #6a2e28;color:var(--del);border-radius:7px;padding:4px 10px;font-size:12.5px;white-space:nowrap}
+.gbtn{border-radius:7px;background:#2a2a2a;padding:4px 10px;font-size:12.5px;white-space:nowrap}
+.dur{display:flex;align-items:stretch;background:#0b0b0b;border:1px solid var(--line);border-radius:7px;overflow:hidden;height:28px}
+.dur .num{padding:0 10px;font-size:13px;min-width:44px;display:flex;align-items:center;justify-content:flex-end}
+.dur .unit{padding:0 8px;background:#2a2a2a;font-size:13px;display:flex;align-items:center;white-space:nowrap}
+.rc{display:flex;flex-direction:column;align-items:flex-end;flex:none}
+.rc .def{margin-top:5px;white-space:nowrap}
+.rc .lim{color:var(--mut);font-size:11px;margin-top:2px;white-space:nowrap}
+.chk{display:flex;align-items:center;gap:6px;color:#bbb;font-size:12px;margin-top:6px}
+.chk .box{width:13px;height:13px;border-radius:3px;border:1px solid #555;background:#0b0b0b;flex:none}
+.sel.nw{outline:2px solid var(--new);outline-offset:1px}
+.picker{margin:0 14px 12px 44px;background:#1c1c1c;border-radius:9px;overflow:hidden;outline:2px solid var(--new);outline-offset:-2px}
+.pk-row{padding:8px 12px;gap:8px}
+.seg-s{margin:0;padding:2px}
+.seg-s span{padding:3px 7px;font-size:11.5px;flex:none}
+.pk-detail{display:flex;align-items:center;gap:10px;padding:0 12px 8px}
+.pk-detail .s{flex:1;margin:0}
+.picker .notice{margin:0 10px 10px;background:#15202f}
+.panel{background:#0d0d0d;border-radius:12px;padding:14px 16px;line-height:1.55;height:800px}
+.panel ul{margin:4px 0 10px;padding-left:18px}
+.panel b{color:#fff}
+.panel h2{margin:14px 0 6px}
+.panel h2:first-of-type{margin-top:0}
+
+.addbtn{margin:10px 14px 12px 60px;display:inline-block;border-radius:7px;background:#2a2a2a;padding:6px 12px;font-size:13px;outline:2px solid var(--new);outline-offset:1px}
+.gonebox{margin:0 14px 12px 60px;border:1px dashed var(--mov);border-radius:9px;padding:8px 10px;color:#b9a6d6;font-size:12px;line-height:1.45}
+.strike{text-decoration:line-through;opacity:.45}
+.kv{display:flex;gap:8px;align-items:center;padding:9px 14px;border-top:1px solid var(--line);font-size:13px}
+.kv:first-child{border-top:0}
+.kv .k{flex:1}
+.kv .v{color:var(--mut);font:12px ui-monospace,Menlo,monospace}
+.movsec{outline:2px dashed var(--mov);outline-offset:-2px;border-radius:12px}
+.newsec{outline:2px solid var(--new);outline-offset:-2px;border-radius:12px}
+
+.mono{font:12px ui-monospace,Menlo,monospace;color:#cfd8e3}
+.act{background:rgba(255,159,46,.18);color:var(--acc)}
+.pin{background:#2a2a2a;color:#bbb}
+</style></head><body><div class="wrap">
+
+<div><h1>Сервер · Середовища <small>список</small></h1>
+<div class="card hl-new">
+ <div class="row"><div class="t">Локально · ранер<div class="s">dev · змінено 2 ключі</div></div><span class="status act">Активне</span><div class="btn-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1L14.5 3h-5l-.3 2.5a7 7 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 1.7 1l.3 2.5h5l.3-2.5a7 7 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6c.1-.3.1-.7.1-1z"/></svg></div></div>
+ <div class="row"><div class="t">Vercel<div class="s">dev · змінено 2 ключі</div></div><span class="gbtn">Зробити активним</span><div class="btn-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1L14.5 3h-5l-.3 2.5a7 7 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 1.7 1l.3 2.5h5l.3-2.5a7 7 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6c.1-.3.1-.7.1-1z"/></svg></div></div>
+ <div class="row"><div class="t" style="color:var(--acc)">+ Додати</div></div>
+</div>
+<div class="note">Нова сторінка. Як env-набори в ранері: назва, stage, одне активне на stage. Значення — у модалці з шестерні, як у списку вебів.</div>
+</div>
+
+<div><h1>Модалка · Локально · ранер</h1>
+<div class="stage" style="height:640px"><div class="scrim"></div><div class="modal">
+ <div class="m-h"><span class="title">Локально · ранер</span><span class="status act">Активне</span><span class="x">✕</span></div>
+ <div class="m-sec"><h2>QR</h2><div class="card">
+  <div class="row"><div class="t">Сервіс QR<div class="mono">http://qr-service-web-dev.localhost:3173</div><div class="def">https://qr-coder-srv.vercel.app — за замовчуванням</div></div><span class="gbtn">Скинути</span></div>
+ </div></div>
+ <div class="m-sec"><h2>Web UI</h2><div class="card">
+  <div class="row"><div class="t">Адреса вебу<div class="mono">http://macontrol-web-dev.localhost:3173</div><div class="def">за замовчуванням</div></div></div>
+ </div></div>
+ <div class="m-sec"><h2>Webhooxy</h2><div class="card">
+  <div class="row"><div class="t">Адреса<div class="mono">https://webhooks-proxy-dev.up.railway.app</div><div class="def">за замовчуванням</div></div></div>
+ </div></div>
+ <div class="m-sec"><h2>Envify</h2><div class="card">
+  <div class="row"><div class="t">Адреса<div class="mono">https://envify-manager.vercel.app</div><div class="def">задано змінною при запуску, тут не змінюється</div></div><span class="status pin">з env</span></div>
+ </div></div>
+ <div class="m-foot"><span class="danger">Видалити</span><span>Перейменувати</span></div>
+</div></div>
+<div class="note">Рядки — ключі, які оголосили модулі у своїх маніфестах, по групах модулів. «з env» — значення задане змінною при запуску, сторінка лише показує.</div>
+</div>
+
+<div><h1>Web UI · Огляд <small>де видно</small></h1>
+<div class="card"><div class="row"><div class="t">Deploy Hub · dev<div class="mono">macontrol-web-dev.localhost:3173</div><div class="s hl-new" style="padding:2px 6px;display:inline-block;margin-top:4px">з середовища «Локально · ранер»<span class="b new">нове</span></div></div><span class="status st-ok">Підключено</span></div></div>
+<h2>Сполучити пристрій</h2>
+<div class="card"><div class="row"><div class="t">QR для входу<div class="s hl-new" style="padding:2px 6px;display:inline-block;margin-top:4px">сервіс QR: «Локально · ранер»<span class="b new">нове</span></div></div></div></div>
+<div class="note">Перемикання середовища одразу міняє адреси в стані: QR, веб, кнопка mini app у боті. Без перезапуску сервера.</div>
+</div>
+
+<div><h1>Панель</h1>
+<div class="card"><div class="row"><div class="t">Легенда<div class="s">синя рамка + «нове» — з'являється</div></div></div>
+<div class="row"><div class="t">Правило<div class="s">адреса іншого сервісу — значення середовища; за замовчуванням — із модуля; змінна env при запуску — найсильніша</div></div></div>
+<div class="row"><div class="t">Вирішено<div class="s">окрема пара таблиць (набори і значення), не з'єднання: з'єднання — це типи транспорту × провайдери, сервіс QR не транспорт. Секрети тут не зберігаються — лише «задано / не задано».</div></div></div>
+<div class="row"><div class="t">Не впевнений<div class="s">чи «Середовища» — свій пункт сайдбару, чи вкладка в «Налаштування сервера». Значення адрес у макеті — справжні дев-адреси.</div></div></div>
+</div></div>
+
+</div></body></html>
