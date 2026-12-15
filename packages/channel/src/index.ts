@@ -7,3 +7,4 @@ export * from './inner-headers.js';
 export * from './replay-window.js';
 export * from './sign.js';
 export * from './device-key.js';
+export * from './web-seal.js';
