@@ -17,11 +17,16 @@ const config: NextConfig = {
   output: local ? 'export' : undefined,
   // Статику роздає express.static агента: `/app/login/` → `app/login/index.html`, без підбору `.html`.
   trailingSlash: local,
-  distDir: local ? 'out' : '.next',
+  // `NEXT_DIST_DIR`: збірки stage dev і preview на раннері живуть поруч і не затирають одна одну.
+  distDir: local ? 'out' : (process.env.NEXT_DIST_DIR ?? '.next'),
   // Корінь монорепо: трейс бере залежності з кореневого node_modules, а Vercel рахує від нього шлях до apps/web.
   outputFileTracingRoot: join(__dirname, '..', '..'),
   transpilePackages: ['@macontrol/contracts'],
   env: { NEXT_PUBLIC_BUILD_TARGET: local ? 'local' : 'vercel', NEXT_PUBLIC_STAGE: process.env.STAGE ?? '' },
+  // Сторінки застосунку живуть за адресою `/app/<id сторінки>` (docs/web-routes-spec.md): жодного файлу під такий шлях
+  // немає, тож будь-який, що не збігся з `/app/login`, `/app/pair` тощо, віддає застосунок (на Vercel він на `/`, локально на `/app`). `fallback` іде після сторінок.
+  // Статичний експорт rewrites не знає: там цей самий fallback робить агент (`apps/agent/src/main.ts`).
+  ...(local ? {} : { rewrites: async () => ({ beforeFiles: [], afterFiles: [], fallback: [{ source: '/app/:path*', destination: '/' }] }) }),
   // Лівий нижній кут займає наш dev-індикатор (src/shell/dev-build-indicator.tsx); значок Next — праворуч.
   devIndicators: { position: 'bottom-right' },
   // `@macontrol/contracts` — сирий TS. Скомпільований поруч `*.js` (CommonJS після випадкового tsc) не має перекрити

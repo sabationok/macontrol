@@ -1,4 +1,5 @@
-import type { LiveMessage, UiEvent, UiPageLayout, UiShell } from '@macontrol/contracts';
+import { DEBUG_CORRELATION_HEADER, type LiveMessage, type UiEvent, type UiPageLayout, type UiShell } from '@macontrol/contracts';
+import { newCorrelationId } from './debug-reporter';
 import { callAgent, callAgentTagged, streamAgent, type AgentError, type Tagged } from './pairing/agent-api';
 
 /**
@@ -13,7 +14,18 @@ export interface UiSource {
    * Живий канал стейту й тостів: повідомлення в `onMessage`, поки не обірветься або не скасують `signal`.
    * `onMessage` повертає `false` на пропуск `rev` — тоді канал закривається, і наступне підключення дає повний стейт.
    */
-  live?(onMessage: (message: LiveMessage) => boolean, signal: AbortSignal): Promise<void>;
+  live?(onMessage: (message: LiveMessage, from?: number) => boolean, signal: AbortSignal): Promise<void>;
+}
+
+/**
+ * Кінець `live` для джерела без каналу (знімок): стейт прочитано один раз, далі канал «тримається» до
+ * `signal`. Повернутися одразу не можна: `useLiveState` сприйняв би це як обрив і читав би знову, тобто опитував.
+ */
+export function holdUntilAbort(signal: AbortSignal): Promise<void> {
+  return new Promise((resolve) => {
+    if (signal.aborted) resolve();
+    else signal.addEventListener('abort', () => resolve(), { once: true });
+  });
 }
 
 /** NDJSON з тіла відповіді: рядок за рядком, порожні (keepalive) пропускаються. */
@@ -40,26 +52,26 @@ export async function readLines(res: Response, onLine: (line: string) => boolean
 
 /**
  * Web UI на Mac: `GET /api/ui/shell`, `GET /api/ui/pages/:pageId` і `POST /api/ui/events`. LAN — з токеном
- * пристрою (Bearer), Tailscale — null: браузер сам шле HttpOnly-кукі `mc_*`. `base` — проксі перед сервером
- * (Web UI прев'ю: `/api/server`, ключ додає сервер Next), порожній — сам сервер.
+ * пристрою (Bearer), Tailscale — null: браузер сам шле HttpOnly-кукі `mc_*`.
  */
-export function localSource(token: string | null, base = ''): UiSource {
+export function localSource(token: string | null): UiSource {
   return {
-    shell: (tag) => callAgentTagged<UiShell>('/api/ui/shell', token, tag, base),
+    shell: (tag) => callAgentTagged<UiShell>('/api/ui/shell', token, tag),
     async page(pageId, tag) {
       try {
-        return await callAgentTagged<UiPageLayout>(`/api/ui/pages/${encodeURIComponent(pageId)}`, token, tag, base);
+        return await callAgentTagged<UiPageLayout>(`/api/ui/pages/${encodeURIComponent(pageId)}`, token, tag);
       } catch (error) {
         if ((error as AgentError).status === 404) return undefined;
         throw error;
       }
     },
     async send(event) {
-      await callAgent<unknown>('/api/ui/events', token, { method: 'POST', body: JSON.stringify(event) }, base);
+      const correlationId = event.correlationId ?? newCorrelationId();
+      await callAgent<unknown>('/api/ui/events', token, { method: 'POST', body: JSON.stringify({ ...event, correlationId }), headers: { [DEBUG_CORRELATION_HEADER]: correlationId } });
     },
     /** `GET /api/ui/live`: першим рядком `state.full`, далі патчі й тости. */
     async live(onMessage, signal) {
-      const res = await streamAgent('/api/ui/live', token, signal, base);
+      const res = await streamAgent('/api/ui/live', token, signal);
       await readLines(res, (line) => onMessage(JSON.parse(line) as LiveMessage));
     },
   };

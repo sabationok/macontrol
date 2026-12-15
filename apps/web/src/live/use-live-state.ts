@@ -22,12 +22,12 @@ export function useLiveState(source: UiSource | null): AppStateStore {
     void (async () => {
       while (!controller.signal.aborted) {
         try {
-          await live((message) => {
+          await live((message, from) => {
             delay = RETRY_MS;
-            return store.apply(message);
+            return store.apply(message, from);
           }, controller.signal);
         } catch {
-          // Обрив, 401 чи сервер недоступний: про це скаже опитування індексу, яке вмикається без каналу.
+          // Обрив, 401 чи сервер недоступний: стейт «немає зв'язку» (`store.down()`), далі перепідключення з паузою.
         }
         store.down();
         if (controller.signal.aborted) return;

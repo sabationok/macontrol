@@ -1,3 +1,5 @@
+import { HttpException } from '../api/http-exception.ts';
+import { STORE_UI_CHANNEL } from '@macontrol/contracts/src/store.ts';
 import type { StoreCommand, StoreExecResult } from '@macontrol/contracts';
 
 /**
@@ -21,7 +23,7 @@ interface CommandRule {
 const T = { keys: 'first', touch: true } as const;
 const F = { keys: 'first' } as const;
 
-/** Лише ці команди. Нема тут — відмова: усе, що бачить чи чіпає чуже (KEYS, FLUSH*, EVAL, CONFIG, ACL, PUBLISH…). */
+/** Лише ці команди. Нема тут — відмова: усе, що бачить чи чіпає чуже (KEYS, FLUSH*, EVAL, CONFIG, ACL…). */
 const RULES: Record<string, CommandRule> = {
   GET: T,
   SET: T,
@@ -96,11 +98,9 @@ const SET_TTL_OPTIONS = new Set(['EX', 'PX', 'EXAT', 'PXAT', 'KEEPTTL']);
 const CONTROL_CHARS = /[\u0000-\u001f\u007f]/;
 
 /** Без parameter properties: файл запускає `node --test` у режимі strip-only. */
-export class StoreRuleError extends Error {
-  readonly code: 'BAD_REQUEST' | 'COMMAND_NOT_ALLOWED';
+export class StoreRuleError extends HttpException<'BAD_REQUEST' | 'COMMAND_NOT_ALLOWED'> {
   constructor(code: 'BAD_REQUEST' | 'COMMAND_NOT_ALLOWED', message: string) {
-    super(message);
-    this.code = code;
+    super(400, code, message);
   }
 }
 
@@ -158,6 +158,16 @@ export function planCommands(commands: unknown, root: string, ttlSeconds: number
     const at = `commands[${n}]`;
     if (!Array.isArray(command) || typeof command[0] !== 'string') throw new StoreRuleError('BAD_REQUEST', `${at}: команда — масив [ім'я, ...аргументи]`);
     const name = command[0].toUpperCase();
+    if (name === 'PUBLISH') {
+      // The authenticated root ends with :<prefix>: (prefixes cannot contain colons).
+      const prefix = root.split(':').at(-2);
+      if (!prefix || command.length !== 3 || command[1] !== STORE_UI_CHANNEL(prefix)) {
+        throw new StoreRuleError('COMMAND_NOT_ALLOWED', `${at}: канал не дозволено`);
+      }
+      slots.push({ index: pipeline.length, scan: false });
+      pipeline.push([name, command[1], checkArg(command[2], at)]);
+      return;
+    }
     const rule = RULES[name];
     if (!rule) throw new StoreRuleError('COMMAND_NOT_ALLOWED', `${at}: команда ${name} не дозволена`);
     const args = command.slice(1).map((arg, i) => checkArg(arg, `${at}[${i + 1}]`));

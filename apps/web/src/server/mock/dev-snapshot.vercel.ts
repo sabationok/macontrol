@@ -1,7 +1,7 @@
 import 'server-only';
-import { REDIS_KEY_PREFIX, STORE_STAGE_PREFIX, STORE_UI_KEYS, type StoreExecResult } from '@macontrol/contracts';
+import { REDIS_KEY_PREFIX, STORE_STAGE_PREFIX, type StoreExecResult } from '@macontrol/contracts';
 import { DEFAULT_SNAPSHOT_INTERVAL, isSnapshotInterval, type SnapshotInterval, type SnapshotSettings } from '@/mocks/preview-snapshot-config';
-import { upstashStore } from '../store/store-redis.vercel';
+import { webStore } from '../store/store-provider.vercel';
 import { storeService } from '../store/store-service.vercel';
 
 /**
@@ -29,7 +29,7 @@ const resultOf = (reply: StoreExecResult | undefined) => (reply && 'result' in r
 export const SNAPSHOT_PREFIX = 'preview-snapshot';
 
 async function readConfig(): Promise<SnapshotConfig> {
-  const raw = await upstashStore.command<string | null>(['GET', CONFIG_KEY]);
+  const raw = await webStore.command<string | null>(['GET', CONFIG_KEY]);
   const parsed = raw ? (JSON.parse(raw) as Partial<SnapshotConfig>) : {};
   return {
     intervalMinutes: isSnapshotInterval(parsed.intervalMinutes) ? parsed.intervalMinutes : DEFAULT_SNAPSHOT_INTERVAL,
@@ -39,7 +39,7 @@ async function readConfig(): Promise<SnapshotConfig> {
 }
 
 async function writeConfig(config: SnapshotConfig): Promise<SnapshotSettings> {
-  await upstashStore.command(['SET', CONFIG_KEY, JSON.stringify(config)]);
+  await webStore.command(['SET', CONFIG_KEY, JSON.stringify(config)]);
   return { intervalMinutes: config.intervalMinutes, refreshedAt: config.refreshedAt };
 }
 
@@ -59,22 +59,21 @@ export async function refreshSnapshotNow(): Promise<SnapshotSettings> {
 }
 
 export async function readDevSnapshot(keys: string[]): Promise<(string | null)[]> {
-  if (!upstashStore.isConfigured) return keys.map(() => null);
+  if (!webStore.isConfigured) return keys.map(() => null);
   const { intervalMinutes, epoch } = await readConfig();
-  const wanted = keys.filter((k) => k !== STORE_UI_KEYS.alive);
-  const replies = await upstashStore.pipeline(
-    wanted.flatMap((k) => [
+  const replies = await webStore.pipeline(
+    keys.flatMap((k) => [
       ['GET', key(k)],
       ['SET', freshKey(k, epoch), '1', 'EX', intervalMinutes * 60, 'NX'],
     ]),
   );
-  const cached = new Map(wanted.map((k, i) => [k, (resultOf(replies[i * 2]) as string | null) ?? null]));
+  const cached = new Map(keys.map((k, i) => [k, (resultOf(replies[i * 2]) as string | null) ?? null]));
   // Освіжає той, хто поставив маркер; ключ без копії читається з dev завжди.
-  const stale = wanted.filter((k, i) => cached.get(k) === null || resultOf(replies[i * 2 + 1]) === 'OK');
+  const stale = keys.filter((k, i) => cached.get(k) === null || resultOf(replies[i * 2 + 1]) === 'OK');
   if (stale.length > 0) {
     const fresh = (await storeService.readOwn(STORE_STAGE_PREFIX.dev, stale)) ?? stale.map(() => null);
     const updates = stale.flatMap((k, i) => (fresh[i] ? [[k, fresh[i]] as const] : []));
-    if (updates.length > 0) await upstashStore.pipeline(updates.map(([k, v]) => ['SET', key(k), v, 'EX', SNAPSHOT_TTL_SECONDS]));
+    if (updates.length > 0) await webStore.pipeline(updates.map(([k, v]) => ['SET', key(k), v, 'EX', SNAPSHOT_TTL_SECONDS]));
     for (const [k, v] of updates) cached.set(k, v);
   }
   return keys.map((k) => cached.get(k) ?? null);

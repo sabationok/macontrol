@@ -26,6 +26,8 @@ export interface LoginTarget {
   home: string;
   footer: string;
   errors?: Record<string, string>;
+  /** Другий шлях під «Увійти» (напр. сполучити кодом, коли пароль ще нічого не дасть). */
+  alternative?: { label: string; onClick: () => void };
 }
 
 const AGENT_TARGET: LoginTarget = {
@@ -98,6 +100,11 @@ export function LoginFormPage({ target = AGENT_TARGET }: { target?: LoginTarget 
               <Button type="submit" variant="accent" busy={pending} disabled={!password}>
                 Увійти
               </Button>
+              {target.alternative && (
+                <Button type="button" variant="ghost" onClick={target.alternative.onClick}>
+                  {target.alternative.label}
+                </Button>
+              )}
             </div>
           </Panel>
         </Section>

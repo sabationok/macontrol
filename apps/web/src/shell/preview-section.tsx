@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Button, Panel, Row, Section, Segmented } from "@sabationok/umbra-ui";
+import { Button, Panel, Row, Section, ButtonGroup } from "@sabationok/umbra-ui";
 import {
   SNAPSHOT_INTERVALS,
   type SnapshotInterval,
@@ -74,7 +74,7 @@ export function PreviewSection() {
           hint="Як часто прев'ю саме бере свіжі сторінки з dev"
           value={
             settings ? (
-              <Segmented
+              <ButtonGroup
                 value={String(settings.intervalMinutes)}
                 options={INTERVAL_OPTIONS}
                 onChange={changeInterval}

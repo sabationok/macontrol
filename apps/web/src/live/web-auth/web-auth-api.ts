@@ -1,4 +1,4 @@
-import type { WebLoginBody, WebSessionInfo } from '@macontrol/contracts';
+import type { AccessPathInfo, DeviceLocalLogin, WebLoginBody, WebSessionInfo } from '@macontrol/contracts';
 import { callAgent } from '@/live/pairing/agent-api';
 
 /** Вхід у Web UI через API агента на тому ж сайті: сесію і кукі веде агент. */
@@ -13,3 +13,9 @@ export const webAuthApi = {
 export function isTailnetHost(): boolean {
   return typeof location !== 'undefined' && location.hostname.endsWith('.ts.net');
 }
+
+/** Вхід без Tailscale: який шлях бачить агент і вхід паролем з браузера на цьому Mac (токен пристрою замість кукі). */
+export const accessApi = {
+  path: () => callAgent<AccessPathInfo>('/api/devices/path', null),
+  localLogin: (password: string) => callAgent<DeviceLocalLogin>('/api/devices/local-login', null, { method: 'POST', body: JSON.stringify({ password }) }),
+};

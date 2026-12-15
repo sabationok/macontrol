@@ -1,3 +1,4 @@
+import { HttpException } from '../api/http-exception.ts';
 import 'server-only';
 import {
   REDIS_KEY_PREFIX,
@@ -17,10 +18,11 @@ import {
 } from '@macontrol/contracts';
 import { mapResults, planCommands } from './store-commands';
 import { hashPassword, isLoopbackRedirect, pkceMatches, randomToken, sameSecret, sha256, signAdmin, verifyPassword, isAdminValid } from './store-crypto';
-import { upstashStore, type StoreRedis } from './store-redis.vercel';
+import type { StoreRedis } from './store-redis.vercel';
+import { webStore } from './store-provider.vercel';
 
 /**
- * Міні-стор (spec `docs/web-connect-spec.md`). Службові ключі й дані — під `macontrol:store:` у тому самому Upstash:
+ * Міні-стор (spec `docs/web-connect-spec.md`). Службові ключі й дані — під `macontrol:store:` у сховищі вебу:
  * - `meta:prefixes` — множина імен; `meta:prefix:<p>` — JSON (хеш пароля, TTL, дата);
  * - `code:<sha>` — одноразовий код на 2 хв; `token:<sha>` — токен → префікс; `tokens:<p>` — hash id → опис;
  * - `fail:<p>:<клієнт>` — невдалі паролі за 15 хв з одного клієнта (хеш IP), `fail-all:<p>` — з усіх разом; `data:<p>:<ключ>` — дані клієнта.
@@ -56,15 +58,7 @@ const DAY = 24 * 3600;
 export const ADMIN_COOKIE = (prefix: string) => `mc_store_${prefix}`;
 export const ADMIN_MAX_AGE = ADMIN_HOURS * 3600;
 
-export class StoreHttpError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: StoreErrorCode,
-    message: string,
-  ) {
-    super(message);
-  }
-}
+export class StoreHttpError extends HttpException<StoreErrorCode> {}
 
 interface PrefixMeta {
   name: string;
@@ -122,10 +116,10 @@ function checkNewPassword(password: unknown): string {
 }
 
 export class StoreService {
-  constructor(private readonly _redis: StoreRedis = upstashStore) {}
+  constructor(private readonly _redis: StoreRedis = webStore) {}
 
   private _ready() {
-    if (!this._redis.isConfigured) throw fail(503, 'STORE_UNAVAILABLE', 'Upstash не налаштовано в проєкті');
+    if (!this._redis.isConfigured) throw fail(503, 'STORE_UNAVAILABLE', 'Сховище не налаштовано в проєкті');
   }
 
   private async _meta(name: string): Promise<PrefixMeta | null> {

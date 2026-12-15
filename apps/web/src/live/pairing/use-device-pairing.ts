@@ -1,6 +1,8 @@
 'use client';
-import { useCallback, useEffect, useState } from 'react';
-import { requestPairing, takePairingCode } from './request-pairing';
+import type { DevicePairingCodeStart } from '@macontrol/contracts';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { PAIRING_EXPIRED, toPairingFailure, type PairingFailure } from './pairing-failure';
+import { requestPairing, requestPairingByCode, takePairingCode } from './request-pairing';
 
 const TOKEN_KEY = 'macontrol:deviceToken';
 /** TODO(cutover): ключ до перейменування проєкту; прибрати, коли всі браузери вже перечитали токен (після 2026-12). */
@@ -38,6 +40,10 @@ function saveToken(token: string | null) {
 export function useDevicePairing() {
   const [token, setToken] = useState<string | null>(null);
   const [status, setStatus] = useState<PairingStatus>('checking');
+  const [failure, setFailure] = useState<PairingFailure | null>(null);
+  /** Код «Сполучити кодом», поки на Mac його звіряють. */
+  const [pairingStart, setPairingStart] = useState<DevicePairingCodeStart | null>(null);
+  const activeAttempt = useRef<{ cancelled: boolean } | null>(null);
 
   useEffect(() => {
     const code = takePairingCode();
@@ -47,40 +53,80 @@ export function useDevicePairing() {
       setStatus(saved ? 'paired' : 'unpaired');
       return;
     }
-    let cancelled = false;
+    const run = { cancelled: false };
+    activeAttempt.current = run;
+    setFailure(null);
     // Код міняємо на запит, а далі чекаємо, поки на Mac натиснуть «Дозволити», як у месенджерах.
     (async () => {
       try {
         const poll = await requestPairing(code, '/api/devices/pair', {
           onWaiting: () => setStatus('waiting'),
-          isCancelled: () => cancelled,
+          isCancelled: () => run.cancelled,
         });
-        if (!poll) return;
+        if (!poll || run.cancelled) return;
         if (poll.status === 'approved' && poll.token) {
           saveToken(poll.token);
           setToken(poll.token);
           setStatus('paired');
         } else {
+          if (!saved && poll.status !== 'denied') setFailure(PAIRING_EXPIRED);
           setToken(saved);
           setStatus(saved ? 'paired' : poll.status === 'denied' ? 'denied' : 'failed');
         }
-      } catch {
-        if (cancelled) return;
-        // Код протух, але старий токен пристрою ще може працювати.
+      } catch (error) {
+        if (run.cancelled) return;
+        if (!saved) setFailure(toPairingFailure(error));
         setToken(saved);
         setStatus(saved ? 'paired' : 'failed');
       }
     })();
     return () => {
-      cancelled = true;
+      run.cancelled = true;
     };
   }, []);
 
+  useEffect(() => () => void (activeAttempt.current && (activeAttempt.current.cancelled = true)), []);
+
+  const adopt = useCallback((next: string) => {
+    setFailure(null);
+    saveToken(next);
+    setToken(next);
+    setStatus('paired');
+  }, []);
+
+  /** Пристрій без камери: просимо в агента код і чекаємо, поки на Mac його звірять і натиснуть «Дозволити». */
+  const pairByCode = useCallback(() => {
+    if (activeAttempt.current) activeAttempt.current.cancelled = true;
+    const run = { cancelled: false };
+    activeAttempt.current = run;
+    setFailure(null);
+    setPairingStart(null);
+    setStatus('waiting');
+    requestPairingByCode('/api/devices/pair', { onCode: (start) => !run.cancelled && setPairingStart(start), isCancelled: () => run.cancelled })
+      .then((poll) => {
+        if (!poll || run.cancelled) return;
+        if (poll.status === 'approved' && poll.token) adopt(poll.token);
+        else if (poll.status === 'denied') setStatus('denied');
+        else {
+          setFailure(PAIRING_EXPIRED);
+          setStatus('failed');
+        }
+      })
+      .catch((error: unknown) => {
+        if (run.cancelled) return;
+        setFailure(toPairingFailure(error));
+        setStatus('failed');
+      });
+  }, [adopt]);
+
   const forget = useCallback(() => {
+    if (activeAttempt.current) activeAttempt.current.cancelled = true;
+    setFailure(null);
     saveToken(null);
     setToken(null);
+    setPairingStart(null);
     setStatus('unpaired');
   }, []);
 
-  return { status, token, forget };
+  return { status, failure, token, pairingStart, pairByCode, adopt, forget };
 }

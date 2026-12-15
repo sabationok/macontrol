@@ -1,0 +1,15 @@
+/* NavHeader: крихти розміром із назву рядка (не заголовок сторінки), поточна жирна; на вузькому екрані «‹» і назва. */
+.nav-crumbs { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; overflow: hidden; font-size: 14px; line-height: 30px; }
+.nav-crumb { display: inline-flex; align-items: center; gap: 4px; min-width: 0; flex: none; color: var(--fg-3); white-space: nowrap; }
+.nav-crumb svg { width: 14px; height: 14px; flex: none; }
+.nav-crumb button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+.nav-crumb button:hover { color: var(--fg); }
+.nav-crumb[data-current] { flex: 0 1 auto; color: var(--fg); }
+.nav-crumb[data-current] b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
+.nav-fold { display: inline-flex; }
+.nav-back { display: none; }
+
+@media (max-width: 639px) {
+  .nav-back { display: inline-grid; }
+  .nav-crumb:not([data-current]) { display: none; }
+}

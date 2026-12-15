@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Panel, Row, Section, Slider } from '@sabationok/umbra-ui';
 import { useRuntime } from '@/sdui/runtime';
+import { useHasStageConfig } from './web-runtime';
 import { GLASS_BLUR_CACHE_KEY, GLASS_BLUR_MAX, GLASS_BLUR_MIN, GLASS_BLUR_STEP, glassFilter, type WebConfig } from './web-config';
 
 /**
@@ -11,7 +12,6 @@ import { GLASS_BLUR_CACHE_KEY, GLASS_BLUR_MAX, GLASS_BLUR_MIN, GLASS_BLUR_STEP, 
  * <html>. Локальний Web UI на Mac конфігу stage не має: там розмиття ліби і секції немає.
  */
 const ENDPOINT = '/api/web-config';
-const HAS_STAGE_CONFIG = process.env.NEXT_PUBLIC_BUILD_TARGET !== 'local';
 
 /** Ставить розмиття на сторінку і запам'ятовує його лише як кеш до наступної відповіді сервера. */
 function applyGlassBlur(blur: number) {
@@ -34,10 +34,11 @@ async function call(method: 'GET' | 'PUT', body?: Partial<WebConfig>): Promise<W
 
 /** Один раз на старті: бере значення stage з сервера і ставить його. */
 export function GlassBlurBoot() {
+  const hasStageConfig = useHasStageConfig();
   useEffect(() => {
-    if (!HAS_STAGE_CONFIG) return;
+    if (!hasStageConfig) return;
     call('GET').then((config) => applyGlassBlur(config.glassBlur), () => {});
-  }, []);
+  }, [hasStageConfig]);
   return null;
 }
 
@@ -102,5 +103,5 @@ export function GlassBlurSection() {
 }
 
 export function GlassBlurSectionIfStage() {
-  return HAS_STAGE_CONFIG ? <GlassBlurSection /> : null;
+  return useHasStageConfig() ? <GlassBlurSection /> : null;
 }

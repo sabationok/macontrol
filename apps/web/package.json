@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "gen:dev-build": "node src/vendor/dev-indicator/gen-dev-build.mjs --out src/generated/dev-build.json --project-id macontrol-web --name MaControl --variant Dev --package ../app/package.json",
+    "gen:dev-build": "node src/vendor/dev-indicator/gen-dev-build.mjs --out src/generated/dev-build.json --project-id macontrol-web --name MaControl --variant Dev --package ../app/package.json && node -e \"require('fs').copyFileSync('src/generated/dev-build.json','public/build-info.json')\"",
     "dev": "pnpm gen:dev-build && next dev -p 3218",
     "build": "pnpm gen:dev-build && next build",
     "build:local": "pnpm gen:dev-build && BUILD_TARGET=local next build",
@@ -13,8 +13,9 @@
   },
   "dependencies": {
     "@macontrol/contracts": "workspace:*",
-    "@sabationok/umbra-ui": "0.2.0-dev.20261207234015",
+    "@sabationok/umbra-ui": "0.2.0-dev.20261211182222",
     "clsx": "2.1.1",
+    "ioredis": "5.11.1",
     "lucide-react": "1.70.0",
     "next": "15.5.29",
     "qrcode-generator": "1.4.4",

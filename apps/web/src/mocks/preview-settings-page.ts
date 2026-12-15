@@ -2,7 +2,7 @@
 import type { MockModule } from './mock-module';
 
 /** Id вкладки «Прев'ю» «Налаштувань»: її вміст (`PreviewSection`) малює клієнт за цим id. */
-export const SETTINGS_PREVIEW_PAGE_ID = 'settings-preview';
+export const SETTINGS_PREVIEW_PAGE_ID = 'settings.preview';
 
 /**
  * Вкладка «Прев'ю» на «Налаштуваннях» stage preview. Справжній сервер про прев'ю не знає, тому сторінку в індекс дає

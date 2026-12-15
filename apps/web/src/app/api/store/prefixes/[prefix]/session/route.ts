@@ -1,20 +1,17 @@
-import { NextResponse, type NextRequest } from 'next/server';
-import { handle, readBody, withAdminCookie, clientOf } from '@/server/store/store-http.vercel';
+import { NextResponse } from 'next/server';
+import { publicRoute } from '@/server/api';
+import { clientOf, withAdminCookie } from '@/server/store/store-http.vercel';
 import { storeService } from '@/server/store/store-service.vercel';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
-type Ctx = { params: Promise<{ prefix: string }> };
-
 /** `POST` `{ password }` → кука керування префіксом на 2 год. */
-export const POST = (request: NextRequest, { params }: Ctx) =>
-  handle(async () => {
-    const meta = await storeService.requireMeta((await params).prefix);
-    await storeService.checkPassword(meta, (await readBody(request)).password, clientOf(request));
-    return withAdminCookie(NextResponse.json({ ok: true }), meta.name, storeService.adminCookie(meta));
-  });
+export const POST = publicRoute<{ prefix: string }>().handle(async ({ req, params, json }) => {
+  const meta = await storeService.requireMeta(params.prefix);
+  await storeService.checkPassword(meta, (await json()).password, clientOf(req));
+  return withAdminCookie(NextResponse.json({ ok: true }), meta.name, storeService.adminCookie(meta));
+});
 
 /** `DELETE`: вийти з керування. */
-export const DELETE = (_request: NextRequest, { params }: Ctx) =>
-  handle(async () => withAdminCookie(NextResponse.json({ ok: true }), (await params).prefix, null));
+export const DELETE = publicRoute<{ prefix: string }>().handle(async ({ params }) => withAdminCookie(NextResponse.json({ ok: true }), params.prefix, null));

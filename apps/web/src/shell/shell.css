@@ -46,26 +46,20 @@
 .s-item-main:disabled { cursor: not-allowed; }
 .s-item-icon { display: grid; place-items: center; color: var(--fg-2); }
 .s-item-icon svg { width: 14px; height: 14px; }
-.s-chevron {
-  width: 26px; height: 26px; margin-right: 4px; display: grid; place-items: center; border: 0; border-radius: 6px;
-  background: none; color: var(--fg-3); cursor: pointer;
-}
-.s-chevron:hover { color: var(--fg); background: color-mix(in oklab, var(--fg) 10%, transparent); }
-.s-chevron svg { width: 14px; height: 14px; transition: transform .15s; }
-.s-chevron[aria-expanded='true'] svg { transform: rotate(90deg); }
-.s-sub-row { display: flex; align-items: center; }
+
 .s-sub {
-  display: block; flex: 1; min-width: 0; padding: 6px 8px 6px calc(34px + (var(--depth, 1) - 1) * 14px); border: 0; border-radius: 8px; background: none;
-  color: var(--fg-3); font: inherit; font-size: 13px; text-align: left; cursor: pointer; position: relative;
+  display: block; width: 100%; padding: 6px 8px 6px 34px; border: 0; border-radius: 8px; background: none; position: relative;
+  color: var(--fg-3); font: inherit; font-size: 13px; text-align: left; cursor: pointer;
 }
-.s-sub:hover { color: var(--fg); }
-.s-sub[data-active] { color: var(--fg); }
+.s-sub:hover, .s-sub[data-active] { color: var(--fg); }
 .s-sub[data-active]::before {
-  content: ''; position: absolute; left: calc(18px + (var(--depth, 1) - 1) * 14px); top: 50%; width: 5px; height: 5px; margin-top: -2.5px;
-  border-radius: 50%; background: var(--accent);
+  content: ''; position: absolute; left: 18px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: var(--accent);
 }
+.s-sub:active { transform: scale(.97); }
 
 .s-side-note { margin: 0 10px calc(12px + env(safe-area-inset-bottom, 0px)); }
+/* Версія збірки вебу — своя, з її паспорта; тихий рядок у самому низу сайдбара. */
+.s-side-build { margin: 0 14px calc(10px + env(safe-area-inset-bottom, 0px)); color: var(--fg-3); font-size: 11px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 /* Стан сервера, як плашка «Сервер активний» у Mac-аппці: колір за станом, без дій. */
 .s-server {
   --tone: var(--fg-3);
@@ -86,23 +80,13 @@
   /* Однакова висота на кожному рівні: «назад», крихти й бейдж не роздувають хедер. */
   display: flex; align-items: center; gap: 10px; box-sizing: border-box; min-height: 58px; padding: 14px 28px;
 }
-/* Шапка + крихти + вкладки — одна липка смуга. Своєї смуги фону немає: у спокої зливається з основою, власне розмиття
+.s-top:has(+ .s-tabs) { min-height: 0; padding-bottom: 2px; }
+/* Шапка з крихтами та вкладки утворюють одну липку смугу. Своєї смуги фону немає: у спокої зливається з основою, власне розмиття
    видно лише під прокрученим вмістом (owner, 2026-12-07). */
 .s-head {
   position: sticky; top: var(--dvi-inset-top, 0px); z-index: 5;
   background: transparent; -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px);
 }
-.s-top h1 { margin: 0; line-height: 30px; font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
-.s-crumbs { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 2px 28px 6px; }
-.s-crumb { display: inline-flex; align-items: center; gap: 4px; color: var(--fg-3); font-size: 14px; }
-.s-crumb svg { width: 14px; height: 14px; }
-.s-crumb button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
-.s-crumb button:hover { color: var(--fg); }
-.s-crumb[aria-current] { color: var(--fg-2, var(--fg)); }
-/* Детальна сторінка: крихти замість назви в шапці, остання — сама назва. */
-.s-top .s-crumbs-title { padding: 0; flex: 1; min-width: 0; flex-wrap: nowrap; overflow: hidden; }
-.s-crumbs-title .s-crumb { font-size: 15px; white-space: nowrap; }
-.s-crumbs-title h1.s-crumb { margin: 0; color: var(--fg); font-size: 18px; font-weight: 600; letter-spacing: -.01em; line-height: 30px; overflow: hidden; text-overflow: ellipsis; }
 .s-demo-badge { margin-left: auto; }
 .s-trailing { margin-left: auto; display: flex; align-items: center; gap: 8px; }
 .s-burger { display: none; }
@@ -111,7 +95,7 @@
   display: flex; gap: 22px; padding: 0 28px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none;
 }
 .s-tabs button {
-  position: relative; padding: 10px 2px 12px; border: 0; background: none; color: var(--fg-3);
+  position: relative; padding: 6px 2px 12px; border: 0; background: none; color: var(--fg-3);
   font: inherit; font-size: 13.5px; white-space: nowrap; cursor: pointer;
 }
 .s-tabs button:hover { color: var(--fg); }
@@ -133,6 +117,7 @@
   /* Світлофор macOS лежить зліва вгорі, над сайдбаром: опускаємо блок хоста під нього. */
   .s-side { padding-top: env(titlebar-area-height, 0px); }
   .s-top { min-height: max(58px, env(titlebar-area-height, 0px)); }
+  .s-top:has(+ .s-tabs) { min-height: env(titlebar-area-height, 0px); }
 }
 
 /* ---------- mobile ---------- */
@@ -143,7 +128,9 @@
     /* Висота — від обох прибитих країв, не з dvh: у мобільному браузері dvh і видима область розходяться, коли він
        ховає свої панелі, і тоді картка Mac угорі й банер статусу внизу ховались за ними. */
     height: auto; overscroll-behavior: contain;
-    transform: translateX(-100%); transition: transform .2s ease; background: var(--bg-solid);
+    transform: translateX(-100%); transition: transform .2s ease;
+    /* Суцільний колір сторінки: її тінт поверх --bg-solid (прозорі тінти фото-тла не пропускають чорне). */
+    background: linear-gradient(var(--window-tint), var(--window-tint)), var(--bg-solid);
   }
   /* Відкрите меню: сторінка під ним не скролиться (і браузер не смикає свої панелі). */
   html:has(.s-app[data-drawer]), html:has(.s-app[data-drawer]) body { overflow: hidden; overscroll-behavior: none; }
@@ -153,7 +140,6 @@
   .s-top { padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 12px; }
   .s-tabs { padding: 0 16px; gap: 18px; }
   .s-content { padding: 16px 16px 56px; }
-  .s-crumbs { padding: 0 16px 4px; }
 }
 
 /* ---------- банер джерела даних ---------- */
@@ -185,5 +171,11 @@
 .s-item > :not(.u-pill) { position: relative; }
 .s-item[data-active] { background: none; }
 .s-tabs button[aria-selected='true']::after { content: none; }
-.s-item-main, .s-sub { transition-property: background, border-color, color, transform; }
-.s-item-main:active:not(:disabled), .s-sub:active { transform: scale(.97); }
+.s-item-main { transition-property: background, border-color, color, transform; }
+.s-item-main:active:not(:disabled) { transform: scale(.97); }
+
+/* Telegram Mini App: свайп униз закриває застосунок Telegram, тож сторінка сама не «тягнеться» за край. */
+html[data-embed='telegram'],
+html[data-embed='telegram'] body {
+  overscroll-behavior: none;
+}

@@ -1,18 +1,21 @@
+import { HttpException } from '../api/http-exception.ts';
 import 'server-only';
 import type { StoreExecResult } from '@macontrol/contracts';
 
-/**
- * Сховище міні-стору за інтерфейсом: зараз Upstash REST (зручно для serverless — без пулу з'єднань). Звичайний Redis
- * по TCP теж ліг би сюди (Node runtime, не edge). Ключ запису є лише тут, на сервері Vercel.
- */
+/** Спільний інтерфейс сховища вебу для Upstash REST і Redis TCP. */
 export interface StoreRedis {
+  subscribe(channel: string, onMessage: (message: string) => void, onEnd?: () => void): () => void;
   readonly isConfigured: boolean;
   command<T = unknown>(command: (string | number)[]): Promise<T>;
   /** Кожна команда зі своїм `result` / `error`; `atomic` — MULTI/EXEC. */
   pipeline(commands: (string | number)[][], atomic?: boolean): Promise<StoreExecResult[]>;
 }
 
-export class StoreUnavailableError extends Error {}
+export class StoreUnavailableError extends HttpException<'STORE_UNAVAILABLE'> {
+  constructor(message: string) {
+    super(503, 'STORE_UNAVAILABLE', message);
+  }
+}
 
 /** Запис потребує повного токена: `UPSTASH_REDIS_REST_TOKEN` або `KV_REST_API_TOKEN` (не read-only з маркетплейсу). */
 function credentials() {
@@ -35,9 +38,45 @@ async function post(path: string, body: unknown): Promise<unknown> {
   return data;
 }
 
+async function streamChannel(channel: string, onMessage: (message: string) => void, signal: AbortSignal) {
+  const creds = credentials();
+  if (!creds) return;
+  const response = await fetch(`${creds.url}/subscribe/${encodeURIComponent(channel)}`, {
+    headers: { Authorization: `Bearer ${creds.token}`, Accept: 'text/event-stream' },
+    signal,
+    cache: 'no-store',
+  });
+  if (!response.ok || !response.body) {
+    await response.body?.cancel();
+    return;
+  }
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  const prefix = `message,${channel},`;
+  let buffer = '';
+  while (!signal.aborted) {
+    const { done, value } = await reader.read();
+    if (done) return;
+    const lines = (buffer + value).split('\n');
+    buffer = lines.pop()!;
+    for (const line of lines) {
+      if (!line.startsWith('data:')) continue;
+      const data = line.slice(5).trim();
+      if (data.startsWith(prefix) && !signal.aborted) onMessage(data.slice(prefix.length));
+    }
+  }
+}
+
 export const upstashStore: StoreRedis = {
   get isConfigured() {
     return credentials() !== null;
+  },
+  subscribe(channel, onMessage, onEnd) {
+    const controller = new AbortController();
+    const end = () => {
+      if (!controller.signal.aborted) onEnd?.();
+    };
+    void streamChannel(channel, onMessage, controller.signal).then(end, end);
+    return () => controller.abort();
   },
   async command<T>(command: (string | number)[]) {
     const data = (await post('', command)) as { result?: T; error?: string };

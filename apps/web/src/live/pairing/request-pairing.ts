@@ -1,13 +1,10 @@
-import type { DevicePairingPoll } from '@macontrol/contracts';
+import type { DevicePairingCodeStart, DevicePairingPoll } from '@macontrol/contracts';
 import { callAgent } from './agent-api';
 
-const POLL_MS = 1500;
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
-
 /**
- * Код із QR → запит «Це ви?» на Mac, далі опитування, поки там не натиснуть «Дозволити» чи «Ні».
+ * Код із QR → запит «Це ви?» на Mac, далі відповідь Mac («Дозволити» чи «Ні»).
  * `pairPath` — `/api/devices/pair` напряму в агента або `/api/mac/pair` через проксі Vercel.
- * Помилка запиту (код протух, Mac недоступний) — виняток; null — опитування скасували.
+ * Помилка запиту (код протух, Mac недоступний) — виняток; null — очікування скасували.
  */
 export async function requestPairing(
   code: string,
@@ -17,12 +14,47 @@ export async function requestPairing(
   const { requestId } = await callAgent<{ requestId: string }>(pairPath, null, { method: 'POST', body: JSON.stringify({ code }) });
   if (isCancelled()) return null;
   onWaiting();
-  while (!isCancelled()) {
-    const poll = await callAgent<DevicePairingPoll>(`${pairPath}/${encodeURIComponent(requestId)}`, null);
-    if (poll.status !== 'pending') return poll;
-    await sleep(POLL_MS);
-  }
-  return null;
+  return waitForPairing(requestId, pairPath, isCancelled);
+}
+
+/**
+ * «Сполучити кодом» (LAN, пристрій без камери): агент дає короткий код, який Mac покаже в «Це ви?» поруч із запитом.
+ * `onCode` отримує код, щоб показати його на сторінці; далі чекаємо відповідь Mac так само, як після QR.
+ */
+export async function requestPairingByCode(
+  pairPath: string,
+  { onCode, isCancelled }: { onCode: (start: DevicePairingCodeStart) => void; isCancelled: () => boolean },
+): Promise<DevicePairingPoll | null> {
+  const start = await callAgent<DevicePairingCodeStart>(`${pairPath}/code`, null, { method: 'POST', body: '{}' });
+  if (isCancelled()) return null;
+  onCode(start);
+  return waitForPairing(start.requestId, pairPath, isCancelled);
+}
+
+export async function requestPairingByProvider(
+  adapter: string,
+  pairPath: string,
+  { onCode, isCancelled }: { onCode: (start: DevicePairingCodeStart) => void; isCancelled: () => boolean },
+): Promise<DevicePairingPoll | null> {
+  const start = await callAgent<DevicePairingCodeStart>(`${pairPath}/provider`, null, {
+    method: 'POST',
+    body: JSON.stringify({ adapter }),
+  });
+  if (isCancelled()) return null;
+  onCode(start);
+  return waitForPairing(start.requestId, pairPath, isCancelled);
+}
+
+/**
+ * Відповідь Mac на запит сполучення. Опитування (`GET pair/:id` раз на 1,5 с) прибране: правило «без опитування»
+ * (spec `state-shape-spec.md` 4б.0). Один запит, цикл не додаємо.
+ * TODO(4б.0-server): сервер має віддавати рішення подією (довгий запит `GET pair/:id`, який тримається до рішення, або
+ * подія в каналі для ще не впізнаного пристрою). Доки цього немає, `pending` у відповіді значить «рішення ще немає».
+ */
+async function waitForPairing(requestId: string, pairPath: string, isCancelled: () => boolean): Promise<DevicePairingPoll | null> {
+  if (isCancelled()) return null;
+  const poll = await callAgent<DevicePairingPoll>(`${pairPath}/${encodeURIComponent(requestId)}`, null);
+  return isCancelled() ? null : poll;
 }
 
 /** Код одноразовий: беремо з `?code=` (через `/redirects`), для старих QR ще з `#p=`; і прибираємо з адреси. */

@@ -8,6 +8,14 @@ const TTL = 90 * 24 * 3600;
 const touch = (key: string) => ['EVAL', TOUCH_SCRIPT, 1, `${ROOT}${key}`, TTL, ownTtlLimit(TTL)];
 
 describe('planCommands', () => {
+  it('publishes only to the exact UI channel of the authenticated prefix', () => {
+    const command = ['PUBLISH', 'dev:ui:events', '{}'];
+    assert.deepEqual(planCommands([command], ROOT, TTL).pipeline, [command]);
+    for (const channel of ['other:ui:events', 'dev:ui:events:x', 'ui:events', 'dev:*', ROOT + 'ui:events']) {
+      assert.throws(() => planCommands([['publish', channel, '{}']], ROOT, TTL), { code: 'COMMAND_NOT_ALLOWED' });
+    }
+  });
+
   it('prefixes keys and adds EX to a plain SET', () => {
     const plan = planCommands([['set', 'a', 'v']], ROOT, TTL);
     assert.deepEqual(plan.pipeline, [['SET', `${ROOT}a`, 'v', 'EX', TTL]]);

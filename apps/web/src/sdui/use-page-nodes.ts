@@ -1,12 +1,13 @@
 'use client';
-import type { AppState, UiNode, UiPageLayout } from '@macontrol/contracts';
+import type { UiNode, UiPageLayout } from '@macontrol/contracts';
 import { useCallback, useRef, useSyncExternalStore } from 'react';
+import { subscribeInstanceState } from '@/instance-state/instance-state';
 import { useAppStateStore } from './app-state-store';
+import { withInstanceState, type BindState } from './instance-bind';
 import { layoutNodes } from './page-layout';
 import { shareStructure } from './share-structure';
 
 const EMPTY: UiNode[] = [];
-const NO_SUBSCRIBE = () => () => undefined;
 
 /**
  * Вузли сторінки на екрані за поточного стейту. Патч стейту перебудовує дерево, але незмінені рядки лишаються тими
@@ -15,9 +16,20 @@ const NO_SUBSCRIBE = () => () => undefined;
  */
 export function usePageNodes(layout: UiPageLayout | null | undefined): UiNode[] {
   const store = useAppStateStore();
-  const cache = useRef<{ layout?: UiPageLayout | null; state?: AppState; ready: boolean; nodes: UiNode[] }>({ ready: false, nodes: EMPTY });
+  const cache = useRef<{ layout?: UiPageLayout | null; state?: BindState; ready: boolean; nodes: UiNode[] }>({ ready: false, nodes: EMPTY });
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      const offStore = store?.subscribe(listener) ?? (() => undefined);
+      const offInstance = subscribeInstanceState(listener);
+      return () => {
+        offStore();
+        offInstance();
+      };
+    },
+    [store],
+  );
   const read = useCallback(() => {
-    const state = store?.getSnapshot();
+    const state = withInstanceState(store?.getSnapshot());
     const c = cache.current;
     if (c.ready && c.layout === layout && c.state === state) return c.nodes;
     c.nodes = layout ? shareStructure(c.nodes, layoutNodes(layout, state)) : EMPTY;
@@ -26,5 +38,5 @@ export function usePageNodes(layout: UiPageLayout | null | undefined): UiNode[] 
     c.ready = true;
     return c.nodes;
   }, [store, layout]);
-  return useSyncExternalStore(store?.subscribe ?? NO_SUBSCRIBE, read, read);
+  return useSyncExternalStore(subscribe, read, read);
 }

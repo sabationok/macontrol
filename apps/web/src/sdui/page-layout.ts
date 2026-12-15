@@ -1,4 +1,4 @@
-import { isShown, resolveNodeProps } from '@macontrol/contracts';
+import { isNoticeDismissed, isShown, resolveNodeProps } from '@macontrol/contracts';
 import type { UiControl, UiMenuItem, UiNode, UiNodeProps, UiNodeRow, UiPageLayout, UiShow } from '@macontrol/contracts';
 
 /**
@@ -10,7 +10,9 @@ import type { UiControl, UiMenuItem, UiNode, UiNodeProps, UiNodeRow, UiPageLayou
 export function layoutNodes(layout: UiPageLayout, state?: unknown): UiNode[] {
   const rowsOf = (row: UiNodeRow | undefined): UiNodeRow[] =>
     (row?.children ?? []).map((id) => layout.nodes[id]).filter((child): child is UiNodeRow => Boolean(child));
-  const shown = (row: UiNodeRow) => isShown(state, (row.node as { show?: UiShow }).show);
+  // Закрите одноразове сповіщення (`once`, `notices.dismissed.<once>`) не малюється, як вузол з невиконаним `show`.
+  const shown = (row: UiNodeRow) =>
+    isShown(state, (row.node as { show?: UiShow }).show) && !(row.node.type === 'notice' && isNoticeDismissed(state, row.node.once));
 
   const build = (row: UiNodeRow): UiNode | null => {
     if (!shown(row)) return null;
@@ -20,12 +22,23 @@ export function layoutNodes(layout: UiPageLayout, state?: unknown): UiNode[] {
     switch (node.type) {
       case 'page':
       case 'tab':
+      case 'drillItem':
         return null;
       case 'section': {
         const rows = rowsOf(row);
         if (rows.length > 0 && !rows.some(shown)) return null;
         return { ...node, id: row.id, children: inflate(row) };
       }
+      case 'drillList':
+        return {
+          ...node,
+          id: row.id,
+          items: rowsOf(row).flatMap((item) => {
+            if (item.node.type !== 'drillItem') return [];
+            const { type: _type, value: id, ...props } = item.node;
+            return [{ ...props, id, children: inflate(item) }];
+          }),
+        };
       case 'tabs':
         return {
           ...node,
@@ -53,6 +66,8 @@ export function layoutNodes(layout: UiPageLayout, state?: unknown): UiNode[] {
 export interface PageStore {
   get(pageId: string): UiPageLayout | null | undefined;
   open(pageId: string): void;
+  /** Усі сторінки, що клієнт тримає зараз (Debug «Сторінки»); немає — джерело не кешує сторінок. */
+  loaded?(): ReadonlyMap<string, UiPageLayout | null>;
 }
 
 /** Сторінка лише для перегляду (Vercel): вимкнені перемикачі, списки, кнопки, керування й дії в кожному рядку. */

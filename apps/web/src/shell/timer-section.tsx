@@ -1,7 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
-import { Segmented, Slider } from '@sabationok/umbra-ui';
+import { ButtonGroup, Slider } from '@sabationok/umbra-ui';
 import { setTimerPrefs, useTimerPrefs, type TimerSoundKind, type TimerStyle } from './timer-prefs';
 
 /** Секція «Таймер» на вкладці «Налаштування › Вигляд», після «Скла»: як таймер сесії рахує і звучить у цьому клієнті. */
@@ -42,15 +42,15 @@ export function TimerSection() {
       </div>
       <div className="u-panel">
         <Row label="Анімація" hint="Як міняються цифри відліку">
-          <Segmented value={timer.style} options={STYLE_OPTIONS} onChange={(next) => setTimerPrefs({ style: next as TimerStyle })} />
+          <ButtonGroup value={timer.style} options={STYLE_OPTIONS} onChange={(next) => setTimerPrefs({ style: next as TimerStyle })} />
         </Row>
         <Row label="Звук" hint="Навели курсор або клікнули по таймеру — він тікає, потім сам замовкає">
-          <Segmented value={timer.sound} options={SOUND_OPTIONS} onChange={(next) => setTimerPrefs({ sound: next as TimerSoundKind })} />
+          <ButtonGroup value={timer.sound} options={SOUND_OPTIONS} onChange={(next) => setTimerPrefs({ sound: next as TimerSoundKind })} />
         </Row>
         {timer.sound !== 'off' ? (
           <>
             <Row label="Скільки грати">
-              <Segmented value={String(timer.seconds)} options={SECONDS_OPTIONS} onChange={(next) => setTimerPrefs({ seconds: next === '60' ? 60 : 30 })} />
+              <ButtonGroup value={String(timer.seconds)} options={SECONDS_OPTIONS} onChange={(next) => setTimerPrefs({ seconds: next === '60' ? 60 : 30 })} />
             </Row>
             <Row label="Гучність">
               <Slider value={Math.round(timer.volume * 100)} min={0} max={100} label="Гучність" onChange={(v) => setTimerPrefs({ volume: v / 100 })} onCommit={() => {}} />

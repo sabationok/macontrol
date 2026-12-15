@@ -1,7 +1,9 @@
 'use client';
-import { applyStatePatch, isSetOp, mergeItem } from '@macontrol/contracts';
+import { applyStatePatch, isSetOp, mergeItem, nextClockOffset } from '@macontrol/contracts';
 import type { AppState, LiveMessage, StatePatchOp, UiLayoutUpdated, UiNotify } from '@macontrol/contracts';
-import { createContext, useContext, useSyncExternalStore } from 'react';
+import { createContext, useCallback, useContext, useSyncExternalStore } from 'react';
+import { subscribeInstanceState } from '@/instance-state/instance-state';
+import { withInstanceState, type BindState } from './instance-bind';
 
 /**
  * Копія AppState клієнта (скіл `sdui` «Client store»): поза React, `subscribe` / `getSnapshot`. Патчі зберігають
@@ -15,6 +17,9 @@ export class AppStateStore {
   private readonly _layout = new Set<(updated: UiLayoutUpdated) => void>();
   private readonly _liveListeners = new Set<() => void>();
   private _live = false;
+  /** Згладжений зсув годинника: `serverTime − Date.now()` (мс); `null`, поки сервер не прислав час. */
+  private _offset: number | null = null;
+  private readonly _offsetListeners = new Set<() => void>();
   /**
    * Індекс свіжих полів списків: шлях списку → `id` → поля з `item.set`, що прийшли після того, як список узято
    * цілим (owner, 2026-12-09). Список зі стейту вже має їх у собі; список, узятий окремим запитом (`source`),
@@ -44,7 +49,7 @@ export class AppStateStore {
     };
   }
 
-  /** Чи живий канал зараз підключений (прийшов `state.full`): поки так, сторінки не опитуються. */
+  /** Чи живий канал зараз підключений (прийшов `state.full`): сторінки й стейт приходять лише ним, опитування немає. */
   readonly subscribeLive = (listener: () => void) => {
     this._liveListeners.add(listener);
     return () => this._liveListeners.delete(listener);
@@ -52,7 +57,24 @@ export class AppStateStore {
 
   readonly getLive = (): boolean => this._live;
 
-  /** Канал обірвався: клієнт знову опитує індекс, щоб побачити, що сервер недоступний. */
+  /** Зсув годинника цього пристрою від сервера (мс), для таймерів: `Date.now() + offset`. */
+  readonly subscribeOffset = (listener: () => void) => {
+    this._offsetListeners.add(listener);
+    return () => this._offsetListeners.delete(listener);
+  };
+
+  readonly getOffset = (): number | null => this._offset;
+
+  private _clock(serverTime: number | undefined) {
+    if (typeof serverTime !== 'number' || !Number.isFinite(serverTime)) return;
+    const next = nextClockOffset(this._offset, serverTime, Date.now());
+    // Підписники (таймери) перемальовуються лише коли зсув зрушив на чверть секунди і більше.
+    const moved = this._offset === null || Math.abs(next - this._offset) >= 250;
+    this._offset = next;
+    if (moved) this._offsetListeners.forEach((listener) => listener());
+  }
+
+  /** Канал обірвався: «немає зв'язку», `useLiveState` перепідключається з паузою. */
   down() {
     this._setLive(false);
   }
@@ -64,7 +86,8 @@ export class AppStateStore {
   }
 
   /** Повідомлення каналу. `false` — пропуск `rev` (або патч до повного): канал має взяти повний стейт ще раз. */
-  apply(message: LiveMessage): boolean {
+  apply(message: LiveMessage, from?: number): boolean {
+    if ('serverTime' in message) this._clock(message.serverTime);
     switch (message.type) {
       case 'state.full':
         this._rev = message.rev;
@@ -73,7 +96,8 @@ export class AppStateStore {
         this._setLive(true);
         return true;
       case 'state.patch':
-        if (!this._state || message.rev !== this._rev + 1) return false;
+        // Hosted store batches multiple consecutive revisions. Direct streams still advance by one.
+        if (!this._state || (from ?? message.rev - 1) !== this._rev || message.rev <= this._rev) return false;
         this._rev = message.rev;
         if (message.ops.length === 0) return true;
         this._index(message.ops);
@@ -84,6 +108,10 @@ export class AppStateStore {
         return true;
       case 'layout.updated':
         this._layout.forEach((listener) => listener(message.updated));
+        return true;
+      // TODO(step 4b.5): `useNodeData` перезапитує джерело на `data.stale`; до того подію ніхто не слухає.
+      case 'data.stale':
+      case 'clock':
         return true;
     }
   }
@@ -128,10 +156,30 @@ const NO_STORE = { subscribe: () => () => undefined, getSnapshot: () => undefine
  * це справжня зміна. Новий обʼєкт із селектора давав би перемальовування на кожен патч. Без провайдера або до
  * першого `state.full` стейт — `undefined`.
  */
-export function useStateSelector<T>(select: (state: AppState | undefined) => T): T {
+export function useStateSelector<T>(select: (state: BindState | undefined) => T): T {
   const store = useContext(StoreContext) ?? NO_STORE;
-  const read = () => select(store.getSnapshot());
-  return useSyncExternalStore(store.subscribe, read, () => select(undefined));
+  // Перемальовується і від стейту сервера, і від instance-значень (локальне сховище цього пристрою).
+  const subscribe = useCallback(
+    (listener: () => void) => {
+      const offStore = store.subscribe(listener);
+      const offInstance = subscribeInstanceState(listener);
+      return () => {
+        offStore();
+        offInstance();
+      };
+    },
+    [store],
+  );
+  const read = () => select(withInstanceState(store.getSnapshot()));
+  return useSyncExternalStore(subscribe, read, () => select(undefined));
+}
+
+const NO_OFFSET = { subscribe: () => () => undefined, get: () => null };
+
+/** Зсув годинника від сервера (мс) або `null`, поки невідомий (Vercel-копія стейту, прев'ю без сервера). */
+export function useServerOffset(): number | null {
+  const store = useContext(StoreContext);
+  return useSyncExternalStore(store?.subscribeOffset ?? NO_OFFSET.subscribe, store?.getOffset ?? NO_OFFSET.get, NO_OFFSET.get);
 }
 
 const NO_FRESH: ReadonlyMap<string, Record<string, unknown>> = new Map();

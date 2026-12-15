@@ -9,9 +9,15 @@ export const dynamic = 'force-static';
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
+    // Сталий id: адреса старту може змінитися, а встановлений застосунок лишиться тим самим.
+    id: '/',
     name: 'MaControl',
     short_name: 'MaControl',
     description: 'Стан і керування Mac',
+    lang: 'uk',
+    dir: 'ltr',
+    // Увесь origin: і `/app` (локально), і корінь (Vercel), і вхід лишаються всередині встановленого застосунку.
+    scope: '/',
     // Локально UI живе під `/app` (корінь лише переводить туди); на Vercel — у корені.
     start_url: process.env.NEXT_PUBLIC_BUILD_TARGET === 'local' ? '/app' : '/',
     display: 'standalone',
@@ -21,6 +27,9 @@ export default function manifest(): MetadataRoute.Manifest {
     icons: [
       { src: '/icon-192.png', sizes: '192x192', type: 'image/png' },
       { src: '/icon-512.png', sizes: '512x512', type: 'image/png' },
+      // Android обрізає значок під свою форму: maskable — знак у безпечній зоні 80% на повному фоні.
+      { src: '/icon-maskable-192.png', sizes: '192x192', type: 'image/png', purpose: 'maskable' },
+      { src: '/icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
     ],
   };
 }

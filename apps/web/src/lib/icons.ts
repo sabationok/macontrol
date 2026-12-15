@@ -77,12 +77,15 @@ import {
   Waypoints,
   ArrowUpDown,
   Leaf,
+  Bug,
   type LucideIcon,
 } from 'lucide-react';
 
 /** SF Symbol від сервера → іконка lucide. Невідома назва малює крапку-заглушку. */
 const SYMBOL_ICON: Record<string, LucideIcon | undefined> = {
   'cup.and.saucer.fill': Coffee,
+  ladybug: Bug,
+  'ladybug.fill': Bug,
   'waveform.path.ecg': Activity,
   'list.bullet.rectangle': ScrollText,
   'list.bullet': List,

@@ -1,6 +1,7 @@
 'use client';
 import type { UiEvent } from '@macontrol/contracts';
-import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { toasts } from '@/sdui/toasts';
 
 export type RuntimeValue = string | number | boolean;
 
@@ -55,7 +56,6 @@ export interface SduiRuntime {
   toast(type: LogType, title: string, detail: string): void;
   /** Тост-лоадер на час дії; повертає, як його прибрати. */
   busyToast(title: string): () => void;
-  toasts: Toast[];
 }
 
 const RuntimeContext = createContext<SduiRuntime | null>(null);
@@ -67,23 +67,6 @@ export function useRuntime(): SduiRuntime {
 }
 
 export const RuntimeProvider = RuntimeContext.Provider;
-
-/** Тости на 3,2 с, не більше трьох. Спільні для всіх режимів. */
-export function useToastQueue() {
-  const [toasts, setToasts] = useState<Toast[]>([]);
-  const seq = useRef(0);
-  const toast = useCallback((type: LogType, title: string, detail: string) => {
-    const id = ++seq.current;
-    setToasts((list) => [...list.slice(-2), { id, type, title, detail }]);
-    setTimeout(() => setToasts((list) => list.filter((item) => item.id !== id)), type === 'error' ? 6000 : 3200);
-  }, []);
-  const busyToast = useCallback((title: string) => {
-    const id = ++seq.current;
-    setToasts((list) => [...list.slice(-2), { id, type: 'info', title, detail: 'Чекаю відповіді…', busy: true }]);
-    return () => setToasts((list) => list.filter((item) => item.id !== id));
-  }, []);
-  return { toasts, toast, busyToast };
-}
 
 const keep = <T,>(_id: string, fallback: T) => fallback;
 const noop = () => undefined;
@@ -102,7 +85,6 @@ export function ServerRuntimeProvider({
   notifyError?: ErrorNotifier;
   children: ReactNode;
 }) {
-  const { toasts, toast, busyToast } = useToastQueue();
   const runtime = useMemo<SduiRuntime>(
     () => ({
       mode,
@@ -116,11 +98,10 @@ export function ServerRuntimeProvider({
       setLocal: noop,
       dismissed: () => false,
       dismiss: noop,
-      toast,
-      busyToast,
-      toasts,
+      toast: (type, title, detail) => toasts.show(type, title, detail),
+      busyToast: (title) => toasts.busy(title),
     }),
-    [mode, send, notifyError, toast, busyToast, toasts],
+    [mode, send, notifyError],
   );
   return <RuntimeProvider value={runtime}>{children}</RuntimeProvider>;
 }

@@ -1,0 +1,56 @@
+/* TODO(cleanup): moves to umbra-ui with Modal.tsx. Zones: header, a body that scrolls on its own, footer. */
+.u-modal {
+  display: flex;
+  flex-direction: column;
+  width: min(480px, 100%);
+  max-height: calc(100vh - 32px);
+  border-radius: var(--r-lg);
+  background: var(--surface-1);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 30px 80px var(--shadow);
+  animation: u-rise 0.18s var(--ease);
+  overflow: hidden;
+}
+.u-modal-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 14px 14px 22px;
+  border-bottom: 1px solid var(--line);
+}
+.u-modal-head h2 {
+  margin: 0;
+  font-size: var(--fs-lg);
+  font-weight: 600;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.u-modal-close {
+  margin-left: auto;
+}
+.u-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: grid;
+  gap: 12px;
+  padding: 18px 22px;
+}
+.u-modal-body p {
+  color: var(--fg-2);
+  font-size: var(--fs-sm);
+  margin: 0;
+  line-height: 1.55;
+}
+.u-modal-body p.u-form-error {
+  color: var(--danger);
+}
+.u-modal-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 22px;
+  border-top: 1px solid var(--line);
+}

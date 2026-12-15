@@ -2,7 +2,8 @@
 import { STORE_MIN_PASSWORD, STORE_PREFIX_PATTERN, type StoreKeysPage, type StorePrefixDetails, type StorePrefixList } from '@macontrol/contracts';
 import { useCallback, useEffect, useState, type FormEvent } from 'react';
 import { SoloPage, StatusPage } from '@/shell/solo-page';
-import { Button, Dialog, EmptyState, Field, Panel, Row, Section, TextInput } from '@sabationok/umbra-ui';
+import { Button, EmptyState, Field, Panel, Row, Section, TextInput } from '@sabationok/umbra-ui';
+import { Modal } from '@/ui-shim/Modal';
 import { DAY_SECONDS, formatDate, formatTtl, storeApi, StoreApiError } from './store-api';
 
 const message = (e: unknown) => (e instanceof StoreApiError ? e.message : 'Помилка сховища');
@@ -244,7 +245,7 @@ function PrefixDetails({ details, onChange, onLogout, onRemoved }: { details: St
       </Section>
 
       {confirm && (
-        <Dialog
+        <Modal
           title={`Видалити «${prefix}»?`}
           onClose={() => (setConfirm(false), setTyped(''))}
           actions={
@@ -261,7 +262,7 @@ function PrefixDetails({ details, onChange, onLogout, onRemoved }: { details: St
           <Field id="confirm-remove" label="Впиши назву префікса, щоб підтвердити">
             <TextInput id="confirm-remove" autoFocus value={typed} onChange={(e) => setTyped(e.target.value)} />
           </Field>
-        </Dialog>
+        </Modal>
       )}
     </>
   );

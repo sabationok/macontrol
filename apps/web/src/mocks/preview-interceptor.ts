@@ -1,6 +1,6 @@
-// Інтерцептор stage preview (owner, 2026-12-05): лише на stage preview, з сервером прев'ю чи без; на dev і production не вмикається.
-import { applyStatePatch, readStatePath, settingStatePath } from '@macontrol/contracts';
-import type { AppState, LiveMessage, SettingRef, StatePatchOp, UiEvent, UiNotify, UiNodeProps, UiNodeRow, UiPage, UiPageInfo, UiPageLayout, UiShell } from '@macontrol/contracts';
+// Інтерцептор stage preview (owner, 2026-12-05): лише на stage preview; на dev і production не вмикається.
+import { applyStatePatch, NULL_OPTION_VALUE, readStatePath, settingStatePath } from '@macontrol/contracts';
+import type { AppState, LiveMessage, SettingRef, StatePatchOp, UiEvent, UiNotify, UiNodeProps, UiNodeRow, UiOption, UiPage, UiPageInfo, UiPageLayout, UiShell } from '@macontrol/contracts';
 import type { Tagged } from '@/live/pairing/agent-api';
 import type { UiSource } from '@/live/sources';
 import type { ErrorNotifier } from '@/sdui/runtime';
@@ -78,28 +78,53 @@ type Value = string | number | boolean | null;
 /** Затримка відповіді мок-API: як мережа, щоб клієнт показав «летить» так само, як із сервером. */
 const LATENCY_MS = 350;
 
-/** Адреса значення налаштування в стейті; у сесії — поле `value` запису `{ value, hint }`. */
-function settingValuePath(ref: SettingRef): string {
-  const base = settingStatePath(ref);
-  return ref.target === 'session' ? `${base}.value` : base;
+interface MockSetting {
+  ref: SettingRef;
+  options?: UiOption[];
 }
 
-/** Вузол налаштування зі значенням у пропах (так пишуть мок-фабрики): адреса, значення і вузол без нього. */
-function takeSettingValue(node: UiNodeProps): { path: string; value: Value; node: UiNodeProps } | null {
+/** Адреса значення, яке читає контрол, включно з чернеткою до старту сесії. */
+function settingValuePath(ref: SettingRef, state: AppState): string {
+  let path = settingStatePath(ref, state);
+  if (ref.target === 'session' && !ref.key.startsWith('draft.') && readStatePath(state, path.slice(0, path.indexOf('.session.settings.')) + '.session') == null) {
+    path = path.replace('.session.settings.', '.draft.settings.');
+  }
+  const value = readStatePath(state, path);
+  return value && typeof value === 'object' && Object.hasOwn(value, 'on') ? `${path}.on` : path;
+}
+
+const NUMERIC_OPTION = /^-?\d+(\.\d+)?$/;
+
+function decodeValue(value: Value, options: UiOption[] | undefined): Value {
+  if (typeof value !== 'string' || !options?.some((option) => option.value === value)) return value;
+  if (value === NULL_OPTION_VALUE) return null;
+  return options.every((option) => option.value === NULL_OPTION_VALUE || NUMERIC_OPTION.test(option.value)) ? Number(value) : value;
+}
+
+/** Вузол налаштування зі значенням у пропах: адреса, значення і вузол без нього. */
+function takeSettingValue(node: UiNodeProps): { setting: MockSetting; value: Value; node: UiNodeProps } | null {
   const props = node as Record<string, unknown>;
   if ((props.type === 'switch' || props.type === 'select' || props.type === 'input') && typeof props.module === 'string' && typeof props.key === 'string' && isValue(props.value)) {
     const { value, ...rest } = props;
-    return { path: settingValuePath(props as unknown as SettingRef), value, node: rest as unknown as UiNodeProps };
+    return {
+      setting: { ref: props as unknown as SettingRef, options: props.type === 'select' ? props.options as UiOption[] | undefined : undefined },
+      value,
+      node: rest as unknown as UiNodeProps,
+    };
   }
   if ('control' in node && node.control && (node.control.type === 'switch' || node.control.type === 'select') && node.control.setting && isValue(node.control.value)) {
     const { value, ...control } = node.control;
-    return { path: settingValuePath(node.control.setting), value, node: { ...node, control } as UiNodeProps };
+    return {
+      setting: { ref: node.control.setting, options: node.control.type === 'select' ? node.control.options : undefined },
+      value,
+      node: { ...node, control } as UiNodeProps,
+    };
   }
   return null;
 }
 
 function isValue(value: unknown): value is Value {
-  return typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
+  return value === null || typeof value === 'string' || typeof value === 'number' || typeof value === 'boolean';
 }
 
 /**
@@ -108,7 +133,8 @@ function isValue(value: unknown): value is Value {
  */
 class PreviewStore {
   /** Шлях стейту → значення налаштування, змінене в прев'ю: накладається на кожен стейт і патч сервера. */
-  private readonly _overlay = new Map<string, Value>();
+  private readonly _overlay = new Map<string, unknown>();
+  private readonly _settings = new Map<string, MockSetting>();
   /**
    * Початкові значення мок-налаштувань: мок-сторінка — «сервер» прев'ю, тож її значення йдуть у стейт, а не
    * лишаються в сторінці. Лягають лише туди, де сервер нічого не має.
@@ -146,27 +172,21 @@ class PreviewStore {
     return this._seed(layout);
   }
 
-  /**
-   * Подія належить мокам: дія з маршрутом мок-модуля чи налаштування, чиє значення дала мок-сторінка. Решту, коли є
-   * сервер прев'ю, виконує він.
-   */
-  owns(event: UiEvent): boolean {
-    if (event.type === 'setting') return this._seeds.has(settingValuePath(event.change));
-    return !!ROUTES.get(event.action.module)?.[event.action.name];
-  }
-
   /** Відповідь мок-API на подію. Налаштування — вбудований маршрут: значення за його адресою в стейті. */
   handle(event: UiEvent): MockReply | null {
     if (event.type === 'setting') {
-      return { status: 200, ops: [{ path: settingValuePath(event.change), value: event.change.value }] };
+      const state = this._compose();
+      const path = settingValuePath(event.change, state);
+      const setting = this._settings.get(settingStatePath(event.change));
+      return { status: 200, ops: [{ path, value: decodeValue(event.change.value, setting?.options) }] };
     }
     const route = ROUTES.get(event.action.module)?.[event.action.name];
-    return route ? route(event.action.params ?? {}, this._compose(this._server ?? ({} as AppState))) : null;
+    return route ? route(event.action.params ?? {}, this._compose()) : null;
   }
 
   /** Що повернув маршрут — клієнту, як від сервера: зміни стейту патчем, повідомлення — `notify`. */
   reply(reply: MockReply): void {
-    for (const op of reply.ops ?? []) this._overlay.set(op.path, op.value as Value);
+    for (const op of reply.ops ?? []) this._overlay.set(op.path, op.value);
     if (reply.ops?.length) this._emit?.(reply.ops);
     if (reply.notify) this._notify?.(reply.notify);
   }
@@ -181,9 +201,9 @@ class PreviewStore {
       let serverRev = 0;
       let rev = 0;
       let full = false;
-      const emitFull = (): boolean => {
+      const emitFull = (serverTime?: number): boolean => {
         full = true;
-        return onMessage({ type: 'state.full', rev: ++rev, state: this._compose(this._server ?? ({} as AppState)) });
+        return onMessage({ type: 'state.full', rev: ++rev, state: this._compose(), serverTime });
       };
       // Після обриву `_emit` лишається: перемикач у прев'ю при офлайн-Mac однаково дає патч у той самий стор.
       this._emit = (ops) => void (rev > 0 && onMessage({ type: 'state.patch', rev: ++rev, ops }));
@@ -198,7 +218,7 @@ class PreviewStore {
           if (message.type === 'state.full') {
             serverRev = message.rev;
             this._server = message.state;
-            return emitFull();
+            return emitFull(message.serverTime);
           }
           if (message.type === 'state.patch') {
             if (message.rev !== serverRev + 1) return false;
@@ -217,7 +237,8 @@ class PreviewStore {
   }
 
   /** Стейт сервера + початкові значення моків, де сервер нічого не має, + зміни прев'ю. */
-  private _compose(server: AppState): AppState {
+  private _compose(): AppState {
+    const server = this._server ?? ({} as AppState);
     const seeds = this._ops(this._seeds).filter(({ path }) => readStatePath(server, path) === undefined);
     return applyStatePatch(server, [...seeds, ...this._ops(this._overlay)]);
   }
@@ -235,9 +256,13 @@ class PreviewStore {
       if (!found) continue;
       nodes ??= { ...layout.nodes };
       nodes[id] = { ...row, node: found.node };
-      if (this._seeds.has(found.path)) continue;
-      this._seeds.set(found.path, found.value);
-      if (!this._overlay.has(found.path) && readStatePath(this._server, found.path) === undefined) added.push({ path: found.path, value: found.value });
+      const { ref, options } = found.setting;
+      this._settings.set(settingStatePath(ref), found.setting);
+      const path = settingValuePath(ref, this._compose());
+      if (this._seeds.has(path)) continue;
+      const value = decodeValue(found.value, options);
+      this._seeds.set(path, value);
+      if (!this._overlay.has(path) && readStatePath(this._server, path) === undefined) added.push({ path, value });
     }
     if (added.length > 0) this._emit?.(added);
     return nodes ? { ...layout, nodes } : layout;
@@ -248,16 +273,10 @@ class PreviewStore {
 export type StatFetcher = (name: string) => Promise<unknown>;
 
 /**
- * Клієнтський інтерцептор прев'ю: стоїть між Web UI і сервером, компоненти про нього не знають.
- * - Читання: індекс і живі сторінки — з сервера; живі сторінки доповнені вузлами з позначкою «прев'ю»; цілком нові
- *   сторінки — тестові дані з фабрик `mocks/modules/`.
- * - Сервер прев'ю (`pnpm server:preview`, мок-воркер) є — події справжніх модулів виконує він; моки лишають собі
- *   свої маршрути і свої налаштування (`PreviewStore.owns`). Решта пунктів — для прев'ю без сервера.
+ * Інтерцептор додає мок-сторінки до знімка dev.
  * - Налаштування: на сервер не йдуть, значення лягає в стейт клієнта патчем, як від сервера (`PreviewStore.live`).
  * - Дії: маршрути мок-модулів (`MockModule.routes`) відповідають, як сервер (статус, патч стейту, `notify`); дії
  *   без маршруту — помилка «не підтримується в прев'ю», як від сервера. Що за контрол її надіслав — неважливо.
- * - Живий стейт (`live`) — від сервера, з початковими значеннями моків і налаштуваннями прев'ю зверху; без Mac —
- *   той самий стейт без сервера.
  * - Статистика (`MockModule.stats`) — з мок-API через `fetchStat`: генерує і кешує її сервер Vercel, не браузер.
  */
 export function withPreview(source: UiSource, fetchStat?: StatFetcher): UiSource {
@@ -281,8 +300,6 @@ export function withPreview(source: UiSource, fetchStat?: StatFetcher): UiSource
       return { tag: result.tag, data: store.serve(patchLayout(result.data, PATCHES, new Date())) };
     },
     async send(event) {
-      // Сервер прев'ю є — справжні модулі виконує він, його патчі приходять живим каналом.
-      if (source.send && !store.owns(event)) return source.send(event);
       await new Promise((resolve) => setTimeout(resolve, LATENCY_MS));
       const reply = store.handle(event);
       if (!reply) throw new InterceptorError('INTERCEPTOR_UNSUPPORTED', "Ця дія в прев'ю не підтримується");

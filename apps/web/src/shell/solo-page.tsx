@@ -2,6 +2,7 @@
 import { Power } from 'lucide-react';
 import type { ReactNode } from 'react';
 import { Panel, Row, Section } from '@sabationok/umbra-ui';
+import { ClampText } from '@/ui-shim/ClampText';
 
 /**
  * Сторінка без інтерфейсу сервера (вхід, сполучення, «сервер недоступний»): назва аппки і вузька колонка по центру,
@@ -25,7 +26,7 @@ export function SoloPage({ children }: { children?: ReactNode }) {
 export function StatusPage({ label, footer, value, action }: { label: string; footer?: string; value?: string; action?: ReactNode }) {
   return (
     <SoloPage>
-      <Section footer={footer} trailing={action}>
+      <Section footer={footer ? <ClampText>{footer}</ClampText> : undefined} trailing={action}>
         <Panel>
           <Row label={label} value={value} />
         </Panel>
