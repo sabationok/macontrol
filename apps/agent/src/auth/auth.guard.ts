@@ -1,6 +1,5 @@
 import { CanActivate, ExecutionContext, HttpStatus, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { PLAIN_ON_LAN, type PlainOnLanKind } from './decorators/plain-on-lan.decorator';
 import { BOT_CONTEXT_TYPE } from '../bot';
 import { API_ERROR_CODES, AppException } from '../common/app-exception';
 import { DEFAULT_PRINCIPALS, PRINCIPALS } from './decorators/principals.decorator';
@@ -12,7 +11,7 @@ import type { AuthedRequest, PrincipalKind } from './types/principal.types';
 
 /**
  * Один guard на всі роути. Реєстр стратегій: перша, що впізнала канал, перевіряє його і каже, хто прийшов.
- * Роут каже, кому він відкритий (`@Principals`, `@PublicRoute`). Доступ без каналу на LAN задає @PlainOnLan.
+ * Роут каже, кому він відкритий (`@Principals`, `@PublicRoute`). Підпис і шифр LAN-запитів перевіряє наступний guard (`ProtectionGuard`).
  */
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -34,12 +33,6 @@ export class AuthGuard implements CanActivate {
     if (context.getType() !== 'http') return false;
     const req = context.switchToHttp().getRequest<AuthedRequest>();
     const targets = [context.getHandler(), context.getClass()];
-    if (this._local.isPlainLan(req)) {
-      const kind = this._reflector.getAllAndOverride<PlainOnLanKind>(PLAIN_ON_LAN, targets);
-      if (kind !== 'hello' && !(kind === 'read' && (req.method === 'GET' || req.method === 'HEAD'))) {
-        throw new AppException(API_ERROR_CODES.channelRequired, 'Encrypted channel required', HttpStatus.FORBIDDEN);
-      }
-    }
     const strategy = this._strategies.find((candidate) => candidate.matches(req));
     if (!strategy) return false;
     const principal = strategy.authenticate(req);

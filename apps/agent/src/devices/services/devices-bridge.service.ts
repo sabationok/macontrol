@@ -75,8 +75,8 @@ export class DevicesBridgeService implements OnModuleInit, OnModuleDestroy {
   }
 
   /**
-   * Локальне посилання на LAN-адресі, у будь-якій мережі. `k` — постійний ключ каналу сервера: з ним браузер
-   * відкриває шифрований канал, і підмінити сервер у мережі вже не вийде (`docs/lan-channel-spec.md`).
+   * Локальне посилання на LAN-адресі, у будь-якій мережі. `k` — постійний ключ сервера: з ним браузер
+   * рахує ключ підпису запитів, і підмінити сервер у мережі вже не вийде (`docs/lan-channel-spec.md`).
    */
   private _localLink(): DevicePairing {
     const address = findLanAddress();

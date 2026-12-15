@@ -1,4 +1,4 @@
-import { PlainOnLan } from '../auth/decorators/plain-on-lan.decorator';
+import { Protect } from '../auth/decorators/protect.decorator';
 import { Controller, Get, Req, Res } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import type { LiveMessage } from '@macontrol/contracts';
@@ -22,7 +22,7 @@ export class AppStateController {
   ) {}
 
   /** Повний AppState (scope local) з ETag `"local:state:<rev>"`. */
-  @PlainOnLan('read')
+  @Protect('plain')
   @Get('state')
   getState(@Req() req: Request, @Res() res: Response) {
     const full = this._state.full(SCOPE);
@@ -33,7 +33,7 @@ export class AppStateController {
    * Живий канал Web UI: NDJSON, по рядку `LiveMessage`. Першим — `state.full`, далі `state.patch` з `rev` +1, `notify` і
    * `layout.updated` (сторінку клієнт тягне сам). Пропуск `rev` на клієнті — він перепідключається і знову отримує повний стейт.
    */
-  @PlainOnLan('read')
+  @Protect('plain')
   @Get('live')
   live(@Req() req: Request, @Res() res: Response) {
     res.status(200);

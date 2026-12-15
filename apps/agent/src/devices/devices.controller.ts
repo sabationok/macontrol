@@ -3,6 +3,7 @@ import type { Request, Response } from 'express';
 import type { DevicePairingPoll } from '@macontrol/contracts';
 import { AppResponse } from '../common/app-response';
 import { API_ERROR_CODES, AppException } from '../common/app-exception';
+import { Protect } from '../auth/decorators/protect.decorator';
 import { PublicRoute } from '../auth/decorators/public-route.decorator';
 import { requestPath } from '../auth/helpers/request-path';
 import { AGENT_CONFIG, type AgentConfig } from '../config/agent-config';
@@ -14,8 +15,8 @@ import { PairDeviceDto } from './dto/pair-device.dto';
 import { PairingService } from './services/pairing.service';
 
 /**
- * Без токена. Tailscale пускає лише власника tailnet; LAN — лише шифрованим каналом (`channelMiddleware`), тож код,
- * ключ пристрою і перша сесія в мережі не видно.
+ * Без токена. Tailscale пускає лише власника tailnet. LAN: у пристрою ще немає ключа на сервері, тож `pair` і `pair/:requestId`
+ * без підпису (`@Protect('plain')`); код живе хвилини, `requestId` знає лише пристрій.
  */
 @Controller('api/devices')
 export class DevicesController {
@@ -27,9 +28,10 @@ export class DevicesController {
 
   /**
    * Код з QR міняється на запит, який чекає «Дозволити» на Mac. Локально пристрій шле ще й свій публічний ключ:
-   * без нього він не відкриє підписаний канал, тож без ключа локальне сполучення не приймається.
+   * без нього сервер не перевірить його підписи, тож без ключа локальне сполучення не приймається.
    */
   @PublicRoute()
+  @Protect('plain')
   @Post('pair')
   pair(@Req() req: Request, @Body() body: PairDeviceDto, @Headers('user-agent') userAgent?: string): AppResponse<{ requestId: string }> {
     // Код приймається лише тим шляхом, яким прийшов запит: локальний QR не діє через tailnet.
@@ -45,14 +47,15 @@ export class DevicesController {
   /**
    * Пристрій питає, чи його вже дозволили. id запиту випадковий і відомий лише йому. Перша сесія `mc_session`
    * приходить одразу, тож після «Дозволити» Web UI відкривається без пароля. Tailscale: ще й HttpOnly `mc_device`.
-   * LAN: замість токена — id пристрою, яким браузер підписує новий канал; кука сесії в каналі стає `x-mc-session`.
+   * LAN: замість токена — id пристрою, яким браузер підписує запити; кука сесії без Secure (простий http).
    */
   @PublicRoute()
+  @Protect('plain')
   @Get('pair/:requestId')
   poll(@Param('requestId') requestId: string, @Res({ passthrough: true }) res: Response): AppResponse<DevicePairingPoll> {
     const result = this._pairing.poll(requestId);
     if (result.status !== 'approved') return AppResponse.ok({ status: result.status });
-    setSessionCookie(res, this._sessions.create(result.deviceId, DEFAULT_IDLE_MINUTES).token);
+    setSessionCookie(res, this._sessions.create(result.deviceId, DEFAULT_IDLE_MINUTES).token, result.via !== 'tailnet');
     if (result.via !== 'tailnet') return AppResponse.ok({ status: 'approved', deviceId: result.deviceId });
     setDeviceCookie(res, result.token);
     return AppResponse.ok({ status: 'approved' });

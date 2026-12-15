@@ -10,10 +10,13 @@ export function setDeviceCookie(res: Response, token: string) {
 }
 
 /** Без maxAge: кука до закриття браузера, а строк сесії веде агент. */
-export function setSessionCookie(res: Response, token: string) {
-  res.cookie(WEB_SESSION_COOKIE, token, BASE);
+/** LAN ходить по простому http: без Secure, зате Strict. */
+const LAN: CookieOptions = { httpOnly: true, secure: false, sameSite: 'strict', path: '/' };
+
+export function setSessionCookie(res: Response, token: string, lan = false) {
+  res.cookie(WEB_SESSION_COOKIE, token, lan ? LAN : BASE);
 }
 
-export function clearSessionCookie(res: Response) {
-  res.clearCookie(WEB_SESSION_COOKIE, BASE);
+export function clearSessionCookie(res: Response, lan = false) {
+  res.clearCookie(WEB_SESSION_COOKIE, lan ? LAN : BASE);
 }

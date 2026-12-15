@@ -1,6 +1,6 @@
 import { HttpStatus } from '@nestjs/common';
 import type { AppNextStep } from '@macontrol/contracts';
-import { CHANNEL_ERROR_CODES } from '@macontrol/channel';
+import { PROTECTION_ERROR_CODES } from '@macontrol/channel';
 
 export const API_ERROR_CODES = {
   unauthorized: 'UNAUTHORIZED',
@@ -26,11 +26,11 @@ export const API_ERROR_CODES = {
   channelForbidden: 'CHANNEL_FORBIDDEN',
   /** Запис із Web UI в режимі прев'ю (заголовок `x-macontrol-preview`): сервер лише читає. */
   previewReadonly: 'PREVIEW_READONLY',
-  /** Шифрований канал (`docs/lan-channel-spec.md`): коди спільні з клієнтом, тому з пакета каналу. */
-  channelRequired: CHANNEL_ERROR_CODES.required,
-  channelBadFrame: CHANNEL_ERROR_CODES.badFrame,
-  /** Підпис `hello` не пройшов або пристрій відкликали: сполучити знову. */
-  channelDeviceUnknown: CHANNEL_ERROR_CODES.deviceUnknown,
+  /** Захист LAN-запитів (`docs/lan-channel-spec.md`): коди спільні з клієнтом, тому з пакета каналу. */
+  signatureRequired: PROTECTION_ERROR_CODES.signatureRequired,
+  encryptionRequired: PROTECTION_ERROR_CODES.encryptionRequired,
+  /** Час, ключ, nonce, підпис або шифр не пройшли: без подробиць. */
+  protectionInvalid: PROTECTION_ERROR_CODES.invalid,
   internal: 'INTERNAL',
 } as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[keyof typeof API_ERROR_CODES];

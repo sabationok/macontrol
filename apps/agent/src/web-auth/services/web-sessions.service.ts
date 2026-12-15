@@ -4,7 +4,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import type { WebSessionIdleMinutes, WebSessionInfo } from '@macontrol/contracts';
 import { SESSION_RETENTION_MS } from '../constants/web-auth';
 import type { CreateWebSessionDto } from '../dto/create-web-session.dto';
-import type { FindManyWebSessionsQuery } from '../query/find-many-web-sessions.query';
+import type { FindOneWebSessionQuery } from '../query/find-one-web-session.query';
 import { WebSessionsRepository } from '../repositories/web-sessions.repository';
 import type { ActiveWebSession, CreatedWebSession, ListedWebSession } from '../types/web-session.types';
 
@@ -36,29 +36,14 @@ export class WebSessionsService {
     return { token, session: { id, deviceId, idleMinutes, expiresAt: new Date(now + idleMinutes * 60_000).toISOString() } };
   }
 
-  /** Найсвіжіша чинна сесія пристрою без продовження чи відкликання. */
-  activeForDevice(deviceId: number): ActiveWebSession | null {
-    const query: FindManyWebSessionsQuery = { deviceId, revoked: false };
-    const now = Date.now();
-    const rows = this._sessions.findMany(query, { order: { lastActiveAt: 'DESC' } });
-    const row = rows.find((item) => now - Date.parse(item.lastActiveAt) <= item.idleMinutes * 60_000);
-    if (!row) return null;
-    const expiresAt = new Date(Date.parse(row.lastActiveAt) + row.idleMinutes * 60_000).toISOString();
-    return { id: row.id, deviceId, idleMinutes: row.idleMinutes as WebSessionIdleMinutes, expiresAt };
+  /** Продовжує живу сесію пристрою. null — немає, чужа, відкликана або протухла. */
+  validate(token: string, deviceId: number): ActiveWebSession | null {
+    return this._renew({ tokenHash: sha256(token), deviceId, revoked: false });
   }
 
-  /** Продовжує живу сесію. null — немає, чужа, відкликана або протухла. */
-  validate(token: string, deviceId: number): ActiveWebSession | null {
-    const row = this._sessions.findOne({ tokenHash: sha256(token), deviceId, revoked: false });
-    if (!row) return null;
-    const now = Date.now();
-    const idleMs = row.idleMinutes * 60_000;
-    if (now - Date.parse(row.lastActiveAt) > idleMs) {
-      this._revoke(row.id, new Date(now).toISOString());
-      return null;
-    }
-    this._sessions.update({ id: row.id }, { lastActiveAt: new Date(now).toISOString() });
-    return { id: row.id, deviceId: row.deviceId, idleMinutes: row.idleMinutes as WebSessionIdleMinutes, expiresAt: new Date(now + idleMs).toISOString() };
+  /** Те саме, але пристрій береться з самої сесії (LAN: кука без кадру каналу). */
+  validateByToken(token: string): ActiveWebSession | null {
+    return this._renew({ tokenHash: sha256(token), revoked: false });
   }
 
   revoke(id: string) {
@@ -84,6 +69,19 @@ export class WebSessionsService {
         lastActiveAt: row.lastActiveAt,
         expiresAt: new Date(Date.parse(row.lastActiveAt) + row.idleMinutes * 60_000).toISOString(),
       }));
+  }
+
+  private _renew(query: FindOneWebSessionQuery): ActiveWebSession | null {
+    const row = this._sessions.findOne(query);
+    if (!row) return null;
+    const now = Date.now();
+    const idleMs = row.idleMinutes * 60_000;
+    if (now - Date.parse(row.lastActiveAt) > idleMs) {
+      this._revoke(row.id, new Date(now).toISOString());
+      return null;
+    }
+    this._sessions.update({ id: row.id }, { lastActiveAt: new Date(now).toISOString() });
+    return { id: row.id, deviceId: row.deviceId, idleMinutes: row.idleMinutes as WebSessionIdleMinutes, expiresAt: new Date(now + idleMs).toISOString() };
   }
 
   private _revoke(id: string, at: string) {
