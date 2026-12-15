@@ -9,3 +9,4 @@ export * from './sign.js';
 export * from './device-key.js';
 export * from './plain-read.js';
 export * from './web-seal.js';
+export * from './encrypted-body.js';

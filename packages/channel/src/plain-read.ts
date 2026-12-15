@@ -27,14 +27,4 @@ export function verifyPlainRead(publicKey: string, input: PlainReadInput, sig: s
   }
 }
 
-/** Порівнюємо до нормалізації URL браузером. Query входить лише до підпису. */
-export function matchRoutePattern(pattern: string, path: string): boolean {
-  const [pathname] = path.split('?', 1);
-  if (!pathname.startsWith('/') || pathname.includes('//') || /[\\#]|%2f|%5c/i.test(pathname)) return false;
-  const segments = pathname.split('/');
-  const parts = pattern.split('/');
-  return segments.length === parts.length && segments.every((segment, i) => {
-    if (/^(?:\.|%2e){1,2}$/i.test(segment)) return false;
-    return /^:[^:]+$/.test(parts[i]) ? segment.length > 0 : segment === parts[i];
-  });
-}
+export { matchRoutePattern } from './encrypted-body.js';
