@@ -29,20 +29,6 @@ enum WorkerLog {
 
 /// Рядок і в stderr (сервер пише його у свій журнал), і у власний журнал воркера.
 func log(_ text: String) {
-    writeAll(2, Data("mc-worker: \(text)\n".utf8))
+    logToStderr("mc-worker", text)
     WorkerLog.write(text)
-}
-
-func writeAll(_ fd: Int32, _ data: Data) {
-    data.withUnsafeBytes { raw in
-        guard var pointer = raw.baseAddress else { return }
-        var left = raw.count
-        while left > 0 {
-            let written = Darwin.write(fd, pointer, left)
-            if written < 0 && errno == EINTR { continue }
-            guard written > 0 else { return }
-            pointer += written
-            left -= written
-        }
-    }
 }

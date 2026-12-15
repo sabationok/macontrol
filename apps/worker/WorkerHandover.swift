@@ -19,9 +19,13 @@ enum WorkerHandover {
 
     /// Живий процес з нашим бінарником, і це не ми й не наш трамплін (Responsibility).
     static func isOurWorker(_ pid: pid_t) -> Bool {
+        isOurProcess(pid, named: executableName)
+    }
+
+    static func isOurProcess(_ pid: pid_t, named name: String) -> Bool {
         guard pid > 1, pid != getpid(), pid != getppid(), kill(pid, 0) == 0 else { return false }
         var buffer = [CChar](repeating: 0, count: 4 * Int(MAXPATHLEN))
         guard proc_pidpath(pid, &buffer, UInt32(buffer.count)) > 0 else { return false }
-        return URL(fileURLWithPath: String(cString: buffer)).lastPathComponent == executableName
+        return URL(fileURLWithPath: String(cString: buffer)).lastPathComponent == name
     }
 }

@@ -31,7 +31,7 @@ enum Responsibility {
             return
         }
         trampolineChild = pid
-        for name in [SIGTERM, SIGINT, SIGHUP] {
+        for name in [SIGTERM, SIGINT, SIGHUP, SIGUSR1] {
             signal(name) { received in kill(trampolineChild, received) }
         }
         var status: Int32 = 0

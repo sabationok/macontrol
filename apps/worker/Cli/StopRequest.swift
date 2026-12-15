@@ -3,7 +3,7 @@ import Foundation
 
 /// Хто попросив аварійну зупинку: процес команди, її батьківський процес (оболонка, скрипт), користувач і термінал.
 /// Іде в журнал воркера; сервер бачить лише причину `emergencyStop`.
-struct StopRequest: Codable {
+struct StopRequest: Codable, Equatable {
     let at: String
     let pid: Int32
     let parentPid: Int32

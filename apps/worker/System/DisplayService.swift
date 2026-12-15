@@ -13,18 +13,3 @@ enum DisplayService {
         _ = Shell.run("/usr/bin/pmset", ["displaysleepnow"])
     }
 }
-
-/// Гасить екран один раз за кожен період бездіяльності і ніколи — поки якась аппка тримає екран (DisplayAssertions).
-struct IdleDisplayDimmer {
-    private var fired = false
-
-    mutating func update(limit: Int?) {
-        let idle = DisplayService.idleSeconds()
-        if idle < 2 { fired = false }
-        guard let limit, !fired, idle >= Double(limit) else { return }
-        // Утримання перевіряємо лише перед тим, як гасити; поки воно є, спробуємо знову на наступному тіку.
-        guard !DisplayAssertions.displayHeld() else { return }
-        fired = true
-        DisplayService.sleepNow()
-    }
-}

@@ -19,9 +19,11 @@ enum PowerService {
     }
 
     /// Чи заблоковано сон через `pmset disablesleep` (ким завгодно).
-    static func isSleepBlocked() -> Bool {
-        Shell.run("/usr/bin/pmset", ["-g"]).output
-            .range(of: #"SleepDisabled\s+1"#, options: .regularExpression) != nil
+    /// nil — `pmset` не відповів: стан невідомий, і це не «сон увімкнено» (guard не вирішує нічого за невідомим станом).
+    static func isSleepBlocked() -> Bool? {
+        let result = Shell.run("/usr/bin/pmset", ["-g"])
+        guard result.succeeded, !result.output.isEmpty else { return nil }
+        return result.output.range(of: #"SleepDisabled\s+1"#, options: .regularExpression) != nil
     }
 
     /// Рівень нагріву як у контракті (ThermalLevel).

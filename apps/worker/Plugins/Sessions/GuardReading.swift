@@ -13,7 +13,7 @@ struct GuardReading: Equatable {
     static func read() -> GuardReading {
         GuardReading(
             power: PowerService.battery(), thermal: PowerService.thermal(), lidClosed: ClamshellService.isClosed(),
-            sleepBlocked: PowerService.isSleepBlocked()
+            sleepBlocked: PowerService.isSleepBlocked() ?? false
         )
     }
 }

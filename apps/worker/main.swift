@@ -1,10 +1,4 @@
-// Воркер MaControl: маленький процес на чистому Swift (без SwiftUI і AppKit), єдиний, хто звертається до macOS.
-// Його запускає сервер (NestJS). Протокол — JSON-рядки: запити зі stdin, стан і відповіді в stdout
-// (contracts/src/worker.ts). Воркер нічого не вирішує: виконує примітив і звітує стан. Виняток — охорона сесій
-// (Guard/SessionGuard.swift): за знімком сервера воркер сам завершує Awake і Sleeper і живе далі «сиротою», якщо
-// сервер зник посеред сесії.
-// Системні сервіси — у System/, охорона — у Guard/, список файлів у scripts/build-worker.sh.
-// Воркер — фоновий бандл MaControlWorker.app: дозволи Bluetooth і геолокації (назва Wi-Fi) macOS видає саме йому.
+// mc-worker supervises plugins, runs one-shot system primitives, and relays JSON lines to the server.
 import Foundation
 import LocalAuthentication
 
@@ -16,101 +10,79 @@ WorkerCli.runIfCommand(CommandLine.arguments)
 Responsibility.disclaimIfNeeded()
 
 /// Дорівнює version у apps/worker/package.json (build-worker.sh звіряє).
-let workerVersion = "0.10.3"
+let workerVersion = "0.12.1"
 /// Як часто стан іде серверу без запиту. Сервер вважає Mac офлайн після 30 с тиші.
 let statePeriod: TimeInterval = 5
-/// Як часто охорона перевіряє час.
-let guardPeriod: TimeInterval = 1
-/// Як часто йде звіт памʼяті (`MEMORY_REPORT_INTERVAL_MS` у контракті).
-let memoryPeriod: TimeInterval = 15
 /// Як часто йде звіт трафіку (`TRAFFIC_REPORT_INTERVAL_MS`); сам `nettop` міряє близько 5 с.
 let trafficPeriod: TimeInterval = 30
 /// Як часто йде звіт процесора (`CPU_REPORT_INTERVAL_MS`); перший — через стільки ж після старту, бо потрібна база.
 let cpuPeriod: TimeInterval = 10
-/// Сирота (сервер зник) охороняє не довше за це; далі повертає сон, якщо Awake ще діє, і виходить.
-let orphanLimit: TimeInterval = 24 * 60 * 60
-
-// MARK: сигнали
-
-// Сервера може вже не бути: запис у закритий канал не має вбити воркер посеред сесії.
-signal(SIGPIPE, SIG_IGN)
-// Ctrl-C / закритий термінал зупиняють сервер; воркер дізнається про це з кінця stdin і вирішує сам (сирота).
-signal(SIGINT, SIG_IGN)
-signal(SIGHUP, SIG_IGN)
-// SIGUSR1 — аварійна зупинка з терміналу (`mc-worker stop`); обробник нижче, коли охорона вже є.
-signal(WorkerCli.stopSignal, SIG_IGN)
+// SIGTERM hands over worker.pid. SIGUSR1 asks the detached guard to end sessions.
+for name in [SIGPIPE, SIGINT, SIGHUP, SIGTERM, WorkerCli.stopSignal] { signal(name, SIG_IGN) }
 
 let store = GuardStore()
-// SIGTERM шле новий воркер (WorkerHandover): вийти одразу, сон не чіпати — охорону бере новий.
-signal(SIGTERM, SIG_IGN)
 let terminateSource = DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)
 terminateSource.setEventHandler { exitWorker() }
 terminateSource.resume()
-
-// Старий воркер-сирота виходить, і лише тоді читаємо кеш, який він міг щойно дописати.
 WorkerHandover.takeOver(store)
-let sessionGuard = SessionGuard(store: store)
-WorkerLog.write("worker \(workerVersion) started\(sessionGuard.isActive ? ", guarding a cached session" : "")")
-let stopSource = DispatchSource.makeSignalSource(signal: WorkerCli.stopSignal, queue: .main)
-stopSource.setEventHandler { emergencyStop() }
-stopSource.resume()
+WorkerLog.write("worker \(workerVersion) started")
 
-// MARK: вихід
-
-/// Сервер закрив канал або зник (`getppid() == 1`): рядки слати нікому.
 var orphan = false
+var stopping = false
+var guardStopped = false
+var awaitingGuardAcks = Set<String>()
 
-/// Рядки пишуться з main-черги, тож не перемішуються. write(2), а не FileHandle: у закритий канал FileHandle кидає
-/// виняток Objective-C і валить процес.
 func send(type: String, data: [String: Any]) {
-    guard !orphan, var line = try? JSONSerialization.data(withJSONObject: ["type": type, "data": data]) else { return }
-    line.append(0x0A)
-    writeAll(1, line)
+    guard !orphan else { return }
+    JSONLine.send(type, data, to: STDOUT_FILENO)
+}
+
+let plugins = PluginSupervisor(forward: send)
+let guardPlugin = GuardSupervisor(store: store, forward: { type, data in
+    // A result of a plugin's own request goes only to that plugin, never to the other plugin or the server.
+    if type == "result", plugins.routeResult(data) { return }
+    if type == "result" || type == "guard.change" || type == "guard.state" || type == "guard.leases" { plugins.guardMessage(type, data) }
+    if (type == "guardEvent" || type == "guard.change"), let id = data["id"] as? String { awaitingGuardAcks.insert(id) }
+    send(type: type, data: data)
+})
+
+plugins.onGuardCommand = { type, data in
+    if !stopping { guardPlugin.command(type, data) }
 }
 
 func exitWorker() -> Never {
+    plugins.shutdown(immediately: true)
     store.removePid(ifOwnedBy: getpid())
     WorkerLog.write("worker exits")
     exit(0)
 }
 
-// MARK: аварійна зупинка
+func finishStopIfAcknowledged() {
+    if guardStopped && (orphan || awaitingGuardAcks.isEmpty) {
+        guardPlugin.afterWrites { exitWorker() }
+    }
+}
 
-/// Воркер зупиняється: нові знімки не беремо (сесію закрито; новий воркер отримає знімок сервера після `hello`).
-var stopping = false
+guardPlugin.onStopped = {
+    stopping = true
+    guardStopped = true
+    finishStopIfAcknowledged()
+    DispatchQueue.main.asyncAfter(deadline: .now() + 2) { exitWorker() }
+}
 
-/// `mc-worker stop` (SIGUSR1): закрити сесії, повернути сон, стерти кеш знімка, події — серверу, вийти. Сервер, якщо
-/// живий, запише кінець сесії з Telegram і запустить новий воркер; мертвий — подія лишиться в кеші до наступного `hello`.
-func emergencyStop() {
+let stopSource = DispatchSource.makeSignalSource(signal: WorkerCli.stopSignal, queue: .main)
+stopSource.setEventHandler {
     guard !stopping else { return }
     stopping = true
-    let caller = store.loadStop()?.text
-    log("emergency stop requested by \(caller ?? "unknown (signal without a request)")")
-    let outcome = sessionGuard.emergencyStop(by: caller)
-    log("emergency stop: ended \(outcome.ended.isEmpty ? "nothing" : outcome.ended.joined(separator: ", ")), sleep \(outcome.sleepError ?? "on")")
-    sessionGuard.whenShortcutsDone(limit: 10) {
-        store.removeStop()
-        exitAfterAck(deadline: Date().addingTimeInterval(2))
-    }
+    guardPlugin.emergencyStop()
 }
+stopSource.resume()
+send(type: "hello", data: ["version": workerVersion, "pid": Int(getpid()), "pending": []])
 
-/// Дати серверу підтвердити події, щоб вони не прийшли вдруге з `hello` (він і так відкине повтор за id).
-func exitAfterAck(deadline: Date) {
-    if orphan || sessionGuard.pending.isEmpty || Date() >= deadline { exitWorker() }
-    DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { exitAfterAck(deadline: deadline) }
-}
-
-/// Сервер зник. Без охорони виходимо, як раніше; з охороною — стежимо далі, доки вона не вичерпається (тоді виходимо
-/// в `onSettled`), але не довше за `orphanLimit`.
-func becomeOrphan(_ why: String) {
-    guard !orphan else { return }
+func serverGone() {
     orphan = true
-    guard sessionGuard.isActive else { exitWorker() }
-    log("\(why): server gone, guarding alone until the guard runs out (at most 24 h)")
-    DispatchQueue.main.asyncAfter(deadline: .now() + orphanLimit) {
-        if sessionGuard.hasAwake, let error = PowerService.setSleepDisabled(false) { log("orphan limit: \(error)") }
-        exitWorker()
-    }
+    if !stopping || guardStopped { exitWorker() }
+    plugins.shutdown()
 }
 
 /// Видані в системі дозволи (правила sudoers). `sudo -n -l` важчий за решту стану, тож перечитується рідше.
@@ -121,12 +93,13 @@ let bluetooth = BluetoothScanner()
 let networkPath = NetworkPath()
 
 func sendState() {
+    guard !stopping, !orphan else { return }
     stateTicks += 1
     if stateTicks % 3 == 0 { grantedPermissions = SudoersRules.granted() }
     let power = PowerService.battery()
     let thermal = PowerService.thermal()
     let lidClosed = ClamshellService.isClosed()
-    let sleepBlocked = PowerService.isSleepBlocked()
+    let sleepBlocked = PowerService.isSleepBlocked() ?? false
     send(type: "state", data: [
         "host": Host.current().localizedName ?? "Mac",
         "battery": orNull(power.percent),
@@ -148,7 +121,6 @@ func sendState() {
         // Дозволи macOS воркера; запит — лише через requestAccess.
         "access": ["location": wifi.access, "bluetooth": BluetoothScanner.access],
     ])
-    sessionGuard.observe(GuardReading(power: power, thermal: thermal, lidClosed: lidClosed, sleepBlocked: sleepBlocked))
 }
 
 // MARK: запити
@@ -160,10 +132,6 @@ struct Envelope: Decodable {
 
 struct Message<Payload: Decodable>: Decodable {
     let data: Payload
-}
-
-struct GuardAck: Decodable {
-    let id: String
 }
 
 enum Request {
@@ -215,9 +183,6 @@ func perform(_ request: Request.Body) -> String? {
     case "brightness":
         guard let percent = request.value?.percent else { return "brightness needs 0…100" }
         return BrightnessService.setBrightness(percent) ? nil : "no built-in display"
-    case "sleepDisabled":
-        guard let disabled = request.value?.flag else { return "sleepDisabled needs true or false" }
-        return PowerService.setSleepDisabled(disabled)
     case "sleepNow":
         PowerService.sleepNow()
         return nil
@@ -297,15 +262,17 @@ func handle(_ line: String) {
         case "authenticate": authenticate(request)
         default: finish(request, error: perform(request))
         }
-    case "guard":
-        if stopping { return }
-        guard let snapshot = try? decoder.decode(Message<WorkerGuard>.self, from: data).data else {
-            return log("bad guard: \(line.prefix(200))")
-        }
-        sessionGuard.apply(snapshot)
+    case "guard.snapshot":
+        if !stopping, let message = JSONLine(bytes: data) { guardPlugin.configure(message.data) }
+    case "guard.apply", "guard.release", "guard.ping":
+        if !stopping, let message = JSONLine(bytes: data) { guardPlugin.command(message.type, message.data) }
+    case "plugin.config":
+        if let message = JSONLine(bytes: data) { plugins.configure(message.data) }
     case "guardAck":
-        guard let ack = try? decoder.decode(Message<GuardAck>.self, from: data).data else { return }
-        sessionGuard.ack(ack.id)
+        guard let message = JSONLine(bytes: data), let id = message.data["id"] as? String else { return }
+        guardPlugin.ack(id)
+        awaitingGuardAcks.remove(id)
+        finishStopIfAcknowledged()
     default:
         return
     }
@@ -313,25 +280,15 @@ func handle(_ line: String) {
 
 // MARK: старт
 
-send(type: "hello", data: [
-    "version": workerVersion,
-    "pid": Int(ProcessInfo.processInfo.processIdentifier),
-    // Сервер однаково надішле свій знімок (його сховище головне); непідтверджені події він запише й підтвердить.
-    "guard": orNull(sessionGuard.snapshot?.json),
-    "pending": sessionGuard.pending.map(\.json),
-])
-sessionGuard.onEvent = { event in send(type: "guardEvent", data: event.json) }
-sessionGuard.onNotice = { notice in send(type: "notice", data: notice.json) }
-// Сирота виходить, щойно охороняти більше нічого.
-sessionGuard.onSettled = { if orphan && !sessionGuard.isActive { exitWorker() } }
 // Дозволів тут не питаємо: лише кнопка «Надати…» (requestAccess).
 wifi.onChange = { sendState() }
 bluetooth.onAccessChange = { sendState() }
 bluetooth.onReport = { report in send(type: "proximity", data: report.json) }
 networkPath.onChange = { sendState() }
 sendState()
+guardPlugin.connect()
 
-// MARK: звіти памʼяті, трафіку й процесора
+// MARK: звіти трафіку й процесора
 
 /// Заміри читають усі процеси (а `nettop` ще й чекає ~5 с), тож ідуть поза main; рядок шле main, як і решта.
 let reportsQueue = DispatchQueue(label: "macontrol.reports", qos: .utility)
@@ -343,38 +300,29 @@ func scheduleReport(_ type: String, every period: TimeInterval, after delay: Tim
         let data = measure()
         DispatchQueue.main.async {
             if orphan { return }
-            if let data { send(type: type, data: data) }
+            if !stopping, let data { send(type: type, data: data) }
             scheduleReport(type, every: period, after: period, measure)
         }
     }
 }
 
-scheduleReport("memory", every: memoryPeriod) { MemoryService.report() }
 scheduleReport("traffic", every: trafficPeriod) { TrafficService.report() }
 scheduleReport("cpu", every: cpuPeriod) { CpuService.report() }
 
 let timer = DispatchSource.makeTimerSource(queue: .main)
 timer.schedule(deadline: .now() + statePeriod, repeating: statePeriod)
 timer.setEventHandler {
-    // Трамплін (Responsibility) або сервер зник: служити нікому, лишається охорона.
-    if getppid() == 1 { becomeOrphan("parent gone") }
-    // Сирота не читає повного стану (слати його нікому), лише те, що потрібне охороні.
-    if orphan { sessionGuard.observe(.read()) } else { sendState() }
+    if getppid() == 1 { serverGone() }
+    sendState()
 }
 timer.resume()
-
-let guardTimer = DispatchSource.makeTimerSource(queue: .main)
-guardTimer.schedule(deadline: .now(), repeating: guardPeriod)
-guardTimer.setEventHandler { sessionGuard.tick() }
-guardTimer.resume()
 
 // stdin читає окремий потік; сам запит виконується на main, як і таймер стану.
 Thread.detachNewThread {
     while let line = readLine() {
         DispatchQueue.main.async { handle(line) }
     }
-    // Сервер закрив канал або завершився: служити нікому, лишається охорона.
-    DispatchQueue.main.async { becomeOrphan("stdin closed") }
+    DispatchQueue.main.async { serverGone() }
 }
 
 // Run loop, а не dispatchMain(): CoreLocation кличе делегата лише в run loop потоку, де його створили.

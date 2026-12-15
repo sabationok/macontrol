@@ -40,51 +40,49 @@ enum WorkerCli {
         let store = GuardStore()
         let request = StopRequest.current()
         WorkerLog.write("cli stop: requested by \(request.text)")
-        if let pid = store.readPid(), WorkerHandover.isOurWorker(pid) {
-            store.saveStop(request)
-            kill(pid, stopSignal)
-            say("Зупиняю воркер (pid \(pid))…")
-            let deadline = Date().addingTimeInterval(stopWait)
-            while kill(pid, 0) == 0 && Date() < deadline { usleep(100_000) }
-            if kill(pid, 0) == 0 {
-                say("Воркер не вийшов за \(Int(stopWait)) с.")
-                WorkerLog.write("cli stop: worker \(pid) still running after \(Int(stopWait)) s")
-            } else if store.loadStop() == nil {
-                // Воркер сам усе зробив і стер запит. Сон перевіряємо ще раз: зупинка не має лишити Mac без сну.
-                return finish(ended: nil)
-            } else {
-                // Старий воркер (без обробника) просто помер від сигналу: решту робимо самі.
-                WorkerLog.write("cli stop: worker \(pid) exited without handling the stop, finishing here")
+        defer { store.removeStop(ifOwnedBy: request) }
+        guard store.saveStop(request) else {
+            say("Не вдалося записати запит аварійної зупинки.")
+            return .failed
+        }
+
+        let worker = store.readPid().flatMap { WorkerHandover.isOurWorker($0) ? $0 : nil }
+        if let worker {
+            kill(worker, stopSignal)
+            say("Зупиняю воркер (pid \(worker))…")
+        }
+
+        let deadline = Date().addingTimeInterval(stopWait)
+        var fallback: Process?
+        var signalledGuard: pid_t?
+        while Date() < deadline {
+            let workerAlive = worker.map(WorkerHandover.isOurWorker) ?? false
+            if store.loadStop() == nil && !workerAlive { break }
+            let guardPid = store.readGuardPid().flatMap {
+                WorkerHandover.isOurProcess($0, named: GuardPlugin.executableName) ? $0 : nil
             }
-        } else {
-            say("Воркер не працює.")
+            if store.loadStop() != nil {
+                if let guardPid, signalledGuard != guardPid {
+                    kill(guardPid, stopSignal)
+                    signalledGuard = guardPid
+                } else if guardPid == nil && fallback == nil {
+                    do {
+                        fallback = try GuardPlugin.launch(["--stop"])
+                    } catch {
+                        WorkerLog.write("cli stop: cannot launch mc-guard: \(error.localizedDescription)")
+                        break
+                    }
+                }
+            }
+            RunLoop.main.run(until: Date().addingTimeInterval(0.1))
         }
-        store.removeStop()
-        return stopHere(store, by: request.text)
-    }
 
-    /// Без живого воркера: та сама охорона з кешу закриває сесії, події лягають у кеш і дійдуть до сервера з `hello`
-    /// наступного воркера.
-    private static func stopHere(_ store: GuardStore, by caller: String) -> Code {
-        let sessionGuard = SessionGuard(store: store)
-        let outcome = sessionGuard.emergencyStop(by: caller)
-        // Скорочення (фокус, кінець Awake) йдуть у своїй черзі й повертаються на main: чекаємо їх у run loop.
-        var done = false
-        sessionGuard.whenShortcutsDone(limit: 10) { done = true }
-        while !done { RunLoop.main.run(until: Date().addingTimeInterval(0.1)) }
-        WorkerLog.write("cli stop: ended \(outcome.ended.isEmpty ? "nothing" : outcome.ended.joined(separator: ", ")), sleep \(outcome.sleepError ?? "on")")
-        return finish(ended: outcome.ended)
-    }
-
-    private static func finish(ended: [String]?) -> Code {
-        if let ended {
-            say(ended.isEmpty ? "Активних сесій не було." : "Закрито: \(ended.map(title).joined(separator: ", ")).")
-        } else {
-            say("Воркер зупинився сам; подробиці — у журналі.")
+        if store.loadStop() != nil || PowerService.isSleepBlocked() != false {
+            say("Аварійну зупинку не підтверджено. Журнал: \(WorkerLog.url.path)")
+            return .failed
         }
-        if PowerService.isSleepBlocked(), let error = PowerService.setSleepDisabled(false) {
-            say("Сон НЕ ввімкнено: \(error). Виконай: sudo pmset -a disablesleep 0")
-            WorkerLog.write("cli stop: sleep still disabled: \(error)")
+        if let worker, WorkerHandover.isOurWorker(worker) {
+            say("Воркер не вийшов за \(Int(stopWait)) с.")
             return .failed
         }
         say("Сон увімкнено. Журнал: \(WorkerLog.url.path)")
@@ -97,12 +95,23 @@ enum WorkerCli {
         let store = GuardStore()
         let pid = store.readPid().flatMap { WorkerHandover.isOurWorker($0) ? $0 : nil }
         say(pid.map { "Воркер працює (pid \($0))." } ?? "Воркер не працює.")
-        let snapshot = store.loadGuard().snapshot
-        if let awake = snapshot?.awake { say("Awake до \(local(awake.until)).") }
-        if let sleeper = snapshot?.sleeper { say("Sleeper: сон о \(local(sleeper.sleepAt)).") }
-        if snapshot?.isActive != true { say("Сесій в охороні немає.") }
-        say(PowerService.isSleepBlocked() ? "Сон вимкнено (disablesleep)." : "Сон увімкнено.")
-        let pending = store.loadEvents().count
+        let guardPid = store.readGuardPid().flatMap {
+            WorkerHandover.isOurProcess($0, named: GuardPlugin.executableName) ? $0 : nil
+        }
+        say(guardPid.map { "Запобіжник працює (pid \($0))." } ?? "Запобіжник не працює.")
+        let cache = store.loadLeases().cache
+        for lease in cache.leases {
+            let caption = lease.restoring == nil ? "Оренда" : "Повернення налаштувань"
+            let until = lease.until.map { " до \(local(IsoDate.string($0)))" } ?? ""
+            say("\(caption): \(lease.change.title)\(until).")
+        }
+        if cache.leases.isEmpty { say("Активних оренд немає.") }
+        switch PowerService.isSleepBlocked() {
+        case true?: say("Сон вимкнено (disablesleep).")
+        case false?: say("Сон увімкнено.")
+        case nil: say("Стан сну невідомий (pmset не відповів).")
+        }
+        let pending = cache.pending.count + cache.sessions.count
         if pending > 0 { say("Подій, яких сервер ще не отримав: \(pending).") }
         return pid == nil ? .failed : .ok
     }
@@ -132,8 +141,6 @@ enum WorkerCli {
     private static func say(_ text: String) {
         FileHandle.standardOutput.write(Data((text + "\n").utf8))
     }
-
-    private static func title(_ session: String) -> String { session == "awake" ? "Awake" : "Sleeper" }
 
     private static func local(_ iso: String) -> String {
         guard let date = IsoDate.parse(iso) else { return iso }

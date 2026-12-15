@@ -12,7 +12,7 @@ enum Shell {
         var lines: [String] { output.split(separator: "\n").map(String.init) }
     }
 
-    static func run(_ path: String, _ args: [String] = [], environment: [String: String]? = nil) -> Result {
+    static func run(_ path: String, _ args: [String] = [], environment: [String: String]? = nil, timeout: TimeInterval? = nil) -> Result {
         var fds: [Int32] = [0, 0]
         guard pipe(&fds) == 0 else { return Result(status: -1, output: "pipe failed") }
         var actions: posix_spawn_file_actions_t?
@@ -48,10 +48,42 @@ enum Shell {
             close(fds[0])
             return Result(status: -1, output: String(cString: strerror(spawned)))
         }
+        if let timeout { return readBounded(fds[0], pid: pid, timeout: timeout) }
         let data = FileHandle(fileDescriptor: fds[0], closeOnDealloc: true).readDataToEndOfFile()
         var status: Int32 = 0
         while waitpid(pid, &status, 0) == -1 && errno == EINTR {}
         let code = (status & 0x7f) == 0 ? (status >> 8) & 0xff : 128 + (status & 0x7f)
         return Result(status: code, output: String(decoding: data, as: UTF8.self))
     }
+    private static func readBounded(_ fd: Int32, pid: pid_t, timeout: TimeInterval) -> Result {
+        defer { close(fd) }
+        let deadline = ProcessInfo.processInfo.systemUptime + timeout
+        var output = Data()
+        var buffer = [UInt8](repeating: 0, count: 4096)
+        var status: Int32 = 0
+        var childExited = false
+        var pipeOpen = true
+        while ProcessInfo.processInfo.systemUptime < deadline {
+            if !childExited { childExited = waitpid(pid, &status, WNOHANG) == pid }
+            if childExited && !pipeOpen {
+                let code = (status & 0x7f) == 0 ? (status >> 8) & 0xff : 128 + (status & 0x7f)
+                return Result(status: code, output: String(decoding: output, as: UTF8.self))
+            }
+            guard pipeOpen else { usleep(20_000); continue }
+            var descriptor = pollfd(fd: fd, events: Int16(POLLIN), revents: 0)
+            guard poll(&descriptor, 1, 50) > 0 else { continue }
+            let count = read(fd, &buffer, buffer.count)
+            if count > 0 {
+                if output.count < 8192 { output.append(contentsOf: buffer.prefix(count)) }
+            } else if count == 0 || errno != EINTR {
+                pipeOpen = false
+            }
+        }
+        if !childExited {
+            kill(pid, SIGKILL)
+            while waitpid(pid, &status, 0) == -1 && errno == EINTR {}
+        }
+        return Result(status: -1, output: "command timed out")
+    }
+
 }
