@@ -1,5 +1,6 @@
 import { CanActivate, ExecutionContext, HttpStatus, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import { CHANNEL_HELLO_PATH, isPlainRead } from '@macontrol/channel';
 import { BOT_CONTEXT_TYPE } from '../bot';
 import { API_ERROR_CODES, AppException } from '../common/app-exception';
 import { DEFAULT_PRINCIPALS, PRINCIPALS } from './decorators/principals.decorator';
@@ -19,11 +20,11 @@ export class AuthGuard implements CanActivate {
 
   constructor(
     tailscale: TailscaleStrategy,
-    local: LocalStrategy,
+    private readonly _local: LocalStrategy,
     private readonly _reflector: Reflector,
   ) {
     // Порядок важливий: local бере все, що не впізнали інші.
-    this._strategies = [tailscale, local];
+    this._strategies = [tailscale, _local];
   }
 
   canActivate(context: ExecutionContext): boolean {
@@ -32,6 +33,11 @@ export class AuthGuard implements CanActivate {
     // Інші типи (ws, rpc) тут ще не мають своєї перевірки: закрито, доки її не додадуть.
     if (context.getType() !== 'http') return false;
     const req = context.switchToHttp().getRequest<AuthedRequest>();
+    const plainLan = this._local.isPlainLan(req);
+    const hello = req.method === 'POST' && req.path === CHANNEL_HELLO_PATH;
+    if (plainLan && !hello && !isPlainRead(req.method, req.path)) {
+      throw new AppException(API_ERROR_CODES.channelRequired, 'Encrypted channel required', HttpStatus.FORBIDDEN);
+    }
     const strategy = this._strategies.find((candidate) => candidate.matches(req));
     if (!strategy) return false;
     const principal = strategy.authenticate(req);
@@ -43,8 +49,8 @@ export class AuthGuard implements CanActivate {
     if (principal && allowed.includes(principal.kind)) return true;
 
     if (strategy.signsIn(req) && (!principal || principal.kind === 'web-device')) {
-      // Пристрій уже сполучений → вхід паролем; ще ні → сканувати QR на Mac.
-      const next = principal ? ({ type: 'auth', action: 'login' } as const) : ({ type: 'pair', action: 'scan' } as const);
+      // На LAN браузер перевіряє сполучення до запиту сесії. Ключ пристрою сервер звірить на hello.
+      const next = principal || plainLan ? ({ type: 'auth', action: 'login' } as const) : ({ type: 'pair', action: 'scan' } as const);
       throw new AppException(API_ERROR_CODES.authRequired, 'Sign in required', HttpStatus.UNAUTHORIZED, next);
     }
     if (principal) throw new AppException(API_ERROR_CODES.unauthorized, 'Not allowed for this client', HttpStatus.FORBIDDEN);

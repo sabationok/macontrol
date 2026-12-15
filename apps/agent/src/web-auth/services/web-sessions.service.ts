@@ -35,9 +35,9 @@ export class WebSessionsService {
     return { token, session: { id, deviceId, idleMinutes, expiresAt: new Date(now + idleMinutes * 60_000).toISOString() } };
   }
 
-  /** Жива сесія цього пристрою; продовжує її. null — немає, чужа, відкликана або протухла. */
-  validate(token: string, deviceId: number): ActiveWebSession | null {
-    const row = this._sessions.findOne({ tokenHash: sha256(token), deviceId, revoked: false });
+  /** Продовжує живу сесію. Для відкритого читання пристрій визначає сама сесія. null — немає, чужа, відкликана або протухла. */
+  validate(token: string, deviceId?: number): ActiveWebSession | null {
+    const row = this._sessions.findOne({ tokenHash: sha256(token), ...(deviceId === undefined ? {} : { deviceId }), revoked: false });
     if (!row) return null;
     const now = Date.now();
     const idleMs = row.idleMinutes * 60_000;

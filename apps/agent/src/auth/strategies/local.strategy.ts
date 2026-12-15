@@ -1,5 +1,6 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Request } from 'express';
+import { SESSION_HEADER } from '@macontrol/channel';
 import { WEB_SESSION_COOKIE } from '@macontrol/contracts';
 import type { ChannelRequest } from '../../channel/helpers/channel-middleware';
 import { readCookie } from '../../common/read-cookie';
@@ -13,8 +14,8 @@ import { readBearer, type AuthStrategy } from './auth-strategy.types';
 
 /**
  * Цей Mac і LAN на основних портах, у будь-якій мережі (власник, 2026-12-09: довіреної мережі для входу немає).
- * Відкритим запитом — лише головний токен агента (Mac-аппка, розробка; на LAN відкритий `/api/*` закриває
- * `channelMiddleware`). Браузер — лише шифрованим каналом: канал, підписаний ключем сполученого пристрою, плюс
+ * Без каналу на цьому Mac — лише Bearer агента, на LAN — сесія в заголовку для дозволених читань.
+ * У каналі — підпис сполученого пристрою плюс
  * сесія `mc_session` (у кадрі вона `x-mc-session`) — `web`; без сесії — `web-device`, лише на вхід підписом.
  * Тунель (ngrok тощо) сюди не підключати: він прийшов би як loopback з правами Mac-аппки.
  */
@@ -36,14 +37,23 @@ export class LocalStrategy implements AuthStrategy {
     return requestPath(req, this._tailnetPort).type !== 'tailnet';
   }
 
-  /** Вхід через сесію лише в каналі: відкритий http не несе ні пароля, ні сесії. */
+  isPlainLan(req: ChannelRequest): boolean {
+    return !req.channel && requestPath(req, this._tailnetPort).type === 'lan';
+  }
+
   signsIn(req: Request): boolean {
-    return Boolean((req as ChannelRequest).channel);
+    return Boolean((req as ChannelRequest).channel) || this.isPlainLan(req);
   }
 
   authenticate(req: Request): Principal | null {
     const channel = (req as ChannelRequest).channel;
     if (!channel) {
+      if (this.isPlainLan(req)) {
+        const value = req.headers[SESSION_HEADER];
+        const session = typeof value === 'string' && value ? this._sessions.validate(value) : null;
+        if (!session || !this._pairing.deviceExists(session.deviceId)) return null;
+        return { kind: 'web', deviceId: session.deviceId, sessionId: session.id };
+      }
       const token = readBearer(req);
       return token && this._agentToken.matches(token) ? { kind: 'agent' } : null;
     }

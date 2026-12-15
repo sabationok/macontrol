@@ -27,6 +27,7 @@ export const API_ERROR_CODES = {
   /** Запис із Web UI в режимі прев'ю (заголовок `x-macontrol-preview`): сервер лише читає. */
   previewReadonly: 'PREVIEW_READONLY',
   /** Шифрований канал (`docs/lan-channel-spec.md`): коди спільні з клієнтом, тому з пакета каналу. */
+  channelRequired: CHANNEL_ERROR_CODES.required,
   channelBadFrame: CHANNEL_ERROR_CODES.badFrame,
   /** Підпис `hello` не пройшов або пристрій відкликали: сполучити знову. */
   channelDeviceUnknown: CHANNEL_ERROR_CODES.deviceUnknown,

@@ -20,3 +20,18 @@ export const CHANNEL_ERROR_CODES = {
   /** Підпис `hello` не пройшов або пристрою вже немає: сполучити знову. */
   deviceUnknown: 'CHANNEL_DEVICE_UNKNOWN',
 } as const;
+
+/** GET і відповідний HEAD без кадру на LAN. Решта API потребує каналу. */
+export const PLAIN_READ_ROUTES = ['/api/ui/shell', '/api/ui/pages/:pageId', '/api/ui/state', '/api/ui/live', '/api/auth/session'] as const;
+
+export function isPlainRead(method: string, path: string): boolean {
+  if (method !== 'GET' && method !== 'HEAD') return false;
+  const [pathname] = path.split('?', 1);
+  return PLAIN_READ_ROUTES.some((route) => {
+    if (!route.endsWith('/:pageId')) return pathname === route;
+    const prefix = route.slice(0, -':pageId'.length);
+    if (!pathname.startsWith(prefix)) return false;
+    const id = pathname.slice(prefix.length);
+    return id !== '' && !/[/\\#]|%2f|%5c|^(?:\.|%2e){1,2}$/i.test(id);
+  });
+}

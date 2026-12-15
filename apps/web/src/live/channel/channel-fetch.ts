@@ -7,6 +7,7 @@ import {
   SESSION_HEADER,
   clientChannelKeys,
   generateKeyPair,
+  isPlainRead,
   openResponse,
   sealRequest,
   signHello,
@@ -173,11 +174,15 @@ async function send(path: string, init: RequestInit): Promise<Response> {
 }
 
 /**
- * `fetch` до API агента через шифрований канал (LAN і цей Mac у браузері): зовні лише `POST /api/channel` і шифротекст,
- * усередині — справжній метод, шлях, тіло і сесія. Канал протух на сервері (рестарт, 30 хв тиші) — новий `hello` і
+ * На LAN дозволені читання йдуть відкрито. На loopback без каналу діє лише Bearer агента.
+ * Решта запитів іде кадрами. Канал протух на сервері (рестарт, 30 хв тиші) — новий `hello` і
  * повтор, один раз.
  */
 export async function channelFetch(path: string, init: RequestInit = {}): Promise<Response> {
+  const loopback = typeof location !== 'undefined' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+  if (!loopback && (init.method ?? 'GET').toUpperCase() === 'GET' && isPlainRead('GET', path)) {
+    return fetch(path, { ...init, headers: innerHeaders(init), credentials: 'omit', cache: 'no-store', redirect: 'error' });
+  }
   try {
     const res = await send(path, init);
     if (res.status !== 401) return res;
