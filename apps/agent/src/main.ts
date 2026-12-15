@@ -42,7 +42,7 @@ async function bootstrap() {
     next();
   });
   // Шифрований канал: до body-parser, бо тіло — шифротекст. LAN без каналу бачить лише статику і `hello`.
-  app.use(channelMiddleware(app.get(SecureChannelService), config.tailnetPort));
+  app.use(channelMiddleware(app.get(SecureChannelService)));
   app.enableCors({
     origin: allowedOrigins,
     allowedHeaders: ['Authorization', 'Content-Type', 'X-Mc-Channel'],

@@ -4,6 +4,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import type { WebSessionIdleMinutes, WebSessionInfo } from '@macontrol/contracts';
 import { SESSION_RETENTION_MS } from '../constants/web-auth';
 import type { CreateWebSessionDto } from '../dto/create-web-session.dto';
+import type { FindManyWebSessionsQuery } from '../query/find-many-web-sessions.query';
 import { WebSessionsRepository } from '../repositories/web-sessions.repository';
 import type { ActiveWebSession, CreatedWebSession, ListedWebSession } from '../types/web-session.types';
 
@@ -35,9 +36,20 @@ export class WebSessionsService {
     return { token, session: { id, deviceId, idleMinutes, expiresAt: new Date(now + idleMinutes * 60_000).toISOString() } };
   }
 
-  /** Продовжує живу сесію. Для відкритого читання пристрій визначає сама сесія. null — немає, чужа, відкликана або протухла. */
-  validate(token: string, deviceId?: number): ActiveWebSession | null {
-    const row = this._sessions.findOne({ tokenHash: sha256(token), ...(deviceId === undefined ? {} : { deviceId }), revoked: false });
+  /** Найсвіжіша чинна сесія пристрою без продовження чи відкликання. */
+  activeForDevice(deviceId: number): ActiveWebSession | null {
+    const query: FindManyWebSessionsQuery = { deviceId, revoked: false };
+    const now = Date.now();
+    const rows = this._sessions.findMany(query, { order: { lastActiveAt: 'DESC' } });
+    const row = rows.find((item) => now - Date.parse(item.lastActiveAt) <= item.idleMinutes * 60_000);
+    if (!row) return null;
+    const expiresAt = new Date(Date.parse(row.lastActiveAt) + row.idleMinutes * 60_000).toISOString();
+    return { id: row.id, deviceId, idleMinutes: row.idleMinutes as WebSessionIdleMinutes, expiresAt };
+  }
+
+  /** Продовжує живу сесію. null — немає, чужа, відкликана або протухла. */
+  validate(token: string, deviceId: number): ActiveWebSession | null {
+    const row = this._sessions.findOne({ tokenHash: sha256(token), deviceId, revoked: false });
     if (!row) return null;
     const now = Date.now();
     const idleMs = row.idleMinutes * 60_000;

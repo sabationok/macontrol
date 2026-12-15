@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
+import { ChannelModule } from '../channel';
 import { DevicesModule } from '../devices/devices.module';
 import { WebAuthModule } from '../web-auth/web-auth.module';
 import { AuthGuard } from './auth.guard';
@@ -10,7 +11,7 @@ import { TailscaleStrategy } from './strategies/tailscale.strategy';
 
 /** Guard з реєстром стратегій каналів (local, tailscale) на всі роути; за ним — guard прев'ю (лише читання). */
 @Module({
-  imports: [DevicesModule, WebAuthModule],
+  imports: [ChannelModule, DevicesModule, WebAuthModule],
   providers: [AgentToken, LocalStrategy, TailscaleStrategy, { provide: APP_GUARD, useClass: AuthGuard }, { provide: APP_GUARD, useClass: PreviewGuard }],
 })
 export class AuthModule {}

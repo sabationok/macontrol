@@ -7,7 +7,10 @@ import {
   SESSION_HEADER,
   clientChannelKeys,
   generateKeyPair,
-  isPlainRead,
+  matchRoutePattern,
+  pickInnerHeaders,
+  PLAIN_READ_HEADERS,
+  signPlainRead,
   openResponse,
   sealRequest,
   signHello,
@@ -21,11 +24,15 @@ interface OpenChannel {
   id: string;
   keys: ChannelKeys;
   counter: number;
+  plainReads: string[];
+  serverKey: string;
 }
 
 /** Статуси, з якими `Response` не може мати тіла. */
 const NULL_BODY_STATUS = new Set([101, 103, 204, 205, 304]);
 
+let ready: OpenChannel | null = null;
+let lastReadTime = 0;
 let current: Promise<OpenChannel> | null = null;
 
 /** Помилка відкритою відповіддю (до каналу або замість нього): як звичайна відповідь API, її розбирає `parse`. */
@@ -53,7 +60,7 @@ async function hello(): Promise<OpenChannel> {
     body.d = device.deviceId;
     body.sig = signHello(device.privateKey, ephemeral.publicKey, serverKey);
   }
-  const res = await fetch(CHANNEL_HELLO_PATH, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store' });
+  const res = await fetch(CHANNEL_HELLO_PATH, { method: 'POST', credentials: 'omit', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), cache: 'no-store' });
   const parsed = (await res.json().catch(() => null)) as AppResponse<ChannelHelloReply> | null;
   if (!parsed?.ok || !parsed.data) {
     // Пристрій відкликали або ключ не той: сесія і ключ більше нічого не дають, потрібне нове сполучення.
@@ -68,13 +75,22 @@ async function hello(): Promise<OpenChannel> {
     throw new ChannelFailure(plainResponse(495, 'CHANNEL_SERVER_KEY', 'Ключ сервера не збігається з тим, що був у QR: це не твій Mac.'));
   }
   if (!serverKey) channelKeys.setServerKey(reply.s);
-  return { id: reply.id, keys: clientChannelKeys(ephemeral.privateKey, reply), counter: 0 };
+  const plainReads = Array.isArray(reply.plainReads) ? reply.plainReads.filter((path) => typeof path === 'string') : [];
+  return { id: reply.id, keys: clientChannelKeys(ephemeral.privateKey, reply), counter: 0, plainReads, serverKey: reply.s };
 }
 
 function channel(): Promise<OpenChannel> {
   if (!current) {
-    current = hello();
-    current.catch(() => (current = null));
+    const pending = hello();
+    current = pending;
+    pending.then(
+      (open) => {
+        if (current === pending) ready = open;
+      },
+      () => {
+        if (current === pending) resetChannel();
+      },
+    );
   }
   return current;
 }
@@ -82,6 +98,7 @@ function channel(): Promise<OpenChannel> {
 /** Закрити канал: наступний запит відкриє новий (після сполучення — уже підписаний). */
 export function resetChannel(): void {
   current = null;
+  ready = null;
 }
 
 function innerHeaders(init: RequestInit): Record<string, string> {
@@ -180,8 +197,23 @@ async function send(path: string, init: RequestInit): Promise<Response> {
  */
 export async function channelFetch(path: string, init: RequestInit = {}): Promise<Response> {
   const loopback = typeof location !== 'undefined' && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
-  if (!loopback && (init.method ?? 'GET').toUpperCase() === 'GET' && isPlainRead('GET', path)) {
-    return fetch(path, { ...init, headers: innerHeaders(init), credentials: 'omit', cache: 'no-store', redirect: 'error' });
+  if (!loopback && ready && (init.method ?? 'GET').toUpperCase() === 'GET' && ready.plainReads.some((pattern) => matchRoutePattern(pattern, path))) {
+    const device = channelKeys.device();
+    if (device && ready.serverKey === channelKeys.serverKey()) {
+      // Ed25519 детермінований. Два однакові GET за одну мілісекунду мають різні підписи.
+      const time = Math.max(Date.now(), lastReadTime + 1);
+      lastReadTime = time;
+      const url = new URL(path, location.origin);
+      const input = { method: 'GET', path: url.pathname + url.search, time, serverKey: ready.serverKey };
+      const { headers } = pickInnerHeaders(Object.fromEntries(new Headers(init.headers)));
+      headers[PLAIN_READ_HEADERS.device] = String(device.deviceId);
+      headers[PLAIN_READ_HEADERS.time] = String(time);
+      headers[PLAIN_READ_HEADERS.sig] = signPlainRead(device.privateKey, input);
+      const res = await fetch(input.path, { ...init, headers, credentials: 'omit', cache: 'no-store', redirect: 'error' });
+      if (res.status !== 403) return res;
+      const code = ((await res.clone().json().catch(() => null)) as AppResponse<unknown> | null)?.error?.code;
+      if (code !== CHANNEL_ERROR_CODES.required) return res;
+    }
   }
   try {
     const res = await send(path, init);

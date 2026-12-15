@@ -1,6 +1,6 @@
 import { CanActivate, ExecutionContext, HttpStatus, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { CHANNEL_HELLO_PATH, isPlainRead } from '@macontrol/channel';
+import { PLAIN_ON_LAN, type PlainOnLanKind } from './decorators/plain-on-lan.decorator';
 import { BOT_CONTEXT_TYPE } from '../bot';
 import { API_ERROR_CODES, AppException } from '../common/app-exception';
 import { DEFAULT_PRINCIPALS, PRINCIPALS } from './decorators/principals.decorator';
@@ -12,7 +12,7 @@ import type { AuthedRequest, PrincipalKind } from './types/principal.types';
 
 /**
  * Один guard на всі роути. Реєстр стратегій: перша, що впізнала канал, перевіряє його і каже, хто прийшов.
- * Роут каже, кому він відкритий (`@Principals`, `@PublicRoute`). Канал роуту не важливий.
+ * Роут каже, кому він відкритий (`@Principals`, `@PublicRoute`). Доступ без каналу на LAN задає @PlainOnLan.
  */
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -33,24 +33,24 @@ export class AuthGuard implements CanActivate {
     // Інші типи (ws, rpc) тут ще не мають своєї перевірки: закрито, доки її не додадуть.
     if (context.getType() !== 'http') return false;
     const req = context.switchToHttp().getRequest<AuthedRequest>();
-    const plainLan = this._local.isPlainLan(req);
-    const hello = req.method === 'POST' && req.path === CHANNEL_HELLO_PATH;
-    if (plainLan && !hello && !isPlainRead(req.method, req.path)) {
-      throw new AppException(API_ERROR_CODES.channelRequired, 'Encrypted channel required', HttpStatus.FORBIDDEN);
+    const targets = [context.getHandler(), context.getClass()];
+    if (this._local.isPlainLan(req)) {
+      const kind = this._reflector.getAllAndOverride<PlainOnLanKind>(PLAIN_ON_LAN, targets);
+      if (kind !== 'hello' && !(kind === 'read' && (req.method === 'GET' || req.method === 'HEAD'))) {
+        throw new AppException(API_ERROR_CODES.channelRequired, 'Encrypted channel required', HttpStatus.FORBIDDEN);
+      }
     }
     const strategy = this._strategies.find((candidate) => candidate.matches(req));
     if (!strategy) return false;
     const principal = strategy.authenticate(req);
     req.auth = { strategy: strategy.id, principal };
 
-    const targets = [context.getHandler(), context.getClass()];
     if (this._reflector.getAllAndOverride<boolean>(PUBLIC_ROUTE, targets)) return true;
     const allowed = this._reflector.getAllAndOverride<PrincipalKind[]>(PRINCIPALS, targets) ?? DEFAULT_PRINCIPALS;
     if (principal && allowed.includes(principal.kind)) return true;
 
     if (strategy.signsIn(req) && (!principal || principal.kind === 'web-device')) {
-      // На LAN браузер перевіряє сполучення до запиту сесії. Ключ пристрою сервер звірить на hello.
-      const next = principal || plainLan ? ({ type: 'auth', action: 'login' } as const) : ({ type: 'pair', action: 'scan' } as const);
+      const next = principal ? ({ type: 'auth', action: 'login' } as const) : ({ type: 'pair', action: 'scan' } as const);
       throw new AppException(API_ERROR_CODES.authRequired, 'Sign in required', HttpStatus.UNAUTHORIZED, next);
     }
     if (principal) throw new AppException(API_ERROR_CODES.unauthorized, 'Not allowed for this client', HttpStatus.FORBIDDEN);

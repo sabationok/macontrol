@@ -1,7 +1,8 @@
+import { PlainOnLan } from '../auth/decorators/plain-on-lan.decorator';
 import { Body, Controller, HttpCode, HttpStatus, Post } from '@nestjs/common';
 import { verifyHello, type ChannelHelloReply } from '@macontrol/channel';
 import { PublicRoute } from '../auth/decorators/public-route.decorator';
-import { SecureChannelService } from '../channel';
+import { PlainReadsService, SecureChannelService } from '../channel';
 import { API_ERROR_CODES, AppException } from '../common/app-exception';
 import { AppResponse } from '../common/app-response';
 import { ChannelHelloDto } from './dto/channel-hello.dto';
@@ -15,11 +16,13 @@ import { PairingService } from './services/pairing.service';
 @Controller('api/channel')
 export class ChannelHelloController {
   constructor(
+    private readonly _reads: PlainReadsService,
     private readonly _channel: SecureChannelService,
     private readonly _pairing: PairingService,
   ) {}
 
   @PublicRoute()
+  @PlainOnLan('hello')
   @Post('hello')
   @HttpCode(HttpStatus.OK)
   hello(@Body() body: ChannelHelloDto): AppResponse<ChannelHelloReply> {
@@ -34,7 +37,7 @@ export class ChannelHelloController {
       this._pairing.touchLocalDevice(deviceId);
     }
     try {
-      return AppResponse.ok(this._channel.open(body.e, deviceId));
+      return AppResponse.ok({ ...this._channel.open(body.e, deviceId), plainReads: this._reads.routes });
     } catch {
       throw new AppException(API_ERROR_CODES.channelBadFrame, 'Bad ephemeral key', HttpStatus.BAD_REQUEST);
     }

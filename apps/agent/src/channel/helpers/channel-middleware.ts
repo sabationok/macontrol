@@ -1,8 +1,7 @@
 import type { NextFunction, Request, Response } from 'express';
 import type { OutgoingHttpHeader, OutgoingHttpHeaders } from 'node:http';
 import { WEB_SESSION_COOKIE, type AppResponse } from '@macontrol/contracts';
-import { CHANNEL_ERROR_CODES, CHANNEL_HEADER, CHANNEL_HELLO_PATH, CHANNEL_PATH, SESSION_HEADER, isPlainRead, pickInnerHeaders, sealResponse, type ResponseFrame } from '@macontrol/channel';
-import { requestPath } from '../../auth/helpers/request-path';
+import { CHANNEL_ERROR_CODES, CHANNEL_HEADER, CHANNEL_PATH, SESSION_HEADER, pickInnerHeaders, sealResponse, type ResponseFrame } from '@macontrol/channel';
 import type { SecureChannelService } from '../services/secure-channel.service';
 import type { ChannelContext } from '../types/channel.types';
 
@@ -16,18 +15,13 @@ export type ChannelRequest = Request & { channel?: ChannelContext };
 /**
  * Middleware перед body-parser (`main.ts`). `POST /api/channel`: розшифровує кадр, підставляє справжні метод, шлях,
  * заголовки й тіло, далі запит іде звичайним шляхом Nest (guard, роут), а відповідь, і потокова теж, іде назад
- * кадрами. Зовні — завжди 200 і шифротекст. Будь-який інший `/api/*` з LAN — 403 `CHANNEL_REQUIRED`, крім `hello` і дозволених читань;
- * статика (html, js) іде як є. Цей Mac і Tailscale каналу не потребують.
+ * кадрами. Зовні — завжди 200 і шифротекст. Доступ без каналу визначає AuthGuard.
  */
-export function channelMiddleware(channels: SecureChannelService, tailnetPort: number) {
+export function channelMiddleware(channels: SecureChannelService) {
   return (req: Request, res: Response, next: NextFunction) => {
     const path = req.path;
     if (path === CHANNEL_PATH && req.method === 'POST') {
       void openChannelRequest(channels, req as ChannelRequest, res, next);
-      return;
-    }
-    if (path.startsWith('/api/') && path !== CHANNEL_HELLO_PATH && !isPlainRead(req.method, path) && requestPath(req, tailnetPort).type === 'lan') {
-      plainError(res, 403, CHANNEL_ERROR_CODES.required, 'Encrypted channel required');
       return;
     }
     next();

@@ -1,3 +1,4 @@
+import { PlainOnLan } from '../auth/decorators/plain-on-lan.decorator';
 import { Body, Controller, Get, HttpCode, HttpStatus, Inject, Param, Post, Req, Res } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { requestPath } from '../auth/helpers/request-path';
@@ -20,6 +21,7 @@ export class UiController {
   ) {}
 
   /** Індекс роутів Web UI (scope local). ETag `"local:<rev>"`: той самий — `304` без тіла. */
+  @PlainOnLan('read')
   @Get('shell')
   async getShell(@Req() req: Request, @Res() res: Response) {
     const shell = await this._modules.buildShell(UI_SCOPE);
@@ -27,6 +29,7 @@ export class UiController {
   }
 
   /** Одна сторінка таблицею вузлів (scope local), з тим самим ETag / `304`. */
+  @PlainOnLan('read')
   @Get('pages/:pageId')
   async getPage(@Param('pageId') pageId: string, @Req() req: Request, @Res() res: Response) {
     const page = await this._modules.buildPage(pageId, UI_SCOPE);

@@ -1,3 +1,4 @@
+import { PlainOnLan } from '../auth/decorators/plain-on-lan.decorator';
 import { Body, Controller, Get, HttpCode, HttpStatus, Post, Res } from '@nestjs/common';
 import type { Response } from 'express';
 import { WEB_SESSION_IDLE_OPTIONS, type WebSessionIdleMinutes, type WebSessionInfo, type WebSignChallenge } from '@macontrol/contracts';
@@ -54,6 +55,7 @@ export class WebAuthController {
   }
 
   /** Shell gate перед рендером. Guard уже продовжив сесію; для agent (Bearer) сесії немає. */
+  @PlainOnLan('read')
   @Get('session')
   session(@CurrentAuth() auth: AuthContext): AppResponse<WebSessionInfo> {
     return AppResponse.ok(this._info(auth));

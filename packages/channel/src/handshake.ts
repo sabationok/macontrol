@@ -26,6 +26,7 @@ export interface ChannelHelloReply {
   e: string;
   /** Постійний X25519 сервера; браузер його пам'ятає. */
   s: string;
+  plainReads?: string[];
 }
 
 export interface ChannelKeys {
