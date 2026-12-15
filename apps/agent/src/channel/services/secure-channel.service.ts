@@ -9,6 +9,7 @@ import {
   publicKeyOf,
   ReplayWindow,
   serverChannelKeys,
+  webStoreKey,
   type ChannelHelloReply,
   type ChannelRequest,
 } from '@macontrol/channel';
@@ -54,6 +55,11 @@ export class SecureChannelService {
     }
     this._staticKey = key;
     this.publicKey = publicKeyOf(key);
+  }
+
+  /** Ключ сховища одного вебу. */
+  webStoreKey(webPublicKey: string, webId: string): Uint8Array {
+    return webStoreKey(this._staticKey, webPublicKey, webId);
   }
 
   /** Новий канал на одноразовий ключ браузера `clientEphemeral`; кидає RangeError на кривий ключ. */
