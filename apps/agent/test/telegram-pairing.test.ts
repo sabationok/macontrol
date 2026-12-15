@@ -6,6 +6,7 @@ import type { PairingConfirmAdapterManifest } from '../src/devices/types/pairing
 import { MigrationContext, SqliteDataSource } from '@my-nestjs-kit/sqlite';
 import { baselineMigration } from '../src/database/migrations/2026-11-23-001-baseline.migration';
 import { devicesViaMigration } from '../src/database/migrations/2026-11-23-003-devices-via.migration';
+import { devicePublicKeyMigration } from '../src/database/migrations/2026-12-15-036-device-public-key.migration';
 import { devicesLabelMigration } from '../src/database/migrations/2026-12-10-022-devices-label.migration';
 import { deviceControlMigration } from '../src/database/migrations/2026-12-11-031-device-control.migration';
 import { linkedProfilesMigration } from '../src/database/migrations/2026-12-11-032-linked-profiles.migration';
@@ -19,7 +20,7 @@ function setup(t: TestContext, adapters: PairingConfirmAdapterManifest[] = []) {
   const db = new SqliteDataSource({ path: ':memory:' });
   t.after(() => db.close());
   const ctx = new MigrationContext(db);
-  for (const migration of [baselineMigration, devicesViaMigration, devicesLabelMigration, deviceControlMigration, linkedProfilesMigration, deviceSessionMigration]) {
+  for (const migration of [baselineMigration, devicesViaMigration, devicesLabelMigration, deviceControlMigration, linkedProfilesMigration, deviceSessionMigration, devicePublicKeyMigration]) {
     migration.up(ctx);
   }
   const discovery = { getProviders: () => adapters.map((instance) => ({ instance })) } as unknown as DiscoveryService;

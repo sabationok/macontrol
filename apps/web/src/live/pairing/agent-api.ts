@@ -1,4 +1,6 @@
 import { DEBUG_CORRELATION_HEADER, type AppNextStep, type AppResponse } from '@macontrol/contracts';
+import { protectedFetch } from '@/live/protection/protected-fetch';
+import { isTailnetHost } from '@/live/tailnet-host';
 import { newCorrelationId, reportDebug } from '../debug-reporter';
 
 /** Помилка API агента: код, HTTP-статус і, якщо агент його дав, наступний крок. */
@@ -12,18 +14,20 @@ export interface Tagged<T> {
 
 /**
  * Запит до API агента: успіх — data, помилка — виняток з кодом і HTTP-статусом.
- * Без token на тому ж сайті браузер шле HttpOnly-кукі `mc_*` сам (Tailscale).
+ * base — проксі перед сервером (Web UI прев'ю: `/api/server`); порожній — сам агент на тому ж сайті: Tailscale —
+ * HttpOnly-кукі `mc_*`, будь-яка інша адреса (LAN, цей Mac) — `protectedFetch`: режим кожного маршруту (відкрито, підпис, шифр) дає
+ * конфіг сервера.
  */
-export async function callAgent<T>(path: string, token: string | null, init: RequestInit = {}): Promise<T> {
-  return parse<T>(await request(path, token, init));
+export async function callAgent<T>(path: string, init: RequestInit = {}, base = ''): Promise<T> {
+  return parse<T>(await request(path, init, base));
 }
 
 /**
  * GET з `If-None-Match`: `null` — `304`, у клієнта вже та сама версія; інакше дані і новий ETag. Тег ставимо самі,
  * щоб `304` дійшов до коду, а не підмінився кешем браузера: так незмінна сторінка не перемальовується.
  */
-export async function callAgentTagged<T>(path: string, token: string | null, tag: string | null): Promise<Tagged<T> | null> {
-  const res = await request(path, token, tag ? { headers: { 'If-None-Match': tag } } : {});
+export async function callAgentTagged<T>(path: string, tag: string | null, base = ''): Promise<Tagged<T> | null> {
+  const res = await request(path, tag ? { headers: { 'If-None-Match': tag } } : {}, base);
   if (res.status === 304) {
     reportDebug({ kind: 'cache.hit', name: `GET ${path}`, correlationId: res.headers.get(DEBUG_CORRELATION_HEADER) ?? undefined });
     return null;
@@ -32,8 +36,8 @@ export async function callAgentTagged<T>(path: string, token: string | null, tag
 }
 
 /** Потоковий GET (NDJSON живого каналу): відповідь як є, тіло читає викликач. Не 2xx — виняток зі статусом. */
-export async function streamAgent(path: string, token: string | null, signal: AbortSignal): Promise<Response> {
-  const res = await request(path, token, { signal, cache: 'no-store' });
+export async function streamAgent(path: string, signal: AbortSignal, base = ''): Promise<Response> {
+  const res = await request(path, { signal, cache: 'no-store' }, base);
   if (!res.ok || !res.body) throw Object.assign(new Error(res.statusText || 'Сервер недоступний'), { status: res.status }) as AgentError;
   return res;
 }
@@ -47,16 +51,16 @@ export function setAgentHeader(name: string, value: string | null): void {
   else extraHeaders.set(name, value);
 }
 
-async function request(path: string, token: string | null, init: RequestInit) {
+async function request(path: string, init: RequestInit, base: string) {
   const headers = new Headers(init.headers);
   for (const [name, value] of extraHeaders) headers.set(name, value);
   headers.set('Content-Type', 'application/json');
-  if (token) headers.set('Authorization', `Bearer ${token}`);
   // Id кореляції: сервер пише його в журнал Debug і повертає тим самим заголовком.
   const correlationId = headers.get(DEBUG_CORRELATION_HEADER) ?? newCorrelationId();
   headers.set(DEBUG_CORRELATION_HEADER, correlationId);
   try {
-    return await fetch(path, { ...init, headers });
+    if (!base && !isTailnetHost()) return await protectedFetch(path, { ...init, headers });
+    return await fetch(`${base}${path}`, { ...init, headers });
   } catch (error) {
     // Запит не дійшов до сервера: він про нього не знає, тож доповідаємо (коли звʼязок повернеться).
     if (!init.signal?.aborted) reportDebug({ kind: 'send.failed', name: `${init.method ?? 'GET'} ${path}`, correlationId, message: (error as Error).message });

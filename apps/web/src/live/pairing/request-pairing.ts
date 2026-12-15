@@ -1,17 +1,17 @@
-import type { DevicePairingCodeStart, DevicePairingPoll } from '@macontrol/contracts';
+import type { DevicePairBody, DevicePairingCodeStart, DevicePairingPoll } from '@macontrol/contracts';
 import { callAgent } from './agent-api';
 
 /**
  * Код із QR → запит «Це ви?» на Mac, далі відповідь Mac («Дозволити» чи «Ні»).
- * `pairPath` — `/api/devices/pair` напряму в агента або `/api/mac/pair` через проксі Vercel.
+ * `pairPath` — `/api/devices/pair`. `body.key` — публічний ключ пристрою (LAN): з ним пристрій далі підписує канал.
  * Помилка запиту (код протух, Mac недоступний) — виняток; null — очікування скасували.
  */
 export async function requestPairing(
-  code: string,
+  body: DevicePairBody,
   pairPath: string,
   { onWaiting, isCancelled }: { onWaiting: () => void; isCancelled: () => boolean },
 ): Promise<DevicePairingPoll | null> {
-  const { requestId } = await callAgent<{ requestId: string }>(pairPath, null, { method: 'POST', body: JSON.stringify({ code }) });
+  const { requestId } = await callAgent<{ requestId: string }>(pairPath, { method: 'POST', body: JSON.stringify(body) });
   if (isCancelled()) return null;
   onWaiting();
   return waitForPairing(requestId, pairPath, isCancelled);
@@ -23,9 +23,10 @@ export async function requestPairing(
  */
 export async function requestPairingByCode(
   pairPath: string,
+  key: string,
   { onCode, isCancelled }: { onCode: (start: DevicePairingCodeStart) => void; isCancelled: () => boolean },
 ): Promise<DevicePairingPoll | null> {
-  const start = await callAgent<DevicePairingCodeStart>(`${pairPath}/code`, null, { method: 'POST', body: '{}' });
+  const start = await callAgent<DevicePairingCodeStart>(`${pairPath}/code`, { method: 'POST', body: JSON.stringify({ key }) });
   if (isCancelled()) return null;
   onCode(start);
   return waitForPairing(start.requestId, pairPath, isCancelled);
@@ -36,7 +37,7 @@ export async function requestPairingByProvider(
   pairPath: string,
   { onCode, isCancelled }: { onCode: (start: DevicePairingCodeStart) => void; isCancelled: () => boolean },
 ): Promise<DevicePairingPoll | null> {
-  const start = await callAgent<DevicePairingCodeStart>(`${pairPath}/provider`, null, {
+  const start = await callAgent<DevicePairingCodeStart>(`${pairPath}/provider`, {
     method: 'POST',
     body: JSON.stringify({ adapter }),
   });
@@ -53,15 +54,21 @@ export async function requestPairingByProvider(
  */
 async function waitForPairing(requestId: string, pairPath: string, isCancelled: () => boolean): Promise<DevicePairingPoll | null> {
   if (isCancelled()) return null;
-  const poll = await callAgent<DevicePairingPoll>(`${pairPath}/${encodeURIComponent(requestId)}`, null);
+  const poll = await callAgent<DevicePairingPoll>(`${pairPath}/${encodeURIComponent(requestId)}`);
   return isCancelled() ? null : poll;
 }
 
-/** Код одноразовий: беремо з `?code=` (через `/redirects`), для старих QR ще з `#p=`; і прибираємо з адреси. */
-export function takePairingCode(): string | null {
-  const fromQuery = new URLSearchParams(location.search).get('code');
-  const fromHash = new URLSearchParams(location.hash.slice(1)).get('p');
-  const code = fromQuery ?? fromHash;
-  if (code) history.replaceState(null, '', location.pathname);
-  return code;
+/** Що прийшло в QR: одноразовий код і (LAN) постійний ключ сервера. */
+export interface PairingLink {
+  code: string | null;
+  serverKey: string | null;
+}
+
+/** Код одноразовий: беремо з `?code=` (через `/redirects`) або з `#p=`, ключ сервера — з `#k=`; і прибираємо з адреси. */
+export function takePairingLink(): PairingLink {
+  const hash = new URLSearchParams(location.hash.slice(1));
+  const code = new URLSearchParams(location.search).get('code') ?? hash.get('p');
+  const serverKey = hash.get('k');
+  if (code || serverKey) history.replaceState(null, '', location.pathname);
+  return { code, serverKey };
 }

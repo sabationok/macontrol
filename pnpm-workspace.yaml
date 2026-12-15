@@ -4,6 +4,7 @@ packages:
   - apps/web
   - apps/worker
   - packages/contracts
+  - packages/channel
 allowBuilds:
   esbuild: true
 minimumReleaseAgeExclude:

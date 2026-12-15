@@ -64,10 +64,10 @@ test('backpressure довше за maxStallMs закриває потік, drain
 });
 
 test('close запиту викликає onClose один раз', () => {
-  const { req, stream } = setup();
+  const { res, stream } = setup();
   let closed = 0;
   stream.onClose(() => closed++);
-  req.emit('close');
-  req.emit('close');
+  res.emit('close');
+  res.emit('close');
   assert.equal(closed, 1);
 });

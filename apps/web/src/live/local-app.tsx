@@ -15,11 +15,12 @@ import { pairingFailureText } from './pairing/pairing-failure-text';
 import { useDevicePairing } from './pairing/use-device-pairing';
 import { localSource, type UiSource } from './sources';
 import { setDebugSender, syncDebugRecording } from './debug-reporter';
+import { isTailnetHost } from './tailnet-host';
 import { useLiveState } from './use-live-state';
 import { useUiLayout } from './use-ui-layout';
-import { LoginFormPage, type LoginTarget } from './web-auth/login-form-page';
 import { SessionGate } from './web-auth/session-gate';
-import { accessApi, isTailnetHost } from './web-auth/web-auth-api';
+import { LoginFormPage, type LoginTarget } from './web-auth/login-form-page';
+import { accessApi } from './web-auth/web-auth-api';
 
 const PAIRING_TEXT = {
   unpaired: {
@@ -29,7 +30,7 @@ const PAIRING_TEXT = {
   denied: { label: 'Сполучення відхилено', footer: 'На Mac натиснули «Відхилити». Щоб спробувати знову, візьми новий код або відскануй QR.' },
 };
 
-const TAILNET_SOURCE = localSource(null);
+const SOURCE = localSource();
 
 /** Сервер не дає писати в цей пристрій (сполучений без «Керування»): текст того самого шапки і тосту. */
 const VIEW_ONLY_TEXT = 'Лише перегляд — керування вмикається на Mac у списку пристроїв';
@@ -52,10 +53,13 @@ function lanUnpairedTarget(pairByCode: () => void): LoginTarget {
   };
 }
 
-/** Браузер на самому Mac: пароль Web UI віддає токен пристрою без сполучення. */
-function loopbackTarget(adopt: (token: string) => void): LoginTarget {
+/** Браузер на самому Mac: пароль Web UI відкриває сесію (кука) без сполучення. */
+function loopbackTarget(onSignedIn: () => void): LoginTarget {
   return {
-    login: async (body) => adopt((await accessApi.localLogin(body.password)).token),
+    login: async (body) => {
+      await accessApi.localLogin(body.password);
+      onSignedIn();
+    },
     idle: false,
     home: '/app',
     footer: 'Пароль Web UI задається на Mac у «Ключах аппки», щонайменше 12 символів.',
@@ -64,28 +68,33 @@ function loopbackTarget(adopt: (token: string) => void): LoginTarget {
 
 /**
  * Локальний Web UI (агент на Mac віддає цю статичну збірку). Tailscale (`*.ts.net`): кукі й пароль через агента.
- * LAN: сполучення з Mac, далі індекс роутів і сторінки з його API з токеном пристрою. Показуємо лише те, що дав сервер.
+ * LAN і цей Mac у браузері: шифрований канал, пристрій сполучається через QR, далі вхід підписом паролю. В обох —
+ * та сама сесія з бездіяльністю. Показуємо лише те, що дав сервер.
  */
 export function LocalApp() {
   const [tailnet] = useState(isTailnetHost);
-  if (tailnet) return <SessionGate>{(logout) => <LocalUi source={TAILNET_SOURCE} onLeave={logout} leaveLabel="Вийти" />}</SessionGate>;
+  if (tailnet) return <SignedIn />;
   return <LanApp />;
 }
 
 function LanApp() {
-  const { status, failure, token, pairingStart, pairByCode, adopt, forget } = useDevicePairing();
-  const source = useMemo(() => (token ? localSource(token) : null), [token]);
-  const path = useAccessPath(!token && status !== 'checking');
-  const loginTarget = useMemo(() => (path === 'loopback' ? loopbackTarget(adopt) : lanUnpairedTarget(pairByCode)), [path, adopt, pairByCode]);
-  if (status === 'checking' || (!source && !path)) return <SoloPage />;
-  if (!source && (status === 'unpaired' || status === 'paired')) {
+  const { status, failure, pairingStart, pairByCode, forget } = useDevicePairing();
+  // Браузер на цьому Mac увійшов паролем: сесія (кука) є, ключа пристрою немає.
+  const [loopbackIn, setLoopbackIn] = useState(false);
+  const paired = status === 'paired';
+  const path = useAccessPath(!paired && status !== 'checking');
+  const loginTarget = useMemo(() => (path === 'loopback' ? loopbackTarget(() => setLoopbackIn(true)) : lanUnpairedTarget(pairByCode)), [path, pairByCode]);
+  if (paired) return <SignedIn onForget={forget} />;
+  if (loopbackIn) return <SignedIn />;
+  if (status === 'checking' || !path) return <SoloPage />;
+  if (status === 'unpaired') {
     return (
       <Suspense fallback={<SoloPage />}>
         <LoginFormPage target={loginTarget} />
       </Suspense>
     );
   }
-  if (!source && status === 'waiting' && pairingStart) {
+  if (status === 'waiting' && pairingStart) {
     // Провайдери — це кнопки з посиланням (вхід через бота); Mac у списку немає, він питає сам.
     const providers = pairingStart.confirm.filter((entry) => entry.link);
     return (
@@ -113,7 +122,7 @@ function LanApp() {
       </SoloPage>
     );
   }
-  if (!source && status === 'waiting') {
+  if (status === 'waiting') {
     return (
       <StatusPage
         label="Підтверди на Mac"
@@ -127,11 +136,8 @@ function LanApp() {
       />
     );
   }
-  if (!source) {
-    const text = status === 'failed' ? pairingFailureText(failure) : PAIRING_TEXT[status === 'denied' ? 'denied' : 'unpaired'];
-    return <StatusPage {...text} action={<Button size="sm" onClick={pairByCode}>Новий код</Button>} />;
-  }
-  return <LocalUi source={source} onLeave={forget} leaveLabel="Забути пристрій" />;
+  const text = status === 'failed' ? pairingFailureText(failure) : PAIRING_TEXT[status === 'denied' ? 'denied' : 'unpaired'];
+  return <StatusPage {...text} action={<Button size="sm" onClick={pairByCode}>Новий код</Button>} />;
 }
 
 /**
@@ -197,7 +203,23 @@ function useDebugReporter(source: UiSource, state: AppStateStore) {
   }, [source, state]);
 }
 
-function LocalUi({ source, onLeave, leaveLabel }: { source: UiSource; onLeave: () => void; leaveLabel: string }) {
+
+function SignedIn({ onForget }: { onForget?: () => void }) {
+  return (
+    <SessionGate>
+      {(logout) => (
+        <LocalUi
+          source={SOURCE}
+          onLeave={logout}
+          leaveLabel="Вийти"
+          onForget={onForget}
+        />
+      )}
+    </SessionGate>
+  );
+}
+
+function LocalUi({ source, onLeave, leaveLabel, onForget }: { source: UiSource; onLeave: () => void; leaveLabel: string; onForget?: () => void }) {
   // Стейт іде живим каналом окремо від сторінок: старт і стоп сесії міняють його, а не layout. Той самий канал
   // каже, коли сторінка змінилась; опитування немає.
   const state = useLiveState(source);
@@ -211,8 +233,15 @@ function LocalUi({ source, onLeave, leaveLabel }: { source: UiSource; onLeave: (
 
   let body;
   if (!loaded) body = <div className="s-loading">MaControl…</div>;
-  // 401: агент працює, але цей пристрій більше не впізнає (відкликали на Mac або токен застарів).
-  else if (unauthorized) body = <StatusPage label="Пристрій не впізнано" footer={`Mac більше не впізнає цей пристрій. Натисни «${leaveLabel}» і сполучи його знову через QR у MaControl на Mac → «Пристрої».`} action={leave} />;
+  // 401: агент працює, але сесії вже немає (вийшла, відкликали пристрій на Mac).
+  else if (unauthorized) {
+    const again = onForget ? (
+      <Button size="sm" variant="ghost" onClick={onForget}>
+        Сполучити знову
+      </Button>
+    ) : leave;
+    body = <StatusPage label="Вхід завершено" footer="Mac більше не пускає цей вхід. Увійди знову або сполучи пристрій через QR у MaControl на Mac → «Пристрої»." action={again} />;
+  }
   else if (!shell && error) body = <StatusPage label="Сервер недоступний" value={error} footer="Агент MaControl на Mac не відповідає. Щойно канал знову підключиться, сторінка оновиться сама." action={leave} />;
   else if (!shell || shell.pages.length === 0) body = <StatusPage label="Mac офлайн або ще не надіслав інтерфейс" footer="Щойно агент на Mac надішле інтерфейс, він з’явиться тут." action={leave} />;
   else {

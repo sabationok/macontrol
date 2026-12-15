@@ -35,6 +35,8 @@ import { linkedProfilesMigration } from './2026-12-11-032-linked-profiles.migrat
 import { deviceSessionMigration } from './2026-12-11-033-device-session.migration';
 import { moduleOrderMigration } from './2026-12-11-034-module-order.migration';
 import { dropWebuiHeartbeatMigration } from './2026-12-15-035-drop-webui-heartbeat.migration';
+import { devicePublicKeyMigration } from './2026-12-15-036-device-public-key.migration';
+import { webClientsMigration } from './2026-12-15-037-web-clients.migration';
 
 /**
  * Усі міграції агента. Нова зміна схеми — новий файл `<yyyy-mm-dd>-<nnn>-<what>.migration.ts` тут і рядок у списку;
@@ -76,4 +78,6 @@ export const DATABASE_MIGRATIONS: MigrationEntry[] = [
   deviceSessionMigration,
   moduleOrderMigration,
   dropWebuiHeartbeatMigration,
+  devicePublicKeyMigration,
+  webClientsMigration,
 ];

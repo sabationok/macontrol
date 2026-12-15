@@ -174,7 +174,10 @@ export class WebUiBot {
     this._secrets.save(updates);
   }
 
-  /** Пароль Web UI з форми на «Вході»: у secrets.env на цьому Mac іде лише хеш. Лише з Mac, щонайменше 12 символів. */
+  /**
+   * Пароль Web UI з форми на «Вході»: у secrets.env на цьому Mac іде лише публічний ключ входу підписом, пароль нікуди.
+   * Лише з Mac, щонайменше 12 символів.
+   */
   @BotAction('setPassword', { touchId: 'змінити пароль Web UI' })
   async setPassword(
     @BotParams('password') password: BotParamValue | undefined,
@@ -184,7 +187,7 @@ export class WebUiBot {
     if (source !== 'mac') throw new Error('Змінити можна лише в аппці на Mac');
     if (typeof password !== 'string' || password.length < MIN_PASSWORD_LENGTH) throw new Error(`Пароль — щонайменше ${MIN_PASSWORD_LENGTH} символів`);
     if (password !== repeat) throw new Error('Паролі не збігаються');
-    this._password.set(password);
+    await this._password.set(password);
   }
 
   /**

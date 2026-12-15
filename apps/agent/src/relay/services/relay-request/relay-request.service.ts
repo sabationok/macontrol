@@ -45,7 +45,7 @@ export class RelayRequestService {
     if (this._entryLogin.effective(WEB_WEBHOOXY_CONTEXT).newDevices === 'off') return fail(403, 'FORBIDDEN', 'New devices are not allowed on this entry point');
     const code = (request.body as { code?: unknown } | null)?.code;
     if (typeof code !== 'string' || code.length > 64) return fail(400, 'BAD_REQUEST');
-    const requestId = this._pairing.request(code, header(request, 'user-agent'), 'remote');
+    const requestId = this._pairing.request({ code, userAgent: header(request, 'user-agent'), via: 'remote', publicKey: null });
     if (!requestId) return fail(401, 'UNAUTHORIZED', 'Pairing code expired or invalid');
     return ok({ requestId });
   }

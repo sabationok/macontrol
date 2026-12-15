@@ -12,7 +12,9 @@ import type { PairingConfirmAdapterManifest } from '../types/pairing-confirm-ada
 import type { PairingClaimant } from '../types/pairing-claimant.types';
 import type { CreateDeviceDto } from '../dto/create-device.dto';
 import { describeUserAgent } from '../helpers/describe-user-agent';
+import type { PairingRequestDto } from '../dto/pairing-request.dto';
 import { DEVICE_PUBLIC_FIELDS } from '../constants/device-public-fields';
+import type { DeviceEntity } from '../entities/device.entity';
 import { DevicesRepository } from '../repositories/devices.repository';
 import type { PairingEvent } from '../types/pairing-event.types';
 import type { DeviceSessionKey } from '../types/device-session.types';
@@ -68,6 +70,7 @@ interface PairingRequest {
   token?: string;
   /** Пристрій, заведений при «Дозволити»: для першої вебсесії. */
   deviceId?: number;
+  publicKey: string | null;
 }
 
 /**
@@ -145,7 +148,7 @@ export class PairingService {
   }
 
   /** Міняє код на запит, що чекає підтвердження на Mac. Код після цього недійсний; чужого шляху код не приймається. */
-  request(code: string, userAgent: string | null, via: DevicePairingMode): string | null {
+  request({ code, userAgent, via, publicKey }: PairingRequestDto): string | null {
     const now = Date.now();
     const given = Buffer.from(code);
     const match = this._codes.find(
@@ -157,7 +160,7 @@ export class PairingService {
     );
     if (!match) return null;
     this._codes = this._codes.filter((candidate) => candidate !== match);
-    const request: PairingRequest = { id: randomBytes(16).toString('base64url'), via, userAgent, createdAt: now, status: 'pending' };
+    const request: PairingRequest = { id: randomBytes(16).toString('base64url'), via, userAgent, createdAt: now, status: 'pending', publicKey };
     this._requests.push(request);
     this.changed$.next();
     this.events$.next({ type: 'requested', via, userAgent });
@@ -167,10 +170,11 @@ export class PairingService {
   /**
    * Сполучення кодом для пристрою без камери: запит одразу чекає «Дозволити» на Mac, але разом з коротким кодом,
    * який можна звірити на Mac або підтвердити через підключений адаптер.
+   * publicKey — публічний ключ Ed25519 пристрою або null, якщо пристрій його не передав.
    * Відповідь забирається так само, як після QR (`poll`).
    */
-  requestByCode(userAgent: string | null, clientKey: string): DevicePairingCodeStart {
-    return this._requestByCode(userAgent, clientKey, 'local');
+  requestByCode(userAgent: string | null, clientKey: string, publicKey: string | null): DevicePairingCodeStart {
+    return this._requestByCode(userAgent, clientKey, 'local', publicKey);
   }
 
   requestByProvider(userAgent: string | null, adapter: string): DevicePairingCodeStart {
@@ -179,13 +183,14 @@ export class PairingService {
     if (!provider || provider.adapter === 'mac') {
       throw new AppException(API_ERROR_CODES.invalidCommand, 'Pairing confirmation provider is unavailable');
     }
-    return this._requestByCode(userAgent, 'tailnet', 'tailnet', provider.adapter);
+    return this._requestByCode(userAgent, 'tailnet', 'tailnet', null, provider.adapter);
   }
 
   private _requestByCode(
     userAgent: string | null,
     clientKey: string,
     via: DevicePairingMode,
+    publicKey: string | null,
     confirmAdapter?: PairingAdapter,
   ): DevicePairingCodeStart {
     this._prune();
@@ -209,7 +214,7 @@ export class PairingService {
       throw new AppException(API_ERROR_CODES.invalidCommand, 'Pairing confirmation provider is unavailable');
     }
     this._codeRequestsByClient.set(clientKey, [...recent, now]);
-    const request: PairingRequest = { id: randomBytes(16).toString('base64url'), via, userAgent, createdAt: now, status: 'pending', code, confirmAdapter };
+    const request: PairingRequest = { id: randomBytes(16).toString('base64url'), via, userAgent, createdAt: now, status: 'pending', code, confirmAdapter, publicKey };
     this._requests.push(request);
     this.changed$.next();
     this.events$.next({ type: 'requested', via, userAgent });
@@ -235,6 +240,7 @@ export class PairingService {
       controlAllowedAt: now,
       pairedBy: 'local',
       externalId: null,
+      publicKey: null,
     };
     return this._devices.create(dto).id;
   }
@@ -316,6 +322,7 @@ export class PairingService {
     if (!request) return false;
     const now = Date.now();
     if (approve) {
+      // Локальному пристрою токен не видається (він входить ключем), але колонка NOT NULL: хеш випадкового токена.
       const token = randomBytes(32).toString('base64url');
       const createdAt = new Date(now).toISOString();
       const claimant = ownerClaimant ?? request.claimedBy;
@@ -327,6 +334,7 @@ export class PairingService {
         controlAllowedAt: ownerClaimant || !claimant ? createdAt : null,
         pairedBy: claimant?.adapter ?? 'mac',
         externalId: claimant?.externalId ?? null,
+        publicKey: request.publicKey,
       };
       request.deviceId = this._devices.create(dto).id;
       request.status = 'approved';
@@ -408,23 +416,33 @@ export class PairingService {
     return removed;
   }
 
-  /** Токен пристрою, сполученого саме цим шляхом: локальний не відкриває API через tailnet, і навпаки. */
-  isDeviceToken(token: string, via: DevicePairingMode): boolean {
-    return this.findDeviceId(token, via) !== null;
-  }
-
   /**
    * id пристрою за його токеном і шляхом сполучення (і позначка «щойно бачений»); null — токена немає, його відкликали
    * або він з іншого шляху: локальний токен, перехоплений у LAN по HTTP, не стає квитком через relay, і навпаки.
    */
   findDeviceId(token: string, via: DevicePairingMode): number | null {
-    const now = new Date();
     const device = this._devices.findOne({ tokenHash: sha256(token), via }, { select: ['id', 'userAgent', 'lastSeenAt'] });
     if (!device) return null;
+    this._touch(device, via);
+    return device.id;
+  }
+
+  /** Ключ локально сполученого пристрою, яким він підписує канал; null — пристрою немає або він без ключа. */
+  localDeviceKey(id: number): string | null {
+    return this._devices.findOne({ id, via: 'local' }, { select: ['publicKey'] })?.publicKey ?? null;
+  }
+
+  /** Пристрій відкрив підписаний канал: «щойно бачений», після перерви — подія `connected`. */
+  touchLocalDevice(id: number): void {
+    const device = this._devices.findOne({ id, via: 'local' }, { select: ['id', 'userAgent', 'lastSeenAt'] });
+    if (device) this._touch(device, 'local');
+  }
+
+  private _touch(device: Pick<DeviceEntity, 'id' | 'userAgent' | 'lastSeenAt'>, via: DevicePairingMode): void {
+    const now = new Date();
     this._devices.update({ id: device.id }, { lastSeenAt: now.toISOString() });
     const away = device.lastSeenAt ? now.getTime() - Date.parse(device.lastSeenAt) : Infinity;
     if (away > RECONNECT_GAP_MS) this.events$.next({ type: 'connected', via, userAgent: device.userAgent });
-    return device.id;
   }
 
   deviceExists(id: number): boolean {

@@ -4,6 +4,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import type { EntryPoint, WebSessionIdleMinutes, WebSessionInfo } from '@macontrol/contracts';
 import { SESSION_RETENTION_MS } from '../constants/web-auth';
 import type { CreateWebSessionDto } from '../dto/create-web-session.dto';
+import type { FindOneWebSessionQuery } from '../query/find-one-web-session.query';
 import { WebSessionsRepository } from '../repositories/web-sessions.repository';
 import { DevicesRepository } from '../../devices/repositories/devices.repository';
 import type { EntryContext } from '../types/entry-login.types';
@@ -46,18 +47,14 @@ export class WebSessionsService {
     return { token, session: { id, deviceId, idleMinutes: dto.idleMinutes, expiresAt: expiryOf(now, dto.idleMinutes) } };
   }
 
-  /** Жива сесія цього пристрою; продовжує її. null — немає, чужа, відкликана або протухла. */
+  /** Продовжує живу сесію пристрою. null — немає, чужа, відкликана або протухла. */
   validate(token: string, deviceId: number): ActiveWebSession | null {
-    const row = this._sessions.findOne({ tokenHash: sha256(token), deviceId, revoked: false });
-    if (!row) return null;
-    const now = Date.now();
-    const idleMinutes = this._idleOf(row);
-    if (idleMinutes > 0 && now - Date.parse(row.lastActiveAt) > idleMinutes * 60_000) {
-      this._revoke(row.id, new Date(now).toISOString());
-      return null;
-    }
-    this._sessions.update({ id: row.id }, { lastActiveAt: new Date(now).toISOString() });
-    return { id: row.id, deviceId: row.deviceId, idleMinutes: idleMinutes as WebSessionIdleMinutes, expiresAt: expiryOf(now, idleMinutes) };
+    return this._renew({ tokenHash: sha256(token), deviceId, revoked: false });
+  }
+
+  /** Те саме, але пристрій береться з самої сесії (LAN: кука без кадру каналу). */
+  validateByToken(token: string): ActiveWebSession | null {
+    return this._renew({ tokenHash: sha256(token), revoked: false });
   }
 
   revoke(id: string) {
@@ -111,6 +108,19 @@ export class WebSessionsService {
   /** Чинний таймаут сесії: перевизначення пристрою, інакше те, що записано при вході. */
   private _idleOf(row: { deviceId: number; idleMinutes: number }): number {
     return this._deviceIdle(row.deviceId) ?? row.idleMinutes;
+  }
+
+  private _renew(query: FindOneWebSessionQuery): ActiveWebSession | null {
+    const row = this._sessions.findOne(query);
+    if (!row) return null;
+    const now = Date.now();
+    const idleMinutes = this._idleOf(row);
+    if (idleMinutes > 0 && now - Date.parse(row.lastActiveAt) > idleMinutes * 60_000) {
+      this._revoke(row.id, new Date(now).toISOString());
+      return null;
+    }
+    this._sessions.update({ id: row.id }, { lastActiveAt: new Date(now).toISOString() });
+    return { id: row.id, deviceId: row.deviceId, idleMinutes: idleMinutes as WebSessionIdleMinutes, expiresAt: expiryOf(now, idleMinutes) };
   }
 
   private _revoke(id: string, at: string) {

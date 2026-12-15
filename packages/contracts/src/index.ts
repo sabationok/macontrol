@@ -105,7 +105,7 @@ export interface CommandRequest {
 
 /**
  * Наступний крок для клієнта: дія, а не сторінка. Яку сторінку відкрити, вирішує клієнт (мапа кроків у вебі).
- * `auth/login` — потрібен вхід паролем; `pair/scan` — пристрій не сполучений, треба відсканувати QR на Mac.
+ * `auth/login` — потрібен вхід (підписом паролю); `pair/scan` — пристрій не сполучений, треба відсканувати QR на Mac.
  */
 export type AppNextStep = { type: 'auth'; action: 'login' } | { type: 'pair'; action: 'scan' };
 
@@ -125,15 +125,29 @@ export type WebSessionIdleMinutes = number;
 /** Кука вебсесії: HttpOnly, opaque-токен; сесію веде агент у SQLite. */
 export const WEB_SESSION_COOKIE = 'mc_session';
 
-/** `GET /api/auth/session`. Для agent / device (Bearer) сесії немає: обидва поля null. */
+/** `GET /api/auth/session`. Для agent (Bearer) сесії немає: обидва поля null. */
 export interface WebSessionInfo {
   idleMinutes: WebSessionIdleMinutes | null;
   expiresAt: string | null;
 }
 
-/** `POST /api/auth/login`. */
+/**
+ * `POST /api/auth/challenge`: одноразовий виклик `auth-by-sign` (v1) для входу підписом. Пароль не їде нікуди: браузер
+ * рахує з нього ключ (PBKDF2 → HKDF → Ed25519) і підписує виклик. Нічого секретного тут немає.
+ */
+export interface WebSignChallenge {
+  id: string;
+  nonce: string;
+  server: string;
+  purpose: string;
+  subject: string;
+  expiresAt: number;
+  kdf: { alg: 'PBKDF2-SHA256'; iterations: number; salt: string };
+}
+
+/** `POST /api/auth/login`: `proof` — `v1.<id виклику>.<підпис>`. */
 export interface WebLoginBody {
-  password: string;
+  proof: string;
   idleMinutes: WebSessionIdleMinutes;
 }
 
@@ -457,16 +471,27 @@ export interface DeviceLocalLoginBody {
   password: string;
 }
 
-/** Вхід паролем з браузера на цьому Mac: токен пристрою (Bearer), як після сполучення. */
+/** Вхід паролем з браузера на цьому Mac: агент ставить кукі сесії, у відповіді лише id пристрою. */
 export interface DeviceLocalLogin {
-  token: string;
+  deviceId: number;
 }
 
-/** Відповідь агента пристрою, що чекає підтвердження. Токен приходить лише раз, разом з approved. */
+/**
+ * `POST /api/devices/pair`. `key` — публічний Ed25519-ключ пристрою (base64url), обов'язковий для локального
+ * сполучення: ним пристрій потім підписує кожен шифрований канал. Через Tailscale не потрібен.
+ */
+export interface DevicePairBody {
+  code: string;
+  key?: string;
+}
+
 export interface DevicePairingPoll {
   status: 'pending' | 'approved' | 'denied' | 'expired';
-  /** Лише для LAN (Bearer). Через Tailscale токен не віддається: агент ставить кукі `mc_device` і `mc_session`. */
-  token?: string;
+  /**
+   * Лише для локального сполучення: id пристрою, яким браузер далі підписує кожен канал. Перша сесія приходить
+   * разом (як через Tailscale), тож одразу після «Дозволити» Web UI відкривається без пароля.
+   */
+  deviceId?: number;
 }
 
 

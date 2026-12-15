@@ -15,6 +15,7 @@ import { logServerLifecycle, memoryMegabytes } from './common/log/server-lifecyc
 import { StderrLogger } from './common/stderr-logger';
 import { MacBridgeService } from './mac-bridge/services/mac-bridge.service';
 import { MemoryService } from './memory';
+import { SIGN_HEADERS } from '@macontrol/channel';
 import { findLanAddresses } from './presence/helpers/find-lan-addresses';
 import { ensureTls } from './tls/helpers/ensure-tls';
 
@@ -33,6 +34,8 @@ async function bootstrap() {
   const tls = ensureTls(early.tlsDir, findLanAddresses());
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
     logger,
+    // Підпис LAN-запитів рахується з тіла як воно прийшло (`ProtectionGuard`).
+    rawBody: true,
     httpsOptions: { key: tls.key, cert: tls.cert },
   });
   const config = app.get<AgentConfig>(AGENT_CONFIG);
@@ -54,7 +57,7 @@ async function bootstrap() {
   });
   app.enableCors({
     origin: allowedOrigins,
-    allowedHeaders: ['Authorization', 'Content-Type'],
+    allowedHeaders: ['Authorization', 'Content-Type', ...Object.values(SIGN_HEADERS)],
     methods: ['GET', 'POST'],
     maxAge: 600,
   });
@@ -74,8 +77,8 @@ async function bootstrap() {
   app.enableShutdownHooks();
 
   await app.listen(config.port, '0.0.0.0');
-  // Той самий express-застосунок ще й на простому http: локальне сполучення в LAN без попереджень про сертифікат.
-  // Довіреної мережі для входу немає: не-loopback запит пускає лише токен сполученого пристрою.
+  // Той самий express-застосунок ще й на простому http: Web UI у LAN без попереджень про сертифікат. Сторінка (html, js)
+  // іде як є, а кожен виклик API на LAN — з підписом пристрою або шифрованим тілом (`ProtectionGuard`, конфіг на `GET /api/encryption`).
   createServer(app.getHttpAdapter().getInstance())
     .on('error', (error) => logger.error(`http :${config.httpPort} failed: ${error.message}`))
     .listen(config.httpPort, '0.0.0.0');

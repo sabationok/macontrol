@@ -11,7 +11,7 @@ import type { AuthedRequest, PrincipalKind } from './types/principal.types';
 
 /**
  * Один guard на всі роути. Реєстр стратегій: перша, що впізнала канал, перевіряє його і каже, хто прийшов.
- * Роут каже, кому він відкритий (`@Principals`, `@PublicRoute`). Канал роуту не важливий.
+ * Роут каже, кому він відкритий (`@Principals`, `@PublicRoute`). Підпис і шифр LAN-запитів перевіряє наступний guard (`ProtectionGuard`).
  */
 @Injectable()
 export class AuthGuard implements CanActivate {
@@ -19,11 +19,11 @@ export class AuthGuard implements CanActivate {
 
   constructor(
     tailscale: TailscaleStrategy,
-    local: LocalStrategy,
+    private readonly _local: LocalStrategy,
     private readonly _reflector: Reflector,
   ) {
     // Порядок важливий: local бере все, що не впізнали інші.
-    this._strategies = [tailscale, local];
+    this._strategies = [tailscale, _local];
   }
 
   canActivate(context: ExecutionContext): boolean {
@@ -32,18 +32,17 @@ export class AuthGuard implements CanActivate {
     // Інші типи (ws, rpc) тут ще не мають своєї перевірки: закрито, доки її не додадуть.
     if (context.getType() !== 'http') return false;
     const req = context.switchToHttp().getRequest<AuthedRequest>();
+    const targets = [context.getHandler(), context.getClass()];
     const strategy = this._strategies.find((candidate) => candidate.matches(req));
     if (!strategy) return false;
     const principal = strategy.authenticate(req);
     req.auth = { strategy: strategy.id, principal };
 
-    const targets = [context.getHandler(), context.getClass()];
     if (this._reflector.getAllAndOverride<boolean>(PUBLIC_ROUTE, targets)) return true;
     const allowed = this._reflector.getAllAndOverride<PrincipalKind[]>(PRINCIPALS, targets) ?? DEFAULT_PRINCIPALS;
     if (principal && allowed.includes(principal.kind)) return true;
 
-    if (strategy.usesCookies && (!principal || principal.kind === 'web-device')) {
-      // Пристрій уже сполучений → вхід паролем; ще ні → сканувати QR на Mac.
+    if (strategy.signsIn(req) && (!principal || principal.kind === 'web-device')) {
       const next = principal ? ({ type: 'auth', action: 'login' } as const) : ({ type: 'pair', action: 'scan' } as const);
       throw new AppException(API_ERROR_CODES.authRequired, 'Sign in required', HttpStatus.UNAUTHORIZED, next);
     }

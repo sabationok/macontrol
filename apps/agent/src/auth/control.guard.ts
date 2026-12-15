@@ -25,7 +25,7 @@ export class ControlGuard implements CanActivate {
     if (context.getType() !== 'http') return true;
     const req = context.switchToHttp().getRequest<AuthedRequest>();
     const principal = req.auth?.principal;
-    if (!principal || (principal.kind !== 'device' && principal.kind !== 'web')) return true;
+    if (!principal || (principal.kind !== 'web' && principal.kind !== 'web-device')) return true;
     if (READ_METHODS.has(req.method)) return true;
     const targets = [context.getHandler(), context.getClass()];
     if (this._reflector.getAllAndOverride<boolean>(PUBLIC_ROUTE, targets)) return true;

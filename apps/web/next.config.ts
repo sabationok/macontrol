@@ -21,7 +21,7 @@ const config: NextConfig = {
   distDir: local ? 'out' : (process.env.NEXT_DIST_DIR ?? '.next'),
   // Корінь монорепо: трейс бере залежності з кореневого node_modules, а Vercel рахує від нього шлях до apps/web.
   outputFileTracingRoot: join(__dirname, '..', '..'),
-  transpilePackages: ['@macontrol/contracts'],
+  transpilePackages: ['@macontrol/contracts', '@macontrol/channel'],
   env: { NEXT_PUBLIC_BUILD_TARGET: local ? 'local' : 'vercel', NEXT_PUBLIC_STAGE: process.env.STAGE ?? '' },
   // Сторінки застосунку живуть за адресою `/app/<id сторінки>` (docs/web-routes-spec.md): жодного файлу під такий шлях
   // немає, тож будь-який, що не збігся з `/app/login`, `/app/pair` тощо, віддає застосунок (на Vercel він на `/`, локально на `/app`). `fallback` іде після сторінок.
@@ -34,6 +34,8 @@ const config: NextConfig = {
   webpack: (cfg) => {
     const ext: string[] = cfg.resolve.extensions ?? [];
     cfg.resolve.extensions = ['.tsx', '.ts', ...ext.filter((e) => e !== '.tsx' && e !== '.ts')];
+    // `@macontrol/channel` — сирий TS з ESM-імпортами `./x.js` (так його бере й Node): `.js` шукаємо спершу як `.ts`.
+    cfg.resolve.extensionAlias = { ...cfg.resolve.extensionAlias, '.js': ['.ts', '.tsx', '.js'] };
     return cfg;
   },
 };

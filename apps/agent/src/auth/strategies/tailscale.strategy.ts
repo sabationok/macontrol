@@ -23,7 +23,6 @@ const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 @Injectable()
 export class TailscaleStrategy implements AuthStrategy {
   readonly id = 'tailscale' as const;
-  readonly usesCookies = true;
   private readonly _tailnetPort: number;
 
   constructor(
@@ -38,6 +37,11 @@ export class TailscaleStrategy implements AuthStrategy {
 
   matches(req: Request): boolean {
     return requestPath(req, this._tailnetPort).type === 'tailnet';
+  }
+
+  /** Браузер власника tailnet завжди входить сесією. */
+  signsIn(): boolean {
+    return true;
   }
 
   authenticate(req: Request): Principal | null {

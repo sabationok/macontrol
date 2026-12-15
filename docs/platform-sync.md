@@ -27,3 +27,12 @@ at «чекає» (owner, 2026-12-12: «у аппці додано всі змі
 | 15.12 | Веб не питає сервер за таймером: індекс і сторінка читаються раз, зміни йдуть живим каналом; Vercel-веб читає сховище при відкритті й на «Оновити» (крок 4б.0, 4б.9) | чекає (4б.0-server: подія сполучення в каналі) | є | — | Mac не опитував. Поки сервер не віддає рішення сполучення довгим запитом чи подією, сторінки сполучення (`/pair`) не дочекаються відповіді Mac |
 | 15.12 | «Трафік»: цифри, списки й графіки з джерел даних `traffic.overview` / `.app` / `.limits` / `.networks`, не зі стейту (крок 4б.3) | є | чекає (4б.5: сторінки порожні) | чекає (4б.6: сторінки порожні) | клієнт читає `data` вузла з `query.part`; `null` — вузол не малюється. Рядок ліміту програми втратив бейдж статусу (`UiItem.data` збігається з `UiNodeBase.data`): стан каже смуга під ним |
 | 15.12 | Історії й журнали з джерел даних, не зі стейту (крок 4б.4): `awake.history` / `.log`, `sleep.history`, `keepers.others` / `.apps` / `.rules`, `bot.journal`, `debug.records.local` / `.records.mac` / `.audiences.local` / `.audiences.all`; збирач більше не відкидає «великі» ключі | є | чекає (4б.5: ці сторінки порожні) | чекає (4б.6: ці сторінки порожні) | клієнт читає `data` вузла з `query.part` (Керувальники); `null` — вузол не малюється. Залишок у стейті — не історії (банери, підказки, меню дій): бюджет 20 КБ ще не досягнуто |
+
+## Канал і вхід на LAN (клієнти: Web UI, Mac app, Telegram bot)
+
+One row per owner-visible change; a column per client. A client is built or released only when no row waits on it.
+A row leaves once every column is done and installed.
+
+| Change | Web UI | Mac app | Telegram bot |
+|---|---|---|---|
+| LAN: every browser request is signed by the paired device key, pages are read plain, the server config decides what is encrypted (2026-12-15) | done | no meaning: the app talks to the server over the local socket | no meaning: the bot goes through Telegram, not LAN |

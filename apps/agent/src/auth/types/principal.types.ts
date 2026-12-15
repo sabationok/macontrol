@@ -3,13 +3,12 @@ import type { Request } from 'express';
 /**
  * Хто прийшов. Роут дивиться лише на це, а не на канал:
  * - `agent` — Mac-аппка, розробка (головний токен агента);
- * - `device` — сполучений пристрій з Bearer-токеном (LAN);
- * - `web` — сполучений пристрій з живою вебсесією (кукі `mc_device` + `mc_session`);
- * - `web-device` — лише `mc_device`, без сесії: пускає тільки на вхід паролем.
+ * - `web` — сполучений пристрій з живою вебсесією (Tailscale: кукі `mc_device` + `mc_session`; LAN: кука
+ *   `mc_session`);
+ * - `web-device` — сполучений пристрій без сесії (LAN: названий заголовком `x-mc-device`): пускає тільки на вхід підписом.
  */
 export type Principal =
   | { kind: 'agent' }
-  | { kind: 'device'; deviceId: number }
   | { kind: 'web'; deviceId: number; sessionId: string }
   | { kind: 'web-device'; deviceId: number };
 
@@ -24,4 +23,5 @@ export interface AuthContext {
   principal: Principal | null;
 }
 
-export type AuthedRequest = Request & { auth?: AuthContext };
+/** `protectedDevice` — пристрій, чий підпис або шифр щойно пройшов `ProtectionGuard` (лише LAN); `rawBody` — тіло як прийшло. */
+export type AuthedRequest = Request & { auth?: AuthContext; protectedDevice?: number; rawBody?: Buffer };

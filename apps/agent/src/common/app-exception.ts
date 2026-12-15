@@ -1,5 +1,6 @@
 import { HttpStatus } from '@nestjs/common';
 import type { AppNextStep } from '@macontrol/contracts';
+import { PROTECTION_ERROR_CODES } from '@macontrol/channel';
 
 export const API_ERROR_CODES = {
   unauthorized: 'UNAUTHORIZED',
@@ -15,6 +16,7 @@ export const API_ERROR_CODES = {
   tooManyAttempts: 'TOO_MANY_ATTEMPTS',
   /** Запит із чужого сайту (Origin не наш) на роут із кукі. */
   forbiddenOrigin: 'FORBIDDEN_ORIGIN',
+  /** Tailscale: запит не від власника tailnet. */
   untrustedNetwork: 'UNTRUSTED_NETWORK',
   invalidCommand: 'INVALID_COMMAND',
   /** Немає такої сторінки UI (модуль вимкнено, стара адреса). */
@@ -30,6 +32,11 @@ export const API_ERROR_CODES = {
   previewReadonly: 'PREVIEW_READONLY',
   /** Пристрій сполучено без «Керування»: він лише читає (перемикач на Mac). */
   deviceViewOnly: 'DEVICE_VIEW_ONLY',
+  /** Захист LAN-запитів (`docs/lan-channel-spec.md`): коди спільні з клієнтом, тому з пакета каналу. */
+  signatureRequired: PROTECTION_ERROR_CODES.signatureRequired,
+  encryptionRequired: PROTECTION_ERROR_CODES.encryptionRequired,
+  /** Час, ключ, nonce, підпис або шифр не пройшли: без подробиць. */
+  protectionInvalid: PROTECTION_ERROR_CODES.invalid,
   internal: 'INTERNAL',
 } as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[keyof typeof API_ERROR_CODES];

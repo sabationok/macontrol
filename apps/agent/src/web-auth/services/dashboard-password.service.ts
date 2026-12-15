@@ -1,66 +1,95 @@
-import { HttpStatus, Injectable, OnModuleInit } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import { Subject } from 'rxjs';
+import { createCredential, decodeBase64Url, deriveKeyPair, derivePasswordRoot, type PasswordCredential } from 'auth-by-sign';
 import { API_ERROR_CODES, AppException } from '../../common/app-exception';
 import { AppSecretsService } from '../../secrets';
 import { LOGIN_MAX_FAILURES, LOGIN_WINDOW_MS, MIN_PASSWORD_LENGTH } from '../constants/web-auth';
-import { hashPassword, isPasswordHash, verifyPassword } from '../helpers/password-hash';
+import { decodeOwnerCredential, encodeOwnerCredential, isLegacyPasswordHash } from '../helpers/owner-credential';
 import { LoginFailuresRepository } from '../repositories/login-failures.repository';
 import type { PasswordEvent } from '../types/password-event.types';
 
-const PASSWORD_ENV = 'MACONTROL_DASHBOARD_PASSWORD';
-
 /**
- * Пароль Web UI з «Ключів аппки» (`MACONTROL_DASHBOARD_PASSWORD`). У `secrets.env` лежить лише scrypt-хеш; з env /
- * Envify можна дати і хеш, і відкритий текст. Ліміт спроб на пристрій — у SQLite, тож рестарт його не скидає.
+ * Пароль Web UI з «Ключів аппки» (`MACONTROL_DASHBOARD_PASSWORD`). Вхід — підписом (`auth-by-sign`): у secrets.env на
+ * Mac лежить лише credential (публічний ключ, сіль, ітерації), пароль не їде мережею і не лежить на диску. З env /
+ * Envify можна дати і відкритий текст: credential з нього рахується при першому входi і живе в пам'яті. Старий
+ * scrypt-хеш credential не дає: такий пароль вважається незаданим, його задають на Mac знову. Ліміт спроб на
+ * пристрій — у SQLite, тож рестарт його не скидає.
  */
 @Injectable()
-export class DashboardPasswordService implements OnModuleInit {
+export class DashboardPasswordService {
   readonly events$ = new Subject<PasswordEvent>();
+  /** Credential з відкритого пароля env / Envify: рахується раз на значення (PBKDF2 600 000 — це секунда). */
+  private _derived: { from: string; credential: Promise<PasswordCredential> } | null = null;
 
   constructor(
     private readonly _secrets: AppSecretsService,
     private readonly _failures: LoginFailuresRepository,
   ) {}
 
-  /** Пароль, збережений на Mac відкритим текстом до цієї версії, переписується хешем. */
-  onModuleInit() {
-    const stored = this._stored;
-    const source = this._secrets.keys.find((key) => key.name === PASSWORD_ENV)?.source;
-    if (source === 'file' && stored && !isPasswordHash(stored)) this._secrets.save(new Map([['dashboardPassword', hashPassword(stored)]]));
-  }
-
   get isSet(): boolean {
     const stored = this._stored;
-    return !!stored && (isPasswordHash(stored) || stored.length >= MIN_PASSWORD_LENGTH);
+    if (!stored) return false;
+    if (decodeOwnerCredential(stored)) return true;
+    return !isLegacyPasswordHash(stored) && stored.length >= MIN_PASSWORD_LENGTH;
   }
 
-  /** Новий пароль з Mac (Touch ID уже підтверджено): на диск іде хеш, ліміти спроб скидаються. */
-  set(password: string) {
+  /** Новий пароль з Mac (Touch ID уже підтверджено): на диск іде credential, ліміти спроб скидаються. */
+  async set(password: string): Promise<void> {
     if (password.length < MIN_PASSWORD_LENGTH) throw new Error(`Пароль — щонайменше ${MIN_PASSWORD_LENGTH} символів`);
-    this._secrets.save(new Map([['dashboardPassword', hashPassword(password)]]));
+    const credential = await createCredential(password);
+    this._secrets.save(new Map([['dashboardPassword', encodeOwnerCredential(credential)]]));
     // Усі записи: будь-який ISO-час більший за порожній рядок.
     this._failures.delete({ failedAfter: '' });
     this.events$.next({ type: 'changed' });
   }
 
-  /** Кидає PASSWORD_NOT_SET / TOO_MANY_ATTEMPTS / INVALID_PASSWORD; успіх скидає лічильник пристрою. */
-  verify(deviceId: number, given: string) {
-    if (!this.isSet) {
+  /** Credential для challenge і перевірки; кидає PASSWORD_NOT_SET. */
+  async credential(): Promise<PasswordCredential> {
+    const stored = this._stored;
+    const decoded = stored ? decodeOwnerCredential(stored) : null;
+    if (decoded) return decoded;
+    if (!stored || !this.isSet) {
       throw new AppException(API_ERROR_CODES.passwordNotSet, 'Dashboard password is not set on the Mac', HttpStatus.CONFLICT);
     }
-    const now = Date.now();
-    const windowStart = new Date(now - LOGIN_WINDOW_MS).toISOString();
+    if (this._derived?.from !== stored) this._derived = { from: stored, credential: createCredential(stored) };
+    return this._derived.credential;
+  }
+
+  /**
+   * Вхід паролем з браузера на цьому Mac (loopback, пароль не виходить за межі Mac): ключ рахується з відкритого
+   * пароля тим самим KDF і порівнюється з публічним ключем credential. Ліміт спроб той самий, що і в підпису.
+   */
+  async verifyPlain(deviceId: number, given: string): Promise<void> {
+    const credential = await this.credential();
+    this.checkAttempts(deviceId);
+    const root = await derivePasswordRoot(given, decodeBase64Url(credential.salt), credential.iterations);
+    try {
+      const { publicKey } = await deriveKeyPair(root);
+      this.recordAttempt(deviceId, publicKey === credential.publicKey);
+    } finally {
+      root.fill(0);
+    }
+  }
+
+  /** До перевірки підпису: кидає TOO_MANY_ATTEMPTS, якщо пристрій вичерпав спроби. */
+  checkAttempts(deviceId: number): void {
+    const windowStart = new Date(Date.now() - LOGIN_WINDOW_MS).toISOString();
     this._failures.delete({ failedBefore: windowStart });
-    const recent = this._failures.count({ deviceId, failedAfter: windowStart });
-    if (recent >= LOGIN_MAX_FAILURES) {
+    if (this._failures.count({ deviceId, failedAfter: windowStart }) >= LOGIN_MAX_FAILURES) {
       throw new AppException(API_ERROR_CODES.tooManyAttempts, 'Too many attempts, try again later', HttpStatus.TOO_MANY_REQUESTS);
     }
-    if (verifyPassword(this._stored ?? '', given)) {
+  }
+
+  /** Результат перевірки підпису: успіх скидає лічильник пристрою, невдача рахується і кидає INVALID_PASSWORD. */
+  recordAttempt(deviceId: number, ok: boolean): void {
+    if (ok) {
       this._failures.delete({ deviceId });
       return;
     }
-    this._failures.create({ deviceId, failedAt: new Date(now).toISOString() });
-    if (recent + 1 === LOGIN_MAX_FAILURES) this.events$.next({ type: 'locked', deviceId, failures: recent + 1 });
+    const windowStart = new Date(Date.now() - LOGIN_WINDOW_MS).toISOString();
+    this._failures.create({ deviceId, failedAt: new Date().toISOString() });
+    const failures = this._failures.count({ deviceId, failedAfter: windowStart });
+    if (failures === LOGIN_MAX_FAILURES) this.events$.next({ type: 'locked', deviceId, failures });
     throw new AppException(API_ERROR_CODES.invalidPassword, 'Wrong password', HttpStatus.UNAUTHORIZED);
   }
 

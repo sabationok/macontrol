@@ -8,9 +8,9 @@ import type { AuthStrategyId, Principal } from '../types/principal.types';
  */
 export interface AuthStrategy {
   readonly id: AuthStrategyId;
-  /** Кукі-стратегія: без principal клієнт отримує `next` (вхід або сполучення), а не просто 401. */
-  readonly usesCookies: boolean;
   matches(req: Request): boolean;
+  /** Браузер входить сесією цим шляхом: без principal клієнт отримує `next` (вхід або сполучення), а не просто 401. */
+  signsIn(req: Request): boolean;
   authenticate(req: Request): Principal | null;
 }
 

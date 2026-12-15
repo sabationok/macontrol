@@ -10,7 +10,7 @@ import { SoloPage, StatusPage } from '@/shell/solo-page';
 import { callAgent } from './agent-api';
 import { PAIRING_EXPIRED, toPairingFailure, type PairingFailure } from './pairing-failure';
 import { pairingFailureText } from './pairing-failure-text';
-import { requestPairing, requestPairingByProvider, takePairingCode } from './request-pairing';
+import { requestPairing, requestPairingByProvider, takePairingLink } from './request-pairing';
 
 type Status = 'checking' | 'scan' | 'starting' | 'waiting' | 'denied' | 'failed';
 
@@ -37,11 +37,11 @@ export function TailnetPairingPage() {
     // The effect can be replayed before the browser's one-use QR code is consumed.
     queueMicrotask(async () => {
       if (isCancelled()) return;
-      const code = takePairingCode();
+      const { code } = takePairingLink();
       if (!code) {
         setStatus('scan');
         try {
-          const info = await callAgent<AccessPathInfo>('/api/devices/path', null, { signal: run.signal, cache: 'no-store' });
+          const info = await callAgent<AccessPathInfo>('/api/devices/path', { signal: run.signal, cache: 'no-store' });
           if (!isCancelled() && info.path === 'tailnet') {
             setProviders(info.confirm.filter(({ adapter }) => adapter !== 'mac')
               .sort((a, b) => Number(b.adapter === 'telegram') - Number(a.adapter === 'telegram')));
@@ -53,7 +53,7 @@ export function TailnetPairingPage() {
       }
 
       try {
-        const poll = await requestPairing(code, PAIR_PATH, { onWaiting: () => setStatus('waiting'), isCancelled });
+        const poll = await requestPairing({ code }, PAIR_PATH, { onWaiting: () => setStatus('waiting'), isCancelled });
         if (!poll || isCancelled()) return;
         if (poll.status === 'approved') router.replace(STEP_PATH.dashboard);
         else if (poll.status === 'denied') setStatus('denied');

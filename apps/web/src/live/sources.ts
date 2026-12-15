@@ -51,15 +51,16 @@ export async function readLines(res: Response, onLine: (line: string) => boolean
 }
 
 /**
- * Web UI на Mac: `GET /api/ui/shell`, `GET /api/ui/pages/:pageId` і `POST /api/ui/events`. LAN — з токеном
- * пристрою (Bearer), Tailscale — null: браузер сам шле HttpOnly-кукі `mc_*`.
+ * Web UI на Mac: `GET /api/ui/shell`, `GET /api/ui/pages/:pageId` і `POST /api/ui/events`. Як іде запит (кукі
+ * Tailscale чи шифрований канал), вирішує `callAgent`. `base` — проксі перед сервером (Web UI прев'ю:
+ * `/api/server`, ключ додає сервер Next), порожній — сам сервер.
  */
-export function localSource(token: string | null): UiSource {
+export function localSource(base = ''): UiSource {
   return {
-    shell: (tag) => callAgentTagged<UiShell>('/api/ui/shell', token, tag),
+    shell: (tag) => callAgentTagged<UiShell>('/api/ui/shell', tag, base),
     async page(pageId, tag) {
       try {
-        return await callAgentTagged<UiPageLayout>(`/api/ui/pages/${encodeURIComponent(pageId)}`, token, tag);
+        return await callAgentTagged<UiPageLayout>(`/api/ui/pages/${encodeURIComponent(pageId)}`, tag, base);
       } catch (error) {
         if ((error as AgentError).status === 404) return undefined;
         throw error;
@@ -67,11 +68,11 @@ export function localSource(token: string | null): UiSource {
     },
     async send(event) {
       const correlationId = event.correlationId ?? newCorrelationId();
-      await callAgent<unknown>('/api/ui/events', token, { method: 'POST', body: JSON.stringify({ ...event, correlationId }), headers: { [DEBUG_CORRELATION_HEADER]: correlationId } });
+      await callAgent<unknown>('/api/ui/events', { method: 'POST', body: JSON.stringify({ ...event, correlationId }), headers: { [DEBUG_CORRELATION_HEADER]: correlationId } }, base);
     },
     /** `GET /api/ui/live`: першим рядком `state.full`, далі патчі й тости. */
     async live(onMessage, signal) {
-      const res = await streamAgent('/api/ui/live', token, signal);
+      const res = await streamAgent('/api/ui/live', signal, base);
       await readLines(res, (line) => onMessage(JSON.parse(line) as LiveMessage));
     },
   };

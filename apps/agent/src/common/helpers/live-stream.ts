@@ -18,7 +18,7 @@ export interface LiveStreamOptions {
 export interface LiveStream {
   /** `false` — потік закритий (раніше або саме зараз) чи сокет у backpressure. */
   write(line: string): boolean;
-  /** Викликається один раз: `close` запиту або наше закриття. */
+  /** Викликається один раз: `close` відповіді або наше закриття. */
   onClose(fn: () => void): void;
 }
 
@@ -47,7 +47,8 @@ export function openLiveStream(req: Request, res: Response, opts: LiveStreamOpti
   res.on('drain', () => {
     stalledSince = null;
   });
-  req.on('close', finish);
+  // Відповідь, а не запит: у шифрованому каналі тіло запиту вже прочитане, і `close` запиту приходить одразу.
+  res.on('close', finish);
 
   const abort = (buffered: number, stallMs: number) => {
     opts.logger.warn(`live stream ${path} closed: buffered ${buffered} B, stalled ${stallMs} ms`);

@@ -1,3 +1,4 @@
+import { Protect } from '../auth/decorators/protect.decorator';
 import { Body, Controller, Get, HttpCode, HttpStatus, Inject, Param, Post, Req, Res } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { requestPath } from '../auth/helpers/request-path';
@@ -27,6 +28,7 @@ export class UiController {
    * Індекс роутів Web UI (scope local) з `session.control` цього клієнта. ETag `"local:<rev>:<control|view>"`: той самий —
    * `304` без тіла; пристрій з іншим правом керування отримує свій ETag.
    */
+  @Protect('plain')
   @Get('shell')
   async getShell(@Req() req: Request, @Res() res: Response) {
     const shell = await this._modules.buildShell(UI_SCOPE);
@@ -40,10 +42,11 @@ export class UiController {
     const principal = (req as AuthedRequest).auth?.principal;
     if (!principal) return false;
     if (principal.kind === 'agent') return true;
-    return principal.kind === 'device' || principal.kind === 'web' ? this._pairing.controlAllowed(principal.deviceId) : false;
+    return principal.kind === 'web' || principal.kind === 'web-device' ? this._pairing.controlAllowed(principal.deviceId) : false;
   }
 
   /** Одна сторінка таблицею вузлів (scope local), з тим самим ETag / `304`. */
+  @Protect('plain')
   @Get('pages/:pageId')
   async getPage(@Param('pageId') pageId: string, @Req() req: Request, @Res() res: Response) {
     const page = await this._modules.buildPage(pageId, UI_SCOPE);

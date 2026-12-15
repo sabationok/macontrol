@@ -21,6 +21,11 @@ export class DeviceEntity {
   /** Перевизначення «Сесії» для пристрою; null — налаштування входу точки. */
   @Column({ type: 'integer', nullable: true }) idleMinutes!: number | null;
   @Column({ type: 'integer', nullable: true }) rememberMinutes!: number | null;
+  /**
+   * Публічний Ed25519-ключ пристрою (base64url), сполученого локально: ним підписано кожен шифрований канал.
+   * null — пристрій з Tailscale або сполучений до шифрованого каналу (такий у LAN уже не відкриється).
+   */
+  @Column({ type: 'text', nullable: true }) publicKey!: string | null;
 
   @OneToMany(() => WebSessionEntity, (session) => session.device)
   webSessions?: WebSessionEntity[];

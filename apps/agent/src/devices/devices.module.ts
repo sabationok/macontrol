@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { DiscoveryModule } from '@nestjs/core';
+import { ChannelModule } from '../channel';
 import { WebAuthModule } from '../web-auth/web-auth.module';
 import { DevicesController } from './devices.controller';
 import { DevicesRepository } from './repositories/devices.repository';
@@ -8,5 +9,5 @@ import { LinkedProfilesRepository } from './repositories/linked-profiles.reposit
 import { LinkedProfilesService } from './services/linked-profiles.service';
 import { PairingService } from './services/pairing.service';
 
-@Module({ imports: [WebAuthModule, DiscoveryModule], controllers: [DevicesController], providers: [DevicesRepository, LinkedProfilesRepository, LinkedProfilesService, PairingService, DevicesBridgeService], exports: [PairingService, LinkedProfilesService, DevicesBridgeService] })
+@Module({ imports: [WebAuthModule, DiscoveryModule, ChannelModule], controllers: [DevicesController], providers: [DevicesRepository, LinkedProfilesRepository, LinkedProfilesService, PairingService, DevicesBridgeService], exports: [PairingService, LinkedProfilesService, DevicesBridgeService] })
 export class DevicesModule {}

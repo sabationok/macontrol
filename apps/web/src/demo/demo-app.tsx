@@ -1,9 +1,9 @@
 'use client';
 import { UI_PULSE_TIMEOUT_MS, type StateFull, type UiPageLayout, type UiStoreEvent } from '@macontrol/contracts';
 import { Activity } from 'lucide-react';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import type { Tagged } from '@/live/pairing/agent-api';
-import { holdUntilAbort, type UiSource } from '@/live/sources';
+import { holdUntilAbort, localSource, type UiSource } from '@/live/sources';
 import { useUiLayout } from '@/live/use-ui-layout';
 import { interceptorNotice, withPreview } from '@/mocks/preview-interceptor';
 import { isPreviewStage } from '@/mocks/preview-stage';
@@ -149,8 +149,27 @@ export function DemoApp() {
   return isPreviewStage() ? <StageApp /> : <LiveApp />;
 }
 
+/** Проксі сервера Next до сервера прев'ю (`app/api/server`): ключ додає Next, браузер його не бачить. */
+const PREVIEW_SERVER_BASE = '/api/server';
+
+/** Чи є сервер прев'ю: проксі відповів індексом. Немає (404) чи недоступний (502) — прев'ю на знімку dev. */
+async function hasPreviewServer(): Promise<boolean> {
+  const res = await fetch(`${PREVIEW_SERVER_BASE}/api/ui/shell`, { cache: 'no-store' }).catch(() => null);
+  return !!res?.ok;
+}
+
+/** Stage preview: зі своїм сервером (мок-воркер, `pnpm server:preview`), якщо він є, інакше на знімку dev. */
 function StageApp() {
-  const source = useMemo(() => withPreview(snapshotSource(), fetchMockStat), []);
+  const [server, setServer] = useState<boolean | null>(null);
+  useEffect(() => {
+    void hasPreviewServer().then(setServer);
+  }, []);
+  if (server === null) return <div className="s-loading">MaControl…</div>;
+  return <StageView server={server} />;
+}
+
+function StageView({ server }: { server: boolean }) {
+  const source = useMemo(() => withPreview(server ? localSource(PREVIEW_SERVER_BASE) : snapshotSource(), fetchMockStat), [server]);
   const state = useLiveState(source);
   const { shell, pages, error, loaded, send, reload } = useUiLayout(source, state);
   if (loaded && !shell && error) {

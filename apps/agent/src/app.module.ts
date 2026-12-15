@@ -8,6 +8,7 @@ import { GlobalExceptionFilter } from './common/global-exception.filter';
 import { ConfigModule } from './config/config.module';
 import { DatabaseModule } from './database/database.module';
 import { DevicesModule } from './devices/devices.module';
+import { WebClientsModule } from './web-clients';
 import { EnvifyModule } from './envify';
 import { StatsModule } from './stats';
 import { SecretsModule } from './secrets';
@@ -63,6 +64,7 @@ import { WebStoreModule } from './web-store';
     MemoryModule,
     KeepersModule,
     DevicesModule,
+    WebClientsModule,
     AuthModule,
     SessionsModule,
     LogsModule,
