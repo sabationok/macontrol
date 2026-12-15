@@ -27,4 +27,4 @@ export function verifyPlainRead(publicKey: string, input: PlainReadInput, sig: s
   }
 }
 
-export { matchRoutePattern } from './encrypted-body.js';
+export { matchRoutePattern } from './protection.js';

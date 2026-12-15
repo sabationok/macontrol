@@ -1,25 +1,46 @@
 import { xchacha20poly1305 } from '@noble/ciphers/chacha.js';
 import { ed25519, x25519 } from '@noble/curves/ed25519.js';
+import { hmac } from '@noble/hashes/hmac.js';
 import { hkdf } from '@noble/hashes/hkdf.js';
 import { sha256 } from '@noble/hashes/sha2.js';
 import { randomBytes } from '@noble/hashes/utils.js';
 import { decodeBase64Url, encodeBase64Url, utf8, type Bytes } from './bytes.js';
 
 export const ENCRYPTION_CONFIG_PATH = '/api/encryption';
-export const ENCRYPTED_BODY_WINDOW_MS = 60_000;
-export const ENCRYPTION_ERROR_CODES = { required: 'ENCRYPTION_REQUIRED', invalid: 'ENCRYPTION_INVALID' } as const;
+export const PROTECTION_WINDOW_MS = 60_000;
+export const PROTECTION_ERROR_CODES = {
+  signatureRequired: 'SIGNATURE_REQUIRED',
+  encryptionRequired: 'ENCRYPTION_REQUIRED',
+  invalid: 'PROTECTION_INVALID',
+} as const;
+export const SIGN_HEADERS = { device: 'x-mc-device', time: 'x-mc-time', nonce: 'x-mc-nonce', sig: 'x-mc-sig' } as const;
+
+export type ProtectionMode = 'plain' | 'sign' | 'encrypt';
 
 export interface EncryptedRoute {
   method: string;
   path: string;
 }
 
-export interface EncryptionConfig {
+export interface ProtectedRoute {
+  method: string;
+  path: string;
+  mode: 'plain' | 'encrypt';
+}
+
+export interface ProtectedMessage {
+  type: string;
+  mode: 'plain' | 'encrypt';
+}
+
+/** Лише винятки; усе, чого немає в списках, має режим `default`. */
+export interface ProtectionConfig {
   v: 1;
   serverKey: string;
-  http: EncryptedRoute[];
-  ws: string[];
-  events: string[];
+  default: 'sign';
+  http: ProtectedRoute[];
+  ws: ProtectedMessage[];
+  events: ProtectedMessage[];
 }
 
 export interface EncryptedBody {
@@ -92,9 +113,55 @@ export function openBody(key: Uint8Array, route: EncryptedRoute, body: Encrypted
   }
 }
 
-export function findEncryptedRoute(config: EncryptionConfig, method: string, path: string): EncryptedRoute | undefined {
+export function routeMode(config: ProtectionConfig, method: string, path: string): ProtectionMode {
   const upper = method.toUpperCase();
-  return config.http.find((route) => route.method.toUpperCase() === upper && matchRoutePattern(route.path, path));
+  const found = config.http.find((route) => route.method.toUpperCase() === upper && matchRoutePattern(route.path, path));
+  return found?.mode ?? config.default;
+}
+
+export function messageMode(list: ProtectedMessage[], type: string, fallback: ProtectionMode = 'sign'): ProtectionMode {
+  return list.find((item) => item.type === type)?.mode ?? fallback;
+}
+
+export interface SignInput {
+  method: string;
+  path: string;
+  deviceId: number;
+  time: number;
+  nonce: string;
+  body?: Uint8Array | string;
+}
+
+const NONCE_RE = /^[A-Za-z0-9_-]{22}$/;
+
+export function newNonce(): string {
+  return encodeBase64Url(randomBytes(16));
+}
+
+function signedMessage({ method, path, deviceId, time, nonce, body }: SignInput): Bytes {
+  if (!Number.isSafeInteger(deviceId) || deviceId <= 0 || !Number.isSafeInteger(time) || !NONCE_RE.test(nonce)) {
+    throw new EncryptedBodyError('Invalid sign input');
+  }
+  const bytes = body === undefined ? new Uint8Array() : typeof body === 'string' ? utf8(body) : body;
+  return utf8(`mcs1|${method.toUpperCase()}|${path}|${deviceId}|${time}|${nonce}|${encodeBase64Url(sha256(bytes))}`);
+}
+
+export function signRequest(key: Uint8Array, input: SignInput): string {
+  return encodeBase64Url(hmac(sha256, key, signedMessage(input)));
+}
+
+/** Час і повторне використання nonce перевіряє сервер. Не кидає. */
+export function verifyRequest(key: Uint8Array, input: SignInput, sig: string): boolean {
+  try {
+    const given = decodeBase64Url(sig);
+    const expected = hmac(sha256, key, signedMessage(input));
+    if (given.length !== expected.length) return false;
+    let diff = 0;
+    for (let i = 0; i < expected.length; i++) diff |= given[i] ^ expected[i];
+    return diff === 0;
+  } catch {
+    return false;
+  }
 }
 
 /** Порівнюємо до нормалізації URL браузером. Query входить лише до AAD. */
