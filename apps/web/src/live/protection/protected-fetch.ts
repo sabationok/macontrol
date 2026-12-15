@@ -26,6 +26,9 @@ export function resetProtection(): void {
   keyCache.clear();
 }
 
+// TODO(cleanup): before the first `encrypt` route — the config comes unsigned, so a LAN attacker can downgrade
+// `encrypt` to `sign`. The server signs it with its key; a paired browser sends nothing until it verifies
+// (docs/lan-channel-spec.md § «Відкриті кроки»).
 function loadConfig(): Promise<ProtectionConfig | null> {
   if (!config) {
     const pending = fetch(ENCRYPTION_CONFIG_PATH, { credentials: 'same-origin', cache: 'no-store' })
