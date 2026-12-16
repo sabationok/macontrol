@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// `TabsNode`: always a segmented control (modes inside a page). In a panel: centred, 12 pt padding, the active
-/// tab's children each after a hairline. On the page: `.u-page-tabs` over the tab's `PageNodes`.
+/// `TabsNode`: a mode switch inside a page. In a panel: centred, 12 pt padding, the active tab's children
+/// each after a hairline. On the page: `.u-page-tabs` over the tab's `PageNodes`.
 struct TabsNode: View {
     let tabs: [UiTab]
     let setting: UiSettingRef?
@@ -46,11 +46,10 @@ struct TabsNode: View {
     }
 
     private var segmented: some View {
-        Segmented(selection: Binding(get: { tabs.contains { $0.id == value } ? value : tabs.first?.id ?? "" },
-                                          set: select),
-                       options: tabs.map { Option($0.id, $0.label) }, marked: marked)
-        .fixedSize()
-        .frame(maxWidth: .infinity)
+        ChoiceSwitch(label: active?.label ?? "Вкладка",
+                     selection: Binding(get: { tabs.contains { $0.id == value } ? value : tabs.first?.id ?? "" },
+                                        set: select),
+                     options: tabs.map { Option($0.id, $0.label) }, marked: marked)
     }
 
     var body: some View {
