@@ -25,20 +25,29 @@ struct JsonViewer: View {
                     IconButton("doc.on.doc", label: "Копіювати JSON") { JsonViewer.copy(shown.map(JsonViewer.text) ?? "") }
                 }
                 if let shown {
-                    if mode == "raw" {
-                        ScrollView(.horizontal) {
-                            Text(JsonViewer.text(shown)).font(Umbra.Font.mono).textSelection(.enabled)
-                                .foregroundStyle(theme.palette.fg2)
+                    // `.u-json-tree` / `.u-json-raw`: surface-2, radius sm, 8 pt inside, scrolls inside.
+                    ScrollView([.horizontal, .vertical]) {
+                        Group {
+                            if mode == "raw" {
+                                Text(JsonViewer.text(shown)).font(Umbra.Font.mono).textSelection(.enabled)
+                                    .foregroundStyle(theme.palette.fg2)
+                            } else {
+                                JsonTree(value: shown, path: path, openDepth: openDepth)
+                            }
                         }
-                    } else {
-                        JsonTree(value: shown, path: path, openDepth: openDepth)
+                        .frame(maxWidth: .infinity, alignment: .topLeading)
+                        .padding(8)
                     }
+                    .frame(maxHeight: 520)
+                    .background(theme.palette.surface2, in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
                 } else {
-                    Text("Шляху немає").font(Umbra.Font.sm).foregroundStyle(theme.palette.fg3)
+                    Text("Шляху немає").font(Umbra.Font.sm).foregroundStyle(theme.palette.fg3).padding(.horizontal, 14).padding(.vertical, 12)
                 }
             }
         } else {
             Text(empty).font(Umbra.Font.sm).foregroundStyle(theme.palette.fg3)
+                .padding(.horizontal, 14).padding(.vertical, 12)
+                .frame(maxWidth: .infinity, alignment: .topLeading)
         }
     }
 
@@ -57,6 +66,9 @@ struct JsonViewer: View {
         }
         return node
     }
+
+    /// `--json-row-h`: the tree row height; the copy button is a square of it.
+    static let rowHeight: CGFloat = 20
 
     static func text(_ value: JSONValue) -> String {
         let encoder = JSONEncoder()
@@ -110,6 +122,7 @@ private struct JsonTreeNode: View {
     let depth: Int
     let openDepth: Int
     @State private var open: Bool?
+    @State private var hovering = false
     @Environment(\.umbra) private var theme
 
     var body: some View {
@@ -124,11 +137,13 @@ private struct JsonTreeNode: View {
                     .rotationEffect(.degrees(isOpen ? 90 : 0)).foregroundStyle(p.fg3)
                 Text(name).font(Umbra.Font.mono).foregroundStyle(p.fg)
                 Text(meta).font(Umbra.Font.mono).foregroundStyle(p.fg3)
+                CopyReveal(label: "Копіювати шлях", shown: hovering) { JsonViewer.copy(path) }
                 Spacer(minLength: 0)
-                IconButton("doc.on.doc", label: "Копіювати шлях") { JsonViewer.copy(path) }
             }
+            .frame(minHeight: JsonViewer.rowHeight)
             .padding(.leading, CGFloat(depth) * 14)
             .contentShape(Rectangle())
+            .onHover { hovering = $0 }
             .onTapGesture { open = !isOpen }
             if isOpen {
                 ForEach(children, id: \.path) { child in
@@ -139,13 +154,16 @@ private struct JsonTreeNode: View {
             HStack(spacing: 4) {
                 Text("\(name):").font(Umbra.Font.mono).foregroundStyle(p.fg)
                 JsonLeaf(value: value)
-                Spacer(minLength: 0)
-                IconButton("doc.on.doc", label: "Копіювати значення") {
+                CopyReveal(label: "Копіювати значення", shown: hovering) {
                     let text = if case .string(let s) = value { s } else { JsonViewer.text(value) }
                     JsonViewer.copy(text)
                 }
+                Spacer(minLength: 0)
             }
+            .frame(minHeight: JsonViewer.rowHeight)
             .padding(.leading, CGFloat(depth) * 14 + 16)
+            .contentShape(Rectangle())
+            .onHover { hovering = $0 }
         }
     }
 }
@@ -161,5 +179,34 @@ private struct JsonLeaf: View {
         case .null: Text("null").font(Umbra.Font.mono).foregroundStyle(p.fg3)
         default: Text(JsonViewer.text(value)).font(Umbra.Font.mono).foregroundStyle(p.accent).textSelection(.enabled)
         }
+    }
+}
+
+/// The row's copy button (`.u-json-row .u-icon-btn` + `.u-hover-reveal`): a square of the row height, invisible until
+/// the row is hovered or the button has keyboard focus; it stays hit-testable and reachable by accessibility.
+private struct CopyReveal: View {
+    let label: String
+    let shown: Bool
+    let action: () -> Void
+    @FocusState private var focused: Bool
+    @State private var hovering = false
+    @Environment(\.umbra) private var theme
+
+    var body: some View {
+        let p = theme.palette
+        Button(action: action) {
+            Image(systemName: "doc.on.doc").font(.system(size: 10, weight: .medium))
+                .frame(width: JsonViewer.rowHeight, height: JsonViewer.rowHeight)
+                .foregroundStyle(hovering ? p.fg : p.fg2)
+                .background(hovering ? p.surface3 : .clear, in: RoundedRectangle(cornerRadius: Radius.sm))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .focused($focused)
+        .onHover { hovering = $0 }
+        .opacity(shown || focused || hovering ? 1 : 0)
+        .animation(.easeOut(duration: 0.15), value: shown || focused || hovering)
+        .help(label)
+        .accessibilityLabel(label)
     }
 }

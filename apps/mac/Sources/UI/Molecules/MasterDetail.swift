@@ -1,11 +1,11 @@
 // TEMP umbra shim — target: Umbra/Molecules/MasterDetail
-// TEMP app shim — target: Umbra `MasterDetail(rows:selection:toolbar:detail:)` (swift-umbra-lib). TODO(cleanup):
+// TEMP app shim — target: Umbra `MasterDetail(rows:selection:detail:)` (swift-umbra-lib). TODO(cleanup):
 // upstream it to the lib with the next batch, then delete this file.
 import SwiftUI
 
-/// Port of the web shim `ui-shim/MasterDetail.tsx`: a toolbar on top, the list on the left, the selected row's detail
+/// Port of the web shim `ui-shim/MasterDetail.tsx`: the list on the left, the selected row's detail
 /// on the right. Narrow windows put the detail under the list.
-struct MasterDetail<Toolbar: View, Detail: View>: View {
+struct MasterDetail<Detail: View>: View {
     struct Row: Identifiable, Hashable {
         var id: String
         var label: String
@@ -19,34 +19,34 @@ struct MasterDetail<Toolbar: View, Detail: View>: View {
     @Binding var selection: String?
     let empty: String
     let detailEmpty: String
-    @ViewBuilder let toolbar: () -> Toolbar
     @ViewBuilder let detail: () -> Detail
     @Environment(\.umbra) private var theme
 
     var body: some View {
-        let p = theme.palette
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 8) { toolbar() }
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .top, spacing: 12) {
-                    list.frame(width: 300)
-                    side
-                }
-                VStack(alignment: .leading, spacing: 12) {
-                    list
-                    side
-                }
+        // `.u-md-body`: list and detail side by side (list ≈ 2/5), a line between them; narrow: stacked.
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: 0) {
+                list.frame(width: 300)
+                Rectangle().fill(theme.palette.line).frame(width: 1)
+                side
+            }
+            VStack(alignment: .leading, spacing: 0) {
+                list
+                Rectangle().fill(theme.palette.line).frame(height: 1)
+                side
             }
         }
-        .foregroundStyle(p.fg)
+        .foregroundStyle(theme.palette.fg)
     }
 
     private var list: some View {
         let p = theme.palette
         return ScrollView {
-            LazyVStack(alignment: .leading, spacing: 2) {
+            LazyVStack(alignment: .leading, spacing: 0) {
                 if rows.isEmpty {
-                    Text(empty).font(Umbra.Font.sm).foregroundStyle(p.fg3).padding(10)
+                    Text(empty).font(Umbra.Font.sm).foregroundStyle(p.fg3)
+                        .padding(.horizontal, 14).padding(.vertical, 12)
+                        .frame(maxWidth: .infinity, alignment: .topLeading)
                 }
                 ForEach(rows) { row in
                     Button { selection = row.id } label: {
@@ -64,27 +64,29 @@ struct MasterDetail<Toolbar: View, Detail: View>: View {
                             }
                             .font(Umbra.Font.xs).foregroundStyle(p.fg3)
                         }
-                        .padding(.horizontal, 10).padding(.vertical, 6)
-                        .background(selection == row.id ? p.surface2 : .clear,
-                                    in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
+                        .padding(.horizontal, 14).padding(.vertical, 8)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(selection == row.id ? p.surface2 : .clear)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)
+                    Rectangle().fill(p.line).frame(height: 1)
                 }
             }
         }
-        .frame(minHeight: 240, maxHeight: 520)
+        .frame(minHeight: 320, maxHeight: 520)
     }
 
     @ViewBuilder private var side: some View {
         let p = theme.palette
-        VStack(alignment: .leading) {
+        VStack(alignment: .leading, spacing: 0) {
             if selection != nil, rows.contains(where: { $0.id == selection }) {
-                ScrollView { detail().frame(maxWidth: .infinity, alignment: .leading) }
+                ScrollView { detail().padding(8).frame(maxWidth: .infinity, alignment: .topLeading) }
             } else {
                 Text(detailEmpty).font(Umbra.Font.sm).foregroundStyle(p.fg3)
+                    .padding(.horizontal, 14).padding(.vertical, 12)
             }
         }
-        .frame(maxWidth: .infinity, minHeight: 240, maxHeight: 520, alignment: .topLeading)
+        .frame(maxWidth: .infinity, minHeight: 320, maxHeight: 520, alignment: .topLeading)
     }
 }

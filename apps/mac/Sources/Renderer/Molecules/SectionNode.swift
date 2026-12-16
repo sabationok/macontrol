@@ -61,15 +61,41 @@ struct SectionNode: View {
         if let tiles {
             Tiles { ForEach(tiles, id: \.id) { TileNode(node: $0) } }
         } else if !node.children.isEmpty {
-            Panel {
-                ForEach(node.children) { child in
-                    switch child {
-                    case .section: NodeView(node: child, send: send).padding(12)
-                    case .notice: NodeView(node: child, send: send).padding(10)
-                    default: NodeView(node: child, send: send)
+            // As on the web (`SectionBlocks`): a list node is its own block, the other neighbours share one Panel.
+            VStack(alignment: .leading, spacing: 12) {
+                ForEach(blocks, id: \.first!.id) { block in
+                    if SectionNode.isList(block[0]) {
+                        NodeView(node: block[0], send: send)
+                    } else {
+                        Panel { ForEach(block) { child in padded(child) } }
                     }
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func padded(_ child: UiNode) -> some View {
+        switch child {
+        case .section: NodeView(node: child, send: send).padding(12)
+        case .notice: NodeView(node: child, send: send).padding(10)
+        default: NodeView(node: child, send: send)
+        }
+    }
+
+    private var blocks: [[UiNode]] {
+        var out: [[UiNode]] = []
+        for child in node.children {
+            if let last = out.last, !SectionNode.isList(child), !SectionNode.isList(last[0]) { out[out.count - 1].append(child) }
+            else { out.append([child]) }
+        }
+        return out
+    }
+
+    static func isList(_ node: UiNode) -> Bool {
+        switch node {
+        case .masterDetail, .items, .list: true
+        default: false
         }
     }
 }

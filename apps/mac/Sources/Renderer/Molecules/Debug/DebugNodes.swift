@@ -62,20 +62,23 @@ struct MasterDetailNode: View {
             !cleared.contains(item.id) && filters.allSatisfy { key, value in value.isEmpty || item.data?[key] == value }
         }
         let current = shown.first { $0.id == selected }
-        MasterDetail(rows: shown.map { .init(id: $0.id, label: $0.label, hint: $0.hint, value: $0.value, chip: $0.chip,
-                                             danger: $0.tone == .red) },
-                     selection: $selected, empty: node.empty ?? "", detailEmpty: node.detailEmpty ?? "") {
+        ListLayout {
             ForEach(node.filters, id: \.key) { filter in
-                Select(filter.label, selection: Binding(get: { filters[filter.key] ?? "" }, set: { filters[filter.key] = $0 }),
-                       options: filter.options.map { Option($0.value, $0.label) })
-                    .fixedSize()
+                ListFilter(label: filter.label,
+                           selection: Binding(get: { filters[filter.key] ?? "" }, set: { filters[filter.key] = $0 }),
+                           options: filter.options.map { Option($0.value, $0.label) })
             }
+        } actions: {
             Button(paused == nil ? node.labels.pause : node.labels.resume) { paused = paused == nil ? node.items : nil }
                 .buttonStyle(.umbra(.default, size: .small))
             Button(node.labels.clear) { cleared.formUnion(node.items.map(\.id)) }
                 .buttonStyle(.umbra(.ghost, size: .small))
-        } detail: {
-            JsonViewer(value: current?.detail, openDepth: 2)
+        } content: {
+            MasterDetail(rows: shown.map { .init(id: $0.id, label: $0.label, hint: $0.hint, value: $0.value, chip: $0.chip,
+                                                 danger: $0.tone == .red) },
+                         selection: $selected, empty: node.empty ?? "", detailEmpty: node.detailEmpty ?? "") {
+                JsonViewer(value: current?.detail, openDepth: 2)
+            }
         }
     }
 }
