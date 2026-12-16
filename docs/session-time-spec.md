@@ -118,8 +118,10 @@ switch as a segmented pill on the left:
   advanced settings → buttons. The timer is the same in both tabs.
 - Contract: `UiTabs.shared?: UiNode[]` — nodes shown under the tab row and above the active tab's children, the same
   for every tab (the timer here). The tabs placement check stays as it is (tabs first in the section).
-- Look rule for every client: a `tabs` node is drawn as the tab row (centred, no background); a segmented pill is only
-  a mode switch of the same content (period day / week, list / grid). Same on Awake and the sleep timer.
+- Look: `UiTabs.look?: 'tabs' | 'segmented'` (default `segmented`, today's look, so the other tabs nodes do not
+  change). `tabs` — the tab row, centred, no background: the switch swaps what the block holds. `segmented` — the pill:
+  the same content shown another way (stats period, battery / charger variants). The plan tabs on Awake and the sleep
+  timer send `look: 'tabs'`; every client draws it the same way.
 
 Not done when written: contract field, server order (Awake, Sleeper), web look and `shared`, Mac look and `shared`
 (Mac build only with the owner's yes).
