@@ -99,6 +99,13 @@ Look (web lib + Umbra, one `NavHeader` component, no per-page variant):
 - The tab row starts at the left edge, in line with the crumbs (owner, 2026-12-16 17:10, corrects the 13:40 reading):
   navigation tabs are not centred. Centring was said about segmented button groups (a page-wide or section switch),
   not about the navigation tab row.
+- Tab look (owner, 2026-12-16 18:02): all labels in the main foreground colour (`--fg` / `palette.fg`, white in dark), not
+  grey; the active one semibold with a 2 px underline in `--fg` under the label's full width. No background on the row or
+  the tabs. The hit area stays vertical only. On Mac the tab row starts at the header content's leading edge (the header's
+  inset after the traffic lights in the compact chrome), as on web.
+- The owner's own page is not repeated as a tab (owner, 2026-12-16 18:07): the tab row holds only the subpages, on the
+  owner's own page too. The way back to it is its name in the header: on a subpage the last crumb (the tab owner `T`) is
+  a link to `T`'s page (web `lastOpens`, Mac `onCurrent`); on `T`'s own page it is the plain current title.
 
 Owner and limits: one project agent, `macontrol-navigation`, owns this model and `NavHeader` / the sidebar on web and
 Mac; other work never edits them. A page structure change needs no navigation change; if it seems to, that is a
@@ -118,3 +125,17 @@ big title on every level. Rule (web and Mac, `NavHeader`):
 - Only a **top** item's own page (a sidebar root, one crumb) gets the big title. A nested tab owner (Telegram → Бот)
   is already one level down: crumbs «Telegram › Бот» (current bold) plus its own tab row, so the way back is there.
 - The switch animates (title shrinks into the first crumb), reduced motion: no animation.
+
+## Expanded view (full screen) look (owner, 2026-12-16 18:11)
+
+«немає бути чорного фону, або графіт, або скло. чому фулскрін менший того, що є? шапка непропорційна, завеликі відступи.»
+Overrides the global rule «panel solid, size by content capped at 90 %» for this app (and goes to the global
+`ui-architecture` skill through its maintainer):
+- Background: glass like the modals (surface-1 at ~62 % with blur 28 / saturate 1.6), never `--bg-solid` black.
+  Graphite stays the fallback where glass is off.
+- Size: never smaller than the block it came from. On a desktop it covers at least the page content area (the main
+  column), not 90 % of the viewport around it; a phone keeps the whole screen in the safe area.
+- Window head: compact. With no title it is one small row (Collapse only, control size sm, padding no more than the
+  body's), never a tall empty band above the component's own head.
+- Web first as an app shim over umbra-ui's ExpandedView, then the lib; Mac after.
+Status: decided 2026-12-16, not built.
