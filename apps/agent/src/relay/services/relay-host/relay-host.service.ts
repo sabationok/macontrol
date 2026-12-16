@@ -173,7 +173,7 @@ export class RelayHostService implements OnModuleInit, OnModuleDestroy {
   async broadcastRevs() {
     if (!this.isOnline) return;
     const { shell, pages } = await this._modules.buildAll('all');
-    const data: RelayHostBroadcast = { type: 'revs', shell: shell.rev, pages: Object.fromEntries(pages.map((page) => [page.id, page.rev])) };
+    const data: RelayHostBroadcast = { type: 'revs', shell: shell.rev, pages: pages.map((page) => ({ id: page.id, rev: page.rev })) };
     const fingerprint = JSON.stringify(data);
     if (fingerprint === this._lastRevs) return;
     if (!this._fits(data)) return;

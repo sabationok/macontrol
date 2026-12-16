@@ -14,7 +14,7 @@ export type RelayHostReply =
   | { type: 'error'; message: string };
 
 /** host → viewers (`relay:broadcast`): `rev` індексу і кожної сторінки після зміни; viewer перечитує, що тримає. */
-export type RelayHostBroadcast = { type: 'revs'; shell: string; pages: Record<string, string> };
+export type RelayHostBroadcast = { type: 'revs'; shell: string; pages: { id: string; rev: string }[] };
 
 /** Audience квитка viewer-а: його перевіряє агент у `relay:authorize`. */
 export const RELAY_TICKET_AUDIENCE = 'macontrol-agent';

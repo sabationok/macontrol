@@ -101,7 +101,7 @@ export class UiSyncService implements OnModuleInit, OnModuleDestroy {
       const stored = await this._storedRevs();
       this._shellRev = stored?.shell ?? '';
       this._pageRevs.clear();
-      for (const [id, rev] of Object.entries(stored?.pages ?? {})) this._pageRevs.set(id, rev);
+      for (const { id, rev } of stored?.pages ?? []) this._pageRevs.set(id, rev);
       await this._publishLayout();
     });
   }
@@ -116,8 +116,8 @@ export class UiSyncService implements OnModuleInit, OnModuleDestroy {
       const first = results[0];
       if (!first || 'error' in first || typeof first.result !== 'string') return null;
       const revs = JSON.parse(first.result) as Partial<UiStoreRevs> | null;
-      if (typeof revs?.shell !== 'string' || !revs.pages || typeof revs.pages !== 'object'
-        || Array.isArray(revs.pages) || Object.values(revs.pages).some((rev) => typeof rev !== 'string')) return null;
+      if (typeof revs?.shell !== 'string' || !Array.isArray(revs.pages)
+        || revs.pages.some((page) => typeof page?.id !== 'string' || typeof page.rev !== 'string')) return null;
       return { shell: revs.shell, pages: revs.pages };
     } catch {
       return null;
@@ -146,7 +146,7 @@ export class UiSyncService implements OnModuleInit, OnModuleDestroy {
       changed = true;
     }
     if (!changed) return;
-    const revs: UiStoreRevs = { shell: this._shellRev, pages: Object.fromEntries(this._pageRevs) };
+    const revs: UiStoreRevs = { shell: this._shellRev, pages: [...this._pageRevs].map(([id, rev]) => ({ id, rev })) };
     await this._run([
       ['SET', STORE_UI_KEYS.revs, JSON.stringify(revs)],
       this._publish({ type: 'layout.changed', rev: revs.shell }),

@@ -6,7 +6,7 @@ import { WebStoreService } from '../src/web-store/services/web-store.service';
 
 type Command = [string, ...(string | number)[]];
 
-const current = { shell: 'shell-1', pages: { a: 'a-1', b: 'b-1' } };
+const current = { shell: 'shell-1', pages: [{ id: 'a', rev: 'a-1' }, { id: 'b', rev: 'b-1' }] };
 
 function setup(initial: unknown = current) {
   const values = new Map<string, string>();
@@ -71,7 +71,7 @@ test('same stored shell and page revs: only state is written, also after a recon
 });
 
 test('same shell with one stale page updates only that page before notifying clients', async () => {
-  const { service, commands } = setup({ ...current, pages: { a: 'old', b: 'b-1' } });
+  const { service, commands } = setup({ ...current, pages: [{ id: 'a', rev: 'old' }, { id: 'b', rev: 'b-1' }] });
   await service.sync();
   assert.deepEqual(commands, [
     ['GET', 'ui:revs'],
@@ -82,14 +82,14 @@ test('same shell with one stale page updates only that page before notifying cli
 });
 
 test('a removed page is deleted before saving the new revisions', async () => {
-  const { service, commands } = setup({ ...current, pages: { ...current.pages, gone: 'old' } });
+  const { service, commands } = setup({ ...current, pages: [...current.pages, { id: 'gone', rev: 'old' }] });
   await service.sync();
   assert.deepEqual(commands[1], ['DEL', 'ui:page:gone']);
   assert.deepEqual(commands[2], ['SET', 'ui:revs', JSON.stringify(current)]);
 });
 
 test('invalid page revisions invalidate the entire record', async () => {
-  const { service, commands } = setup({ ...current, pages: { a: 'a-1', b: 2 } });
+  const { service, commands } = setup({ ...current, pages: [{ id: 'a', rev: 'a-1' }, { id: 'b', rev: 2 }] });
   await service.sync();
   assert.deepEqual(writes(commands).map((cmd) => cmd[1]), ['ui:page:a', 'ui:page:b', 'ui:shell', 'ui:revs', 'dev:ui:events']);
 });

@@ -28,3 +28,8 @@ test('the mock-worker state fixture has no dotted keys', async () => {
   const state = JSON.parse(readFileSync(join(process.cwd(), 'test', 'fixtures', 'state-mock-worker.json'), 'utf8'));
   assert.doesNotThrow(() => guardDottedKeys(state, 'throw', () => undefined));
 });
+
+test('ui:revs and the relay revs carry dotted page ids as values, never as keys', () => {
+  const revs: import('@macontrol/contracts').UiStoreRevs = { shell: 's', pages: [{ id: 'telegram.bot', rev: '1' }, { id: 'telegram.manager', rev: '2' }] };
+  assert.doesNotThrow(() => guardDottedKeys(JSON.parse(JSON.stringify(revs)), 'throw', () => undefined));
+});
