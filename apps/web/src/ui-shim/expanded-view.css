@@ -1,0 +1,32 @@
+/* TODO(cleanup): moves to umbra-ui ExpandedView. Owner 2026-12-16 18:11, docs/shell-layout-spec.md «Expanded view (full screen) look».
+   Glass like the modals (never --bg-solid black), a panel that covers the page column (right of the sidebar),
+   a compact window head. Phone (<40rem) keeps the lib's whole-screen layout. */
+.u-expanded {
+  background: color-mix(in oklab, var(--surface-1) 62%, transparent);
+  -webkit-backdrop-filter: blur(28px) saturate(1.6);
+  backdrop-filter: blur(28px) saturate(1.6);
+  gap: 8px;
+}
+/* Head: one small row; Collapse at size sm (the lib draws a bigger icon button). */
+.u-expanded > .u-head { min-height: 0; }
+.u-expanded > .u-head .u-icon-btn {
+  width: calc(var(--ui-btn-sm-min) * var(--ui-k));
+  height: calc(var(--ui-btn-sm-min) * var(--ui-k));
+}
+.u-expanded > .u-head .u-icon-btn svg {
+  width: calc(var(--ui-btn-sm-icon) * var(--ui-k));
+  height: calc(var(--ui-btn-sm-icon) * var(--ui-k));
+}
+.u-expanded > .u-head .u-head-start:empty { display: none; }
+.u-expanded > .u-head .u-head-end { margin-left: auto; }
+.u-expanded > .u-head h3 { margin: 0; font-size: var(--fs-lg); font-weight: 600; }
+@media (width >= 40rem) {
+  .u-expanded-scrim { place-items: stretch; padding: 12px 12px 12px calc(var(--sidebar-w, 0px) + 12px); }
+  .u-expanded,
+  .u-expanded:where([data-width=wide]),
+  .u-expanded:where(:not([data-width])) {
+    width: 100%; max-width: none; min-width: 0;
+    height: 100%; max-height: none;
+    padding: 12px 16px 16px;
+  }
+}

@@ -10,6 +10,7 @@ import '../ui-shim/shims.css';
 import '../ui-shim/master-detail.css';
 import '../ui-shim/nav-header.css';
 import '../ui-shim/time-field.css';
+import '../ui-shim/expanded-view.css';
 import { DevBuildIndicator } from '../shell/dev-build-indicator';
 import { GlassBlurBoot } from '../shell/glass-blur';
 import { GLASS_BLUR_BOOT_SCRIPT } from '../shell/web-config';
