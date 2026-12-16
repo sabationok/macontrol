@@ -1,3 +1,4 @@
+// TEMP umbra shim — target: Umbra/Atoms/Primitives
 import SwiftUI
 
 /// Contract values to Umbra values. The server sends structure, the library decides the look.

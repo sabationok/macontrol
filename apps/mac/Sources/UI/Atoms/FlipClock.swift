@@ -1,3 +1,4 @@
+// TEMP umbra shim — target: Umbra/Atoms/FlipClock
 import SwiftUI
 
 /// Port of `FlipText` in umbra-ui `packages/web/src/motion/FlipText.tsx` (`.u-flip`): each digit is a two-half card; a changed one

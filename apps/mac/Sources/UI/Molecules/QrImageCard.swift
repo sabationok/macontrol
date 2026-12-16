@@ -1,3 +1,4 @@
+// TEMP umbra shim — target: Umbra/Molecules/QrImageCard
 // TEMP app shim — target: Umbra `QrCard(value, imageUrl:)` (swift-umbra-lib). TODO(cleanup): upstream it to the lib
 // and delete this file; `QrNode` then calls the lib's card.
 import SwiftUI

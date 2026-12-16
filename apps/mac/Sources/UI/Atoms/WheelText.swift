@@ -1,3 +1,4 @@
+// TEMP umbra shim — target: Umbra/Atoms/WheelText
 import SwiftUI
 
 /// Port of `RollingText` in umbra-ui `packages/web/src/motion/RollingText.tsx` (`.u-wheel`): a changed character turns like an odometer

@@ -1,3 +1,4 @@
+// TEMP umbra shim — target: Umbra/Molecules/MasterDetail
 // TEMP app shim — target: Umbra `MasterDetail(rows:selection:toolbar:detail:)` (swift-umbra-lib). TODO(cleanup):
 // upstream it to the lib with the next batch, then delete this file.
 import SwiftUI

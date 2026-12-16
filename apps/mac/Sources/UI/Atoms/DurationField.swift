@@ -1,3 +1,4 @@
+// TEMP umbra shim — target: Umbra/Atoms/DurationField
 // TEMP app shim — target: Umbra `DurationField` (swift-umbra-lib), as the web's one in use-run-action.tsx.
 // TODO(cleanup): upstream it to the lib with the next batch, then delete this file.
 import SwiftUI

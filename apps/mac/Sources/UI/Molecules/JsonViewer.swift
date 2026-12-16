@@ -1,3 +1,4 @@
+// TEMP umbra shim — target: Umbra/Molecules/JsonViewer
 // TEMP app shim — target: Umbra `JsonViewer(value:)` (swift-umbra-lib). TODO(cleanup): upstream it to the lib with the
 // next batch (the lib takes plain JSON, not the app's `JSONValue`), then delete this file.
 import AppKit
