@@ -79,22 +79,25 @@ table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px
 <li>Шпалера і скло — це фон усієї програми, тому вони в одній секції.</li>
 <li>Таймер лишається на «Вигляді», бо тут лише те, як він виглядає в цьому клієнті. Як довго триває сесія, задає сторінка Awake.</li></ul></div>
 
-<div class="slide"><h2><span class="n">6</span>Пропозиція меню MaControl (заглушка, на рішення)</h2>
+<div class="slide"><h2><span class="n">6</span>Пропозиція меню MaControl, друга версія (заглушка, на рішення)</h2>
 <div class="cols c2"><div class="side">
-<div class="g">Основне</div><div class="it on">Огляд</div><div class="it">Awake</div><div class="it">Сон</div><div class="it">Поруч</div>
-<div class="g">Система</div><div class="it">Монітор</div><div class="it">Процеси</div><div class="it">Порти</div><div class="it">Мережа</div><div class="it">Keepers</div><div class="it">Звук і яскравість</div>
-<div class="g">Керування</div><div class="it">Закрити програми · Знімок екрана · Заблокувати</div>
-<div class="g">Канали і доступ</div><div class="it">Telegram · Підключення · Клієнти · Безпека</div>
-<div class="g">Сповіщення</div><div class="it">Правила й пороги → куди надсилати</div>
-<div class="g">Програма</div><div class="it">Налаштування · Модулі · Дозволи · Debug · Про програму</div>
+<div class="it on">Огляд</div>
+<div class="g">Сон і живлення</div><div class="it">Awake</div><div class="it" style="outline:1px dashed var(--vi)">Sleeper <span class="pill vi">перейменовано з «Сон»</span></div><div class="it" style="outline:1px dashed var(--vi)">Keepers <span class="pill vi">переїжджає з «Система»</span></div>
+<div class="g">Моніторинг</div><div class="it">Монітор системи</div><div class="it">Мережа</div><div class="it">Трафік</div><div class="it">Пам'ять</div><div class="it" style="outline:1px solid var(--ac)">Процеси <span class="pill ac">нове</span></div><div class="it" style="outline:1px solid var(--ac)">Порти <span class="pill ac">нове</span></div>
+<div class="g">Mac</div><div class="it">Медіа — звук і яскравість</div><div class="it" style="outline:1px dashed var(--vi)">Поруч <span class="pill vi">переїжджає з «Основне»</span></div><div class="it" style="outline:1px solid var(--ac)">Керування <span class="pill ac">нове</span> — закрити програми, знімок екрана, заблокувати екран (як Ctrl+Cmd+Q)</div>
+<div class="g" style="outline:1px solid var(--ac)">Месенджери <span class="pill ac">нове</span></div><div class="it" style="outline:1px dashed var(--vi)">Telegram <span class="pill vi">переїжджає з «Канали і доступ»</span></div><div class="it" style="outline:1px solid var(--ac)">Discord <span class="pill ac">нове</span> — коли з'явиться</div>
+<div class="g">Програма</div><div class="it">Налаштування · Плагіни · Дозволи · Підключення · Клієнти · Безпека · Журнал · Debug</div>
+<div class="it" style="opacity:.45;text-decoration:line-through">Група «Основне»</div>
 </div>
 <div><ul>
-<li>Група — це зміст навігації, тому її віддає сервер в індексі маршрутів. Як група виглядає, вирішує застосунок.</li>
-<li>Процеси, порти, знімок екрана, пороги — нові функції з референсу. Їх ще немає.</li>
-<li>Порядок і склад груп — дефолт, який користувач може змінити.</li>
+<li>Кожен пункт меню над «Програмою» — плагін: маленька програма всередині MaControl зі своїми сторінками, налаштуваннями і статистикою. Плагіни групуються за тим, що вони роблять.</li>
+<li>Keepers стоять поруч з Awake і Sleeper, бо показують, хто не дає Mac заснути, тобто працюють з тим самим.</li>
+<li>«Месенджери» — група для всіх ботів: зараз Telegram, згодом Discord і інші. Кожен месенджер — окремий плагін.</li>
+<li>«Програма» — те, що стосується самого MaControl, а не окремого плагіна.</li>
+<li>Групу віддає сервер в індексі маршрутів. Порядок і склад груп — дефолт, який користувач може змінити.</li>
 </ul>
 <div class="q" style="margin-top:14px"><b>Не впевнений</b><ul>
-<li>Куди поставити Awake: в «Основне» або в окрему групу «Живлення і сон» (Awake, Сон, Keepers)? За правилами це налаштування; потрібен лише дефолт.</li>
-<li>Чи «Сповіщення» — окрема група, чи частина Telegram?</li>
+<li>Чи «Поруч» лишається в групі «Mac», чи йде в «Сон і живлення», бо вона блокує Mac, коли ти відходиш?</li>
+<li>Як назвати групу: «Месенджери» чи «Боти»?</li>
 </ul></div></div></div></div>
 </body></html>
