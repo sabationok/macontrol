@@ -104,3 +104,22 @@ Time field keyboard:
 - Endless session: how ∞ is started and shown is decided 2026-12-16 and not built; then the «Додати» / «До» rows get
   a disabled state with the hint «Безстрокова сесія».
 - Closed: chips as a separate `buttons` node versus a row control; resolved by the `choice` control.
+
+## Card order and the plan tabs (owner, 2026-12-16 13:29)
+
+The owner's correction after the tabs placement check moved the timer under the «Період | Час» switch and drew the
+switch as a segmented pill on the left:
+
+- «Період | Час» are **in-page tabs**, not a segmented mode switch: they swap what is set (a duration or a time of
+  day), not how the same content is shown. They stand at the top of the card, **centred, without a background**
+  (the underlined tab row, `NavTabs` / `ChoiceNavTabs`), as the page's inner navigation. More than 5 items or no room
+  → the select, as everywhere.
+- Order in the card: tabs → timer → the active tab's row («Тривалість» or «Час») → «Додати» → start switches →
+  advanced settings → buttons. The timer is the same in both tabs.
+- Contract: `UiTabs.shared?: UiNode[]` — nodes shown under the tab row and above the active tab's children, the same
+  for every tab (the timer here). The tabs placement check stays as it is (tabs first in the section).
+- Look rule for every client: a `tabs` node is drawn as the tab row (centred, no background); a segmented pill is only
+  a mode switch of the same content (period day / week, list / grid). Same on Awake and the sleep timer.
+
+Not done when written: contract field, server order (Awake, Sleeper), web look and `shared`, Mac look and `shared`
+(Mac build only with the owner's yes).
