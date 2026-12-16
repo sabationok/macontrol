@@ -183,6 +183,8 @@ from the branch `dev` only. Decided by the owner, 2026-12-05:
   `pnpm server:preview` / `pnpm dev:web:preview` by hand, check whether the runner already runs them: the same data
   folder and agent port, so a second copy fails, or a session kills the runner's server while freeing the port.
   Without the runner the scripts fall back to ports 47810–47812 and 3219.
+- **preview, home Wi-Fi** (owner, 2026-12-16): `http://<the Mac's LAN IP>:3182` from a phone. It is a `[[router.lan]]`
+  entry in the runner's `runner.toml` pinned to `macontrol-web-preview.localhost`; no login for reads, test data only.
 
 ## Static web first, then the app (owner, 2026-12-15)
 
