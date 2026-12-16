@@ -66,3 +66,4 @@ A row leaves once every column is done and installed.
 | 16.12 | Debug на Mac: переглядач JSON на власному тлі з відступами, кнопки «Копіювати» видно лише при наведенні; у журналі подій фільтри з підписами, відступи як на вебі | — | є | збірка | Mac: `JsonViewer`, `ListLayout`, `MasterDetail`, `SectionNode` (списки окремим блоком); перевірено лише компіляцію. |
 | Expanded view (full screen): glass background like the modals, covers the page column right of the sidebar, compact window head with Collapse at size sm (2026-12-16) | done | waits | no meaning: the bot has no layout |
 | 16.12 | Картка сервера прев'ю коротка: «Прев'ю» і стан (онлайн зелена, не відповідає червона, сервера немає жовта) | — | є | немає змісту | Стейдж прев'ю є лише у вебі. |
+| 16.12 | Порядок меню за замовчуванням як в аппці: чистий сервер (і прев'ю) показує те саме меню | є | — | — | Лише сервер; клієнти показують порядок, що прийшов. |
