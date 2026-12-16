@@ -31,6 +31,7 @@ These override the research below where they differ.
 - **Unsupported widgets are marked and removed.** The app compares the catalog with what it can draw: a kind it does
   not know, an event the server no longer sends or closed for this device, or a data version it does not speak →
   the placed widget shows «більше не підтримується» and the person removes it. Nothing breaks the grid.
+- The general widget rules live in the global `sdui` skill (section «Widgets»); this file keeps only MaControl's specifics.
 - The placement (which widget, which page, where, what size) is the app's own view state, kept in its local
   database; whether it is mirrored to the server per device follows the SDUI storage manifest rule.
 - Not decided yet: the open questions in section 9, and how the shell reaches the server away from home
