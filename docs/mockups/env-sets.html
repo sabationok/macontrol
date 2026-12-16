@@ -1,7 +1,7 @@
-<!doctype html><html lang="uk"><head><meta charset="utf-8"><title>Середовища — макет</title><style>
+<!doctype html><html lang="uk"><head><meta charset="utf-8"><title>Env-набори — макет</title><style>
 :root{--card:#161616;--line:#262626;--mut:#8a8a8a;--acc:#ff9f2e;--new:#3d8bff;--mov:#b46bff;--del:#ff5a4e;--ok:#34c759}
 *{box-sizing:border-box}
-body{margin:0;background:#000;color:#f2f2f2;font:14px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;width:2128px;height:900px;overflow:hidden}
+body{margin:0;background:#000;color:#f2f2f2;font:14px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;width:2128px;height:980px;overflow:hidden}
 .wrap{display:grid;grid-template-columns:repeat(4,500px);gap:24px;padding:28px}
 h1{font-size:19px;margin:0 0 12px}
 h1 small{color:var(--mut);font-size:12px;font-weight:400;margin-left:8px}
@@ -99,50 +99,39 @@ h2:first-of-type{margin-top:4px}
 
 .mono{font:12px ui-monospace,Menlo,monospace;color:#cfd8e3}
 .act{background:rgba(255,159,46,.18);color:var(--acc)}
-.pin{background:#2a2a2a;color:#bbb}
+.ref{font:13px ui-monospace,Menlo,monospace;color:#7aa2ff;background:#16203a;border-radius:6px;padding:6px 8px;display:inline-block;margin-top:6px}
 </style></head><body><div class="wrap">
 
-<div><h1>Сервер · Середовища <small>список</small></h1>
-<div class="card hl-new">
- <div class="row"><div class="t">Локально · ранер<div class="s">dev · змінено 2 ключі</div></div><span class="status act">Активне</span><div class="btn-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1L14.5 3h-5l-.3 2.5a7 7 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 1.7 1l.3 2.5h5l.3-2.5a7 7 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6c.1-.3.1-.7.1-1z"/></svg></div></div>
- <div class="row"><div class="t">Vercel<div class="s">dev · змінено 2 ключі</div></div><span class="gbtn">Зробити активним</span><div class="btn-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1L14.5 3h-5l-.3 2.5a7 7 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 1.7 1l.3 2.5h5l.3-2.5a7 7 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6c.1-.3.1-.7.1-1z"/></svg></div></div>
- <div class="row"><div class="t" style="color:var(--acc)">+ Додати</div></div>
-</div>
-<div class="note">Нова сторінка. Як env-набори в ранері: назва, stage, одне активне на stage. Значення — у модалці з шестерні, як у списку вебів.</div>
-</div>
+<div><h1>Сервер · Середовища <small>сервіси і їх набори</small></h1><h2>QR <span class="mono" style="text-transform:none;letter-spacing:0;color:#7aa2ff">${{ qr.URL }}</span></h2><div class="card"><div class="row"><div class="t"><span class="mono">local_runner</span><div class="s mono">URL = http://qr-service-web-dev.localhost:3173</div></div><span class="status act">за замовчуванням</span><div class="btn-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1L14.5 3h-5l-.3 2.5a7 7 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 1.7 1l.3 2.5h5l.3-2.5a7 7 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6c.1-.3.1-.7.1-1z"/></svg></div></div><div class="row"><div class="t"><span class="mono">vercel</span><div class="s mono">URL = https://qr-coder-srv.vercel.app</div></div><span class="gbtn">За замовчуванням</span><div class="btn-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1L14.5 3h-5l-.3 2.5a7 7 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 1.7 1l.3 2.5h5l.3-2.5a7 7 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6c.1-.3.1-.7.1-1z"/></svg></div></div><div class="row"><div class="t" style="color:var(--acc)">+ Додати набір</div></div></div><h2>Web <span class="mono" style="text-transform:none;letter-spacing:0;color:#7aa2ff">${{ web.URL }}</span></h2><div class="card"><div class="row"><div class="t"><span class="mono">local_runner</span><div class="s mono">URL = http://macontrol-web-dev.localhost:3173</div></div><span class="status act">за замовчуванням</span><div class="btn-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1L14.5 3h-5l-.3 2.5a7 7 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 1.7 1l.3 2.5h5l.3-2.5a7 7 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6c.1-.3.1-.7.1-1z"/></svg></div></div><div class="row"><div class="t"><span class="mono">vercel</span><div class="s mono">URL = https://macontrol-dev.vercel.app</div></div><span class="gbtn">За замовчуванням</span><div class="btn-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1L14.5 3h-5l-.3 2.5a7 7 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 1.7 1l.3 2.5h5l.3-2.5a7 7 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6c.1-.3.1-.7.1-1z"/></svg></div></div><div class="row"><div class="t" style="color:var(--acc)">+ Додати набір</div></div></div><h2>Webhooxy <span class="mono" style="text-transform:none;letter-spacing:0;color:#7aa2ff">${{ webhooxy.URL }}</span></h2><div class="card"><div class="row"><div class="t"><span class="mono">railway_dev</span><div class="s mono">URL = https://webhooks-proxy-dev.up.railway.app</div></div><span class="status act">за замовчуванням</span><div class="btn-ic"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1l2-1.6-2-3.4-2.4 1a7 7 0 0 0-1.7-1L14.5 3h-5l-.3 2.5a7 7 0 0 0-1.7 1l-2.4-1-2 3.4 2 1.6a7 7 0 0 0 0 2l-2 1.6 2 3.4 2.4-1a7 7 0 0 0 1.7 1l.3 2.5h5l.3-2.5a7 7 0 0 0 1.7-1l2.4 1 2-3.4-2-1.6c.1-.3.1-.7.1-1z"/></svg></div></div><div class="row"><div class="t" style="color:var(--acc)">+ Додати набір</div></div></div>
+<div class="note">Нова сторінка. Картка на кожен сервіс, рядки — його набори. Один набір сервісу — за замовчуванням. Синім — референс на набір за замовчуванням.</div></div>
 
-<div><h1>Модалка · Локально · ранер</h1>
-<div class="stage" style="height:640px"><div class="scrim"></div><div class="modal">
- <div class="m-h"><span class="title">Локально · ранер</span><span class="status act">Активне</span><span class="x">✕</span></div>
- <div class="m-sec"><h2>QR</h2><div class="card">
-  <div class="row"><div class="t">Сервіс QR<div class="mono">http://qr-service-web-dev.localhost:3173</div><div class="def">https://qr-coder-srv.vercel.app — за замовчуванням</div></div><span class="gbtn">Скинути</span></div>
+<div><h1>Модалка · qr.local_runner</h1>
+<div class="stage" style="height:560px"><div class="scrim"></div><div class="modal">
+ <div class="m-h"><span class="title mono" style="font-size:15px">qr.local_runner</span><span class="status act">за замовчуванням</span><span class="x">✕</span></div>
+ <div class="m-sec"><h2>Змінні</h2><div class="card">
+  <div class="row"><div class="t"><span class="mono">URL</span><div class="mono">http://qr-service-web-dev.localhost:3173</div><div class="ref">${{ qr.local_runner.URL }}</div></div><span class="gbtn">Копіювати</span></div>
+  <div class="row"><div class="t" style="color:var(--acc)">+ Додати змінну</div></div>
  </div></div>
- <div class="m-sec"><h2>Web UI</h2><div class="card">
-  <div class="row"><div class="t">Адреса вебу<div class="mono">http://macontrol-web-dev.localhost:3173</div><div class="def">за замовчуванням</div></div></div>
- </div></div>
- <div class="m-sec"><h2>Webhooxy</h2><div class="card">
-  <div class="row"><div class="t">Адреса<div class="mono">https://webhooks-proxy-dev.up.railway.app</div><div class="def">за замовчуванням</div></div></div>
- </div></div>
- <div class="m-sec"><h2>Envify</h2><div class="card">
-  <div class="row"><div class="t">Адреса<div class="mono">https://envify-manager.vercel.app</div><div class="def">задано змінною при запуску, тут не змінюється</div></div><span class="status pin">з env</span></div>
+ <div class="m-sec"><h2>Референси</h2><div class="card">
+  <div class="row"><div class="t"><span class="mono">${{ qr.URL }}</span><div class="s">веде сюди, поки цей набір — за замовчуванням</div></div></div>
  </div></div>
  <div class="m-foot"><span class="danger">Видалити</span><span>Перейменувати</span></div>
 </div></div>
-<div class="note">Рядки — ключі, які оголосили модулі у своїх маніфестах, по групах модулів. «з env» — значення задане змінною при запуску, сторінка лише показує.</div>
-</div>
+<div class="note">Значення змінних — у модалці з шестерні. Під кожною змінною — її точний референс, щоб скопіювати.</div></div>
 
-<div><h1>Web UI · Огляд <small>де видно</small></h1>
-<div class="card"><div class="row"><div class="t">Deploy Hub · dev<div class="mono">macontrol-web-dev.localhost:3173</div><div class="s hl-new" style="padding:2px 6px;display:inline-block;margin-top:4px">з середовища «Локально · ранер»<span class="b new">нове</span></div></div><span class="status st-ok">Підключено</span></div></div>
-<h2>Сполучити пристрій</h2>
-<div class="card"><div class="row"><div class="t">QR для входу<div class="s hl-new" style="padding:2px 6px;display:inline-block;margin-top:4px">сервіс QR: «Локально · ранер»<span class="b new">нове</span></div></div></div></div>
-<div class="note">Перемикання середовища одразу міняє адреси в стані: QR, веб, кнопка mini app у боті. Без перезапуску сервера.</div>
+<div><h1>Пристрої · Сполучення <small>де використано</small></h1>
+<div class="card hl-new">
+ <div class="row"><div class="t">Сервіс QR<div class="ref">${{ qr.URL }}</div><div class="def">http://qr-service-web-dev.localhost:3173 — зараз</div></div><span class="seg"><span class="on">qr</span><span>local_runner</span><span>vercel</span></span><span class="b new">нове</span></div>
 </div>
+<h2>Web UI · Огляд</h2>
+<div class="card"><div class="row"><div class="t">Deploy Hub · dev<div class="ref">${{ web.local_runner.URL }}</div><div class="def">закріплено за набором, за замовчуванням не стежить</div></div></div></div>
+<div class="note">Модуль тримає лише референс. «qr» — набір за замовчуванням сервісу; вибір конкретного набору закріплює рядок за ним.</div></div>
 
 <div><h1>Панель</h1>
-<div class="card"><div class="row"><div class="t">Легенда<div class="s">синя рамка + «нове» — з'являється</div></div></div>
-<div class="row"><div class="t">Правило<div class="s">адреса іншого сервісу — значення середовища; за замовчуванням — із модуля; змінна env при запуску — найсильніша</div></div></div>
-<div class="row"><div class="t">Вирішено<div class="s">окрема пара таблиць (набори і значення), не з'єднання: з'єднання — це типи транспорту × провайдери, сервіс QR не транспорт. Секрети тут не зберігаються — лише «задано / не задано».</div></div></div>
-<div class="row"><div class="t">Не впевнений<div class="s">чи «Середовища» — свій пункт сайдбару, чи вкладка в «Налаштування сервера». Значення адрес у макеті — справжні дев-адреси.</div></div></div>
+<div class="card"><div class="row"><div class="t">Легенда<div class="s">синя рамка + «нове» — з'являється; синій моноширинний — референс</div></div></div>
+<div class="row"><div class="t">Правило<div class="s">сервіс → кілька наборів → змінні. ${{ qr.local_runner.URL }} — точний набір, ${{ qr.URL }} — набір за замовчуванням. Змінна env при запуску — найсильніша.</div></div></div>
+<div class="row"><div class="t">Вирішено<div class="s">як у ранері. Сервіс QR — не з'єднання. Секрети — лише «задано / не задано».</div></div></div>
+<div class="row"><div class="t">Не впевнений<div class="s">чи «Середовища» — свій пункт сайдбару, чи вкладка «Налаштування сервера». Адреси — справжні дев-адреси.</div></div></div>
 </div></div>
 
 </div></body></html>

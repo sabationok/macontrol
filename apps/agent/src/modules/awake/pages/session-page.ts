@@ -22,12 +22,12 @@ const SESSION = 'awake.session';
 export function buildSessionPage(ctx: ModuleContext): UiPage {
   const card: SessionCard = AWAKE_CARD;
   const session: UiNode[] = [
-    ...sessionTimerNodes(card),
     planTabsNode(
       'awake',
       { key: 'duration', label: 'Тривалість', icon: { symbol: 'timer', tone: 'accent' }, options: DURATION_OPTIONS, session: true },
       { key: 'draft.until', icon: { symbol: 'clock', tone: 'accent' }, label: 'Не спати до', options: UNTIL_OPTIONS },
     ),
+    ...sessionTimerNodes(card),
     // Видно завжди (owner, 2026-11-28): під час сесії вони діють на «Старт», що її перезапускає.
     ctx.settingNode('draft.start.display.off'),
     ctx.settingNode('draft.start.lock'),

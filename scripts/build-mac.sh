@@ -21,7 +21,7 @@ passport() {
     --name MaControl --variant "Dev" --package "$ROOT/apps/app/package.json" >/dev/null)
 }
 # Two steps: the vendored lib first, as its own module `Umbra` (a static library plus its .swiftmodule), then the app
-# against it. The app sees Umbra only through Sources/Ui/Umbra.swift (`@_exported import Umbra` + the aliases).
+# against it. The app sees Umbra only through Sources/UI/Umbra.swift (`@_exported import Umbra` + the aliases).
 UMBRA="$SRC/Vendor/Umbra"; MOD="$OUT/umbra-module"
 umbra_module() {
   rm -rf "$MOD"; mkdir -p "$MOD"

@@ -1,0 +1,6 @@
+{
+  "item": { "id": "when", "title": "Коли", "control": { "type": "time", "value": "08:30" } },
+  "itemChoice": { "id": "mode", "title": "Режим", "control": { "type": "choice", "options": [{ "id": "a", "label": "A", "action": { "kind": "x" } }] } },
+  "field": { "name": "at", "label": "Час", "kind": "time", "value": "08:30" },
+  "input": { "id": "t", "label": "Час", "module": "m", "key": "k", "kind": "time" }
+}

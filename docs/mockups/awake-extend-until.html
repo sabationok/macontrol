@@ -1,0 +1,142 @@
+<!doctype html><html lang="uk"><head><meta charset="utf-8"><title>Awake: додати час і «До…» — макет</title><style>
+:root{--card:#161616;--line:#262626;--mut:#8a8a8a;--acc:#ff9f2e;--new:#3d8bff;--mov:#b46bff;--del:#ff5a4e;--ok:#34c759}
+*{box-sizing:border-box}
+body{margin:0;background:#000;color:#f2f2f2;font:14px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;width:2128px;height:900px;overflow:hidden}
+.wrap{display:grid;grid-template-columns:repeat(4,500px);gap:24px;padding:28px}
+h1{font-size:19px;margin:0 0 12px}
+h1 small{color:var(--mut);font-size:12px;font-weight:400;margin-left:8px}
+h2{font-size:11px;letter-spacing:.12em;color:var(--mut);margin:18px 0 8px;text-transform:uppercase}
+.card{background:var(--card);border-radius:12px;overflow:hidden;position:relative}
+.row{display:flex;align-items:center;gap:10px;padding:11px 14px;border-top:1px solid var(--line)}
+.row:first-child{border-top:0}
+.t{flex:1;min-width:0}
+.s{color:var(--mut);font-size:12px;margin-top:2px}
+.b{font-size:10px;border-radius:4px;padding:1px 5px;margin-left:6px;color:#fff;vertical-align:middle;white-space:nowrap}
+.new{background:var(--new)}.mov{background:var(--mov)}
+.hl{outline:2px solid var(--new);outline-offset:-2px;border-radius:10px}
+.mv{outline:2px dashed var(--mov);outline-offset:-2px;border-radius:10px}
+.gone{opacity:.4;text-decoration:line-through}
+.note{color:var(--mut);font-size:12px;margin:10px 2px;line-height:1.5}
+.timer{text-align:center;padding:18px 14px 8px}
+.timer .big{font:600 46px ui-monospace,Menlo,monospace;letter-spacing:.02em}
+.timer .cap{color:var(--mut);font-size:12px;margin-top:2px}
+.timer.run .big{color:var(--acc)}
+.seg{display:flex;background:#0b0b0b;border-radius:8px;padding:3px;margin:4px 14px 8px}
+.seg span{flex:1;text-align:center;padding:6px;border-radius:6px;color:#bbb;font-size:12.5px}
+.seg .on{background:#3a3a3a;color:#fff}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border-radius:999px;background:#2a2a2a;padding:6px 12px;font-size:13px;white-space:nowrap}
+.chip.on{background:var(--acc);color:#111;font-weight:600}
+.chip.dis{opacity:.4}
+.tf{display:flex;align-items:center;gap:2px;background:#0b0b0b;border:1px solid #3a3a3a;border-radius:8px;padding:5px 10px;font:600 15px ui-monospace,Menlo,monospace}
+.tf .f{background:#24406e;border-radius:4px;padding:0 2px}
+.tf svg{width:14px;height:14px;stroke:#bbb;fill:none;stroke-width:1.7;margin-right:6px}
+.tg{width:34px;height:20px;border-radius:10px;background:var(--acc);position:relative;flex:none}
+.tg:after{content:"";position:absolute;right:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff}
+.tg.off{background:#3a3a3a}.tg.off:after{right:auto;left:2px}
+.btns{display:flex;gap:8px;padding:12px 14px;border-top:1px solid var(--line)}
+.btns span{flex:1;text-align:center;padding:8px;border-radius:8px;background:#2a2a2a;font-size:13.5px}
+.btns .go{background:var(--acc);color:#111;font-weight:600}
+.btns .stop{background:#3a1c19;color:var(--del)}
+.acc{color:#ccc}
+.pop{background:#1d1d1d;border-radius:14px;box-shadow:0 18px 50px rgba(0,0,0,.7);border:1px solid #2e2e2e;overflow:hidden}
+.pop-h{display:flex;align-items:center;padding:12px 14px 4px}
+.pop-h .title{flex:1;font-weight:600}
+.wheels{display:flex;justify-content:center;align-items:center;gap:10px;padding:8px 0 10px}
+.wh{display:flex;flex-direction:column;align-items:center;gap:6px}
+.wh .o{color:#666;font:500 17px ui-monospace,Menlo,monospace}
+.wh .c{background:#26354d;color:#6ea8ff;border-radius:10px;padding:6px 16px;font:600 38px ui-monospace,Menlo,monospace}
+.wh .c.k{outline:2px solid var(--new);outline-offset:2px}
+.colon{color:#888;font:600 30px ui-monospace,Menlo,monospace}
+.pop-f{display:flex;align-items:center;gap:8px;padding:10px 14px;border-top:1px solid var(--line)}
+.pop-f .s{flex:1;margin:0;font-size:12.5px}
+.pop-f .go{background:var(--new);color:#fff;border-radius:7px;padding:6px 14px;font-size:13px}
+.keys{margin:10px 14px 12px;font-size:12px;color:#b9c7dc;background:#15202f;border-radius:8px;padding:8px 10px;line-height:1.6}
+kbd{font:11px ui-monospace,Menlo,monospace;background:#2a2a2a;border-radius:4px;padding:0 5px;color:#ddd}
+.anchor{position:absolute;right:18px;top:250px;width:300px}
+.panel{background:#0d0d0d;border-radius:12px;padding:14px 16px;line-height:1.55;height:820px;font-size:13px}
+.panel ul{margin:4px 0 10px;padding-left:18px}
+.panel b{color:#fff}
+.panel h2{margin:14px 0 6px}
+.panel h2:first-child{margin-top:0}
+.lg{display:inline-block;width:26px;height:14px;border-radius:4px;vertical-align:middle;margin-right:6px}
+</style></head><body><div class="wrap">
+
+<!-- 1: idle -->
+<div>
+<h1>Awake · Сесія <small>без сесії, вкладка «Час»</small></h1>
+<div class="card">
+  <div class="timer"><div class="big">02:33</div><div class="cap">Старт — до 02:33 · 59 хв</div></div>
+  <div class="seg"><span>Період</span><span class="on">Час</span></div>
+  <div class="row hl"><div class="t">Не спати до<span class="b new">нове поле</span><div class="s">Колесо або клавіатура, хвилина в хвилину</div></div>
+    <div class="tf"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span class="f">02</span>:<span>33</span></div></div>
+  <div class="row gone"><div class="t">Не спати до · список кожні пів години</div><div class="chip">02:30 ▾</div></div>
+  <div class="row"><div class="t">Погасити екран</div><div class="tg off"></div></div>
+  <div class="row"><div class="t">Заблокувати</div><div class="tg off"></div></div>
+  <div class="row acc"><div class="t">› Розширені налаштування</div></div>
+  <div class="btns"><span class="go">Старт</span></div>
+</div>
+<div class="note">Список «кожні пів години» замінює поле часу: те саме налаштування, інший контрол. Клік по полю відкриває колесо (колонка 3), а цифри можна просто набрати.</div>
+</div>
+
+<!-- 2: running -->
+<div>
+<h1>Awake · Сесія <small>сесія йде</small></h1>
+<div class="card">
+  <div class="timer run"><div class="big">29:55</div><div class="cap">Не спить до 02:03</div></div>
+  <div class="row hl"><div class="t">Додати<span class="b new">нове</span></div>
+    <div class="chips"><span class="chip">+15 хв</span><span class="chip">+30 хв</span><span class="chip">+1 г</span><span class="chip">+2 г</span></div></div>
+  <div class="row hl"><div class="t">До<span class="b new">нове</span><div class="s">Нова година кінця цієї сесії</div></div>
+    <div class="tf"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>02</span>:<span>03</span></div></div>
+  <div class="row"><div class="t">Погасити екран</div><div class="tg off"></div></div>
+  <div class="row"><div class="t">Заблокувати</div><div class="tg off"></div></div>
+  <div class="row acc"><div class="t">› Розширені налаштування</div></div>
+  <div class="btns"><span class="stop">Стоп</span><span>Пауза</span></div>
+</div>
+<div class="note">Обидва рядки є лише поки сесія йде або на паузі. На безстроковій сесії (∞) вони сірі з підказкою «Безстрокова сесія». Те саме з'являється в Sleeper («Заснути о»): одна картка сесії на обидва модулі.</div>
+</div>
+
+<!-- 3: picker -->
+<div>
+<h1>Поле часу <small>відкрите колесо</small></h1>
+<div class="pop hl">
+  <div class="pop-h"><div class="title">До</div><div class="tf"><span class="f">02</span>:<span>33</span></div></div>
+  <div class="wheels">
+    <div class="wh"><div class="o">01</div><div class="c k">02</div><div class="o">03</div></div>
+    <div class="colon">:</div>
+    <div class="wh"><div class="o">32</div><div class="c">33</div><div class="o">34</div></div>
+  </div>
+  <div class="pop-f"><div class="s">Сьогодні · 59 хв</div><span class="go">Почати</span></div>
+</div>
+<div class="keys">
+  <b>Колесо:</b> прокрутка мишею або тачпадом по годинах і хвилинах окремо.<br>
+  <b>Клавіатура:</b> цифри друкуються в активне поле, після двох цифр курсор іде на хвилини; <kbd>↑</kbd> <kbd>↓</kbd> на крок, <kbd>Tab</kbd> між полями, <kbd>Enter</kbd> підтвердити, <kbd>Esc</kbd> закрити.<br>
+  <b>Час раніше, ніж зараз</b> — це завтра: підпис «Завтра · 23 г 10 хв».
+</div>
+<div class="note">Кнопка внизу: без сесії «Почати» (старт до цього часу), під час сесії «Змінити». Новий компонент ліби (веб і Mac), не одноразова розмітка.</div>
+</div>
+
+<!-- panel -->
+<div class="panel">
+<h2>Легенда</h2>
+<div><span class="lg" style="outline:2px solid var(--new);outline-offset:-2px"></span>нове</div>
+<div><span class="lg" style="background:#333;opacity:.4"></span><s>прибирається</s></div>
+<h2>Правило</h2>
+Ідея з Vorssaint: під час сесії час додається одним кліком, кінець ставиться точною годиною. Підписи не повторюють контекст: «Додати», «До».
+<h2>Вирішено</h2>
+<ul>
+<li>Кроки: +15 хв, +30 хв, +1 г, +2 г.</li>
+<li>Час рахує сервер: кліки лише шлють «додати N хв» або «кінець о ГГ:ХХ». Нова година — завжди наступна така (сьогодні або завтра).</li>
+<li>Пауза: «Додати» збільшує залишок.</li>
+<li>Поле часу — новий компонент ліби (веб і Mac); список на 48 пунктів іде.</li>
+<li>Порядок: сервер і веб, потім Mac — після перебудови папок аппки.</li>
+</ul>
+<h2>Не впевнений</h2>
+<ul>
+<li>Чи потрібні «Додати» і «До» ще в меню Dock і в Telegram-боті (зараз лише на сторінці).</li>
+<li>Чи лишити вкладку «Період» як є (чіпи 15 хв … ∞) — так, без змін.</li>
+</ul>
+<div class="note">Значення на макеті — приклад.</div>
+</div>
+
+</div></body></html>

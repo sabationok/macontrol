@@ -44,16 +44,7 @@ export function buildTelegramNotificationsPage(ctx: ModulePagesContext, sources:
     children: [{
       id: 'events',
       type: 'section',
-      children: [
-        drillListNode('events.sources', items, { scope: 'web' }),
-        {
-          id: 'events.tabs',
-          type: 'tabs',
-          scope: 'mac',
-          sticky: true,
-          tabs: items.map(({ title, ...item }) => ({ ...item, label: title })),
-        },
-      ],
+      children: [drillListNode('events.sources', items)],
     }],
   };
 }

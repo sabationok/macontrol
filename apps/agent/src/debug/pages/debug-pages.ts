@@ -82,23 +82,17 @@ export function buildDebugPages(): UiPage[] {
     ], 'Огляд'),
     page(DEBUG_PAGES.state, 'Стейт', [
       {
-        type: 'section',
-        id: 'view',
-        children: [
-          // Веб бачить свою копію: саме те, що сервер йому надіслав. Mac — ще й те, що отримують інші аудиторії.
-          json('self.web', { scope: 'web', source: 'state' }),
-          {
-            type: 'tabs',
-            id: 'clients',
-            scope: 'mac',
-            tabs: [
-              { id: 'self', label: 'Цей клієнт', children: [json('self.mac', { source: 'state' })] },
-              { id: 'local', label: 'Web UI', children: [json('local', { empty: 'Зʼявиться, поки йде запис', data: { source: debugDataSource(DEBUG_DATA.audiencesLocal) } })] },
-              { id: 'all', label: 'Vercel', children: [json('all', { empty: 'Зʼявиться, поки йде запис', data: { source: debugDataSource(DEBUG_DATA.audiencesAll) } })] },
-            ],
-          },
+        type: 'tabs',
+        id: 'clients',
+        scope: 'mac',
+        tabs: [
+          { id: 'self', label: 'Цей клієнт', children: [json('self.mac', { source: 'state' })] },
+          { id: 'local', label: 'Web UI', children: [json('local', { empty: 'Зʼявиться, поки йде запис', data: { source: debugDataSource(DEBUG_DATA.audiencesLocal) } })] },
+          { id: 'all', label: 'Vercel', children: [json('all', { empty: 'Зʼявиться, поки йде запис', data: { source: debugDataSource(DEBUG_DATA.audiencesAll) } })] },
         ],
       },
+      // Дані інших аудиторій доступні лише на Mac.
+      json('self.web', { scope: 'web', source: 'state' }),
     ]),
     page(DEBUG_PAGES.pages, 'Сторінки', [
       {
