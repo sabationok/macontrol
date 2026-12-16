@@ -197,7 +197,7 @@ function AppContentNode({ node }: { node: UiJson }) {
       views={views}
       view={view}
       onViewChange={setView}
-      end={levels ? <JsonLevelSwitch items={levels.items} level={level} onChange={setLevel} /> : undefined}
+      top={levels ? <JsonLevelSwitch items={levels.items} level={level} onChange={setLevel} /> : undefined}
       note={note}
       textScale={textScale}
       onTextScaleChange={setTextScale}

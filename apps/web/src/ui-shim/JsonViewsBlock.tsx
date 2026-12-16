@@ -17,7 +17,7 @@ const STEP = 10;
 
 /**
  * Блок JSON, як `JsonBlock` з бібліотеки, але з довільним списком видів («Дерево | Індекс | Текст») і окремим
- * перемикачем (`end`, напр. рівня показу). Вид `text` — сирий JSON значення `values.tree`, решта — дерево свого значення.
+ * перемикачем рівня (`top`, рядок над шапкою). Вид `text` — сирий JSON значення `values.tree`, решта — дерево свого значення.
  * Вибраний вид і пошук — стан переглядача (`view` вирішує викликач).
  */
 export function JsonViewsBlock({
@@ -26,6 +26,7 @@ export function JsonViewsBlock({
   view,
   onViewChange,
   end,
+  top,
   note,
   textScale,
   onTextScaleChange,
@@ -37,6 +38,8 @@ export function JsonViewsBlock({
   view: string;
   onViewChange: (view: string) => void;
   end?: ReactNode;
+  /** Рядок над шапкою блока: зміна секції, на всю ширину. */
+  top?: ReactNode;
   /** Рядок над переглядачем (прогрес довантаження). */
   note?: ReactNode;
   textScale: number;
@@ -63,9 +66,17 @@ export function JsonViewsBlock({
       labels={{ empty: labels.empty, noPath: labels.noPath, copyValue: labels.copyValue, copyPath: labels.copyPath, loading: labels.loading, loadFailed: labels.loadFailed, retry: labels.retry }}
     />
   );
-  if (value == null) return viewer;
+  if (value == null)
+    return (
+      <>
+        {top}
+        {viewer}
+      </>
+    );
   return (
-    <BlockLayout
+    <>
+      {top}
+      <BlockLayout
       start={<SearchInput value={draft} onChange={setDraft} onSearch={setPath} onClear={() => setPath('')} placeholder={labels.path} labels={{ search: labels.search, clear: labels.clear }} />}
       end={end}
       menu={[
@@ -99,13 +110,14 @@ export function JsonViewsBlock({
       menuLabel={labels.settings}
       labels={{ fullScreen: labels.fullScreen, collapse: labels.collapse }}
     >
-      {note}
-      {viewer}
-    </BlockLayout>
+        {note}
+        {viewer}
+      </BlockLayout>
+    </>
   );
 }
 
-/** Перемикач рівня показу для `end` блока. */
+/** Перемикач рівня показу: окремий рядок над шапкою, на всю ширину. */
 export function JsonLevelSwitch({ items, level, onChange }: { items: JsonViewOption[]; level: string; onChange: (level: string) => void }) {
-  return <Segmented value={level} options={items.map((item) => ({ value: item.id, label: item.label }))} onChange={onChange} />;
+  return <Segmented value={level} options={items.map((item) => ({ value: item.id, label: item.label }))} width="fill" onChange={onChange} />;
 }

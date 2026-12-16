@@ -32,9 +32,9 @@ struct JsonViewer: View {
             let shown = isIndex ? JsonViewer.matching(indexValue ?? value, needle) : JsonViewer.at(value, path)
             let raw = current == "text" || current == "raw"
             VStack(alignment: .leading, spacing: 10) {
+                if let level { ChoiceSwitch(fill: true, selection: level, options: levels ?? []) }
                 HStack(spacing: 8) {
                     SearchField(text: $query, placeholder: isIndex ? "Ідентифікатор" : "Шлях: awake.session")
-                    if let level { ChoiceSwitch(fill: false, selection: level, options: levels ?? []) }
                     ChoiceSwitch(fill: false, selection: modeBinding, options: views ?? [Option("tree", "Дерево"), Option("text", "Текст")])
                     IconButton("doc.on.doc", label: "Копіювати JSON") { JsonViewer.copy(shown.map(JsonViewer.text) ?? "") }
                 }
@@ -60,9 +60,12 @@ struct JsonViewer: View {
                 }
             }
         } else {
-            Text(empty).font(Umbra.Font.sm).foregroundStyle(theme.palette.fg3)
-                .padding(.horizontal, 14).padding(.vertical, 12)
-                .frame(maxWidth: .infinity, alignment: .topLeading)
+            VStack(alignment: .leading, spacing: 10) {
+                if let level { ChoiceSwitch(fill: true, selection: level, options: levels ?? []) }
+                Text(empty).font(Umbra.Font.sm).foregroundStyle(theme.palette.fg3)
+                    .padding(.horizontal, 14).padding(.vertical, 12)
+                    .frame(maxWidth: .infinity, alignment: .topLeading)
+            }
         }
     }
 
