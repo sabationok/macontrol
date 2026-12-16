@@ -37,6 +37,7 @@ import { ChevronRight, CloudOff, ExternalLink, Inbox, Settings, X } from 'lucide
 import { CopyValue } from '@/ui-shim/CopyValue';
 import { DrillList } from '@/ui-shim/DrillList';
 import { Donut } from '@/ui-shim/Donut';
+import { TimeField } from '@/ui-shim/TimeField';
 import { EmptyState } from '@/ui-shim/EmptyState';
 import { IconLink } from '@/ui-shim/IconLink';
 import { memo, useEffect, useState, useMemo, type MouseEvent } from 'react';
@@ -494,6 +495,7 @@ function ControlView({ id, control, label }: { id: string; control: UiControl; l
   switch (control.type) {
     case 'switch': return <SwitchControl id={id} control={control} label={label} />;
     case 'select': return <SelectControl id={id} control={control} label={label} />;
+    case 'time': return <TimeControl id={id} control={control} label={label} />;
     case 'slider': return <SliderControl control={control} label={label} />;
     case 'button': return <NodeButton button={control.button} size="sm" />;
   }
@@ -536,6 +538,33 @@ function SelectControl({ id, control, label }: { id: string; control: Extract<Ui
       options={control.options}
       disabled={control.disabled || busy}
       onChange={(next) => {
+        if (isSessionTarget(control.setting)) return setSessionDraft(control.setting, next);
+        if (control.setting) return void send({ type: 'setting', change: { ...control.setting, value: next } }, label);
+        runtime.setLocal(id, next);
+        if (!control.action) return;
+        void send({ type: 'action', action: { ...control.action, params: { ...control.action.params, value: next } } }, label);
+      }}
+    />
+  );
+}
+
+/**
+ * Час `HH:MM`: значення зі стейту (`setting`) або з вузла. Підтвердження: рядок сесії лише міняє чернетку, інше
+ * налаштування пишеться, дія отримує `params.value`. Рахунок часу — на сервері, клієнт показує лише підпис у полі.
+ */
+function TimeControl({ id, control, label }: { id: string; control: Extract<UiControl, { type: 'time' }>; label: string }) {
+  const runtime = useRuntime();
+  const { send, busy } = useBusySend();
+  const server = control.setting ? runtime.setting(control.setting.module, control.setting.key, control.value ?? '') : runtime.local(id, control.value ?? '');
+  const value = useSessionDraft(control.setting, server);
+  return (
+    <TimeField
+      value={String(value) || undefined}
+      disabled={control.disabled || busy}
+      hint={control.hint}
+      title={label}
+      confirmLabel={control.confirmLabel}
+      onConfirm={(next) => {
         if (isSessionTarget(control.setting)) return setSessionDraft(control.setting, next);
         if (control.setting) return void send({ type: 'setting', change: { ...control.setting, value: next } }, label);
         runtime.setLocal(id, next);
@@ -716,6 +745,9 @@ function InputNode({ node }: { node: UiInput }) {
         {error || node.hint ? <span className="u-row-hint" data-error={error ? 'true' : undefined}>{error ?? node.hint}</span> : null}
       </div>
       <div className="u-row-control u-input-control">
+        {node.kind === 'time' ? (
+          <TimeField value={saved || undefined} disabled={node.disabled || busy} title={node.label} confirmLabel="Зберегти" onConfirm={(next) => void send({ type: 'setting', change: { module: node.module, key: node.key, value: next } }, node.label)} />
+        ) : (
         <input
           id={id}
           className="u-input"
@@ -735,6 +767,7 @@ function InputNode({ node }: { node: UiInput }) {
             if (event.key === 'Escape') setDraft(null);
           }}
         />
+        )}
         {node.unit ? <span className="u-input-unit">{node.unit}</span> : null}
       </div>
     </div>
