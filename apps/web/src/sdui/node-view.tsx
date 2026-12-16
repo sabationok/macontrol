@@ -45,7 +45,7 @@ import { memo, useEffect, useState, useMemo, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Notice } from '@/ui-shim/Notice';
 import { findSymbolIcon } from '@/lib/icons';
-import { Accordion, Badge, Button, ChartBlock, Chip, Dot, DotMenu, FlipText, IconButton, JsonBlock, LinkButton, ListLayout, RollingText, Select, Slider, Lockable, SectionHint, Spinner, Switch, SymbolIcon, toneStyle, toneVar, type ChartView, type ListFilter, type MenuEntry, type SortField, type SortKey } from '@sabationok/umbra-ui';
+import { Accordion, Badge, Button, ChartBlock, Chip, Dot, DotMenu, FlipText, IconButton, LinkButton, ListLayout, RollingText, Select, Slider, Lockable, SectionHint, Spinner, Switch, SymbolIcon, toneStyle, toneVar, type ChartView, type ListFilter, type MenuEntry, type SortField, type SortKey } from '@sabationok/umbra-ui';
 import { Modal } from '@/ui-shim/Modal';
 import { MasterDetail } from '@/ui-shim/MasterDetail';
 import { Picker } from '@/ui-shim/Picker';
