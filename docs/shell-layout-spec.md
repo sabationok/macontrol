@@ -81,6 +81,8 @@ Model (one pure function, `navOf(path)`, the same on web and Mac; covered by uni
   desktop sidebar, the phone drawer and the Mac.
 - Sidebar background is graphite, not near-black (owner, 2026-12-16 17:13): the sidebar and the drawer use a graphite
   surface token of the lib (dark theme ≈ `--surface-2`), one level lighter than the page, on web and Mac alike.
+- Drawer on a phone is glass (owner 2026-12-16 17:27): the same glass recipe as the modals, graphite at their alpha, the
+  page shows through blurred. The desktop sidebar stays solid graphite. Web only for now.
 - Tab targets ≥ 44 px on a phone (owner 2026-12-16 17:15): a navigation tab stays as it looks, its tap area reaches
   the whole label plus about 12 px each side and 8 px up and down (40 px on desktop). The sidebar column keeps the server
   status note and the build label pinned at the bottom; only the menu between the host card and them scrolls.

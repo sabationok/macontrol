@@ -142,8 +142,11 @@
        ховає свої панелі, і тоді картка Mac угорі й банер статусу внизу ховались за ними. */
     height: auto; overscroll-behavior: contain;
     transform: translateX(-100%); transition: transform .2s ease;
-    /* Суцільний колір сторінки: її тінт поверх --bg-solid (прозорі тінти фото-тла не пропускають чорне). */
-    background: linear-gradient(var(--window-tint), var(--window-tint)), var(--bg-solid);
+    /* Скляне меню (owner, 2026-12-16 17:27): графіт і рецепт скла модальних вікон (ui-shim/modal.css), сторінка
+       проглядає розмитою. Суцільного фону під ним немає, інакше скла не видно. */
+    background: color-mix(in oklab, var(--surface-2) 62%, transparent);
+    -webkit-backdrop-filter: blur(28px) saturate(1.6);
+    backdrop-filter: blur(28px) saturate(1.6);
   }
   /* Відкрите меню: сторінка під ним не скролиться (і браузер не смикає свої панелі). */
   html:has(.s-app[data-drawer]), html:has(.s-app[data-drawer]) body { overflow: hidden; overscroll-behavior: none; }
