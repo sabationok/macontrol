@@ -1,5 +1,5 @@
 /* TODO(cleanup): moves to umbra-ui ExpandedView. Owner 2026-12-16 18:11, docs/shell-layout-spec.md «Expanded view (full screen) look».
-   Glass like the modals (never --bg-solid black), a panel that covers the page column (right of the sidebar),
+   Glass like the modals (never --bg-solid black), a panel over the whole app like the modals (owner 2026-12-16 19:50),
    a compact window head. Phone (<40rem) keeps the lib's whole-screen layout. */
 .u-expanded {
   background: color-mix(in oklab, var(--surface-1) 62%, transparent);
@@ -21,7 +21,7 @@
 .u-expanded > .u-head .u-head-end { margin-left: auto; }
 .u-expanded > .u-head h3 { margin: 0; font-size: var(--fs-lg); font-weight: 600; }
 @media (width >= 40rem) {
-  .u-expanded-scrim { place-items: stretch; padding: 12px 12px 12px calc(var(--sidebar-w, 0px) + 12px); }
+  .u-expanded-scrim { place-items: stretch; padding: 12px; }
   .u-expanded,
   .u-expanded:where([data-width=wide]),
   .u-expanded:where(:not([data-width])) {
