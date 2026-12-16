@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><title>Трафік: ліміт мережі — макет</title>
+<style>
+:root{--line:#262626;--mut:#8a8a8a;--acc:#ff9f2e;--new:#3d8bff;--mov:#b46bff;--green:#30d158;--org:#ff9f0a}
+*{box-sizing:border-box}body{margin:0;background:#000;color:#f2f2f2;font:14px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;width:1700px}
+.wrap{display:grid;grid-template-columns:560px 560px 480px;gap:24px;padding:28px}
+.cap{font-size:12px;letter-spacing:.1em;color:var(--mut);text-transform:uppercase;margin:0 0 10px}
+.page{background:#0b0b0b;border-radius:14px;padding:16px}
+.crumbs{font-size:12px;color:var(--mut);margin-bottom:6px}.crumbs b{color:#fff}
+.tabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin-bottom:14px}.tabs span{padding:8px 0;color:var(--mut)}.tabs .on{color:#fff;border-bottom:2px solid var(--acc)}
+.sec{margin:14px 0 4px;font-size:12px;color:var(--mut);letter-spacing:.06em;text-transform:uppercase;display:flex;justify-content:space-between}
+.sec .add{color:var(--acc);text-transform:none;letter-spacing:0}
+.card{background:#161616;border-radius:12px}
+.row{display:flex;justify-content:space-between;align-items:center;padding:11px 14px;border-top:1px solid var(--line);color:#ddd}.card>.row:first-child,.card>div:first-child .row{border-top:0}
+.sel{background:#232323;border-radius:7px;padding:4px 10px;color:#fff;font-size:13px}
+.bar{padding:4px 14px 12px}.bar .t{display:flex;justify-content:space-between;font-size:12px;color:var(--mut);margin-bottom:5px}
+.track{height:6px;border-radius:3px;background:#2a2a2a}.fill{height:6px;border-radius:3px}
+.foot{font-size:12px;color:var(--mut);margin:6px 2px 0;line-height:1.45}
+.b{font-size:10px;border-radius:4px;padding:1px 5px;margin-left:6px;color:#fff;font-weight:500;vertical-align:middle}.new{background:var(--new)}
+.hl-new{outline:2px solid var(--new);outline-offset:-2px;border-radius:12px}
+.note{color:var(--mut);font-size:12px;margin:10px 2px 0;line-height:1.5}
+.panel{background:#0d0d0d;border-radius:12px;padding:14px 16px;line-height:1.55;font-size:13px}.panel ul{margin:4px 0 10px;padding-left:18px}.panel b{color:#fff}
+.panel h3{font-size:11px;letter-spacing:.12em;color:var(--mut);margin:14px 0 6px;text-transform:uppercase}
+.dim{color:#666}
+</style></head><body><div class="wrap">
+
+<div>
+ <p class="cap">Трафік · мережа «iPhone Віталія»</p>
+ <div class="page">
+  <div class="crumbs">Трафік › Мережі › <b>iPhone Віталія</b></div>
+  <div class="sec">Що це за мережа</div>
+  <div class="card"><div class="row">Назва<span class="sel">iPhone Віталія</span></div><div class="row">Вид<span class="sel">Хотспот</span></div><div class="row">Вартість<span class="sel">Авто · дорога</span></div></div>
+  <div class="hl-new" style="margin-top:14px;padding:2px">
+   <div class="sec" style="margin-top:6px;padding:0 4px">Ліміт <span class="b new">нове</span></div>
+   <div class="card">
+    <div class="row">Період<span class="sel">На місяць ▾</span></div>
+    <div class="row">Розмір<span class="sel">10 ГБ ▾</span></div>
+    <div class="bar"><div class="t"><span>Використано</span><span>6,2 ГБ з 10 ГБ</span></div><div class="track"><div class="fill" style="width:62%;background:var(--green)"></div></div></div>
+   </div>
+   <p class="foot" style="padding:0 4px 4px">Рахується лише інтернет у цій мережі. «Без ліміту» знімає ліміт.</p>
+  </div>
+  <div class="sec">Як я її впізнаю</div>
+  <div class="card"><div class="row">MAC роутера<span class="dim">aa:bb:••:••</span></div><div class="row">Назви Wi-Fi<span class="dim">iPhone (Vitalii)</span></div></div>
+ </div>
+ <p class="note">На сторінці мережі з'являється розділ «Ліміт» після «Що це за мережа»: період, розмір і смуга використання за поточний період.</p>
+</div>
+
+<div>
+ <p class="cap">Трафік · Ліміти</p>
+ <div class="page">
+  <div class="crumbs">Трафік › <b>Ліміти</b></div>
+  <div class="sec">Економ-режим</div>
+  <div class="card"><div class="row">Економ-режим<span class="sel">Увімк.</span></div><div class="row">Вмикати<span class="sel">На дорогих мережах</span></div></div>
+  <div class="sec">Ліміт дорогих мереж</div>
+  <div class="card"><div class="row">Ліміт на день<span class="sel">1 ГБ / день</span></div>
+   <div class="bar"><div class="t"><span>Сьогодні</span><span>310 МБ з 1 ГБ</span></div><div class="track"><div class="fill" style="width:30%;background:var(--green)"></div></div></div></div>
+  <div class="hl-new" style="margin-top:14px;padding:2px">
+   <div class="sec" style="margin-top:6px;padding:0 4px"><span>Мережі <span class="b new">нове</span></span><span class="add">＋ Додати ліміт</span></div>
+   <div class="card">
+    <div class="row">iPhone Віталія<span class="sel">10 ГБ / місяць ▾</span></div>
+    <div class="bar"><div class="t"><span>Цього місяця</span><span>6,2 ГБ з 10 ГБ</span></div><div class="track"><div class="fill" style="width:62%;background:var(--green)"></div></div></div>
+    <div class="row">Кав'ярня Wi-Fi<span class="sel">500 МБ / день ▾</span></div>
+    <div class="bar"><div class="t"><span>Сьогодні</span><span>430 МБ з 500 МБ</span></div><div class="track"><div class="fill" style="width:86%;background:var(--org)"></div></div></div>
+   </div>
+   <p class="foot" style="padding:0 4px 4px">Ліміт окремої мережі. Діє разом із лімітом дорогих мереж: спрацьовує суворіший.</p>
+  </div>
+  <div class="sec">Ліміти програм</div>
+  <div class="card"><div class="row">Dropbox<span class="sel">500 МБ / день</span></div></div>
+ </div>
+ <p class="note">Новий розділ «Мережі» між лімітом дорогих мереж і лімітами програм. «Додати ліміт» відкриває форму: мережа зі списку відомих, розмір, період.</p>
+</div>
+
+<div class="panel">
+ <h3>Легенда</h3>
+ <ul><li><span class="b new" style="margin:0">нове</span> — з'являється</li></ul>
+ <h3>Правило</h3>
+ Ліміт мережі належить мережі: задається на її сторінці, зібраний список — на «Лімітах». Період — налаштування з типовим «На день».
+ <h3>Як рахується</h3>
+ <ul><li>Окремий лічильник на кожну мережу, лише інтернет.</li><li>Попередження й сповіщення — як в інших лімітів.</li><li>Пауза програм і далі чекає на воркер.</li></ul>
+ <h3>Не впевнений</h3>
+ <ul><li>Місячний ліміт скидається першого числа чи в день, який ти вибереш (день оплати тарифу)?</li><li>Чи потрібен ліміт програми всередині однієї мережі, чи досить окремо мереж і програм?</li></ul>
+ <p class="dim">Назви мереж і цифри — заглушки.</p>
+</div>
+
+</div></body></html>
