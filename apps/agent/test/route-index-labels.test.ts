@@ -227,3 +227,12 @@ test('server banners follow page visibility in full state and patches', async ()
   }
   assert.deepEqual(diffState(source, source.slice(1), 'server.banners'), [{ path: 'server.banners', value: source.slice(1) }]);
 });
+
+test('Awake and Sleeper session pages carry the «Додати» and «До» rows and a time plan field', async () => {
+  const { pages } = await routeRegistry().buildAll('web');
+  for (const module of ['awake', 'sleep']) {
+    const text = JSON.stringify(pages.filter(({ id }) => id === module || id.startsWith(`${module}.`)).map(({ nodes }) => nodes));
+    for (const id of ['add', 'add.chips', 'until']) assert.ok(text.includes(`.${id}","parentId"`), `${module}: ${id}`);
+    assert.ok(text.includes('"control":{"type":"time","setting":{"module":"' + module + '","key":"draft.until"}}'), `${module}: plan time field`);
+  }
+});

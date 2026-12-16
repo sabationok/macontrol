@@ -50,7 +50,7 @@
           "battery": { "dim": false }
         }
       },
-      "view": { "card": "session", "plan": { "seconds": 7200 }, "start": "none", "blocked": null, "powerNow": "від батареї", "settings": { "duration": { "hint": "2 год — за замовчуванням" } }, "summary": {} },
+      "view": { "card": "session", "plan": { "seconds": 7200 }, "start": "none", "blocked": null, "endAt": null, "powerNow": "від батареї", "settings": { "duration": { "hint": "2 год — за замовчуванням" } }, "summary": {} },
       "history": [],
       "log": []
     },
@@ -58,7 +58,7 @@
       "settings": { "minutes": 30, "fadeSound": true, "sleepOnBattery": { "ac": false, "battery": true }, "sleepOnHeat": { "ac": true, "battery": true } },
       "draft": { "mode": "duration", "until": null, "settings": { "minutes": 30, "fadeSound": true, "sleepOnBattery": { "ac": false, "battery": true }, "sleepOnHeat": { "ac": true, "battery": true } } },
       "session": null,
-      "view": { "card": "idle", "plan": { "seconds": 1800 }, "start": "enabled", "blocked": null, "settings": {}, "summary": {} },
+      "view": { "card": "idle", "plan": { "seconds": 1800 }, "start": "enabled", "blocked": null, "endAt": null, "settings": {}, "summary": {} },
       "history": [],
       "log": []
     },

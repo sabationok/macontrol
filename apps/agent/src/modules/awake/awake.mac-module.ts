@@ -18,6 +18,7 @@ import { awakeDockMenu } from './helpers/awake-dock-menu';
 import { awakeStatus } from './helpers/awake-status';
 import { PowerSwitchTracker, powerNowLive } from './helpers/power-now';
 import { sessionCardLive, sessionPlan } from '../helpers/session-card';
+import { sessionEndClock } from '../../mac-sessions/helpers/format-clock';
 import { AWAKE_CHANGES } from './constants/awake-guard-changes';
 import { AWAKE_SETTINGS } from './constants/awake-settings';
 import { LOG_QUERY_LIMIT, TRACKING_HISTORY_LIMIT } from './constants/session-limits';
@@ -104,7 +105,7 @@ export class AwakeMacModule implements MacModule, OnModuleInit, OnModuleDestroy 
     const plan = sessionPlan(ctx, () => ctx.sessionSetting<number>('duration') * 60);
     const since = ctx.mac ? this._powerSwitch.observe(ctx.mac.power, new Date()) : null;
     return {
-      ...sessionCardLive(ctx.mac !== null, ctx.session() !== null || Boolean(ctx.mac?.active), plan, ctx.missingPermission('sleepControl')),
+      ...sessionCardLive(ctx.mac !== null, ctx.session() !== null || Boolean(ctx.mac?.active), plan, ctx.missingPermission('sleepControl'), sessionEndClock(ctx.session(), new Date())),
       ...powerNowLive(ctx.mac, since),
     };
   }

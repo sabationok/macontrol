@@ -69,6 +69,8 @@ export interface SessionViewBase {
   plan: SessionPlan | null;
   start: SessionStartState;
   blocked: string | null;
+  /** Кінець сесії `HH:MM` за годинником сервера (поле «До»); без сесії null. */
+  endAt: string | null;
   /** Підказки під рядками налаштувань: `view.settings.<key>.hint`. */
   settings: Record<string, SettingsTree>;
 }
