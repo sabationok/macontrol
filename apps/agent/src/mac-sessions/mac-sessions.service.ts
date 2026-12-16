@@ -41,8 +41,9 @@ import { AWAKE_CHANGES } from '../modules/awake/constants/awake-guard-changes';
 import { SLEEP_CHANGES } from '../modules/sleep/constants/sleep-guard-changes';
 import { durationSeconds } from './helpers/duration-seconds';
 import { guardReasonText } from './helpers/guard-reason-text';
-import { isEndless } from './helpers/is-endless';
 import { nextOccurrence } from './helpers/next-occurrence';
+import { EndAtSessionDto } from './dto/end-at-session.dto';
+import { ExtendSessionDto } from './dto/extend-session.dto';
 import type { AwakeSession, SessionCommon, SessionOverrides, SleepRestoreResult, SleeperSession, StateNoticeEntry } from './types/mac-session.types';
 
 /** Сесія скрипта `awake` з термінала: її сон сервер не чіпає. */
@@ -309,14 +310,13 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy, Module
 
   // MARK: зміна часу сесії
 
-  extend(module: string, minutes: number, source: ModuleSource) {
-    return this._serial(() => this._extend(module, minutes, source));
+  /** Хибні хвилини — `INVALID_VALUE` одразу, до черги: черга ковтає помилки команд. */
+  async extend(module: string, minutes: number, source: ModuleSource) {
+    const dto = ExtendSessionDto.parse({ minutes });
+    return this._serial(() => this._extend(module, dto.minutes, source));
   }
 
   private _extend(module: string, minutes: number, source: ModuleSource) {
-    if (![15, 30, 60, 120].includes(minutes)) {
-      return this._log(`⏱ ${moduleTitle(module)}: можна додати лише 15, 30, 60 або 120 хв`);
-    }
     const session = this._sessionForTimeChange(module);
     if (!session) return;
 
@@ -329,14 +329,16 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy, Module
     this._publish();
   }
 
-  setEndAt(module: string, hhmm: string, source: ModuleSource) {
-    return this._serial(() => this._setEndAt(module, hhmm, source));
+  /** Хибний час — `INVALID_VALUE` одразу, до черги: черга ковтає помилки команд. */
+  async setEndAt(module: string, hhmm: string, source: ModuleSource) {
+    const dto = EndAtSessionDto.parse({ value: hhmm });
+    return this._serial(() => this._setEndAt(module, dto.value, source));
   }
 
   private _setEndAt(module: string, hhmm: string, source: ModuleSource) {
     const now = new Date();
-    const target = nextOccurrence(hhmm, now);
-    if (!target) return this._log(`⏱ ${moduleTitle(module)}: введіть час у форматі HH:MM`);
+    // Формат перевірив `EndAtSessionDto`, тож час є; `nextOccurrence` дає момент у (зараз, зараз + 24 год].
+    const target = nextOccurrence(hhmm, now)!;
     const session = this._sessionForTimeChange(module);
     if (!session) return;
 
@@ -350,10 +352,6 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy, Module
     const session = this._sessionOf(module);
     if (!session) {
       this._log(`⏱ ${moduleTitle(module)}: немає сесії для зміни часу`);
-      return null;
-    }
-    if (isEndless(session)) {
-      this._log(`⏱ ${moduleTitle(module)}: безстрокова сесія`);
       return null;
     }
     if (module === AWAKE_MODULE && !this._permissions.allowed('awake', 'sleepControl')) {

@@ -1,7 +1,10 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { isEndless } from '../src/mac-sessions/helpers/is-endless';
+import { API_ERROR_CODES, AppException } from '../src/common/app-exception';
 import { nextOccurrence } from '../src/mac-sessions/helpers/next-occurrence';
+import { AwakeBot } from '../src/modules/awake/awake.bot';
+import { SleepBot } from '../src/modules/sleep/sleep.bot';
+import type { ModuleContext } from '../src/modules/types/mac-module';
 import { MacSessionsService } from '../src/mac-sessions/mac-sessions.service';
 import type { AwakeSession, SleeperSession } from '../src/mac-sessions/types/mac-session.types';
 
@@ -72,16 +75,37 @@ test('extend increases the remainder of a paused Sleeper session', async () => {
   assert.match(logs[0], /event=sleep\.extend remaining=3840 minutes=60 source=mac/);
 });
 
-test('time changes reject unsupported minutes and malformed times without publishing or saving', async () => {
+const invalidValue = { innerCode: API_ERROR_CODES.invalidValue };
+
+test('time changes reject unsupported minutes and malformed times with INVALID_VALUE, nothing is saved or published', async () => {
   const { service, writes, plans, logs } = setup(awake);
-  for (const minutes of [0, -15, 15.5, 45, NaN]) await service.extend('awake', minutes, 'web');
-  await service.setEndAt('awake', '25:00', 'web');
+  for (const minutes of [0, -15, 15.5, 45, NaN]) await assert.rejects(service.extend('awake', minutes, 'web'), invalidValue);
+  for (const value of ['25:00', '9:30', '', '12:60']) await assert.rejects(service.setEndAt('awake', value, 'web'), invalidValue);
   assert.equal(service.session('awake')?.endsAt, endAt);
   assert.equal(writes.length, 0);
   assert.equal(plans.length, 0);
-  assert.equal(logs.length, 6);
-  assert.match(logs[0], /можна додати лише/);
-  assert.match(logs.at(-1)!, /введіть час у форматі HH:MM/);
+  assert.equal(logs.length, 0);
+});
+
+test('the Awake and Sleeper actions answer INVALID_VALUE to the client for a bad value', async () => {
+  const cases = [
+    { bot: new AwakeBot(), module: 'awake', session: awake },
+    { bot: new SleepBot(), module: 'sleep', session: sleeper },
+  ] as const;
+  for (const { bot, module, session } of cases) {
+    const { service, writes } = setup(session);
+    const ctx = {
+      extendSession: (minutes: number, source: string) => service.extend(module, minutes, source as 'web'),
+      setSessionEndAt: (hhmm: string, source: string) => service.setEndAt(module, hhmm, source as 'web'),
+    } as unknown as ModuleContext;
+    for (const raw of [undefined, '15', 45]) {
+      await assert.rejects(bot.extend(raw, ctx, 'web'), (error: unknown) => error instanceof AppException && error.innerCode === 'INVALID_VALUE');
+    }
+    for (const raw of [undefined, 1230, '24:00']) {
+      await assert.rejects(bot.endAt(raw, ctx, 'web'), (error: unknown) => error instanceof AppException && error.innerCode === 'INVALID_VALUE');
+    }
+    assert.equal(writes.length, 0);
+  }
 });
 
 test('time changes refuse missing sessions and honor the Awake sleep permission', async () => {
@@ -97,11 +121,6 @@ test('time changes refuse missing sessions and honor the Awake sleep permission'
   assert.match(missing.logs[1], /немає сесії/);
   assert.match(denied.logs[0], /Керування сном вимкнено/);
   assert.match(denied.logs[1], /Керування сном вимкнено/);
-});
-
-test('both current session types are finite under the endless-session guard', () => {
-  assert.equal(isEndless(awake), false);
-  assert.equal(isEndless(sleeper), false);
 });
 
 test('setEndAt updates a running Sleeper and replaces a paused Awake remainder', async ({ mock }) => {

@@ -16,3 +16,12 @@ describe('time caption', () => {
     assert.equal(parseTime(undefined), null);
   });
 });
+
+import { savedCaption } from '../src/ui-shim/time-caption.ts';
+describe('saved caption', () => {
+  it('is built from the server day and minutes', () => {
+    assert.equal(savedCaption('today', 59), 'Сьогодні · 59 хв');
+    assert.equal(savedCaption('tomorrow', 1390), 'Завтра · 23 г 10 хв');
+    assert.equal(savedCaption(null, null), undefined);
+  });
+});

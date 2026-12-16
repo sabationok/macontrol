@@ -19,6 +19,8 @@ export const API_ERROR_CODES = {
   /** Tailscale: запит не від власника tailnet. */
   untrustedNetwork: 'UNTRUSTED_NETWORK',
   invalidCommand: 'INVALID_COMMAND',
+  /** Значення параметра дії поза дозволеним (хвилини «Додати», час `HH:MM`). */
+  invalidValue: 'INVALID_VALUE',
   /** Немає такої сторінки UI (модуль вимкнено, стара адреса). */
   pageNotFound: 'PAGE_NOT_FOUND',
   /** Немає такого джерела даних (модуль вимкнено, чужий scope, стара адреса). */

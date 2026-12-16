@@ -204,7 +204,7 @@ function FormDialog({ item, form, busy, error: serverError, onClose, onSubmit }:
             {f.kind === 'select' ? (
               <Select id={id} label={f.label} value={values[f.name] ?? ''} options={f.options ?? []} onChange={set} />
             ) : f.kind === 'time' ? (
-              <TimeField value={values[f.name] || undefined} title={f.label} confirmLabel="Обрати" onConfirm={set} />
+              <TimeField value={values[f.name] || undefined} title={f.label} confirmLabel={f.confirmLabel} onConfirm={set} />
             ) : f.kind === 'duration' && f.duration ? (
               <DurationField id={id} spec={f.duration} value={values[f.name] ?? ''} onChange={set} />
             ) : (

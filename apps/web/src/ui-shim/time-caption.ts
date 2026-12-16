@@ -33,3 +33,9 @@ export function timeCaption(hour: number, minute: number, now: Date): string {
   const { minutes, tomorrow } = minutesUntil(hour, minute, now);
   return `${tomorrow ? 'Завтра' : 'Сьогодні'} · ${formatSpan(minutes)}`;
 }
+
+/** Caption of the saved value from the server's facts (day and minutes left); no client clock. */
+export function savedCaption(day: 'today' | 'tomorrow' | null | undefined, minutes: number | null | undefined): string | undefined {
+  if (!day || minutes == null) return undefined;
+  return `${day === 'tomorrow' ? 'Завтра' : 'Сьогодні'} · ${formatSpan(minutes)}`;
+}

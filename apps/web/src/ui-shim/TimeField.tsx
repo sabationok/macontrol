@@ -5,8 +5,7 @@ import { Button } from '@sabationok/umbra-ui';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { formatTime, parseTime, timeCaption } from './time-caption';
-
-type Segment = 'hour' | 'minute';
+import { reduceTimeKey, timeEntry, type TimeEntry } from './time-keys';
 
 const ITEM = 32;
 const POP_WIDTH = 248;
@@ -20,7 +19,7 @@ const two = (n: number) => String(n).padStart(2, '0');
  * Keys: digits type into the active segment (two digits move on to minutes), ↑ / ↓ step it, ← / → / Tab switch the
  * segment, Enter confirms, Esc closes without a change.
  */
-export function TimeField({ value, disabled, hint, confirmLabel = 'Почати', title = 'До', size = 'sm', onConfirm }: {
+export function TimeField({ value, disabled, hint, confirmLabel = 'Почати', title = 'До', size = 'sm', caption, onConfirm }: {
   /** `HH:MM`; none shows a placeholder. */
   value?: string;
   disabled?: boolean;
@@ -29,24 +28,21 @@ export function TimeField({ value, disabled, hint, confirmLabel = 'Почати'
   confirmLabel?: string;
   title?: string;
   size?: 'sm' | 'md';
+  /** Caption of the saved value, built by the server; shown while the wheels still point at `value`. */
+  caption?: string;
   onConfirm: (value: string) => void;
 }) {
   const parsed = parseTime(value);
   const trigger = useRef<HTMLButtonElement>(null);
   const pop = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
-  const [hour, setHour] = useState(0);
-  const [minute, setMinute] = useState(0);
-  const [segment, setSegment] = useState<Segment>('hour');
+  const [entry, setEntry] = useState<TimeEntry>(() => timeEntry(0, 0));
+  const { hour, minute, segment } = entry;
   const [at, setAt] = useState<{ left: number; top: number }>({ left: 0, top: 0 });
-  const typed = useRef('');
 
   const show = () => {
     const base = parsed ?? { hour: new Date().getHours(), minute: new Date().getMinutes() };
-    setHour(base.hour);
-    setMinute(base.minute);
-    setSegment('hour');
-    typed.current = '';
+    setEntry(timeEntry(base.hour, base.minute));
     setOpen(true);
   };
   const close = useCallback(() => {
@@ -84,63 +80,16 @@ export function TimeField({ value, disabled, hint, confirmLabel = 'Почати'
     };
   }, [open, close]);
 
-  const pick = (next: Segment) => {
-    typed.current = '';
-    setSegment(next);
-  };
-  const step = (delta: number) => {
-    typed.current = '';
-    if (segment === 'hour') setHour((h) => (h + delta + 24) % 24);
-    else setMinute((m) => (m + delta + 60) % 60);
-  };
-  const typeDigit = (digit: number) => {
-    const first = typed.current === '';
-    if (segment === 'hour') {
-      const next = first ? digit : Math.min(23, Number(typed.current) * 10 + digit);
-      setHour(next);
-      if (!first || digit > 2) return pick('minute');
-      typed.current = String(digit);
-      return;
-    }
-    const next = first ? digit : Math.min(59, Number(typed.current) * 10 + digit);
-    setMinute(next);
-    typed.current = first && digit <= 5 ? String(digit) : '';
-  };
+  const pick = (next: 'hour' | 'minute') => setEntry((e) => ({ ...e, typed: '', segment: next }));
 
   const onKeyDown = (event: ReactKeyboardEvent) => {
-    const key = event.key;
-    if (key === 'Escape') {
-      event.preventDefault();
-      event.stopPropagation();
-      return close();
-    }
-    if (key === 'Enter') {
-      event.preventDefault();
-      event.stopPropagation();
-      return confirm();
-    }
-    if (/^\d$/.test(key)) {
-      event.preventDefault();
-      return typeDigit(Number(key));
-    }
-    if (key === 'ArrowUp' || key === 'ArrowDown') {
-      event.preventDefault();
-      return step(key === 'ArrowUp' ? -1 : 1);
-    }
-    if (key === 'ArrowLeft' || key === 'ArrowRight') {
-      event.preventDefault();
-      return pick(key === 'ArrowLeft' ? 'hour' : 'minute');
-    }
-    if (key === 'Tab') {
-      // Tab walks hour → minute → (the confirm button); Shift+Tab walks back.
-      if (!event.shiftKey && segment === 'hour') {
-        event.preventDefault();
-        pick('minute');
-      } else if (event.shiftKey && segment === 'minute') {
-        event.preventDefault();
-        pick('hour');
-      }
-    }
+    const result = reduceTimeKey(entry, event.key, event.shiftKey);
+    if (!result.handled) return;
+    event.preventDefault();
+    if (result.effect) event.stopPropagation();
+    setEntry(result.entry);
+    if (result.effect === 'close') close();
+    else if (result.effect === 'confirm') onConfirm(formatTime(result.entry.hour, result.entry.minute)), setOpen(false);
   };
 
   return (
@@ -172,11 +121,11 @@ export function TimeField({ value, disabled, hint, confirmLabel = 'Почати'
                 </span>
               </div>
               <div className="u-time-wheels">
-                <Wheel label="Години" items={HOURS} selected={hour} onSelect={(n) => (typed.current = '', setHour(n), setSegment('hour'))} />
-                <Wheel label="Хвилини" items={MINUTES} selected={minute} onSelect={(n) => (typed.current = '', setMinute(n), setSegment('minute'))} />
+                <Wheel label="Години" items={HOURS} selected={hour} onSelect={(n) => setEntry((e) => ({ ...e, hour: n, segment: 'hour', typed: '' }))} />
+                <Wheel label="Хвилини" items={MINUTES} selected={minute} onSelect={(n) => setEntry((e) => ({ ...e, minute: n, segment: 'minute', typed: '' }))} />
               </div>
               <div className="u-time-foot">
-                <span className="u-time-caption">{timeCaption(hour, minute, new Date())}</span>
+                <span className="u-time-caption">{caption && parsed && parsed.hour === hour && parsed.minute === minute ? caption : timeCaption(hour, minute, new Date())}</span>
                 <Button size="sm" variant="accent" onClick={confirm}>{confirmLabel}</Button>
               </div>
             </div>,

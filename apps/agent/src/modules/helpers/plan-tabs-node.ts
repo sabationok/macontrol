@@ -44,7 +44,7 @@ export function planTabsNode(module: string, period: PlanTabField, time: PlanTab
     type: 'row',
     label: field.label,
     icon: field.icon,
-    control: { type: 'time', setting: { module, key: field.key } },
+    control: { type: 'time', setting: { module, key: field.key }, confirmLabel: 'Зберегти' },
   });
   return {
     id: 'plan',

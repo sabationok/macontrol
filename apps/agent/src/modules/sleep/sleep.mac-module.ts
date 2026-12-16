@@ -17,7 +17,7 @@ import { SLEEP_SETTINGS } from './constants/sleep-settings';
 import { sleepDockMenu } from './helpers/sleep-dock-menu';
 import { sleepStatus } from './helpers/sleep-status';
 import { sessionCardLive, sessionPlan } from '../helpers/session-card';
-import { sessionEndClock } from '../../mac-sessions/helpers/format-clock';
+import { sessionEndView } from '../../mac-sessions/helpers/format-clock';
 import { buildHistoryPage, sleepHistoryLive } from './pages/history-page';
 import { buildSleepSettingsPage } from './pages/settings-page';
 import { buildSleepTrackingPage } from './pages/tracking-page';
@@ -80,7 +80,7 @@ export class SleepMacModule implements MacModule, OnModuleInit, OnModuleDestroy 
   view(ctx: ModuleContext): Record<string, unknown> {
     const plan = sessionPlan(ctx, () => ctx.sessionSetting<number>('minutes') * 60);
     return {
-      ...sessionCardLive(ctx.mac !== null, ctx.session() !== null || Boolean(ctx.mac?.sleepAt), plan, null, sessionEndClock(ctx.session(), new Date())),
+      ...sessionCardLive(ctx.mac !== null, ctx.session() !== null || Boolean(ctx.mac?.sleepAt), plan, null, sessionEndView(ctx.session(), new Date())),
     };
   }
 
