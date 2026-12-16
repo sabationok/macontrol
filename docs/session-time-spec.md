@@ -151,6 +151,11 @@ by hand into some block:
   width and centred.
 - **Page navigation** (kind 2): a page-navigation layout with the tabs at the left, under the crumbs; never pushed inside a block.
 - Kinds 1 (block state) and 4 (page-wide switch) stay as above.
+- **Stats period is a filter** (owner, 2026-12-16 17:11, on the Telegram › Бот › Статистика screenshot): the stats
+  page's «Сьогодні | Дні | Тижні | Місяці» is a filter, not a centred page-wide switch. Contract: `UiTabs.label?`
+  (content, not look). A page-level `tabs` with a `label` renders as the filter row (dark row background, label left,
+  pill right, sticky as before); without a label it stays kind 4. `buildStatsPage` sends `label: 'Період'`.
+  Web and server first; Mac `TabsNode.swift` waits (another session's uncommitted edits there).
 - **Width of a centred switch** (owner, 2026-12-16 14:32, on the Mac screenshot): section change (kind 3), page
   navigation (kind 2) and the page-wide switch (kind 4) are always centred; their width is `fit` (the content's width)
   or `fill` (the row's width), picked by the renderer from the number of items and the length of their labels, never

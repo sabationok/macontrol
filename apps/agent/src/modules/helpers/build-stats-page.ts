@@ -63,6 +63,7 @@ export function buildStatsPage(ctx: ModuleContext, spec: StatsPageSpec): UiPage 
         id: 'period',
         type: 'tabs',
         sticky: true,
+        label: 'Період',
         // Вкладка періоду — стан вигляду клієнта (owner, 2026-12-10): вузол несе лише початкове значення.
         value: STATS_PERIOD_DEFAULT,
         tabs: STATS_PAGE_PERIODS.map(({ value, label }) => ({ id: value, label, children: periodNodes(ctx, spec, value) })),
