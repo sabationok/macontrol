@@ -13,6 +13,7 @@ at «чекає» (owner, 2026-12-12: «у аппці додано всі змі
 
 | Дата | Зміна | Сервер | Веб | Mac | Примітка |
 | --- | --- | --- | --- | --- |
+| 16.12 | Перемикачі сторінок і блоків, список понад п’ять пунктів, джерела сповіщень Telegram | є | є | чекає | На Mac перевірити розміщення й вибір із довгого списку. |
 | 15.12 | Кнопки «Web UI» і «Відкрити» лише для HTTPS, інакше в меню чату — команди | є | — | — | Кнопки Telegram формує лише сервер. |
 | 15.12 | Підключення до сервісів Deploy Hub за адресами *.localhost | є | — | — | Зміна лише в запитах сервера Node.js. |
 | 15.12 | 4б.11 В · Веб одразу показує зміни й повідомляє про недоступність сервера Mac після 90 с без пульсу | є | є | — | Лише веб на хостингу. Mac має власний канал. |
@@ -37,3 +38,4 @@ A row leaves once every column is done and installed.
 |---|---|---|---|
 | LAN: every browser request is signed by the paired device key, pages are read plain, the server config decides what is encrypted (2026-12-15) | done | no meaning: the app talks to the server over the local socket | no meaning: the bot goes through Telegram, not LAN |
 | Add-time chips and the «До» time field on Awake / Sleeper session cards and the «Час» tab (2026-12-16) | done | waits: the Mac app has no `time` and `choice` controls and no `valueDay` / `valueIn` row props yet; its decoder must tolerate unknown controls first (Mac session) | no meaning: the bot keeps its own extend / endAt actions |
+| Narrow window: smaller crumbs that fold, tab rows and segmented controls that do not fit become a select, grids cannot outgrow the window (2026-12-16) | done | waits: `mac-structure` session | no meaning: the bot has no layout |

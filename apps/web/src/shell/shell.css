@@ -92,8 +92,10 @@
 .s-burger { display: none; }
 
 .s-tabs {
-  display: flex; gap: 22px; padding: 0 28px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none;
+  display: flex; gap: 22px; padding: 0 28px; border-bottom: 1px solid var(--line); overflow: hidden; min-width: 0;
 }
+/* Не вміщається: перелік стає списком (NavHeader), рядок ніколи не гортається й не обрізає. */
+.s-tabs > :is(div, select) { margin-block: 4px 8px; max-width: 100%; }
 .s-tabs button {
   position: relative; padding: 6px 2px 12px; border: 0; background: none; color: var(--fg-3);
   font: inherit; font-size: 13.5px; white-space: nowrap; cursor: pointer;
@@ -104,7 +106,7 @@
   content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 1px; background: var(--accent);
 }
 
-.s-content { display: grid; gap: 18px; width: 100%; max-width: 760px; margin-inline: auto; padding: 22px 28px 64px; }
+.s-content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; width: 100%; max-width: 760px; margin-inline: auto; padding: 22px 28px 64px; }
 .s-scrim { display: none; }
 
 /* ---------- встановлений PWA: кнопки вікна поверх сторінки (Window Controls Overlay) і статус-бар iOS ---------- */

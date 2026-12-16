@@ -1,4 +1,5 @@
 'use client';
+import { TabsHeader } from '../ui-shim/Segmented';
 import qrcode from 'qrcode-generator';
 import { isLinkHref, isShown, mergeItem, readStatePath, resolveNodeProps } from '@macontrol/contracts';
 import type {
@@ -45,7 +46,7 @@ import { memo, useEffect, useState, useMemo, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Notice } from '@/ui-shim/Notice';
 import { findSymbolIcon } from '@/lib/icons';
-import { Accordion, Badge, Button, ButtonGroup, ChartBlock, Chip, Dot, DotMenu, FlipText, IconButton, JsonBlock, LinkButton, ListLayout, RollingText, Select, Slider, Lockable, SectionHint, Spinner, Switch, SymbolIcon, toneStyle, toneVar, type ChartView, type ListFilter, type MenuEntry, type SortField, type SortKey } from '@sabationok/umbra-ui';
+import { Accordion, Badge, Button, ChartBlock, Chip, Dot, DotMenu, FlipText, IconButton, JsonBlock, LinkButton, ListLayout, RollingText, Select, Slider, Lockable, SectionHint, Spinner, Switch, SymbolIcon, toneStyle, toneVar, type ChartView, type ListFilter, type MenuEntry, type SortField, type SortKey } from '@sabationok/umbra-ui';
 import { Modal } from '@/ui-shim/Modal';
 import { MasterDetail } from '@/ui-shim/MasterDetail';
 import { Picker } from '@/ui-shim/Picker';
@@ -948,12 +949,13 @@ function TabsNode({ node, page, periodPageId }: { node: UiTabs; page?: boolean; 
     if (!node.setting || runtime.mode === 'readonly') return;
     void send({ type: 'setting', change: { ...node.setting, value: next } }).then(() => setChosen(null));
   };
+  const header = (
+    <TabsHeader page={page} sticky={node.sticky} value={active?.id ?? ''} options={node.tabs.map((tab) => ({ value: tab.id, label: tab.label }))} marked={node.marked} onChange={onChange} />
+  );
   if (page) {
     return (
       <>
-        <div className="u-page-tabs" data-sticky={node.sticky ? 'true' : undefined}>
-          <ButtonGroup value={active?.id ?? ''} options={node.tabs.map((tab) => ({ value: tab.id, label: tab.label }))} marked={node.marked} onChange={onChange} />
-        </div>
+        {header}
         {/* Ключ на табі: при перемиканні вміст заходить анімацією ліби (`data-stagger`); `contents` лишає сітку сторінки. */}
         <div key={active?.id} data-stagger="" style={{ display: 'contents' }}>
           <PageNodes nodes={active?.children ?? []} />
@@ -963,9 +965,7 @@ function TabsNode({ node, page, periodPageId }: { node: UiTabs; page?: boolean; 
   }
   return (
     <div className="u-tabs-node">
-      <div className="u-tabs-node-head" style={{ position: node.sticky ? 'sticky' : undefined }}>
-        <ButtonGroup width="fill" value={active?.id ?? ''} options={node.tabs.map((tab) => ({ value: tab.id, label: tab.label }))} marked={node.marked} onChange={onChange} />
-      </div>
+      {header}
       {/* Усі панелі в одній клітинці сітки, видно лише активну: висота — найбільша з панелей, тож перемикач режиму
           не зсуває нічого нижче, і вміст не заходить анімацією (вона розмиває текст). */}
       <div className="u-tabs-node-body">

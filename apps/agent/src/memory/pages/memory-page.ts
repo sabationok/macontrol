@@ -103,18 +103,14 @@ function topMore(): UiNode {
   };
 }
 
-/**
- * Web: «Список | Коло», картка й шматок кола відкривають сторінку програми. Mac кола не малює: простий список (scope
- * mac), картка так само відкриває сторінку програми.
- */
+/** Обидва клієнти перемикають список і коло. Дані карток залежать від клієнта. */
 function topNodes(): UiNode[] {
   return [
     {
       id: 'top.view',
       type: 'tabs',
-      scope: 'web',
       tabs: [
-        { id: 'list', label: 'Список', children: [topItems('web')] },
+        { id: 'list', label: 'Список', children: [topItems('web'), topItems('mac')] },
         {
           id: 'donut',
           label: 'Коло',
@@ -130,7 +126,6 @@ function topNodes(): UiNode[] {
         },
       ],
     },
-    topItems('mac'),
   ];
 }
 
@@ -149,7 +144,7 @@ function topItems(scope: 'web' | 'mac'): UiItems {
   return {
     id: scope === 'web' ? 'top.list' : 'top.list.mac',
     type: 'items',
-    ...(scope === 'mac' ? { scope } : {}),
+    scope,
     items: [],
     empty: 'Немає даних',
     missing: { text: 'Ще немає заміру памʼяті: воркер пришле його за кілька секунд' },

@@ -16,13 +16,13 @@ import { SLEEP_TIMER_OPTIONS } from '../constants/sleep-timer-options';
 export function buildTimerPage(ctx: ModuleContext): UiPage {
   const card = SLEEP_CARD;
   const children: UiNode[] = [
-    ...sessionTimerNodes(card),
-    ...sessionTimeRows(card),
     planTabsNode(
       'sleep',
       { key: 'minutes', label: 'Тривалість', icon: { symbol: 'timer', tone: 'indigo' }, options: SLEEP_TIMER_OPTIONS, session: true },
       { key: 'draft.until', icon: { symbol: 'clock', tone: 'indigo' }, label: 'Заснути о' },
     ),
+    ...sessionTimerNodes(card),
+    ...sessionTimeRows(card),
   ];
   // Як у макеті: акордеон у картці таймера, над кнопками.
   children.push(sessionSettingsSection(ctx, 'sleep', SLEEP_POWER_KEYS, 'sleep'));

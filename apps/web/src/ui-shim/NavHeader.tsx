@@ -1,7 +1,9 @@
 'use client';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { DotMenu, IconButton } from '@sabationok/umbra-ui';
+import { DotMenu, IconButton, Select } from '@sabationok/umbra-ui';
+import { SWITCH_MAX } from './Segmented';
+import { contentOverflows, useFitSwitch } from './use-fit-switch';
 
 export interface NavCrumb {
   /** Адреса сторінки (роут), яку відкриває крихта. */
@@ -19,7 +21,7 @@ export interface NavTab {
  * NavHeader: шапка сторінки — крихти (розмір назви рядка, поточна жирна) і рядок вкладок. Одна форма на кожній сторінці.
  * - Не вміщаються: середні крихти ховаються в меню «…», остання обрізається трикрапкою.
  * - Вузьке вікно (< 640px): «‹» на батька (вгору по ієрархії, не по історії) і назва поточної.
- * - Вкладки в один рядок, гортаються вбік.
+ * - Вкладки в один рядок; більше п’яти чи не вміщаються у ширину — той самий перелік списком (не гортання, не обрізання).
  */
 export function NavHeader({ crumbs, tabs, onNavigate, leading, trailing }: { crumbs: NavCrumb[]; tabs: NavTab[]; onNavigate: (id: string) => void; leading?: ReactNode; trailing?: ReactNode }) {
   const navRef = useRef<HTMLElement>(null);
@@ -44,6 +46,8 @@ export function NavHeader({ crumbs, tabs, onNavigate, leading, trailing }: { cru
     if (nav.scrollWidth > nav.clientWidth || last.scrollWidth > last.clientWidth) setFolded(true);
   }, [folded, key, width, canFold]);
 
+  const tabKey = tabs.map((t) => t.title).join('|');
+  const { ref: tabsRef, asSelect } = useFitSwitch<HTMLDivElement>(contentOverflows, tabKey);
   const last = crumbs.at(-1);
   const parent = crumbs.at(-2);
   const hidden = folded && canFold ? crumbs.slice(1, -1) : [];
@@ -87,13 +91,22 @@ export function NavHeader({ crumbs, tabs, onNavigate, leading, trailing }: { cru
         {trailing ? <div className="s-trailing">{trailing}</div> : null}
       </header>
       {tabs.length ? (
-        <div className="s-tabs nav-tabs" role="tablist">
-          {tabs.map((t) => (
-            <button key={t.key} type="button" role="tab" aria-selected={t.selected} onClick={() => onNavigate(t.key)}>
-              {t.selected ? <span className="u-tab-bar" /> : null}
-              {t.title}
-            </button>
-          ))}
+        <div className="s-tabs nav-tabs" role={asSelect || tabs.length > SWITCH_MAX ? undefined : 'tablist'} ref={tabsRef}>
+          {asSelect || tabs.length > SWITCH_MAX ? (
+            <Select
+              label={tabs.find((t) => t.selected)?.title ?? last?.label ?? ''}
+              value={tabs.find((t) => t.selected)?.key ?? ''}
+              options={tabs.map((t) => ({ value: t.key, label: t.title }))}
+              onChange={onNavigate}
+            />
+          ) : (
+            tabs.map((t) => (
+              <button key={t.key} type="button" role="tab" aria-selected={t.selected} onClick={() => onNavigate(t.key)}>
+                {t.selected ? <span className="u-tab-bar" /> : null}
+                {t.title}
+              </button>
+            ))
+          )}
         </div>
       ) : null}
     </>

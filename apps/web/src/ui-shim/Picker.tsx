@@ -4,7 +4,7 @@ import { Settings } from 'lucide-react';
 import type { UiMenuItem, UiPickerGroup, UiPickerOption } from '@macontrol/contracts';
 import { Badge, IconButton, Select } from '@sabationok/umbra-ui';
 import { useState, type ReactNode } from 'react';
-import { ButtonGroup } from '@sabationok/umbra-ui';
+import { Segmented } from './Segmented';
 
 /**
  * Two-level picker: groups as a short segmented control, the options of the chosen group as a select, then the chosen
@@ -47,7 +47,7 @@ export function Picker({ label, selected, groups, hint, actions, onAction, busy 
       {groups.length ? (
         <>
           {label ? <span className="u-picker-label">{label}</span> : null}
-          {groups.length > 1 ? <ButtonGroup value={current?.value ?? ''} options={groups.map(({ value, label: text }) => ({ value, label: text }))} onChange={pickGroup} /> : null}
+          {groups.length > 1 ? <Segmented width="fill" value={current?.value ?? ''} options={groups.map(({ value, label: text }) => ({ value, label: text }))} onChange={pickGroup} /> : null}
           {current && current.options.length > 1 ? <Select label={current.label} value={chosen?.value ?? ''} options={current.options.map(({ value, label: text }) => ({ value, label: text }))} onChange={setOption} /> : null}
           {detail}
         </>
