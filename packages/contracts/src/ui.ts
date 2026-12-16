@@ -820,7 +820,7 @@ export interface UiInput extends UiNodeBase {
   icon?: UiIcon;
   module: string;
   key: string;
-  kind: 'text' | 'number';
+  kind: 'text' | 'time' | 'number';
   /** Не шле сервер: клієнт читає значення зі стейту за адресою `module` / `key` (`settingStatePath`). */
   value?: string | number;
   placeholder?: string;
