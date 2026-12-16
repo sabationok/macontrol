@@ -133,8 +133,9 @@ Overrides the global rule «panel solid, size by content capped at 90 %» for th
 `ui-architecture` skill through its maintainer):
 - Background: glass like the modals (surface-1 at ~62 % with blur 28 / saturate 1.6), never `--bg-solid` black.
   Graphite stays the fallback where glass is off.
-- Size: never smaller than the block it came from. On a desktop it covers at least the page content area (the main
-  column), not 90 % of the viewport around it; a phone keeps the whole screen in the safe area.
+- Size: over the whole app like the modals (owner, 2026-12-16 19:50: it must not cover only the page column; in drawer
+  mode that left a gap and the page seemed to run away), with a small inset; a phone keeps the whole screen in the
+  safe area. Never smaller than the block it came from.
 - Window head: compact. With no title it is one small row (Collapse only, control size sm, padding no more than the
   body's), never a tall empty band above the component's own head.
 - Web first as an app shim over umbra-ui's ExpandedView, then the lib; Mac after.
