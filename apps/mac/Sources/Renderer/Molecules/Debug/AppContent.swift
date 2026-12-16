@@ -2,7 +2,7 @@ import Foundation
 
 /// The whole content of the app for the Debug page «Сторінки»: the navigation (route index) and the pages with every
 /// node. Two shapes over the same data, as on the web (`apps/web/src/sdui/app-content.ts`): the tree
-/// (modules → pages → nodes → children) and the flat index (one row per id: kind, parentId, children, props).
+/// (modules → pages → nodes → children) and the flat index (a list of rows, one per id: id, kind, parentId, children, props).
 /// A page this client does not hold has no nodes: its entry says `loaded: false`.
 enum AppContent {
     /// `shell` is `{ modules, pages }` as the server sent it; `pages` are the raw pages by id (`{ id, root, nodes }`).
@@ -10,14 +10,15 @@ enum AppContent {
         guard let modules = modules(of: shell) else { return nil }
         var tree: [String: JSONValue] = [:]
         for module in modules {
-            var entries: [String: JSONValue] = [:]
+            // Pages are a list in index order: a page id (`debug.pages`) is a dot path, never an object key.
+            var entries: [JSONValue] = []
             for info in module.pages {
                 guard case .object(var entry) = info.value else { continue }
                 if let page = pages[info.id] { entry["nodes"] = .array(rootNodes(page)) } else { entry["loaded"] = .bool(false) }
-                entries[info.id] = .object(entry)
+                entries.append(.object(entry))
             }
             var item = module.info
-            item["pages"] = .object(entries)
+            item["pages"] = .array(entries)
             tree[module.id] = .object(item)
         }
         return .object(tree)
@@ -25,23 +26,23 @@ enum AppContent {
 
     static func index(shell: JSONValue?, pages: [String: JSONValue]) -> JSONValue? {
         guard let modules = modules(of: shell) else { return nil }
-        var rows: [String: JSONValue] = [:]
+        var rows: [JSONValue] = []
         for module in modules {
-            rows[module.id] = row("module", parent: nil, children: module.pages.map(\.id), props: .object(module.info))
+            rows.append(row("module", id: module.id, parent: nil, children: module.pages.map(\.id), props: .object(module.info)))
             for info in module.pages {
                 guard let page = pages[info.id], case .object(let body) = page, case .object(let nodes)? = body["nodes"] else {
-                    rows[info.id] = row("page", parent: module.id, children: [], props: info.value, loaded: false)
+                    rows.append(row("page", id: info.id, parent: module.id, children: [], props: info.value, loaded: false))
                     continue
                 }
                 let root = string(body["root"])
-                rows[info.id] = row("page", parent: module.id, children: strings(nodes[root ?? ""].flatMap(field("children"))), props: info.value)
-                for (id, value) in nodes where id != root {
+                rows.append(row("page", id: info.id, parent: module.id, children: strings(nodes[root ?? ""].flatMap(field("children"))), props: info.value))
+                for (id, value) in nodes.sorted(by: { $0.key < $1.key }) where id != root {
                     let parent = string(field("parentId")(value)) ?? info.id
-                    rows[id] = row("node", parent: parent, children: strings(field("children")(value)), props: field("node")(value) ?? .null)
+                    rows.append(row("node", id: id, parent: parent, children: strings(field("children")(value)), props: field("node")(value) ?? .null))
                 }
             }
         }
-        return .object(rows)
+        return .array(rows)
     }
 
     // MARK: - Pieces
@@ -86,8 +87,8 @@ enum AppContent {
         return .object(out)
     }
 
-    private static func row(_ kind: String, parent: String?, children: [String], props: JSONValue, loaded: Bool? = nil) -> JSONValue {
-        var row: [String: JSONValue] = ["kind": .string(kind), "parentId": parent.map(JSONValue.string) ?? .null,
+    private static func row(_ kind: String, id: String, parent: String?, children: [String], props: JSONValue, loaded: Bool? = nil) -> JSONValue {
+        var row: [String: JSONValue] = ["id": .string(id), "kind": .string(kind), "parentId": parent.map(JSONValue.string) ?? .null,
                                         "children": .array(children.map(JSONValue.string)), "props": props]
         if let loaded { row["loaded"] = .bool(loaded) }
         return .object(row)

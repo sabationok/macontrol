@@ -3,8 +3,9 @@ import type { UiNodeProps, UiPageInfo, UiPageLayout, UiShell } from '@macontrol/
 /** Сторінки, з яких збирається зміст: `null` — сервер такої не знає, немає запису — ще не прийшла. */
 export type AppPages = ReadonlyMap<string, UiPageLayout | null>;
 
-/** Рядок плоского вигляду: як на дроті — id (ключ), батько, діти за порядком і пропи. */
+/** Рядок плоского вигляду: як на дроті — id, батько, діти за порядком і пропи. Рядки йдуть списком: id — крапкові шляхи, не ключі. */
 export interface AppIndexRow {
+  id: string;
   kind: 'module' | 'page' | 'node';
   parentId: string | null;
   children: string[];
@@ -40,32 +41,32 @@ export function appTree(shell: UiShell | null, pages: AppPages): Record<string, 
   if (!shell) return undefined;
   const tree: Record<string, unknown> = {};
   for (const module of modulesOf(shell)) {
-    const pageEntries: Record<string, unknown> = {};
-    for (const info of module.pages) {
+    // Сторінки — список за порядком індексу: id сторінки (`debug.pages`) крапкою не буває ключем.
+    const pageEntries = module.pages.map((info) => {
       const layout = pages.get(info.id);
-      pageEntries[info.id] = layout ? { ...info, nodes: pageNodes(layout) } : { ...info, loaded: false };
-    }
+      return layout ? { ...info, nodes: pageNodes(layout) } : { ...info, loaded: false };
+    });
     tree[module.id] = { ...(module.info as Record<string, unknown>), pages: pageEntries };
   }
   return tree;
 }
 
-/** Індекс: один рядок на кожен id (модуль, сторінка, вузол) — плоско, із зв'язками `parentId` і `children`. */
-export function appIndex(shell: UiShell | null, pages: AppPages): Record<string, AppIndexRow> | undefined {
+/** Індекс: список рядків, по одному на кожен id (модуль, сторінка, вузол) — плоско, із зв'язками `parentId` і `children`. */
+export function appIndex(shell: UiShell | null, pages: AppPages): AppIndexRow[] | undefined {
   if (!shell) return undefined;
-  const rows: Record<string, AppIndexRow> = {};
+  const rows: AppIndexRow[] = [];
   for (const module of modulesOf(shell)) {
-    rows[module.id] = { kind: 'module', parentId: null, children: module.pages.map((page) => page.id), props: module.info };
+    rows.push({ id: module.id, kind: 'module', parentId: null, children: module.pages.map((page) => page.id), props: module.info });
     for (const info of module.pages) {
       const layout = pages.get(info.id);
       if (!layout) {
-        rows[info.id] = { kind: 'page', parentId: module.id, children: [], loaded: false, props: info };
+        rows.push({ id: info.id, kind: 'page', parentId: module.id, children: [], loaded: false, props: info });
         continue;
       }
-      rows[info.id] = { kind: 'page', parentId: module.id, children: layout.nodes[layout.root]?.children ?? [], props: info };
+      rows.push({ id: info.id, kind: 'page', parentId: module.id, children: layout.nodes[layout.root]?.children ?? [], props: info });
       for (const [id, row] of Object.entries(layout.nodes)) {
         if (id === layout.root) continue;
-        rows[id] = { kind: 'node', parentId: row.parentId ?? info.id, children: row.children, props: row.node as UiNodeProps };
+        rows.push({ id, kind: 'node', parentId: row.parentId ?? info.id, children: row.children, props: row.node as UiNodeProps });
       }
     }
   }

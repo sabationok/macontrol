@@ -156,7 +156,8 @@ function SourceJsonNode({ node }: { node: UiJson }) {
     if (node.source === 'index') return sources.shell;
     if (node.source === 'pages') {
       const pages = sources.pages?.loaded?.();
-      return pages && pages.size ? Object.fromEntries(pages) : undefined;
+      // Список сторінок, вузли списком: id сторінок і вузлів — крапкові шляхи, ключами в JSON не бувають.
+      return pages && pages.size ? [...pages.values()].flatMap((page) => (page ? [{ ...page, nodes: Object.values(page.nodes) }] : [])) : undefined;
     }
     return node.value;
   }, [node.source, node.value, state, sources]);
