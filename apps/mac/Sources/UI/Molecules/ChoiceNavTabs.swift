@@ -13,7 +13,12 @@ struct ChoiceNavTabs<Value: Hashable>: View {
         if options.count > ChoiceSwitch<Value>.maxSegments {
             ChoiceSwitch(label: label, selection: $selection, options: options)
         } else {
-            NavTabs(selection: $selection, options: options)
+            // Never scrolls, never clips: the underlined row when it fits, else the dropdown.
+            ViewThatFits(in: .horizontal) {
+                NavTabs(selection: $selection, options: options).fixedSize(horizontal: true, vertical: false)
+                Select(label, selection: $selection, options: options, fullWidth: true, style: .menu)
+            }
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         }
     }
 }

@@ -37,9 +37,8 @@ struct Picker: View {
             if let current {
                 if let label { Text(label).font(Umbra.Font.xs).foregroundStyle(theme.palette.fg3) }
                 if groups.count > 1 {
-                    Segmented(selection: Binding(get: { current.value }, set: pickGroup),
-                              options: groups.map { Option($0.value, $0.label) })
-                        .fixedSize()
+                    ChoiceSwitch(label: label ?? "Група", selection: Binding(get: { current.value }, set: pickGroup),
+                                 options: groups.map { Option($0.value, $0.label) })
                 }
                 if current.options.count > 1 {
                     Select(current.label, selection: Binding(get: { chosen?.value ?? "" }, set: { option = $0 }),

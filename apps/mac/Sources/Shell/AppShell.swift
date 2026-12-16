@@ -71,17 +71,17 @@ struct AppShell: View {
             }
         } header: { ctx in
             if detail, let page {
-                Header(titleOf(page), crumbs: ancestors,
-                       onBack: ancestors.last.map { up in { hash = up.id } },
-                       onMenu: ctx.compact ? ctx.toggleSidebar : nil,
-                       onCrumb: { hash = $0.id })
+                NavHeader(titleOf(page), crumbs: ancestors,
+                          onBack: ancestors.last.map { up in { hash = up.id } },
+                          onMenu: ctx.compact ? ctx.toggleSidebar : nil,
+                          onCrumb: { hash = $0.id })
             } else if let crumbLevel {
-                Header(labelOf(crumbLevel), crumbs: ancestors,
-                       onBack: ancestors.last.map { up in { hash = up.id } },
-                       onMenu: ctx.compact ? ctx.toggleSidebar : nil,
-                       onCrumb: { hash = $0.id })
+                NavHeader(labelOf(crumbLevel), crumbs: ancestors,
+                          onBack: ancestors.last.map { up in { hash = up.id } },
+                          onMenu: ctx.compact ? ctx.toggleSidebar : nil,
+                          onCrumb: { hash = $0.id })
             } else {
-                Header(top.map { labelOf($0.page) } ?? "MaControl",
+                NavHeader(top.map { labelOf($0.page) } ?? "MaControl",
                        onMenu: ctx.compact ? ctx.toggleSidebar : nil)
             }
         } bar: { _ in
@@ -114,6 +114,7 @@ struct AppShell: View {
                     PageWaiting(label: page == nil ? "Чекаю дані від сервера…" : "Чекаю сторінку від сервера…")
                 }
             }
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: .topLeading)
             .id(current)
             // The app asks only the page on screen; later changes come as `layout.updated` and are pulled.
             .task(id: current) { if let page, let current { server.open(page.id, route: current, params: params) } }

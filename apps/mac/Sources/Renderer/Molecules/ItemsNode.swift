@@ -69,26 +69,34 @@ struct ItemsNode: View {
     }
 
     private var toolbar: some View {
-        HStack(spacing: 8) {
-            if let views {
-                Segmented(selection: Binding(get: { view }, set: { next in
-                    storedView = next
-                    UserDefaults.standard.set(next, forKey: viewKey)
-                }), options: [Option("tabs", views.tabs), Option("list", views.list)])
-                .fixedSize()
-            }
-            if sorts.count > 1 {
-                SortPicker(sorts: sorts, selection: Binding(get: { sort?.id ?? "" }, set: { sortId = $0 }))
-            }
-            if let search = node.search {
-                SearchField(text: $query, placeholder: search.placeholder ?? "Пошук")
-                    .frame(minWidth: 140, maxWidth: .infinity)
-            } else {
-                Spacer(minLength: 0)
-            }
+        // One row when it fits, else the controls stacked: nothing runs past the window.
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) { toolbarControls(stacked: false) }
+            VStack(alignment: .leading, spacing: 8) { toolbarControls(stacked: true) }
         }
+        .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
+    }
+
+    @ViewBuilder
+    private func toolbarControls(stacked: Bool) -> some View {
+        if let views {
+            Segmented(selection: Binding(get: { view }, set: { next in
+                storedView = next
+                UserDefaults.standard.set(next, forKey: viewKey)
+            }), options: [Option("tabs", views.tabs), Option("list", views.list)])
+            .fixedSize()
+        }
+        if sorts.count > 1 {
+            SortPicker(sorts: sorts, selection: Binding(get: { sort?.id ?? "" }, set: { sortId = $0 }))
+        }
+        if let search = node.search {
+            SearchField(text: $query, placeholder: search.placeholder ?? "Пошук")
+                .frame(minWidth: stacked ? 0 : 140, maxWidth: .infinity)
+        } else if !stacked {
+            Spacer(minLength: 0)
+        }
     }
 
     /// Subgroup, then search (substring in `search.by`, case-insensitive, uk), then the order.

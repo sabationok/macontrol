@@ -17,7 +17,7 @@ struct ChoiceSwitch<Value: Hashable>: View {
             if options.count <= Self.maxSegments {
                 ViewThatFits(in: .horizontal) {
                     segmented.fixedSize()
-                    segmented
+                    Select(label, selection: $selection, options: options, fullWidth: true, style: .menu)
                 }
             } else {
                 ViewThatFits(in: .horizontal) {
