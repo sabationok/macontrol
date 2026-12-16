@@ -73,12 +73,16 @@ Status: чекає Codex, після 20:15 (new mechanism: lazy tree + hash tabs
 «індекс мав іти у вигляд tree|index|text, а не index|loaded. завантажені чи весь — це окремий флоу. не плутай це.»
 
 «Сторінки» is one page with one viewer. Two separate controls in its head block, never merged:
-- **View** (how to show), the viewer's own switch: «Дерево» | «Індекс» | «Текст». Дерево — the app assembled
-  (modules → pages → nodes, lazy as above); Індекс — the raw route list; Текст — raw JSON of what is shown. This is the
-  JsonViewer's view switch (today «Дерево | Текст») extended with «Індекс» for this node; other json nodes keep two.
-- **Which pages** (what to show), a filter: «Завантажені» | «Усі». Завантажені — only pages this client has loaded
-  (source `pages`, no fetch); Усі — every page of the index, fetched lazily on unfold through the page store / ETag.
-  The filter applies to Дерево and Текст; Індекс ignores it (the index is always whole).
+- **What is shown** is always the whole content: the navigation (shell index: modules, menu, titles) and the pages with
+  everything in them (every node). Not only module and page titles (owner 18:08: «tree|index всього наповнення і нав і
+  пейджі і все що в них, а не просто заголовки»).
+- **View** (how to show the same content), the viewer's own switch: «Дерево» | «Індекс» | «Текст». Дерево — nested:
+  modules → pages → nodes → children; Індекс — flat: one row per item by its id (route rows and node rows as on the wire:
+  id, parent, children, props), searchable by id; Текст — raw JSON. This is the JsonViewer's view switch (today
+  «Дерево | Текст») extended with «Індекс» for this node; other json nodes keep two.
+- **Which pages** (a filter, a separate flow): «Завантажені» | «Усі». Завантажені — only pages this client has loaded
+  (no fetch); Усі — every page of the index, fetched through the page store / ETag (lazily on unfold in Дерево, all
+  at once with a progress line in Індекс and Текст). Navigation is always whole.
 
 No hash tabs on this page any more (`#index` opens the view «Індекс»). Contract: `UiJson` gets `views` (ids
 `tree | index | text`, server sends the list and the start view) and `pages` filter labels; the client owns which view
