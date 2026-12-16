@@ -76,4 +76,10 @@ export interface TextSetting extends SettingBase {
   default: string;
 }
 
-export type SettingDefinition = SwitchSetting | SelectSetting | TextSetting;
+/** Налаштування часу у форматі `HH:MM`. */
+export interface TimeSetting extends SettingBase {
+  type: 'time';
+  default: string;
+}
+
+export type SettingDefinition = SwitchSetting | SelectSetting | TextSetting | TimeSetting;

@@ -203,6 +203,17 @@ export type UiControl =
       /** Як показати варіанти: `menu` — системне меню поверх поля (Mac: як `NSPopUpButton`); без поля — список Umbra. */
       presentation?: 'menu';
     }
+  | {
+      type: 'time';
+      /** Значення часу у форматі `HH:MM`; зі `setting` приходить зі стейту. */
+      value?: string;
+      disabled?: boolean;
+      hint?: string;
+      setting?: UiSettingTarget;
+      /** Дія отримує `params.value` = час `HH:MM`. */
+      action?: UiAction;
+      confirmLabel?: string;
+    }
   /** Повзунок: відпущений, викликає дію з `params.value` = число (гучність, яскравість). */
   | { type: 'slider'; value: number; min: number; max: number; step?: number; disabled?: boolean; action: UiAction }
   | { type: 'button'; button: UiButton };
@@ -490,7 +501,7 @@ export interface UiConfirm {
 export interface UiFormField {
   name: string;
   label: string;
-  kind: 'text' | 'password' | 'url' | 'select' | 'number' | 'duration' | 'action';
+  kind: 'text' | 'password' | 'url' | 'select' | 'time' | 'number' | 'duration' | 'action';
   value?: string;
   /** Шлях у AppState, звідки взяти `value` (поточна назва): форма не несе даних, сторінка від них не залежить. */
   bind?: string;
