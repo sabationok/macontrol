@@ -102,4 +102,6 @@ big title on every level. Rule (web and Mac, `NavHeader`):
   size), and the tab row holds only `T`'s children. `T` itself is never a tab.
 - One level deeper (a tab or a detail page open) the title turns into **crumbs** (`--fs-sm`, current bold) and the
   header gets lower: less top padding, the tab row stays. Going back to `T` brings the title back.
+- Only a **top** item's own page (a sidebar root, one crumb) gets the big title. A nested tab owner (Telegram → Бот)
+  is already one level down: crumbs «Telegram › Бот» (current bold) plus its own tab row, so the way back is there.
 - The switch animates (title shrinks into the first crumb), reduced motion: no animation.
