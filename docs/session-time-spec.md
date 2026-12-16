@@ -110,18 +110,23 @@ Time field keyboard:
 The owner's correction after the tabs placement check moved the timer under the «Період | Час» switch and drew the
 switch as a segmented pill on the left:
 
-- «Період | Час» are **in-page tabs**, not a segmented mode switch: they swap what is set (a duration or a time of
-  day), not how the same content is shown. They stand at the top of the card, **centred, without a background**
-  (the underlined tab row, `NavTabs` / `ChoiceNavTabs`), as the page's inner navigation. More than 5 items or no room
-  → the select, as everywhere.
 - Order in the card: tabs → timer → the active tab's row («Тривалість» or «Час») → «Додати» → start switches →
   advanced settings → buttons. The timer is the same in both tabs.
 - Contract: `UiTabs.shared?: UiNode[]` — nodes shown under the tab row and above the active tab's children, the same
   for every tab (the timer here). The tabs placement check stays as it is (tabs first in the section).
-- Look: `UiTabs.look?: 'tabs' | 'segmented'` (default `segmented`, today's look, so the other tabs nodes do not
-  change). `tabs` — the tab row, centred, no background: the switch swaps what the block holds. `segmented` — the pill:
-  the same content shown another way (stats period, battery / charger variants). The plan tabs on Awake and the sleep
-  timer send `look: 'tabs'`; every client draws it the same way.
 
-Not done when written: contract field, server order (Awake, Sleeper), web look and `shared`, Mac look and `shared`
+### Three switches, the look follows the place (owner, 2026-12-16 13:34–13:35, replaces the `look` field)
+
+The look of a switch is decided by where it stands, never by a node field (`UiTabs.look`, added at 13:29, is removed):
+
+1. **A block's own state** (stats «Година | День | Тиждень» in a card head): the pill in the head, it may be a
+   smaller size (`sm`).
+2. **Page navigation** (the shell's underlined tab row of a page): always **centred**.
+3. **Tabs inside a section** (a `UiTabs` in a section, e.g. «Період | Час»): their own row with the dark background
+   at the top of the section, the pill always **centred and stretched to the row's width** (items share it equally).
+   More than 5 items or no room → the select, as everywhere.
+
+The plan tabs are kind 3: the old head row, stretched, with the timer as `shared` under it.
+
+Not done when written: web kinds 1–3 (the `look` field out), Mac `shared` and kinds 1–3
 (Mac build only with the owner's yes).
