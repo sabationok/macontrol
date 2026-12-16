@@ -4,6 +4,7 @@ import { Clock } from 'lucide-react';
 import { Button } from '@sabationok/umbra-ui';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
+import { Modal } from './Modal';
 import { formatTime, parseTime, timeCaption } from './time-caption';
 import { reduceTimeKey, timeEntry, type TimeEntry, type TimeSegment } from './time-keys';
 import { wheelDelta, wheelValue } from './time-wheel';
@@ -139,10 +140,58 @@ export function TimeField({ value, disabled, hint, confirmLabel = 'Почати'
   );
 }
 
-function Wheel({ label, part, selected, onTurn }: {
+/**
+ * A duration in minutes picked with the same drums in a modal: hours and minutes (by `step`). The confirm button is
+ * off while the value is outside `min`…`max`.
+ */
+export function DurationWheelModal({ title, value, min, max, step, confirmLabel = 'Зберегти', format, onConfirm, onClose }: {
+  title: string;
+  /** Minutes the drums open on. */
+  value: number;
+  min: number;
+  max: number;
+  step: number;
+  confirmLabel?: string;
+  format: (minutes: number) => string;
+  onConfirm: (minutes: number) => void;
+  onClose: () => void;
+}) {
+  const [time, setTime] = useState(() => {
+    const start = Math.min(max, Math.max(min, Math.round(value / step) * step));
+    return { hour: Math.floor(start / 60), minute: start % 60 };
+  });
+  const hours = Math.floor(max / 60) + 1;
+  const total = time.hour * 60 + time.minute;
+  const fits = total >= min && total <= max;
+  const turn = useCallback((part: TimeSegment, steps: number) => {
+    setTime((t) => part === 'hour'
+      ? { ...t, hour: wheelValue(t.hour, part, steps, hours) }
+      : { ...t, minute: wheelValue(t.minute, part, steps * step) });
+  }, [hours, step]);
+
+  return (
+    <Modal
+      title={title}
+      cancel="Скасувати"
+      onClose={onClose}
+      actions={<Button variant="accent" disabled={!fits} onClick={() => onConfirm(total)}>{confirmLabel}</Button>}
+    >
+      <div className="u-time-wheels">
+        <Wheel label="Години" part="hour" selected={time.hour} count={hours} onTurn={turn} />
+        <span className="u-time-colon" aria-hidden="true">:</span>
+        <Wheel label="Хвилини" part="minute" selected={time.minute} step={step} onTurn={turn} />
+      </div>
+      <p className="u-time-total tnum">{fits ? format(total) : `Від ${format(min)} до ${format(max)}`}</p>
+    </Modal>
+  );
+}
+
+function Wheel({ label, part, selected, step = 1, count, onTurn }: {
   label: string;
   part: TimeSegment;
   selected: number;
+  step?: number;
+  count?: number;
   onTurn: (part: TimeSegment, steps: number) => void;
 }) {
   const list = useRef<HTMLDivElement>(null);
@@ -185,7 +234,7 @@ function Wheel({ label, part, selected, onTurn }: {
     >
       {[-1, 0, 1].map((offset) => (
         <button key={offset} type="button" tabIndex={-1} role="option" aria-selected={offset === 0} className="u-time-item tnum" onClick={() => onTurn(part, offset)}>
-          {two(wheelValue(selected, part, offset))}
+          {two(wheelValue(selected, part, offset * step, count))}
         </button>
       ))}
     </div>

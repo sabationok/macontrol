@@ -107,7 +107,10 @@ export function timerFromSource(source: UiTimerSource, inputs: SourceInputs, dra
     case 'plan': {
       const server = inputs.plan as SessionPlan | null | undefined;
       // Тривалість, вибрана у формі старту до «Старт», важливіша за план сервера; час (`clock`) — лише з сервера.
-      const draftSeconds = draftValue !== undefined ? variant.seconds?.[String(draftValue)] : undefined;
+      // Власна тривалість («Свій…») не в мапі варіантів: її значення — хвилини.
+  const draftSeconds = draftValue !== undefined && variant.seconds
+    ? variant.seconds[String(draftValue)] ?? (Number(draftValue) > 0 ? Number(draftValue) * 60 : undefined)
+    : undefined;
       const plan: SessionPlan | null | undefined = draftSeconds !== undefined && (!server || 'seconds' in server) ? { seconds: draftSeconds } : server;
       if (!plan) return { text: '—', tone: source.tone, fraction: null, ticking: false };
       const end = sessionPlanEnd(plan, now);

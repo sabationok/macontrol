@@ -38,7 +38,7 @@ import { ChevronRight, CloudOff, ExternalLink, Inbox, Settings, X } from 'lucide
 import { CopyValue } from '@/ui-shim/CopyValue';
 import { DrillList } from '@/ui-shim/DrillList';
 import { Donut } from '@/ui-shim/Donut';
-import { TimeField } from '@/ui-shim/TimeField';
+import { TimeField, DurationWheelModal } from '@/ui-shim/TimeField';
 import { EmptyState } from '@/ui-shim/EmptyState';
 import { IconLink } from '@/ui-shim/IconLink';
 import { memo, useEffect, useState, useMemo, type MouseEvent } from 'react';
@@ -64,6 +64,7 @@ import { armTimerAudio, playTimerSound, unlockTimerAudio } from '@/shell/timer-s
 import { fieldError } from './field-error';
 import { dialogs } from './dialogs';
 import { FormDialog, buttonVariant, fromButton, fromMenuItem, useRunAction, type RunnableAction } from './use-run-action';
+import { durationLabel } from './duration-label';
 
 /* ---------- time ---------- */
 
@@ -535,10 +536,12 @@ function SelectControl({ id, control, label }: { id: string; control: Extract<Ui
   const { custom } = control;
   const current = String(value);
   const options = [...control.options];
-  const customKey = '__custom_number__';
+  const customKey = '__custom__';
+  const variant = custom?.variant;
   if (custom) {
     if (current && !options.some((option) => option.value === current)) {
-      options.push({ value: current, label: current + custom.unit });
+      const own = custom.variant.kind === 'duration' ? durationLabel(Number(current)) : current + custom.variant.unit;
+      options.push({ value: current, label: own });
     }
     options.push({ value: customKey, label: custom.label });
   }
@@ -561,13 +564,29 @@ function SelectControl({ id, control, label }: { id: string; control: Extract<Ui
         disabled={control.disabled || busy}
         onChange={(next) => custom && next === customKey ? setEditing(true) : change(next)}
       />
-      {editing && custom ? createPortal(
+      {editing && custom && variant?.kind === 'duration' ? createPortal(
+        <DurationWheelModal
+          title={custom.title}
+          value={Number(current) || variant.min}
+          min={variant.min}
+          max={variant.max}
+          step={variant.step}
+          format={durationLabel}
+          onClose={() => setEditing(false)}
+          onConfirm={(minutes) => {
+            setEditing(false);
+            change(String(minutes));
+          }}
+        />,
+        document.body,
+      ) : null}
+      {editing && custom && variant?.kind === 'number' ? createPortal(
         <FormDialog
           form={{
             title: custom.title,
             fields: [{
               name: 'value', kind: 'number', label: custom.field, value: current, required: true,
-              min: custom.min, max: custom.max, step: 1, unit: custom.unit,
+              min: variant.min, max: variant.max, step: 1, unit: variant.unit,
             }],
           }}
           busy={busy}

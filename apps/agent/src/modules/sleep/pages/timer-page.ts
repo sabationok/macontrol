@@ -7,6 +7,7 @@ import { type SessionCard, sessionButtons, sessionTimeRows, sessionTimerNodes } 
 import type { ModuleContext } from '../../types/mac-module';
 import { SLEEP_POWER_KEYS } from '../constants/sleep-pages';
 import { SLEEP_TIMER_OPTIONS } from '../constants/sleep-timer-options';
+import { CUSTOM_DURATION } from '../../helpers/custom-duration';
 
 /**
  * Таймер сесії — окремий блок угорі сторінки. Картка під ним починається з вкладок «Період» і «Час».
@@ -18,7 +19,7 @@ export function buildTimerPage(ctx: ModuleContext): UiPage {
   const children: UiNode[] = [
     planTabsNode(
       'sleep',
-      { key: 'minutes', label: 'Тривалість', icon: { symbol: 'timer', tone: 'indigo' }, options: SLEEP_TIMER_OPTIONS, session: true },
+      { key: 'minutes', label: 'Тривалість', icon: { symbol: 'timer', tone: 'indigo' }, options: SLEEP_TIMER_OPTIONS, custom: CUSTOM_DURATION, session: true },
       { key: 'draft.until', icon: { symbol: 'clock', tone: 'indigo' }, label: 'Заснути о' },
     ),
     ...sessionTimeRows(card),

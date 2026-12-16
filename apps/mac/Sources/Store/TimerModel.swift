@@ -53,7 +53,7 @@ struct TimerModel: Equatable {
         case .plan?:
             // The length picked in the start form before «Старт» wins over the server's plan; a clock end stays the server's.
             var plan = source.plan
-            if let draft, let seconds = source.seconds?[optionValue(draft)] {
+            if let draft, let seconds = draftSeconds(optionValue(draft), source.seconds) {
                 if plan == nil { plan = .seconds(seconds) } else if case .seconds = plan { plan = .seconds(seconds) }
             }
             guard let plan else { return TimerModel(text: "—", tone: source.tone, ticking: false) }
@@ -86,6 +86,14 @@ struct TimerModel: Equatable {
     }
 
     /// An option value as the select sends it: a number without its «.0», as `String(value)` on the web.
+    /// Seconds of the picked option; a custom length (minutes) is not in the server's table.
+    private static func draftSeconds(_ value: String, _ table: [String: Double]?) -> Double? {
+        guard let table else { return nil }
+        if let seconds = table[value] { return seconds }
+        guard let minutes = Double(value), minutes > 0 else { return nil }
+        return minutes * 60
+    }
+
     private static func optionValue(_ value: UiScalar) -> String {
         switch value {
         case .string(let s): return s

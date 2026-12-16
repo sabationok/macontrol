@@ -10,7 +10,7 @@ indirect enum UiNode: Decodable, Identifiable, Hashable {
     case row(UiRow)
     case status(UiStatus)
     case toggle(id: String, label: String, hint: String?, icon: UiIcon?, setting: UiSettingRef, value: Bool, disabled: Bool)
-    case select(id: String, label: String, hint: String?, icon: UiIcon?, setting: UiSettingRef, value: String, options: [UiOption], custom: UiCustomNumber?, disabled: Bool)
+    case select(id: String, label: String, hint: String?, icon: UiIcon?, setting: UiSettingRef, value: String, options: [UiOption], custom: UiSelectCustom?, disabled: Bool)
     case buttons(id: String, buttons: [UiButton])
     case list(UiList)
     case text(id: String, text: String, tone: UiTone?)
@@ -97,7 +97,7 @@ indirect enum UiNode: Decodable, Identifiable, Hashable {
                            setting: try settingRef(),
                            value: try c.decodeIfPresent(String.self, forKey: .value) ?? "",
                            options: try c.decode([UiOption].self, forKey: .options),
-                           custom: try c.decodeIfPresent(UiCustomNumber.self, forKey: .custom), disabled: disabled)
+                           custom: try c.decodeIfPresent(UiSelectCustom.self, forKey: .custom), disabled: disabled)
         case "buttons":
             self = .buttons(id: id, buttons: try c.decode([UiButton].self, forKey: .buttons))
         case "list":

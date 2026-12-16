@@ -276,15 +276,21 @@ export interface UiSwitch extends UiNodeBase {
   power?: import('./modules').PowerVariant;
 }
 
-/** Власне ціле число у списку та підписи форми введення. */
+/** Власне значення у списку: що питати (`variant`) і підписи пункту та форми. */
 export interface UiSelectCustom {
-  min: number;
-  max: number;
-  unit: string;
   label: string;
   title: string;
   field: string;
+  variant: UiSelectCustomVariant;
 }
+
+/**
+ * `number` — ціле число в полі форми. `duration` — тривалість у хвилинах, яку клієнт набирає барабаном
+ * годин і хвилин у модалці.
+ */
+export type UiSelectCustomVariant =
+  | { kind: 'number'; min: number; max: number; unit: string }
+  | { kind: 'duration'; min: number; max: number; step: number };
 
 /** Випадний список налаштування модуля. */
 export interface UiSelect extends UiNodeBase {

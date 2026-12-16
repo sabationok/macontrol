@@ -6,12 +6,14 @@ import SwiftUI
 struct TimeWheel: View {
     let label: String
     let count: Int
+    /// What one notch adds: the wheel holds `0, step, … (count - 1) * step`.
+    var step = 1
     let selected: Int
     let pick: (Int) -> Void
     @Environment(\.umbra) private var theme
 
     private func value(_ offset: Int) -> Int {
-        TimeFieldModel.wheelValue(selected, count: count, steps: offset)
+        TimeFieldModel.wheelValue(selected / step, count: count, steps: offset) * step
     }
 
     var body: some View {

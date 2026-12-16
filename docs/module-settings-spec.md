@@ -97,3 +97,17 @@ Pause:
   min, max, unit) and send the same setting change as for a listed option (a session draft on the session page). A
   current value that is not in the list is shown as `<number><unit>`. The clients hold no range or unit of their own.
 - Other percent settings keep their lists until the owner asks.
+
+## «Свій…» by kind: number or duration wheel (owner, 2026-12-16 14:36, voice)
+
+A dropdown with «Свій…» is one component for every setting. What the custom entry asks for depends on the value's
+kind, and the asking always happens in a modal, never inside the dropdown:
+- `number` (e.g. «Повернути сон при заряді»): the existing form dialog with a number field (min, max, unit).
+- `duration` (e.g. «Тривалість» in Awake and Sleeper): a modal with the drum wheel of hours and minutes, the same
+  wheel the «Час» tab uses (web `TimeField` wheel, Mac `TimeWheel`). Range 5 min – 24 h, step 5 min (placeholder,
+  tune later).
+
+Contract: `UiSelectCustom` becomes a base plus a per-kind config (`variant: { kind: 'number', min, max, unit } |
+{ kind: 'duration', min, max, step }`, all in minutes for duration), labels (`label`, `title`, `field`) stay on the
+base. The server validates the chosen value against the variant; clients render the modal by `kind`. A custom value
+shows in the dropdown as its formatted label (e.g. «2 год 35 хв») and stays selectable until another is chosen.

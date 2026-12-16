@@ -2,6 +2,7 @@ import { SLEEP_TIMER_PAGE } from './sleep-pages';
 import type { SettingDefinition } from '@macontrol/contracts';
 import { SLEEP_TIMER_OPTIONS } from './sleep-timer-options';
 import { SLEEP_SETTINGS_PAGE, SLEEP_TRACKING_PAGE } from './sleep-pages';
+import { CUSTOM_DURATION } from '../../helpers/custom-duration';
 
 /** Як у сесії Awake: вкладка «Період» (через скільки) або «Час» (о котрій). */
 export const SLEEP_SETTINGS: SettingDefinition[] = [
@@ -14,6 +15,7 @@ export const SLEEP_SETTINGS: SettingDefinition[] = [
     page: SLEEP_SETTINGS_PAGE,
     power: 'both',
     options: SLEEP_TIMER_OPTIONS,
+    custom: CUSTOM_DURATION,
   },
   {
     type: 'select',

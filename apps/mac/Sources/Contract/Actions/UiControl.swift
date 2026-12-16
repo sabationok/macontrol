@@ -1,16 +1,11 @@
 import Foundation
 
-struct UiCustomNumber: Decodable, Hashable {
-    let min, max: Double
-    let unit, label, title, field: String
-}
-
 /// Керувальний елемент праворуч у рядку.
 enum UiControl: Decodable, Hashable {
     /// Перемикач: з `setting` пише налаштування, без нього викликає `on` / `off`.
     case toggle(value: Bool, disabled: Bool, setting: UiSettingRef?, on: UiAction?, off: UiAction?)
     /// Вибір: з `setting` пише налаштування, без нього викликає `action` з `value` = вибране.
-    case select(value: String, options: [UiOption], custom: UiCustomNumber?, disabled: Bool, setting: UiSettingRef?, action: UiAction?, menu: Bool)
+    case select(value: String, options: [UiOption], custom: UiSelectCustom?, disabled: Bool, setting: UiSettingRef?, action: UiAction?, menu: Bool)
     /// Повзунок: відпущений, викликає `action` з `value` = число.
     case slider(value: Double, min: Double, max: Double, step: Double?, disabled: Bool, action: UiAction)
     case choice(options: [UiChoiceOption], disabled: Bool, hint: String?)
@@ -42,7 +37,7 @@ enum UiControl: Decodable, Hashable {
             self = .select(
                 value: try c.decodeIfPresent(String.self, forKey: .value) ?? "",
                 options: try c.decode([UiOption].self, forKey: .options),
-                custom: try c.decodeIfPresent(UiCustomNumber.self, forKey: .custom), disabled: disabled,
+                custom: try c.decodeIfPresent(UiSelectCustom.self, forKey: .custom), disabled: disabled,
                 setting: try c.decodeIfPresent(UiSettingRef.self, forKey: .setting),
                 action: try c.decodeIfPresent(UiAction.self, forKey: .action),
                 menu: try c.decodeIfPresent(String.self, forKey: .presentation) == "menu")

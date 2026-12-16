@@ -1,7 +1,6 @@
 import type { TimeSegment } from './time-keys';
 
-export function wheelValue(value: number, part: TimeSegment, steps: number) {
-  const count = part === 'hour' ? 24 : 60;
+export function wheelValue(value: number, part: TimeSegment, steps: number, count = part === 'hour' ? 24 : 60) {
   return (value + steps % count + count) % count;
 }
 

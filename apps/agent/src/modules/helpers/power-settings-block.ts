@@ -1,3 +1,4 @@
+import { customDurationLabel } from './custom-duration';
 import { defineProps, showWhen } from '@macontrol/contracts';
 import type { SettingDefinition, SettingValue, UiNode, UiSection, UiTabs } from '@macontrol/contracts';
 import type { ModuleContext } from '../types/mac-module';
@@ -85,5 +86,8 @@ function valueLabel(definition: SettingDefinition, value: SettingValue): string 
   if (definition.type === 'text') return String(value);
   if (definition.type === 'time') return String(value);
   const option = definition.options.find((option) => optionValue(definition, option) === value);
-  return option?.label ?? (definition.custom ? `${value}${definition.custom.unit}` : encodeOptionValue(value));
+  if (option) return option.label;
+  const variant = definition.custom?.variant;
+  if (variant && typeof value === 'number') return variant.kind === 'number' ? `${value}${variant.unit}` : customDurationLabel(value);
+  return encodeOptionValue(value);
 }

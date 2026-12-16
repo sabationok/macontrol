@@ -8,6 +8,7 @@ import { sessionSettingsSection } from '../../helpers/power-settings-block';
 import { AWAKE_POWER_KEYS } from '../constants/awake-pages';
 import { type SessionCard, sessionBlockedNotice, sessionButtons, sessionTimeRows, sessionTimerNodes } from '../../helpers/session-card';
 import { sleepRows } from '../helpers/sleep-row';
+import { CUSTOM_DURATION } from '../../helpers/custom-duration';
 
 /** Сесія йде / ні: за цією гілкою AppState перемикаються таймер, кнопки й «зараз»-дії. */
 const SESSION = 'awake.session';
@@ -23,7 +24,7 @@ export function buildSessionPage(ctx: ModuleContext): UiPage {
   const session: UiNode[] = [
     planTabsNode(
       'awake',
-      { key: 'duration', label: 'Тривалість', icon: { symbol: 'timer', tone: 'accent' }, options: DURATION_OPTIONS, session: true },
+      { key: 'duration', label: 'Тривалість', icon: { symbol: 'timer', tone: 'accent' }, options: DURATION_OPTIONS, custom: CUSTOM_DURATION, session: true },
       { key: 'draft.until', icon: { symbol: 'clock', tone: 'accent' }, label: 'Не спати до' },
     ),
     ...sessionTimeRows(card),

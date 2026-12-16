@@ -1,4 +1,4 @@
-import type { UiIcon, UiInput, UiNode, UiOption, UiRow } from '@macontrol/contracts';
+import type { UiIcon, UiInput, UiNode, UiOption, UiRow, UiSelectCustom } from '@macontrol/contracts';
 
 /** Рядок вибору всередині вкладки: ключ налаштування модуля, підпис і варіанти. */
 export interface PlanTabBase {
@@ -11,6 +11,8 @@ export interface PlanTabBase {
 /** Рядок вибору зі списку варіантів («Період»). */
 export interface PlanTabField extends PlanTabBase {
   options: UiOption[];
+  /** Пункт «Свій…» — той самий, що в опису налаштування. */
+  custom?: UiSelectCustom;
   /**
    * Перевизначення для сесії, а не значення за замовчуванням: рядок показує діюче значення для поточного джерела
    * живлення і пише `target: 'session'` (тривалість — у чернетку наступної сесії), а під ним — значення модуля.
@@ -35,6 +37,7 @@ export function planTabsNode(module: string, period: PlanTabField, time: PlanTab
     control: {
       type: 'select',
       options: field.options,
+      ...(field.custom ? { custom: field.custom } : {}),
       // Сесія: діюче значення для поточного джерела живлення, підпис — значення модуля.
       setting: field.session ? { module, key: field.key, target: 'session', power: 'current' } : { module, key: field.key },
     },
