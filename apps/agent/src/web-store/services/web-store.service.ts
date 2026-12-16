@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { hostname } from 'node:os';
-import { Inject, Injectable, Logger, OnApplicationBootstrap } from '@nestjs/common';
+import { Inject, Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
 import { Subject } from 'rxjs';
 import { STORE_UI_KEYS } from '@macontrol/contracts';
 import type { StoreCommand, StoreExecResponse, StorePasswordGrantBody, StoreTokenResponse } from '@macontrol/contracts';
@@ -13,6 +13,7 @@ import {
   WEB_STORE_TIMEOUT_MS,
 } from '../constants/web-store';
 import { describeWebStoreError, OWNER_CODES, WebStoreError } from '../helpers/web-store-error';
+import { classifyWebStoreError, nextRetry } from '../helpers/web-store-retry';
 import type { WebStoreState } from '../types/web-store-state.types';
 
 /**
@@ -24,17 +25,19 @@ import type { WebStoreState } from '../types/web-store-state.types';
  * Напрямок один: сервер → сайт. Сайт до сервера не звертається.
  */
 @Injectable()
-export class WebStoreService implements OnApplicationBootstrap {
+export class WebStoreService implements OnApplicationBootstrap, OnModuleDestroy {
   private readonly _logger = new Logger(WebStoreService.name);
   readonly changed$ = new Subject<void>();
   private _state: WebStoreState;
   private _connecting: Promise<string | null> | null = null;
+  private _retryTimer: NodeJS.Timeout | null = null;
+  private _retryAttempt = 0;
 
   constructor(
     @Inject(AGENT_CONFIG) private readonly _config: AgentConfig,
     private readonly _secrets: AppSecretsService,
   ) {
-    this._state = { status: 'off', site: _config.webUrl, prefix: _config.webStorePrefix, error: null, needsOwner: false };
+    this._state = { status: 'off', site: _config.webUrl, prefix: _config.webStorePrefix, error: null, needsOwner: false, retry: null };
   }
 
   get state(): WebStoreState {
@@ -45,8 +48,18 @@ export class WebStoreService implements OnApplicationBootstrap {
     void this.connect();
   }
 
-  /** Підключитись (або перевірити підключення). Повертає токен або null; причину видно в `state`. */
+  onModuleDestroy() {
+    this._clearRetry();
+  }
+
+  /** Підключитись (або перевірити підключення). Повертає токен або null; причину видно в `state`. Ручний виклик скасовує заплановану спробу й скидає лічильник. */
   connect(): Promise<string | null> {
+    this._clearRetry();
+    this._retryAttempt = 0;
+    return this._connectOnce();
+  }
+
+  private _connectOnce(): Promise<string | null> {
     this._connecting ??= this._connect().finally(() => (this._connecting = null));
     return this._connecting;
   }
@@ -99,18 +112,18 @@ export class WebStoreService implements OnApplicationBootstrap {
 
   private async _connect(): Promise<string | null> {
     if (!this._config.webUrl) {
-      this._set({ status: 'off', error: null, needsOwner: false });
+      this._set({ status: 'off', error: null, needsOwner: false, retry: null });
       return null;
     }
-    this._set({ status: 'connecting', error: null, needsOwner: false });
+    this._set({ status: 'connecting', error: null, needsOwner: false, retry: null });
     try {
       const saved = this._secrets.get('webStoreToken');
       if (saved && (await this._tokenWorks(saved))) {
-        this._set({ status: 'connected' });
+        this._onConnected();
         return saved;
       }
       const token = await this._login();
-      this._set({ status: 'connected' });
+      this._onConnected();
       return token;
     } catch (error) {
       this._switchOff(error);
@@ -118,11 +131,40 @@ export class WebStoreService implements OnApplicationBootstrap {
     }
   }
 
-  /** Невдалий вхід чи запис вимикає зв'язок; причина лишається в стані. Без повторів: далі лише ручний `connect()` власника. */
+  private _onConnected() {
+    this._retryAttempt = 0;
+    this._set({ status: 'connected', retry: null });
+  }
+
+  /**
+   * Невдалий вхід чи запис: те, що мине само (мережа, тайм-аут, 5xx), повторюється з ростом паузи (`retrying`, spec 4в);
+   * помилка власника чи вичерпані спроби вимикають зв'язок (`off`) до ручного `connect()`.
+   */
   private _switchOff(error: unknown) {
-    const needsOwner = error instanceof WebStoreError && !!error.code && OWNER_CODES.has(error.code);
-    this._set({ status: 'off', error: describeWebStoreError(error), needsOwner });
-    this._logger.warn(`Сховище Web UI вимкнено: ${describeWebStoreError(error)}`);
+    this._clearRetry();
+    const kind = classifyWebStoreError(error);
+    const message = describeWebStoreError(error);
+    const step = nextRetry(kind, this._retryAttempt);
+    if (step) {
+      this._retryAttempt = kind === 'rate-limit' ? 1 : step.attempt;
+      const at = new Date(Date.now() + step.delayMs).toISOString();
+      this._set({ status: 'retrying', error: message, needsOwner: false, retry: { attempt: step.attempt, of: step.of, at } });
+      this._logger.warn(`Сховище Web UI: ${message}; спроба ${step.attempt} з ${step.of} о ${at}`);
+      this._retryTimer = setTimeout(() => {
+        this._retryTimer = null;
+        void this._connectOnce();
+      }, step.delayMs);
+      this._retryTimer.unref();
+      return;
+    }
+    this._retryAttempt = 0;
+    this._set({ status: 'off', error: message, needsOwner: kind === 'owner' && error instanceof WebStoreError && !!error.code && OWNER_CODES.has(error.code), retry: null });
+    this._logger.warn(`Сховище Web UI вимкнено: ${message}`);
+  }
+
+  private _clearRetry() {
+    if (this._retryTimer) clearTimeout(this._retryTimer);
+    this._retryTimer = null;
   }
 
   /** Перевірка збереженого токена дешевою командою; 401 — токен не діє, інші помилки — нагору. */

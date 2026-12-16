@@ -144,7 +144,7 @@ test('debounces filtered patches, pairs each event with its snapshot and stops o
   assert.deepEqual(batches, []);
 });
 
-test('only one 30s pulse interval and no retries on failed connect', async () => {
+test('only one 30s pulse interval; a failed connect schedules one retry timer, cleared on destroy', async () => {
   const timeout = mock.method(globalThis, 'setTimeout');
   const interval = mock.method(globalThis, 'setInterval');
   const fetchMock = mock.method(globalThis, 'fetch', async () => {
@@ -159,9 +159,12 @@ test('only one 30s pulse interval and no retries on failed connect', async () =>
     const config = { webUrl: 'https://example.invalid', webStorePrefix: 'macontrol-test' };
     const store = new WebStoreService(config as never, secrets as never);
     assert.equal(await store.connect(), null);
-    assert.equal(store.state.status, 'off');
+    assert.equal(store.state.status, 'retrying');
+    assert.equal(store.state.retry?.attempt, 1);
     service.onModuleDestroy();
-    assert.equal(timeout.mock.callCount(), 0);
+    store.onModuleDestroy();
+    assert.equal(timeout.mock.callCount(), 1);
+    assert.equal(timeout.mock.calls[0].arguments[1], 5_000);
     assert.equal(interval.mock.callCount(), 1);
     assert.equal(interval.mock.calls[0].arguments[1], 30_000);
   } finally {
@@ -171,7 +174,7 @@ test('only one 30s pulse interval and no retries on failed connect', async () =>
   }
 });
 
-test('after one failure the link is off and later writes make no request', async () => {
+test('after one failure the link is retrying and later writes make no request', async () => {
   let requests = 0;
   const fetchMock = mock.method(globalThis, 'fetch', async () => {
     requests += 1;
@@ -189,18 +192,19 @@ test('after one failure the link is off and later writes make no request', async
     assert.equal(await store.connect(), 'token');
     assert.equal(store.state.status, 'connected');
     await assert.rejects(store.exec([['SET', 'k', 'v']]));
-    assert.equal(store.state.status, 'off');
+    assert.equal(store.state.status, 'retrying');
     assert.ok(store.state.error);
     const before = requests;
     await assert.rejects(store.exec([['SET', 'k', 'v']]));
     await assert.rejects(store.exec([['SET', 'k', 'v']]));
     assert.equal(requests, before);
+    store.onModuleDestroy();
   } finally {
     fetchMock.mock.restore();
   }
 });
 
-test('a Redis command error inside a successful HTTP response switches the link off', async (t) => {
+test('a Redis command error inside a successful HTTP response takes the link out of connected', async (t) => {
   const request = t.mock.method(globalThis, 'fetch', async () => Response.json({ results: [{ error: 'failed' }] }));
   request.mock.mockImplementationOnce(async () => Response.json({ results: [{ result: 1 }] }));
   const secrets = { get: () => 'token', keys: [] };
@@ -208,5 +212,6 @@ test('a Redis command error inside a successful HTTP response switches the link 
   await store.connect();
   assert.equal(store.state.status, 'connected');
   await assert.rejects(store.exec([['SET', 'ui:pulse', 'now', 'EX', 90]]), /failed/);
-  assert.equal(store.state.status, 'off');
+  assert.equal(store.state.status, 'retrying');
+  store.onModuleDestroy();
 });

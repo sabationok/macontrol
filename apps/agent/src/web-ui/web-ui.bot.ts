@@ -206,10 +206,11 @@ export class WebUiBot {
     await this._webStore.setPassword(password);
   }
 
-  /** «Підключити знову»: після того, як власник звільнив місце на сайті чи мережа повернулась. Лише з Mac. */
+  /** «Підключити знову»: після того, як власник звільнив місце на сайті чи мережа повернулась. З Mac і з Web UI сервера, не з Telegram. */
   @BotAction('reconnectStore')
   async reconnectStore(@BotSource() source: ModuleSource) {
-    if (source === 'mac') await this._webStore.connect();
+    if (source !== 'mac' && source !== 'web') throw new Error('Підключити знову можна лише в аппці на Mac чи у Web UI');
+    await this._webStore.connect();
   }
 
   /** Ключ JWT з форми на «Вході»: пишеться в secrets.env на цьому Mac; Touch ID питає роутер до форми. Лише з Mac. */

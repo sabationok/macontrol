@@ -1,5 +1,5 @@
 /** Стан підключення сервера до сховища Web UI на Vercel; його показує розділ «Web UI» на Mac. */
-export type WebStoreStatus = 'off' | 'connecting' | 'connected';
+export type WebStoreStatus = 'off' | 'connecting' | 'connected' | 'retrying';
 
 export interface WebStoreState {
   status: WebStoreStatus;
@@ -10,4 +10,6 @@ export interface WebStoreState {
   error: string | null;
   /** Помилку виправляє лише власник (пароль, місце) — сервер не повторює сам. */
   needsOwner: boolean;
+  /** Автоповтор (`status: 'retrying'`): номер спроби, скільки їх усього, час наступної (ISO). */
+  retry: { attempt: number; of: number; at: string } | null;
 }
