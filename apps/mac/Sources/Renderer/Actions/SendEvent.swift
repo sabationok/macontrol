@@ -1,0 +1,1 @@
+typealias SendEvent = (UiEvent) -> Void
