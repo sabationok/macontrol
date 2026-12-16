@@ -126,8 +126,8 @@ The look of a switch is decided by where it stands, never by a node field (`UiTa
    smaller size (`sm`).
 2. **Page navigation** (the shell's underlined tab row of a page): starts at the **left**, in line with the crumbs
    (owner, 2026-12-16 17:10: centring was said about segmented button groups, not the navigation tabs).
-3. **Tabs inside a section** (a `UiTabs` in a section, e.g. «Період | Час»): their own row with the dark background
-   at the top of the section, the pill always **centred and stretched to the row's width** (items share it equally).
+3. **Tabs inside a section** (a `UiTabs` in a section, e.g. «Період | Час»): their own row at the top of the section, with **no background of its own** (owner, 2026-12-16 17:14,
+   repeated: a tab row is never darker than what it sits on), the pill always **centred and stretched to the row's width** (items share it equally).
    More than 5 items or no room → the select, as everywhere.
 
 4. **A page-wide switch that is not navigation** (a `UiTabs` at page level, e.g. a stats page's «Сьогодні | Дні |
@@ -145,7 +145,7 @@ Not done when written: the timer block (server), `shared` out of contract and we
 The look of a switch follows what it does, and each kind is a **layout** that owns its switch, never a switch inserted
 by hand into some block:
 
-- **Filter** (a filter section the page composes itself): its own row with the dark background, the label on the left
+- **Filter** (a filter section the page composes itself): its own row with no darker background (owner 17:14), the label on the left
   and the tabs (2–4 options) on the right. Filters are composed per page; there is no single filter layout.
 - **Section change** (kind 3): the section layout carries its switch as its first row, stretched to the row's full
   width and centred.
@@ -153,7 +153,7 @@ by hand into some block:
 - Kinds 1 (block state) and 4 (page-wide switch) stay as above.
 - **Stats period is a filter** (owner, 2026-12-16 17:11, on the Telegram › Бот › Статистика screenshot): the stats
   page's «Сьогодні | Дні | Тижні | Місяці» is a filter, not a centred page-wide switch. Contract: `UiTabs.label?`
-  (content, not look). A page-level `tabs` with a `label` renders as the filter row (dark row background, label left,
+  (content, not look). A page-level `tabs` with a `label` renders as the filter row (no row background, label left,
   pill right, sticky as before); without a label it stays kind 4. `buildStatsPage` sends `label: 'Період'`.
   Web and server first; Mac `TabsNode.swift` waits (another session's uncommitted edits there).
 - **Width of a centred switch** (owner, 2026-12-16 14:32, on the Mac screenshot): section change (kind 3), page

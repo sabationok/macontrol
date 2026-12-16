@@ -30,8 +30,8 @@ a.u-icon-btn { text-decoration: none; }
 .u-page-tabs { display: flex; width: 100%; justify-content: center; background: transparent; }
 .u-page-tabs[data-sticky="true"] { position: sticky; top: 0; z-index: 2; }
 .u-page-tabs > .u-switch-fit { justify-content: center; }
-/* Рядок фільтра: темний фон рядка, підпис зліва, вкладки справа. */
-.u-page-tabs.u-filter-row { align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px; background: var(--surface-1); border-radius: var(--r-md); }
+/* Рядок фільтра: без власного фону, підпис зліва, вкладки справа. */
+.u-page-tabs.u-filter-row { align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px; }
 .u-filter-label { color: var(--fg-2); font-size: var(--fs-sm); flex: none; }
 .u-page-tabs.u-filter-row > .u-switch-fit { justify-content: flex-end; flex: 0 1 auto; width: auto; }
 /* Сітка без явної колонки росте від найширшого вмісту (min-content). Колонка завжди minmax(0, 1fr): вміст стискається. */

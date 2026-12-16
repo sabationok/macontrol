@@ -44,14 +44,14 @@ export function buildPowerSettingsBlock(ctx: ModuleContext, module: string, keys
 }
 
 /**
- * Акордеон «Розширені налаштування» на сторінці сесії: той самий блок для однієї сесії, згорнутий. Поки сесія йде —
+ * Акордеон «Більше» на сторінці сесії: той самий блок для однієї сесії, згорнутий. Поки сесія йде —
  * сірий з підказкою; без сесії зміни йдуть у наступну, на паузі — у цю.
  */
 export function sessionSettingsSection(ctx: ModuleContext, module: string, keys: readonly string[], branch: SessionStateBranch): UiSection {
   return {
     id: 'settings',
     type: 'section',
-    title: 'Розширені налаштування',
+    title: 'Більше',
     modal: { open: 'Відкрити' },
     // Поточне джерело живлення — мітка в шапці модалки поруч із назвою, зі стейту.
     bind: defineProps<UiSection>({ badge: 'mac.view.powerBadge' }),

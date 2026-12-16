@@ -18,7 +18,7 @@ export function macLive(mac: MacState | null): Record<string, unknown> {
     thermalIcon: { symbol: 'thermometer.medium', tone: thermal.tone },
     lid: mac.lidClosed ? 'Закрита' : 'Відкрита',
     network: mac.ssid ?? '—',
-    // Мітка в шапці модалки «Розширені налаштування» (owner, 2026-12-10: не «· зараз» у назві вкладки); сегменти блоку
+    // Мітка в шапці модалки «Більше» (owner, 2026-12-10: не «· зараз» у назві вкладки); сегменти блоку
     // стають на поточне джерело зі `mac.power.source`.
     powerBadge: { label: mac.power === 'BAT' ? 'Від акумулятора' : 'Від мережі', tone: 'gray' },
   };
