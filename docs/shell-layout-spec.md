@@ -80,6 +80,9 @@ Model (one pure function, `navOf(path)`, the same on web and Mac; covered by uni
   other top item is folded to one line. Opening another item unfolds it and folds the previous one. Same on the
   desktop sidebar, the phone drawer and the Mac.
 - Sidebar glass everywhere (lib tint); graphite only as the drawer, on web also glass (owner 2026-12-16 17:53).
+- Mac drawer (owner 2026-12-16 17:57): graphite by default; glass is to be tried there too. A client setting in «Вигляд» on
+  the Mac (client-owned, like the theme, UserDefaults) picks «Графіт» | «Скло» for the drawer, so the owner can test
+  glass in SwiftUI. Needs the drawer background as a parameter of Umbra `Shell` (shim in the app first). Not built yet.
 - Drawer on a phone is glass (owner 2026-12-16 17:27): the same glass recipe as the modals, graphite at their alpha, the
   page shows through blurred. The desktop sidebar keeps the lib tint. Web only for now.
 - Tab targets ≥ 44 px on a phone (owner 2026-12-16 17:15): a navigation tab stays as it looks, its tap area reaches
