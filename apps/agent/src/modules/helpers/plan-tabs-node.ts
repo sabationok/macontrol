@@ -1,4 +1,4 @@
-import type { UiIcon, UiNode, UiOption, UiRow } from '@macontrol/contracts';
+import type { UiIcon, UiInput, UiNode, UiOption, UiRow } from '@macontrol/contracts';
 
 /** Рядок вибору всередині вкладки: ключ налаштування модуля, підпис і варіанти. */
 export interface PlanTabBase {
@@ -39,12 +39,15 @@ export function planTabsNode(module: string, period: PlanTabField, time: PlanTab
       setting: field.session ? { module, key: field.key, target: 'session', power: 'current' } : { module, key: field.key },
     },
   });
-  const timeRow = (field: PlanTabTimeField): UiRow => ({
+  const timeRow = (field: PlanTabTimeField): UiInput => ({
     id: `plan.${field.key}`,
-    type: 'row',
+    type: 'input',
+    kind: 'time',
+    module,
+    key: field.key,
     label: field.label,
     icon: field.icon,
-    control: { type: 'time', setting: { module, key: field.key }, confirmLabel: 'Зберегти' },
+    confirmLabel: 'Зберегти',
   });
   return {
     id: 'plan',

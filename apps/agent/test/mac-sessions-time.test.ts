@@ -1,7 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { API_ERROR_CODES, AppException } from '../src/common/app-exception';
-import { nextOccurrence } from '../src/mac-sessions/helpers/next-occurrence';
 import { AwakeBot } from '../src/modules/awake/awake.bot';
 import { SleepBot } from '../src/modules/sleep/sleep.bot';
 import type { ModuleContext } from '../src/modules/types/mac-module';
@@ -12,9 +11,9 @@ type Dependencies = ConstructorParameters<typeof MacSessionsService>;
 type PluginConfig = Parameters<Dependencies[2]['configurePlugin']>[0];
 
 const startedAt = new Date(2026, 11, 16, 10).toISOString();
-const endAt = new Date(2026, 11, 16, 11).toISOString();
-const awake = { startedAt, until: endAt, duration: '1h', source: 'mac', guardRev: 1 } satisfies AwakeSession;
-const sleeper = { startedAt, sleepAt: endAt, minutes: 60, source: 'mac', guardRev: 1 } satisfies SleeperSession;
+const initialEnd = new Date(2026, 11, 16, 11).toISOString();
+const awake = { startedAt, until: initialEnd, duration: '1h', source: 'mac', guardRev: 1 } satisfies AwakeSession;
+const sleeper = { startedAt, sleepAt: initialEnd, minutes: 60, source: 'mac', guardRev: 1 } satisfies SleeperSession;
 
 function setup(session: AwakeSession | SleeperSession | null, allowed = true) {
   const writes: (AwakeSession | SleeperSession)[] = [];
@@ -66,22 +65,21 @@ test('extend moves a running Awake end from its current deadline and publishes i
 
 test('extend increases the remainder of a paused Sleeper session', async () => {
   const { service, writes, plans, logs } = setup({ ...sleeper, pausedAt: startedAt, remainingSeconds: 240 });
-  await service.extend('sleep', 60, 'mac');
-  assert.equal(service.session('sleep')?.remainingSeconds, 3840);
+  await service.extend('sleep', 20, 'mac');
+  assert.equal(service.session('sleep')?.remainingSeconds, 1440);
   assert.equal(service.session('sleep')?.endsAt, null);
-  assert.equal((writes[0] as SleeperSession).sleepAt, endAt);
-  assert.equal(writes[0].remainingSeconds, 3840);
+  assert.equal((writes[0] as SleeperSession).sleepAt, initialEnd);
+  assert.equal(writes[0].remainingSeconds, 1440);
   assert.deepEqual(plans.find(({ id }) => id === 'sleeper')?.config?.session, null);
-  assert.match(logs[0], /event=sleep\.extend remaining=3840 minutes=60 source=mac/);
+  assert.match(logs[0], /event=sleep\.extend remaining=1440 minutes=20 source=mac/);
 });
 
 const invalidValue = { innerCode: API_ERROR_CODES.invalidValue };
 
-test('time changes reject unsupported minutes and malformed times with INVALID_VALUE, nothing is saved or published', async () => {
+test('extend rejects unsupported minutes with INVALID_VALUE, nothing is saved or published', async () => {
   const { service, writes, plans, logs } = setup(awake);
-  for (const minutes of [0, -15, 15.5, 45, NaN]) await assert.rejects(service.extend('awake', minutes, 'web'), invalidValue);
-  for (const value of ['25:00', '9:30', '', '12:60']) await assert.rejects(service.setEndAt('awake', value, 'web'), invalidValue);
-  assert.equal(service.session('awake')?.endsAt, endAt);
+  for (const minutes of [0, -15, 15.5, 45, 60, 120, NaN]) await assert.rejects(service.extend('awake', minutes, 'web'), invalidValue);
+  assert.equal(service.session('awake')?.endsAt, initialEnd);
   assert.equal(writes.length, 0);
   assert.equal(plans.length, 0);
   assert.equal(logs.length, 0);
@@ -96,13 +94,9 @@ test('the Awake and Sleeper actions answer INVALID_VALUE to the client for a bad
     const { service, writes } = setup(session);
     const ctx = {
       extendSession: (minutes: number, source: string) => service.extend(module, minutes, source as 'web'),
-      setSessionEndAt: (hhmm: string, source: string) => service.setEndAt(module, hhmm, source as 'web'),
     } as unknown as ModuleContext;
     for (const raw of [undefined, '15', 45]) {
       await assert.rejects(bot.extend(raw, ctx, 'web'), (error: unknown) => error instanceof AppException && error.innerCode === 'INVALID_VALUE');
-    }
-    for (const raw of [undefined, 1230, '24:00']) {
-      await assert.rejects(bot.endAt(raw, ctx, 'web'), (error: unknown) => error instanceof AppException && error.innerCode === 'INVALID_VALUE');
     }
     assert.equal(writes.length, 0);
   }
@@ -112,45 +106,10 @@ test('time changes refuse missing sessions and honor the Awake sleep permission'
   const missing = setup(null);
   const denied = setup(awake, false);
   for (const { service, writes, plans } of [missing, denied]) {
-    await service.extend('awake', 120, 'web');
-    await service.setEndAt('awake', '12:00', 'web');
+    await service.extend('awake', 30, 'web');
     assert.equal(writes.length, 0);
     assert.equal(plans.length, 0);
   }
   assert.match(missing.logs[0], /немає сесії/);
-  assert.match(missing.logs[1], /немає сесії/);
   assert.match(denied.logs[0], /Керування сном вимкнено/);
-  assert.match(denied.logs[1], /Керування сном вимкнено/);
-});
-
-test('setEndAt updates a running Sleeper and replaces a paused Awake remainder', async ({ mock }) => {
-  mock.timers.enable({ apis: ['Date'], now: new Date(2026, 11, 16, 10, 0, 40) });
-  const running = setup(sleeper);
-  const paused = setup({ ...awake, pausedAt: startedAt, remainingSeconds: 90 });
-  await running.service.setEndAt('sleep', '10:01', 'web');
-  await paused.service.setEndAt('awake', '10:01', 'web');
-  const expected = new Date(2026, 11, 16, 10, 1).toISOString();
-  assert.equal(running.published[0].sleepAt, expected);
-  assert.equal((running.writes[0] as SleeperSession).sleepAt, expected);
-  assert.equal(paused.service.session('awake')?.remainingSeconds, 20);
-  assert.equal((paused.writes[0] as AwakeSession).until, endAt);
-  assert.match(paused.logs[0], /event=endAt remaining=20 value=10:01 source=web/);
-});
-
-test('nextOccurrence uses local time and clears seconds and milliseconds', () => {
-  const now = new Date(2026, 11, 16, 10, 30, 45, 500);
-  assert.deepEqual(nextOccurrence('10:31', now), new Date(2026, 11, 16, 10, 31));
-  assert.deepEqual(now, new Date(2026, 11, 16, 10, 30, 45, 500));
-});
-
-test('nextOccurrence rolls equal and past times into tomorrow', () => {
-  const now = new Date(2026, 11, 31, 10, 30);
-  assert.deepEqual(nextOccurrence('10:30', now), new Date(2027, 0, 1, 10, 30));
-  assert.deepEqual(nextOccurrence('08:01', now), new Date(2027, 0, 1, 8, 1));
-});
-
-test('nextOccurrence rejects malformed times', () => {
-  for (const value of ['24:00', '12:60', '9:30', '12:30:00', ' 12:30', '12:30\n', '']) {
-    assert.equal(nextOccurrence(value, new Date()), null);
-  }
 });

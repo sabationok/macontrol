@@ -6,16 +6,18 @@ Applies to both modules on the shared session card (`apps/agent/src/modules/help
 
 ## Behaviour
 
-**«Додати» row.** One row with a `choice` control: chips `+15 хв`, `+30 хв`, `+1 г`, `+2 г`, each with its own `extend` action.
+Owner, 2026-12-16 (later the same day, overrides the mockup): chips `+15 хв`, `+20 хв`, `+30 хв`; the «До» row on the
+session card is dropped, because the plan already has its own «Час» tab, and that tab gets the wheel time selector.
+
+**«Додати» row.** One row with a `choice` control: chips `+15 хв`, `+20 хв`, `+30 хв`, each with its own `extend` action.
 - Shown while a session runs or is paused (`show` by the session phase), once for the whole row.
 - Endless session (∞): decided 2026-12-16, not built. No endless session exists today, so there is no disabled state
   and no `isEndless` guard in the code; both come back with the feature.
 - Running: the end moves later by N minutes.
 - Paused: the remainder grows by N minutes.
 
-**«До» row.** A time field (`HH:MM`) set to the session's current end.
-- Confirming sets the end to the next such time: today if it is still ahead, otherwise tomorrow.
-- Same visibility as «Додати».
+**«До» row.** Dropped (owner, 2026-12-16): the end time is chosen in the «Час» tab of the plan. The `endAt` command
+and whatever only the row used (state paths, row props, DTO, tests) go away with it.
 
 **«Час» tab on the plan.** The `draft.until` select (48 half-hour options, `UNTIL_OPTIONS`) becomes the same time field,
 minute precision. Its value format `HH:MM` stays, so stored drafts survive.
@@ -40,7 +42,7 @@ Time field keyboard:
 ## Owners
 
 **Server** (`mac-sessions.service.ts`):
-- New commands `extend` (value: minutes, one of 15 | 30 | 60 | 120) and `endAt` (value: `HH:MM`).
+- Command `extend` (value: minutes, one of 15 | 20 | 30). `endAt` is removed with the «До» row.
 - Both follow the `_resume` pattern:
   - change `until` / `sleepAt`, or `remainingSeconds` when paused;
   - set a new `guardRev`;
@@ -51,7 +53,7 @@ Time field keyboard:
     (`apps/agent/src/mac-sessions/dto`) before the command queue and answers error code `INVALID_VALUE`,
     which reaches the client; the service no longer logs and returns silently.
 - «In the past» and «more than 24 h ahead» cannot happen by construction (decision, not omission):
-  `extend` takes only 15 | 30 | 60 | 120 minutes, and `endAt` always resolves through `nextOccurrence`, which returns
+  `extend` takes only 15 | 20 | 30 minutes, and `endAt` always resolves through `nextOccurrence`, which returns
   a time in (now, now + 24 h].
 - The day caption is the server's: `<module>.view.endAt` (`HH:MM`), `<module>.view.endDay` (`today` | `tomorrow` | null)
   and `<module>.view.endIn` (minutes, null without a session) are computed on the server clock for the CURRENT end
@@ -74,7 +76,8 @@ Time field keyboard:
   itself only as a local preview of a typed, not yet saved value.
 
 **Mac:**
-- The same `TimeField` as a shim in `apps/mac/Sources/UI/Molecules`, plus the `time` input in the renderer.
+- The same `TimeField` (header, two wheels, footer, keyboard) as a shim in `apps/mac/Sources/UI/Molecules`, plus the
+  `time` input / form field in the renderer for the «Час» tab, and the `choice` row control for the chips.
 - Done after the Mac structure PR (`docs/mac-structure-spec.md`) is merged, so the files land in their new places.
 
 ## Done when

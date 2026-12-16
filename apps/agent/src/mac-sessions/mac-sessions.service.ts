@@ -41,8 +41,6 @@ import { AWAKE_CHANGES } from '../modules/awake/constants/awake-guard-changes';
 import { SLEEP_CHANGES } from '../modules/sleep/constants/sleep-guard-changes';
 import { durationSeconds } from './helpers/duration-seconds';
 import { guardReasonText } from './helpers/guard-reason-text';
-import { nextOccurrence } from './helpers/next-occurrence';
-import { EndAtSessionDto } from './dto/end-at-session.dto';
 import { ExtendSessionDto } from './dto/extend-session.dto';
 import type { AwakeSession, SessionCommon, SessionOverrides, SleepRestoreResult, SleeperSession, StateNoticeEntry } from './types/mac-session.types';
 
@@ -326,25 +324,6 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy, Module
       : new Date(Date.parse(sessionEnd(session)) + seconds * 1000).toISOString();
     const fields = this._saveSessionTime(module, session, end);
     this._log(`⏱ ${moduleTitle(module)}: додано ${minutes} хв (${fieldsText({ event: `${eventPrefix(module)}extend`, ...fields, minutes, source })})`);
-    this._publish();
-  }
-
-  /** Хибний час — `INVALID_VALUE` одразу, до черги: черга ковтає помилки команд. */
-  async setEndAt(module: string, hhmm: string, source: ModuleSource) {
-    const dto = EndAtSessionDto.parse({ value: hhmm });
-    return this._serial(() => this._setEndAt(module, dto.value, source));
-  }
-
-  private _setEndAt(module: string, hhmm: string, source: ModuleSource) {
-    const now = new Date();
-    // Формат перевірив `EndAtSessionDto`, тож час є; `nextOccurrence` дає момент у (зараз, зараз + 24 год].
-    const target = nextOccurrence(hhmm, now)!;
-    const session = this._sessionForTimeChange(module);
-    if (!session) return;
-
-    const end = isPaused(session) ? Math.round((target.getTime() - now.getTime()) / 1000) : target.toISOString();
-    const fields = this._saveSessionTime(module, session, end);
-    this._log(`⏱ ${moduleTitle(module)}: час завершення змінено на ${hhmm} (${fieldsText({ event: `${eventPrefix(module)}endAt`, ...fields, value: hhmm, source })})`);
     this._publish();
   }
 

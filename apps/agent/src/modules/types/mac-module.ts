@@ -55,7 +55,6 @@ export interface ModuleContext extends ModulePagesContext {
   pauseSession(source: ModuleSource): Promise<void>;
   resumeSession(source: ModuleSource): Promise<void>;
   extendSession(minutes: number, source: ModuleSource): Promise<void>;
-  setSessionEndAt(hhmm: string, source: ModuleSource): Promise<void>;
   /**
    * Чому цей модуль зараз не може користуватись системним дозволом: не видано в системі або вимкнено модулю
    * на сторінці «Дозволи». null — дозвіл є. Модуль показує причину на своїй сторінці.

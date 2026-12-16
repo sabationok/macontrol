@@ -228,23 +228,20 @@ test('server banners follow page visibility in full state and patches', async ()
   assert.deepEqual(diffState(source, source.slice(1), 'server.banners'), [{ path: 'server.banners', value: source.slice(1) }]);
 });
 
-test('Awake and Sleeper session pages carry the «Додати» and «До» rows and a time plan field', async () => {
+test('Awake and Sleeper session pages carry the «Додати» row and a time plan field', async () => {
   const { pages } = await routeRegistry().buildAll('web');
   for (const module of ['awake', 'sleep']) {
     const page = pages.find(({ id }) => id === (module === 'sleep' ? 'sleep.timer' : module));
     assert.ok(page, `${module}: page`);
     const row = (id: string) => page.nodes[`${page.id}.${id}`];
-    for (const id of ['add', 'until']) {
-      assert.ok(row(id), `${module}: ${id}`);
-      assert.equal(row(id).node.type, 'row', `${module}: ${id} is a row`);
-    }
     assert.equal(Object.hasOwn(page.nodes, `${page.id}.add.chips`), false, `${module}: no sibling chips node`);
-    assert.equal(row('add').parentId, row('until').parentId, `${module}: both rows share a parent`);
+    assert.equal(row('until'), undefined);
     const add = row('add').node;
     assert.equal(add.type === 'row' && add.control?.type, 'choice', `${module}: «Додати» is a choice control`);
     const planTime = page.nodes[`${page.id}.plan.draft.until`];
     assert.equal(planTime?.parentId, `${page.id}.plan.until`, `${module}: plan time field sits in the «Час» tab`);
-    const control = planTime?.node.type === 'row' ? planTime.node.control : undefined;
-    assert.deepEqual(control, { type: 'time', setting: { module, key: 'draft.until' }, confirmLabel: 'Зберегти' }, `${module}: plan time field`);
+    const input = planTime.node;
+    assert.ok(input.type === 'input');
+    assert.deepEqual([input.kind, input.module, input.key, input.confirmLabel], ['time', module, 'draft.until', 'Зберегти']);
   }
 });

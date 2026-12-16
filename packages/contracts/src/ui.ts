@@ -203,18 +203,6 @@ export type UiControl =
       /** Як показати варіанти: `menu` — системне меню поверх поля (Mac: як `NSPopUpButton`); без поля — список Umbra. */
       presentation?: 'menu';
     }
-  | {
-      type: 'time';
-      /** Значення часу у форматі `HH:MM`; зі `setting` приходить зі стейту. */
-      value?: string;
-      disabled?: boolean;
-      hint?: string;
-      setting?: UiSettingTarget;
-      /** Дія отримує `params.value` = час `HH:MM`. */
-      action?: UiAction;
-      /** Підпис кнопки підтвердження поля (сервер, не клієнт): «Змінити». */
-      confirmLabel?: string;
-    }
   /**
    * Кілька кнопок-чипів в одному рядку (`+15 хв`, `+30 хв`…): підпис, іконку, `show` і вимкнений стан рядок тримає
    * один раз. Кожен варіант викликає свою дію.
@@ -239,10 +227,6 @@ export interface UiRow extends UiNodeBase {
   countdownTo?: string | null;
   /** Елемент праворуч замість value. */
   control?: UiControl;
-  /** Для контролу `time`: день кінця за годинником сервера; клієнт не рахує підпис сам. Значення з `bind`. */
-  valueDay?: 'today' | 'tomorrow' | null;
-  /** Для контролу `time`: хвилин до кінця. Значення з `bind`. */
-  valueIn?: number | null;
   /** Де показати очікування після кліку по контролу (default `control`). */
   pending?: UiPendingView;
   /** Порівняння з минулим періодом; опційне. */

@@ -69,12 +69,6 @@ export interface SessionViewBase {
   plan: SessionPlan | null;
   start: SessionStartState;
   blocked: string | null;
-  /** Кінець сесії `HH:MM` за годинником сервера (поле «До»); без сесії null. */
-  endAt: string | null;
-  /** День кінця (за годинником сервера) для підпису «Сьогодні / Завтра» під полем «До»; без сесії null. */
-  endDay: 'today' | 'tomorrow' | null;
-  /** Хвилин до кінця сесії для підпису «· 59 хв»; без сесії null. */
-  endIn: number | null;
   /** Підказки під рядками налаштувань: `view.settings.<key>.hint`. */
   settings: Record<string, SettingsTree>;
 }
