@@ -113,7 +113,8 @@ final class MaControlDelegate: NSObject, NSApplicationDelegate {
         // The theme's appearance before the first layout: a later switch leaves SF Symbols shifted.
         NSApp.appearance = (o.theme.flatMap(ThemeChoice.init(rawValue:))
             ?? ThemeChoice.stored(UserDefaults.standard.string(forKey: ThemeChoice.key))).appearance
-        window.minSize = NSSize(width: 420, height: 480)
+        // owner 2026-12-16: minimum width 480.
+        window.minSize = NSSize(width: 480, height: 480)
         window.isReleasedWhenClosed = false
         window.contentView = NSHostingView(rootView: AppShell(server: server, options: o))
         return window
