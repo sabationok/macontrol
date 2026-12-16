@@ -6,7 +6,7 @@ Approved mockup: `docs/mockups/module-defaults.png` (HTML next to it; copy both 
 ## Rules (owner)
 
 - Module defaults live in the module's own tab «Налаштування», never in the system page «Налаштування».
-- A session may override them. The session page has an accordion section «Розширені налаштування»: the same rows as
+- A session may override them. The session page has an accordion section «Більше»: the same rows as
   the module tab, for this session only, collapsed by default. Under each row the hint is
   «<значення за замовчуванням> — за замовчуванням» (e.g. «15% — за замовчуванням»), always, even when equal.
 - Both blocks (module tab and accordion) start with a segmented switch «Від мережі | Від акумулятора» (`tabs` node,
@@ -58,7 +58,7 @@ Session overrides:
 - One shared builder (both modules, «one layout, many pages»): `buildPowerSettingsBlock(ctx, module, keys, mode)`
   where mode `defaults` (module tab: plain setting nodes) or `session` (accordion: nodes with `target: 'session'`
   in their change, value = effective, hint «<default label> — за замовчуванням»). The accordion section:
-  `{ type: 'section', title: 'Розширені налаштування', collapsible: {}, locked: { when: showWhen('sessions.<m>.phase',
+  `{ type: 'section', title: 'Більше', collapsible: {}, locked: { when: showWhen('sessions.<m>.phase',
   'running'), hint: 'Постав на паузу, щоб змінити' } }`. Setting nodes need a way to send `target: 'session'`: add an
   optional `target?: 'session'` to `UiSwitch` / `UiSelect` (and to `UiRow` select control's `setting`) in the
   contract, and the clients pass it into `UiSettingChange`.
