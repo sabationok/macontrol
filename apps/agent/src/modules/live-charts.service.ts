@@ -3,6 +3,7 @@ import { Subject } from 'rxjs';
 import type { UiChart, UiChartPoint } from '@macontrol/contracts';
 import { statsPeriodWindow } from '../stats';
 import type { LiveChartSpec } from './types/live-chart.types';
+import { setTreePath, type StateTree } from './helpers/state-tree';
 
 /** Як часто перераховувати точки графіків: поточний бакет росте, решта вікна стоїть. */
 const LIVE_CHARTS_TICK_MS = 60_000;
@@ -33,7 +34,7 @@ export class LiveChartsService implements OnModuleInit, OnModuleDestroy {
   private _points: Record<string, Record<string, UiChartPoint[]>> = {};
   private readonly _summarySpecs = new Map<string, Map<string, LiveSummary>>();
   /** Підсумки за модулем: лягають у `<модуль>.view.summary` (ModulesService.moduleBranch). */
-  private _summaries: Record<string, Record<string, Record<string, unknown>>> = {};
+  private _summaries: Record<string, StateTree> = {};
   private _timer?: NodeJS.Timeout;
 
   onModuleInit() {
@@ -66,8 +67,8 @@ export class LiveChartsService implements OnModuleInit, OnModuleDestroy {
     return summaryStatePath(moduleId, id);
   }
 
-  /** `<модуль>.view.summary`: підсумки сторінок статистики модуля; null — у модуля їх немає. */
-  summaries(moduleId: string): Record<string, Record<string, unknown>> | null {
+  /** `<модуль>.view.summary`: підсумки сторінок статистики модуля, вкладені за сегментами id (крапка в шляху — завжди вкладеність); null — у модуля їх немає. */
+  summaries(moduleId: string): StateTree | null {
     if (!this._summarySpecs.has(moduleId)) return null;
     if (!this._summaries[moduleId]) this._compute(moduleId);
     return this._summaries[moduleId] ?? null;
@@ -97,7 +98,9 @@ export class LiveChartsService implements OnModuleInit, OnModuleDestroy {
     const summaries = { ...this._summaries };
     for (const [module, specs] of this._summarySpecs) {
       if (moduleId && module !== moduleId) continue;
-      summaries[module] = Object.fromEntries([...specs].map(([id, compute]) => [id, compute()]));
+      const tree: StateTree = {};
+      for (const [id, compute] of specs) setTreePath(tree, id, compute());
+      summaries[module] = tree;
     }
     this._summaries = summaries;
   }
