@@ -138,4 +138,4 @@ Overrides the global rule «panel solid, size by content capped at 90 %» for th
 - Window head: compact. With no title it is one small row (Collapse only, control size sm, padding no more than the
   body's), never a tall empty band above the component's own head.
 - Web first as an app shim over umbra-ui's ExpandedView, then the lib; Mac after.
-Status: decided 2026-12-16, not built.
+Status: web built 2026-12-16 as the app shim `apps/web/src/ui-shim/expanded-view.css` (seen on preview, desktop and phone); umbra-ui lib and Mac wait.
