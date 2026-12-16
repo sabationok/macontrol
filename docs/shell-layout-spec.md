@@ -84,8 +84,9 @@ Look (web lib + Umbra, one `NavHeader` component, no per-page variant):
 - The tab row is one line. When it does not fit the width (or has more than 5 tabs) the same tabs become a select with the
   current tab as its label (owner, 2026-12-16): never scrolled, wrapped, squeezed or clipped. In-page tabs and segmented
   controls follow the same rule. Crumbs use the secondary text size (`--fs-sm`).
-- The tab row is always centred (owner, 2026-12-16): the tabs and the underline divider sit in the middle of the content
-  column on web and Mac. Where a row cannot fit it starts from the left, so nothing is cut (web `justify-content: safe center`).
+- The tab row starts at the left edge, in line with the crumbs (owner, 2026-12-16 17:10, corrects the 13:40 reading):
+  navigation tabs are not centred. Centring was said about segmented button groups (a page-wide or section switch),
+  not about the navigation tab row.
 
 Owner and limits: one project agent, `macontrol-navigation`, owns this model and `NavHeader` / the sidebar on web and
 Mac; other work never edits them. A page structure change needs no navigation change; if it seems to, that is a

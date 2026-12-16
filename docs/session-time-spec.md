@@ -124,7 +124,8 @@ The look of a switch is decided by where it stands, never by a node field (`UiTa
 
 1. **A block's own state** (stats «Година | День | Тиждень» in a card head): the pill in the head, it may be a
    smaller size (`sm`).
-2. **Page navigation** (the shell's underlined tab row of a page): always **centred**.
+2. **Page navigation** (the shell's underlined tab row of a page): starts at the **left**, in line with the crumbs
+   (owner, 2026-12-16 17:10: centring was said about segmented button groups, not the navigation tabs).
 3. **Tabs inside a section** (a `UiTabs` in a section, e.g. «Період | Час»): their own row with the dark background
    at the top of the section, the pill always **centred and stretched to the row's width** (items share it equally).
    More than 5 items or no room → the select, as everywhere.
@@ -148,7 +149,7 @@ by hand into some block:
   and the tabs (2–4 options) on the right. Filters are composed per page; there is no single filter layout.
 - **Section change** (kind 3): the section layout carries its switch as its first row, stretched to the row's full
   width and centred.
-- **Page navigation** (kind 2): a page-navigation layout with the tabs centred; never pushed inside a block.
+- **Page navigation** (kind 2): a page-navigation layout with the tabs at the left, under the crumbs; never pushed inside a block.
 - Kinds 1 (block state) and 4 (page-wide switch) stay as above.
 - **Width of a centred switch** (owner, 2026-12-16 14:32, on the Mac screenshot): section change (kind 3), page
   navigation (kind 2) and the page-wide switch (kind 4) are always centred; their width is `fit` (the content's width)
