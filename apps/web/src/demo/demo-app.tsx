@@ -158,7 +158,7 @@ function StageView() {
   return (
     <AppStateProvider value={state}>
       <ServerRuntimeProvider mode="live" send={send} notifyError={interceptorNotice}>
-        <Shell shell={shell} pages={pages} sideNote={<StageNote published={Boolean(meta?.shell)} unavailable={unavailable} reason={meta?.reason ?? null} />} />
+        <Shell shell={shell} pages={pages} sideNote={<StageNote published={Boolean(meta?.shell)} unavailable={unavailable} />} />
       </ServerRuntimeProvider>
     </AppStateProvider>
   );
@@ -226,15 +226,16 @@ function ServerNote({ offline }: { offline: boolean }) {
   );
 }
 
-function StageNote({ published, unavailable, reason }: { published: boolean; unavailable: boolean; reason: string | null }) {
-  const title = !published ? 'Сервера немає' : unavailable ? 'Сервер прев\'ю не відповідає' : 'Сервер прев\'ю';
+function StageNote({ published, unavailable }: { published: boolean; unavailable: boolean }) {
+  const state = !published ? 'сервера немає' : unavailable ? 'не відповідає' : 'онлайн';
+  const tone = !published ? 'warn' : unavailable ? 'danger' : 'ok';
   return (
-    <div className="s-server" data-tone={published && !unavailable ? 'on' : 'off'}>
+    <div className="s-server" data-tone={tone}>
       <Activity />
       <span>
-        {title}
+        Прев'ю
         <br />
-        <small>{published ? 'Stage preview · дані прев\'ю-сервера і моки' : `Stage preview · тестові дані${reason ? ` · ${reason}` : ''}`}</small>
+        <small>{state}</small>
       </span>
     </div>
   );
