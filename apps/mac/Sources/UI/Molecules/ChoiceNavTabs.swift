@@ -10,7 +10,9 @@ struct ChoiceNavTabs<Value: Hashable>: View {
 
     var body: some View {
         if options.count > ChoiceSwitch<Value>.maxSegments {
-            ChoiceSwitch(selection: $selection, options: options)
+            // More than five tabs: the same list as a dropdown, as on web (owner, 2026-12-16).
+            Select("", selection: $selection, options: options, fullWidth: true, style: .menu)
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         } else {
             // Never scrolls, never clips: the underlined row when it fits, else the dropdown.
             ViewThatFits(in: .horizontal) {
