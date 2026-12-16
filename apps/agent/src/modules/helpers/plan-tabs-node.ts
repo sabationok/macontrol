@@ -25,7 +25,7 @@ export type PlanTabTimeField = PlanTabBase;
  * Вкладки «Період» | «Час» сесії модуля (Awake, таймер сну). Вкладка пише `<module>.mode`,
  * від неї залежить, що запустить «Старт»: тривалість чи час доби.
  */
-export function planTabsNode(module: string, period: PlanTabField, time: PlanTabTimeField): UiNode {
+export function planTabsNode(module: string, period: PlanTabField, time: PlanTabTimeField, shared?: UiNode[]): UiNode {
   // Значення рядків і вкладки контроли читають зі стейту за своїм `setting` (owner, 2026-12-05).
   const row = (field: PlanTabField): UiRow => ({
     id: `plan.${field.key}`,
@@ -52,6 +52,8 @@ export function planTabsNode(module: string, period: PlanTabField, time: PlanTab
   return {
     id: 'plan',
     type: 'tabs',
+    look: 'tabs',
+    ...(shared && { shared }),
     setting: { module, key: 'draft.mode' },
     tabs: [
       { id: 'duration', label: 'Період', children: [row(period)] },

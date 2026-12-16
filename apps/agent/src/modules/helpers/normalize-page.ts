@@ -14,9 +14,9 @@ export function normalizePage(page: UiPage, onNode?: OnPageNode): UiPageLayout {
   const rows: UiNodeRow[] = [];
   const taken = new Set<string>([page.id]);
 
-  const claim = (parentId: string, localId: string): string => {
+  const claim = (parentId: string, localId: string, scoped = false): string => {
     const flat = `${page.id}.${localId}`;
-    let id = taken.has(flat) ? `${parentId}.${localId}` : flat;
+    let id = scoped || taken.has(flat) ? `${parentId}.${localId}` : flat;
     for (let n = 2; taken.has(id); n++) id = `${parentId}.${localId}~${n}`;
     taken.add(id);
     return id;
@@ -45,11 +45,11 @@ export function normalizePage(page: UiPage, onNode?: OnPageNode): UiPageLayout {
           walk(children, add(itemId, id, { ...item, type: 'drillItem', value }));
         }
       } else if (node.type === 'tabs') {
-        const { id: _id, tabs, ...props } = node;
+        const { id: _id, tabs, shared, ...props } = node;
         const row = add(id, parent.id, props);
+        if (shared) walk(shared, row);
         for (const tab of tabs) {
-          const tabId = `${id}.${tab.id}`;
-          taken.add(tabId);
+          const tabId = claim(id, tab.id, true);
           row.children.push(tabId);
           walk(tab.children, add(tabId, id, { type: 'tab', value: tab.id, label: tab.label, ...(tab.bind ? { bind: tab.bind } : {}) }));
         }

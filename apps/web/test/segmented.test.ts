@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { ButtonGroup, Select } from '@sabationok/umbra-ui';
+import { ButtonGroup, NavTabs, Select } from '@sabationok/umbra-ui';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { switchElement, TabsHeader } from '../src/ui-shim/Segmented.ts';
 
@@ -43,3 +43,13 @@ for (const count of [5, 6]) {
     assert.doesNotMatch(block, /u-panel/);
   });
 }
+
+test('tabs look uses NavTabs in the centred block header with the same select fallback', () => {
+  const props = { look: 'tabs' as const, options: options.slice(0, 5), value: '2', onChange() {} };
+  const header = renderToStaticMarkup(TabsHeader(props));
+  assert.match(header, /u-tabs-node-head--tabs/);
+  assert.match(header, /Item 4/);
+  assert.equal(switchElement(props).type, NavTabs);
+  assert.equal(switchElement(props, true).type, Select);
+  assert.equal(switchElement({ ...props, options }).type, Select);
+});

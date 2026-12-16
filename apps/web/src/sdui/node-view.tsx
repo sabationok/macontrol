@@ -920,12 +920,13 @@ function TabsNode({ node, page, periodPageId }: { node: UiTabs; page?: boolean; 
     void send({ type: 'setting', change: { ...node.setting, value: next } }).then(() => setChosen(null));
   };
   const header = (
-    <TabsHeader page={page} sticky={node.sticky} value={active?.id ?? ''} options={node.tabs.map((tab) => ({ value: tab.id, label: tab.label }))} marked={node.marked} onChange={onChange} />
+    <TabsHeader look={node.look} page={page} sticky={node.sticky} value={active?.id ?? ''} options={node.tabs.map((tab) => ({ value: tab.id, label: tab.label }))} marked={node.marked} onChange={onChange} />
   );
   if (page) {
     return (
       <>
         {header}
+        {node.shared && <PageNodes nodes={node.shared} />}
         {/* Ключ на табі: при перемиканні вміст заходить анімацією ліби (`data-stagger`); `contents` лишає сітку сторінки. */}
         <div key={active?.id} data-stagger="" style={{ display: 'contents' }}>
           <PageNodes nodes={active?.children ?? []} />
@@ -936,6 +937,11 @@ function TabsNode({ node, page, periodPageId }: { node: UiTabs; page?: boolean; 
   return (
     <div className="u-tabs-node">
       {header}
+      {node.shared?.map((child) => (
+        <div key={child.id} className="u-tabs-node-cell">
+          <NodeView node={child} />
+        </div>
+      ))}
       {/* Усі панелі в одній клітинці сітки, видно лише активну: висота — найбільша з панелей, тож перемикач режиму
           не зсуває нічого нижче, і вміст не заходить анімацією (вона розмиває текст). */}
       <div className="u-tabs-node-body">

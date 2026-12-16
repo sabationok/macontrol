@@ -20,8 +20,8 @@ export function buildTimerPage(ctx: ModuleContext): UiPage {
       'sleep',
       { key: 'minutes', label: 'Тривалість', icon: { symbol: 'timer', tone: 'indigo' }, options: SLEEP_TIMER_OPTIONS, session: true },
       { key: 'draft.until', icon: { symbol: 'clock', tone: 'indigo' }, label: 'Заснути о' },
+      sessionTimerNodes(card),
     ),
-    ...sessionTimerNodes(card),
     ...sessionTimeRows(card),
   ];
   // Як у макеті: акордеон у картці таймера, над кнопками.

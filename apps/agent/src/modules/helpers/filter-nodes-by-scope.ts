@@ -10,7 +10,13 @@ export function filterNodesByScope(nodes: UiNode[], scope: UiScope): UiNode[] {
       if (node.type === 'drillList') {
         return { ...node, items: node.items.map((item) => ({ ...item, children: filterNodesByScope(item.children, scope) })) };
       }
-      if (node.type === 'tabs') return { ...node, tabs: node.tabs.map((tab) => ({ ...tab, children: filterNodesByScope(tab.children, scope) })) };
+      if (node.type === 'tabs') {
+        return {
+          ...node,
+          ...(node.shared && { shared: filterNodesByScope(node.shared, scope) }),
+          tabs: node.tabs.map((tab) => ({ ...tab, children: filterNodesByScope(tab.children, scope) })),
+        };
+      }
       return node;
     });
 }

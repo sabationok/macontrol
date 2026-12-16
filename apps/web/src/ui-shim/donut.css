@@ -27,6 +27,8 @@ button.u-donut-row:hover{background:var(--surface-2)}
 .u-item-chevron{width:14px;height:14px;color:var(--fg-3);flex:none}
 /* Вкладки в секції (UiTabs): перемикач на всю ширину, кути за панеллю. TODO(cleanup): move to umbra-ui. */
 .u-tabs-node-head{padding:0;top:0;z-index:2;background:var(--surface-1);border-radius:var(--r-md) var(--r-md) 0 0}
+.u-tabs-node-head--tabs{background:transparent;display:flex;justify-content:center}
+.u-tabs-node-head--tabs>.u-switch-fit{width:100%;justify-content:center}
 .u-tabs-node-body{border-radius:0 0 var(--r-md) var(--r-md);overflow:hidden;display:grid}
 .u-tabs-node-panel{grid-area:1/1;visibility:hidden}
 .u-tabs-node-panel[data-active=true]{visibility:visible}

@@ -39,16 +39,19 @@ export function layoutNodes(layout: UiPageLayout, state?: unknown): UiNode[] {
             return [{ ...props, id, children: inflate(item) }];
           }),
         };
-      case 'tabs':
+      case 'tabs': {
+        const shared = inflate(row);
         return {
           ...node,
           id: row.id,
+          ...(shared.length && { shared }),
           tabs: rowsOf(row).flatMap((tab) => {
             if (tab.node.type !== 'tab') return [];
             const props = resolveNodeProps(tab.node, state);
             return [{ id: props.value, label: props.label, children: inflate(tab) }];
           }),
         };
+      }
       default:
         return { ...node, id: row.id } as UiNode;
     }
