@@ -150,3 +150,7 @@ by hand into some block:
   width and centred.
 - **Page navigation** (kind 2): a page-navigation layout with the tabs centred; never pushed inside a block.
 - Kinds 1 (block state) and 4 (page-wide switch) stay as above.
+- **Width of a centred switch** (owner, 2026-12-16 14:32, on the Mac screenshot): section change (kind 3), page
+  navigation (kind 2) and the page-wide switch (kind 4) are always centred; their width is `fit` (the content's width)
+  or `fill` (the row's width), picked by the renderer from the number of items and the length of their labels, never
+  sent by the server. A left-aligned small pill (Mac build of 16.12 morning) is wrong for kinds 2–4.
