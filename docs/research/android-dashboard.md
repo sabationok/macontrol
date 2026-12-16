@@ -1,8 +1,25 @@
 # Android as an always-on dashboard for a Mac: field research
 
-Date: 2026-12-16. Research only: nothing is decided or built.
+Date: 2026-12-16. Research, plus the owner's first decisions right below. Nothing is built.
 
 **How reliable this is.** Everything comes from web search results (store listings, READMEs, blogs, forums). No app was installed or tried. Prices and features are vendor claims; where sources disagree it is said. "What people like" is filled only where a source says something; search results carried very few user opinions, so it is the weakest column. Popularity (installs, stars) was not measured.
+
+## Decided by the owner (2026-12-16)
+
+These override the research below where they differ.
+
+- **The Android shell connects exactly like the web.** It pairs with the server the same way the Web UI does: the
+  camera scans the server's QR code (and the other pairing ways the web has), the person confirms, and the device gets
+  its own key. No separate pairing flow for Android.
+- **A client kind of its own: mobile apps.** The server registers such a device as a mobile app (client kind
+  `mobile`), not as a web client: its own row in the client list, its own channel in the debug journal, its own scope
+  for what it may see and do. Android is the first; an iOS shell would be the same kind.
+- **The web comes from the server, never from the APK.** The shell ships no web build. It opens the static Web UI that
+  the MaControl server itself shares (local and LAN, `agent-dev/web` in dev), so every open shows the freshest build
+  the server has, with no APK update for a web change. The shell adds only what a browser cannot: the camera for the
+  QR, screen-on, the offline screen «сервер недоступний», later the native widgets.
+- Not decided yet: the open questions in section 9, and how the shell reaches the server away from home
+  (Tailscale or another connection type).
 
 ## Short answer
 
