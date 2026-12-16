@@ -93,3 +93,13 @@ question to the owner.
 
 Pieces: (1) web: `navOf` with tests, `NavHeader`, sidebar one level, drop `tab` from contract and server; (2) Mac port
 (build only with the owner's yes). Mockup: `docs/mockups/navigation.png`.
+
+### Title on the tab owner, crumbs below it (owner, 2026-12-16 15:55)
+
+Seen on Mac: the module's own page («Awake») is drawn as the first tab next to its children, and the header keeps a
+big title on every level. Rule (web and Mac, `NavHeader`):
+- On the tab owner's own page (`T` open, no tab selected) the header shows `T`'s name as the **page title** (title
+  size), and the tab row holds only `T`'s children. `T` itself is never a tab.
+- One level deeper (a tab or a detail page open) the title turns into **crumbs** (`--fs-sm`, current bold) and the
+  header gets lower: less top padding, the tab row stays. Going back to `T` brings the title back.
+- The switch animates (title shrinks into the first crumb), reduced motion: no animation.
