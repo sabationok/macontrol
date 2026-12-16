@@ -93,8 +93,8 @@
 
 .s-tabs {
   display: flex; gap: 22px; padding: 0 28px; border-bottom: 1px solid var(--line); overflow: hidden; min-width: 0;
-  /* По центру колонки (owner, 2026-12-16); `safe`: коли не вміщається, рядок починається зліва і нічого не відрізається. */
-  justify-content: safe center;
+  /* Вкладки навігації починаються зліва, в одній лінії з крихтами (owner, 2026-12-16 17:10). Центр лишається лише у сегментів. */
+  justify-content: flex-start;
 }
 /* Не вміщається: перелік стає списком (NavHeader), рядок ніколи не гортається й не обрізає. */
 .s-tabs > :is(div, select) { margin-block: 4px 8px; max-width: 100%; }

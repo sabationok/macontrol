@@ -17,7 +17,8 @@ struct ChoiceNavTabs<Value: Hashable>: View {
                 NavTabs(selection: $selection, options: options).fixedSize(horizontal: true, vertical: false)
                 Select("", selection: $selection, options: options, fullWidth: true, style: .menu)
             }
-            .frame(minWidth: 0, maxWidth: .infinity, alignment: .center)
+            // Navigation tabs start at the left edge, in line with the crumbs (owner, 2026-12-16 17:10).
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
         }
     }
 }
