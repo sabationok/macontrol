@@ -45,6 +45,8 @@ struct ControlView: View {
             Button(button.label) { runner.run(fromButton(button), send: send) }
                 .buttonStyle(.umbra(button.variant.umbra, size: .small))
                 .disabled(button.disabled ?? false)
+        case .unsupported:
+            EmptyView()
         }
     }
 }

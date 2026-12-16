@@ -9,6 +9,8 @@ enum UiControl: Decodable, Hashable {
     /// Повзунок: відпущений, викликає `action` з `value` = число.
     case slider(value: Double, min: Double, max: Double, step: Double?, disabled: Bool, action: UiAction)
     case button(UiButton)
+    /// Вид від новішого сервера (або зіпсований): рядок малюється з назвою, без елемента.
+    case unsupported
 
     /// The setting the control writes, if any.
     var setting: UiSettingRef? {
@@ -43,8 +45,10 @@ enum UiControl: Decodable, Hashable {
                 min: try c.decode(Double.self, forKey: .min), max: try c.decode(Double.self, forKey: .max),
                 step: try c.decodeIfPresent(Double.self, forKey: .step), disabled: disabled,
                 action: try c.decode(UiAction.self, forKey: .action))
-        default:
+        case "button":
             self = .button(try c.decode(UiButton.self, forKey: .button))
+        default:
+            self = .unsupported
         }
     }
 }
