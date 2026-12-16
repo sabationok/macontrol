@@ -10,6 +10,7 @@ extension ServerConnection {
         case .success(.page(let next)) where next.id == DockMenu.pageId:
             dockLayout = next
         case .success(.page(let next)):
+            if fullWanted.remove(next.id) != nil { fullPages[next.id] = line }
             lastPageLine = line
             stale.remove(next.id)
             // Pushes for pages the app no longer keeps (watched on the server, dropped here) are ignored.
@@ -25,6 +26,7 @@ extension ServerConnection {
         case .success(.notFound(let pageId)) where pageId == DockMenu.pageId:
             dockLayout = nil
         case .success(.notFound(let pageId)):
+            if fullWanted.remove(pageId) != nil { fullMissing.insert(pageId) }
             pages[pageId] = nil
             layouts[pageId] = nil
             rawPages[pageId] = nil

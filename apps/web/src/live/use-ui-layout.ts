@@ -147,6 +147,17 @@ export function useUiLayout(source: UiSource, live?: AppStateStore) {
   );
   // `session.control: false` — пристрій лише для перегляду: кожна сторінка віддається в режимі читання.
   const viewOnly = shell?.session?.control === false;
+  const pagesRef = useRef(pages);
+  pagesRef.current = pages;
+  const fetchPage = useCallback(
+    async (pageId: string) => {
+      const held = pagesRef.current.get(pageId);
+      // ETag лише для сторінки, яку клієнт справді тримає: 304 тоді віддає її саму.
+      const result = await source.page(pageId, held ? (tags.current.get(pageId) ?? null) : null);
+      return result === null ? (held ?? null) : (result?.data ?? null);
+    },
+    [source],
+  );
   const store = useMemo<PageStore>(
     () => ({
       get: (pageId) => {
@@ -155,8 +166,12 @@ export function useUiLayout(source: UiSource, live?: AppStateStore) {
       },
       open,
       loaded: () => pages,
+      fetch: async (pageId) => {
+        const layout = await fetchPage(pageId);
+        return layout && viewOnly ? viewOnlyOf(layout) : layout;
+      },
     }),
-    [pages, open, viewOnly],
+    [pages, open, viewOnly, fetchPage],
   );
 
   const send = useCallback(

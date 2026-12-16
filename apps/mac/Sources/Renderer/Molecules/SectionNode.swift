@@ -79,6 +79,8 @@ struct SectionNode: View {
         switch child {
         case .section: NodeView(node: child, send: send).padding(12)
         case .notice: NodeView(node: child, send: send).padding(10)
+        // `.u-block`: the web block (a json viewer is one) keeps 14 / 12 pt inside the panel.
+        case .json: NodeView(node: child, send: send).padding(.horizontal, 14).padding(.vertical, 12)
         default: NodeView(node: child, send: send)
         }
     }

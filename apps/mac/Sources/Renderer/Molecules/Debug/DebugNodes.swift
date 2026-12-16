@@ -6,6 +6,15 @@ struct SduiDebugSources {
     var state: () -> JSONValue? = { nil }
     var index: () -> JSONValue? = { nil }
     var pages: () -> JSONValue? = { nil }
+    /// Debug «Усе з сервера»: ask every page of the index again (kept apart from the opened ones), and read what came.
+    var fetchAll: () -> Void = {}
+    var fetched: () -> Fetched = { Fetched() }
+
+    struct Fetched {
+        var pages: [String: JSONValue] = [:]
+        var done = 0
+        var total = 0
+    }
 }
 
 private struct SduiDebugSourcesKey: EnvironmentKey { static let defaultValue = SduiDebugSources() }
@@ -18,13 +27,17 @@ extension EnvironmentValues {
 }
 
 /// `json`: JsonViewer over `value`, or over a client source read again every 2 s while the page is open (the server
-/// does not resend them, the client's copy changes under the page).
+/// does not resend them, the client's copy changes under the page). `source: app` is the whole content (navigation
+/// and pages with every node) in three views and two levels, both owned by the client.
 struct JsonNode: View {
     let node: UiJson
     @Environment(\.sduiDebugSources) private var sources
+    @State private var level: String?
 
     var body: some View {
-        if let source = node.source {
+        if node.source == .app {
+            TimelineView(.periodic(from: .now, by: 2)) { _ in app }
+        } else if let source = node.source {
             TimelineView(.periodic(from: .now, by: 2)) { _ in
                 JsonViewer(value: read(source), empty: node.empty ?? "Порожньо")
             }
@@ -33,11 +46,34 @@ struct JsonNode: View {
         }
     }
 
+    private var currentLevel: String { level ?? node.levels?.start ?? "loaded" }
+
+    @ViewBuilder
+    private var app: some View {
+        let full = currentLevel == "full"
+        let fetched = sources.fetched()
+        let held: [String: JSONValue] = if case .object(let pages)? = sources.pages() { pages } else { [:] }
+        let pages = full ? held.merging(fetched.pages) { _, new in new } : held
+        let shell = sources.index()
+        let progress = full && fetched.done < fetched.total ? node.levels.map {
+            $0.progress.replacingOccurrences(of: "{done}", with: String(fetched.done)).replacingOccurrences(of: "{total}", with: String(fetched.total))
+        } : nil
+        JsonViewer(value: AppContent.tree(shell: shell, pages: pages), empty: node.empty ?? "Порожньо",
+                   indexValue: AppContent.index(shell: shell, pages: pages),
+                   views: node.views?.items.map { Option($0.id, $0.label) },
+                   startView: node.views?.start,
+                   levels: node.levels?.items.map { Option($0.id, $0.label) },
+                   level: Binding(get: { currentLevel }, set: { level = $0; if $0 == "full" { sources.fetchAll() } }),
+                   note: progress)
+            .onAppear { if currentLevel == "full" { sources.fetchAll() } }
+    }
+
     private func read(_ source: UiJson.Source) -> JSONValue? {
         switch source {
         case .state: JsonNode.withoutDebugBranch(sources.state())
         case .index: sources.index()
         case .pages: sources.pages()
+        case .app: nil
         }
     }
 

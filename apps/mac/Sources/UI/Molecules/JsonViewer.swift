@@ -10,25 +10,40 @@ struct JsonViewer: View {
     let value: JSONValue?
     var empty: String = "Порожньо"
     var openDepth: Int = 1
-    @State private var mode = "tree"
+    /// A flat view of the same content (one row per id), searched by id; nil — no such view.
+    var indexValue: JSONValue?
+    /// The views to switch between («Дерево | Індекс | Текст»); the default is «Дерево | Текст». `text` is the raw JSON.
+    var views: [Option<String>]?
+    var startView: String?
+    /// A separate switch of how much is shown (it is not a view) and a line above the viewer.
+    var levels: [Option<String>]?
+    var level: Binding<String>?
+    var note: String?
+    @State private var mode: String?
     @State private var query = ""
     @Environment(\.umbra) private var theme
 
     var body: some View {
         if let value, value != .null {
-            let path = query.trimmingCharacters(in: .whitespaces)
-            let shown = JsonViewer.at(value, path)
+            let needle = query.trimmingCharacters(in: .whitespaces)
+            let isIndex = current == "index" && indexValue != nil
+            // The index is searched by id (ids hold dots, so not a path); the other views by path.
+            let path = isIndex ? "" : needle
+            let shown = isIndex ? JsonViewer.matching(indexValue ?? value, needle) : JsonViewer.at(value, path)
+            let raw = current == "text" || current == "raw"
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {
-                    SearchField(text: $query, placeholder: "Шлях: awake.session")
-                    ChoiceSwitch(fill: false, selection: $mode, options: [Option("tree", "Дерево"), Option("raw", "Текст")])
+                    SearchField(text: $query, placeholder: isIndex ? "Ідентифікатор" : "Шлях: awake.session")
+                    if let level { ChoiceSwitch(fill: false, selection: level, options: levels ?? []) }
+                    ChoiceSwitch(fill: false, selection: modeBinding, options: views ?? [Option("tree", "Дерево"), Option("text", "Текст")])
                     IconButton("doc.on.doc", label: "Копіювати JSON") { JsonViewer.copy(shown.map(JsonViewer.text) ?? "") }
                 }
+                if let note { Text(note).font(Umbra.Font.sm).foregroundStyle(theme.palette.fg3) }
                 if let shown {
                     // `.u-json-tree` / `.u-json-raw`: surface-2, radius sm, 8 pt inside, scrolls inside.
                     ScrollView([.horizontal, .vertical]) {
                         Group {
-                            if mode == "raw" {
+                            if raw {
                                 Text(JsonViewer.text(shown)).font(Umbra.Font.mono).textSelection(.enabled)
                                     .foregroundStyle(theme.palette.fg2)
                             } else {
@@ -49,6 +64,18 @@ struct JsonViewer: View {
                 .padding(.horizontal, 14).padding(.vertical, 12)
                 .frame(maxWidth: .infinity, alignment: .topLeading)
         }
+    }
+
+    private var current: String { mode ?? startView ?? "tree" }
+
+    private var modeBinding: Binding<String> {
+        Binding(get: { current }, set: { mode = $0 })
+    }
+
+    /// The index rows whose id holds `query` (any case); all of them without a query.
+    static func matching(_ rows: JSONValue, _ query: String) -> JSONValue? {
+        guard !query.isEmpty, case .object(let map) = rows else { return rows }
+        return .object(map.filter { $0.key.localizedCaseInsensitiveContains(query) })
     }
 
     /// The value at `a.b[0].c`; nil — no such path.

@@ -57,6 +57,11 @@ final class ServerConnection: ObservableObject {
     /// The route index and the pages as the server sent them (raw lines), for the Debug pages' `json` sources only.
     var rawShell: Data?
     var rawPages: [String: Data] = [:]
+    /// Debug «Усе з сервера»: pages asked once more over the same `layout.get` line, only to be shown. Their answers are
+    /// kept here (raw lines), never in `layouts` / `pages` / `rawPages`, so the cache of opened pages stays as it was.
+    var fullWanted: Set<String> = []
+    var fullPages: [String: Data] = [:]
+    var fullMissing: Set<String> = []
     var timer: Timer?
 
     func bindDataSources() {

@@ -94,17 +94,29 @@ export function buildDebugPages(): UiPage[] {
       // Дані інших аудиторій доступні лише на Mac.
       json('self.web', { scope: 'web', source: 'state' }),
     ]),
+    // Один переглядач: увесь зміст (навігація і сторінки з усіма вузлами). Вид і рівень показу — окремі перемикачі
+    // клієнта; `#index` у адресі відкриває вид «Індекс» (docs/sidebar-order-spec.md, «Superseded 2026-12-16 18:06»).
     page(DEBUG_PAGES.pages, 'Сторінки', [
-      {
-        type: 'tabs',
-        id: 'view',
-        hash: true,
-        tabs: [
-          // Хеш сторінки (`/app/debug/pages#index`) відкриває ту саму вкладку (owner, 2026-12-11).
-          { id: 'index', label: 'Індекс', children: [json('routes', { source: 'index' })] },
-          { id: 'loaded', label: 'Завантажені', children: [json('tree', { source: 'pages', empty: 'Сторінок ще немає' })] },
-        ],
-      },
+      json('content', {
+        source: 'app',
+        empty: 'Сторінок ще немає',
+        views: {
+          items: [
+            { id: 'tree', label: 'Дерево' },
+            { id: 'index', label: 'Індекс' },
+            { id: 'text', label: 'Текст' },
+          ],
+          start: 'tree',
+        },
+        levels: {
+          items: [
+            { id: 'loaded', label: 'Завантажене' },
+            { id: 'full', label: 'Усе з сервера' },
+          ],
+          start: 'loaded',
+          progress: 'Завантажено {done} з {total}',
+        },
+      }),
     ]),
   ];
 }

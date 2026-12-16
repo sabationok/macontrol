@@ -52,6 +52,9 @@ import { Picker } from '@/ui-shim/Picker';
 import { reportDebug } from '@/live/debug-reporter';
 import { useDebugSources } from './debug-sources';
 import { JSON_LABELS, useJsonTextScale } from './json-prefs';
+import { appIndex, appTree, type AppPages } from './app-content';
+import { useFullPages } from './use-full-pages';
+import { JsonLevelSwitch, JsonViewsBlock } from '@/ui-shim/JsonViewsBlock';
 import { NodeBoundary } from './node-boundary';
 import { EventScope, PendingProvider, useBusySend, useEventScope, useRowPending } from './event-scope';
 import { isSessionTarget, resetSessionDraft, setSessionDraft, snapshotSessionDraft, useSessionDraft, useSessionDraftChanged } from './session-draft';
@@ -142,6 +145,10 @@ function withoutDebugBranch(state: AppState | undefined): Omit<AppState, 'debug'
 }
 
 function JsonNode({ node }: { node: UiJson }) {
+  return node.source === 'app' ? <AppContentNode node={node} /> : <SourceJsonNode node={node} />;
+}
+
+function SourceJsonNode({ node }: { node: UiJson }) {
   const sources = useDebugSources();
   const state = useStateSelector((current) => (node.source === 'state' ? current : undefined));
   const value = useMemo(() => {
@@ -155,6 +162,48 @@ function JsonNode({ node }: { node: UiJson }) {
   }, [node.source, node.value, state, sources]);
   const [textScale, setTextScale] = useJsonTextScale();
   return <JsonBlock value={value} textScale={textScale} onTextScaleChange={setTextScale} labels={{ ...JSON_LABELS, empty: node.empty ?? 'Порожньо' }} />;
+}
+
+/**
+ * Debug «Сторінки»: увесь зміст (навігація і сторінки з усіма вузлами). Вид (`views`: дерево, індекс, текст) і рівень
+ * (`levels`: завантажене, усе з сервера) — два окремі перемикачі клієнта; хеш `#index` відкриває вид «Індекс».
+ */
+function AppContentNode({ node }: { node: UiJson }) {
+  const sources = useDebugSources();
+  const views = node.views?.items ?? [{ id: 'tree', label: JSON_LABELS.tree ?? 'Tree' }, { id: 'text', label: JSON_LABELS.text ?? 'Text' }];
+  const levels = node.levels;
+  const [view, setView] = useState<string>(node.views?.start ?? views[0]?.id ?? 'tree');
+  useEffect(() => {
+    const wanted = tabFromHash();
+    if (wanted && views.some((item) => item.id === wanted)) setView(wanted);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- the hash is read once, on open
+  }, []);
+  const [level, setLevel] = useState<string>(levels?.start ?? 'loaded');
+  const full = useFullPages(sources.shell, sources.pages, level === 'full');
+  const loaded = sources.pages?.loaded?.();
+  const pages: AppPages = useMemo(() => {
+    const held = loaded ?? new Map<string, never>();
+    return level === 'full' ? new Map([...held, ...full.pages]) : held;
+  }, [level, loaded, full.pages]);
+  const values = useMemo(() => ({ tree: appTree(sources.shell, pages), index: appIndex(sources.shell, pages) }), [sources.shell, pages]);
+  const [textScale, setTextScale] = useJsonTextScale();
+  const loading = level === 'full' && !full.complete;
+  const note = loading && levels ? (
+    <p className="u-json-empty" role="status">{levels.progress.replace('{done}', String(full.done)).replace('{total}', String(full.total))}</p>
+  ) : null;
+  return (
+    <JsonViewsBlock
+      values={values}
+      views={views}
+      view={view}
+      onViewChange={setView}
+      end={levels ? <JsonLevelSwitch items={levels.items} level={level} onChange={setLevel} /> : undefined}
+      note={note}
+      textScale={textScale}
+      onTextScaleChange={setTextScale}
+      labels={{ ...JSON_LABELS, empty: node.empty ?? 'Порожньо' } as never}
+    />
+  );
 }
 
 function MasterDetailNode({ node }: { node: UiMasterDetail }) {

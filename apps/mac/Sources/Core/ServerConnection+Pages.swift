@@ -82,7 +82,22 @@ extension ServerConnection {
                          pages: { [weak self] in
                              guard let self, !self.rawPages.isEmpty else { return nil }
                              return .object(self.rawPages.compactMapValues(Self.data(of:)))
+                         },
+                         fetchAll: { [weak self] in self?.fetchAllPages() },
+                         fetched: { [weak self] in
+                             guard let self else { return .init() }
+                             let total = self.shell?.pages.count ?? 0
+                             return .init(pages: self.fullPages.compactMapValues(Self.data(of:)),
+                                          done: self.fullPages.count + self.fullMissing.count, total: total)
                          })
+    }
+
+    /// Debug «Усе з сервера»: asks every page of the index again, one answer per page, kept apart from the opened pages.
+    func fetchAllPages() {
+        fullPages = [:]
+        fullMissing = []
+        fullWanted = []
+        (shell?.pages ?? []).forEach { requestFull($0.id) }
     }
 
     /// `data` of a server line as plain JSON.

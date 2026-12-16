@@ -89,4 +89,4 @@ Status: чекає Codex, після 20:15 (new mechanism: lazy tree + hash tabs
 No hash tabs on this page any more (`#index` opens the view «Індекс»). Contract: `UiJson` gets `views` (ids
 `tree | index | text`, server sends the list and the start view) and `pages` filter labels; the client owns which view
 and filter are on (view state). Web and Mac both; Mac after its JsonViewer shim is level with the web.
-Status: decided 2026-12-16, not built.
+Status: built 2026-12-16 (server, web, Mac; `source: app`, views and levels owned by the client).

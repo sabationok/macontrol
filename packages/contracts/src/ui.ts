@@ -922,17 +922,28 @@ export interface UiQr extends UiNodeBase {
   expiresAt?: string | null;
 }
 
+/** Вид переглядача `json`: `tree` — вкладено, `index` — плоский список за id, `text` — сирий JSON. */
+export type UiJsonView = 'tree' | 'index' | 'text';
+/** Рівень показу: `loaded` — що клієнт уже тримає, `full` — усе з сервера (клієнт довантажує сторінки). */
+export type UiJsonLevel = 'loaded' | 'full';
+
 /**
  * Перегляд JSON (компонент JsonViewer): згорнути / розгорнути, пошук за шляхом, копіювання шляху чи значення, дерево
  * або сирий текст. Значення — `value` (зазвичай з `bind.props.value`) або, з `source`, власна копія клієнта того, що
- * йому надіслав сервер: `state` — AppState, `index` — індекс роутів, `pages` — завантажені сторінки таблицею вузлів.
+ * йому надіслав сервер: `state` — AppState, `index` — індекс роутів, `pages` — завантажені сторінки таблицею вузлів,
+ * `app` — весь зміст: навігація (індекс) і сторінки з усіма вузлами. Для `app` є два незалежні перемикачі, якими
+ * володіє клієнт: вид (`views`) і рівень (`levels`).
  */
 export interface UiJson extends UiNodeBase {
   type: 'json';
   value?: unknown;
-  source?: 'state' | 'index' | 'pages';
+  source?: 'state' | 'index' | 'pages' | 'app';
   /** Текст, коли значення немає. */
   empty?: string;
+  /** Види для перемикача (порядок списку) і той, з якого починати; без поля — «Дерево | Текст». */
+  views?: { items: { id: UiJsonView; label: string }[]; start?: UiJsonView };
+  /** Рівні показу (`source: 'app'`): підписи, початковий і рядок прогресу (`{done}` з `{total}`). */
+  levels?: { items: { id: UiJsonLevel; label: string }[]; start?: UiJsonLevel; progress: string };
 }
 
 /** Рядок `masterDetail`: як у `list`, плюс поля для фільтрів (`data`) і значення для панелі деталей (`detail`). */

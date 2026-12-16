@@ -56,6 +56,14 @@ extension ServerConnection {
         link.send(data)
     }
 
+    /// A page for the Debug «Усе з сервера»: always the whole page (no `ifRev`), the answer goes to `fullPages`.
+    func requestFull(_ pageId: String) {
+        guard origin == .socket, connected,
+              let data = try? JSONEncoder().encode(LayoutGet(data: .init(pageId: pageId, ifRev: nil))) else { return }
+        fullWanted.insert(pageId)
+        link.send(data)
+    }
+
     /// The Dock menu page, with the `rev` the app has.
     func requestDock() {
         guard origin == .socket,

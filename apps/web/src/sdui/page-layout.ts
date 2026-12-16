@@ -69,6 +69,11 @@ export interface PageStore {
   open(pageId: string): void;
   /** Усі сторінки, що клієнт тримає зараз (Debug «Сторінки»); немає — джерело не кешує сторінок. */
   loaded?(): ReadonlyMap<string, UiPageLayout | null>;
+  /**
+   * Сторінка зі сервера тим самим шляхом, що й перехід (ETag), але без кешу і без «сторінки на екрані»: для Debug
+   * «Усе з сервера». `null` — сервер такої не знає.
+   */
+  fetch?(pageId: string): Promise<UiPageLayout | null>;
 }
 
 /** Сторінка лише для перегляду (Vercel): вимкнені перемикачі, списки, кнопки, керування й дії в кожному рядку. */
