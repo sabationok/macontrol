@@ -18,6 +18,21 @@ These override the research below where they differ.
   the MaControl server itself shares (local and LAN, `agent-dev/web` in dev), so every open shows the freshest build
   the server has, with no APK update for a web change. The shell adds only what a browser cannot: the camera for the
   QR, screen-on, the offline screen «сервер недоступний», later the native widgets.
+- **Widgets live inside the app, not on the Android home screen.** Android home screen and lock screen widgets
+  are put off. The shell has its own dashboard screen: a grid where the person places widgets where they want,
+  several pages of it (like launcher pages), swiped between.
+- **The dashboard doubles as a screensaver.** The same configurable grid is what shows on the charger, not a static
+  picture: the screensaver is set up by arranging its widgets.
+- **Widgets are server-driven.** The server sends the catalog of widget definitions once, as a list; the app keeps
+  it in its local database and draws from it. A definition is plain JSON: the kind (value, chart, gauge…), its
+  version, the sizes it supports on the grid and what it shows at each size, which server event it subscribes to
+  (events over the socket, no endpoints and no polling), the version of the event's data it expects. New or changed
+  widgets come from the server with no app update.
+- **Unsupported widgets are marked and removed.** The app compares the catalog with what it can draw: a kind it does
+  not know, an event the server no longer sends or closed for this device, or a data version it does not speak →
+  the placed widget shows «більше не підтримується» and the person removes it. Nothing breaks the grid.
+- The placement (which widget, which page, where, what size) is the app's own view state, kept in its local
+  database; whether it is mirrored to the server per device follows the SDUI storage manifest rule.
 - Not decided yet: the open questions in section 9, and how the shell reaches the server away from home
   (Tailscale or another connection type).
 
@@ -137,8 +152,8 @@ Existing global skills that would cover a later build: `webview-shell`, `mini-ap
 2. What do you want to see **at a glance**, in order? Which five widgets first?
 3. **Look only, or control too?** If control, which actions, and do any need confirmation?
 4. **Away from home** (through Tailscale), or only on the home network?
-5. An **own grid inside the app** (live), **home screen widgets** (slow refresh), or both?
-6. **Screensaver** (starts by itself on the charger) or simply an app that keeps the screen on?
+5. ~~An own grid inside the app, home screen widgets, or both?~~ Decided: own grid first, home screen widgets later.
+6. ~~Screensaver or screen on?~~ Decided: the configurable dashboard is the screensaver.
 7. **AI limits:** Claude and Codex only, or others too? Is "as of the last run" fresh enough?
 8. What are the **"other things"** besides the Mac: servers and deploys, home devices, calendar, weather?
 9. Should the grid also appear in the **web UI and the Mac app**, or only on Android?
