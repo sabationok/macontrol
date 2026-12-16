@@ -41,6 +41,8 @@ import { AWAKE_CHANGES } from '../modules/awake/constants/awake-guard-changes';
 import { SLEEP_CHANGES } from '../modules/sleep/constants/sleep-guard-changes';
 import { durationSeconds } from './helpers/duration-seconds';
 import { guardReasonText } from './helpers/guard-reason-text';
+import { isEndless } from './helpers/is-endless';
+import { nextOccurrence } from './helpers/next-occurrence';
 import type { AwakeSession, SessionCommon, SessionOverrides, SleepRestoreResult, SleeperSession, StateNoticeEntry } from './types/mac-session.types';
 
 /** Сесія скрипта `awake` з термінала: її сон сервер не чіпає. */
@@ -303,6 +305,72 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy, Module
     this._saveSession(module);
     this._log(`▶️ ${moduleTitle(module)}: продовжено до ${formatHhmm(end) ?? '—'} (${fieldsText({ event: `${eventPrefix(module)}resume`, until: formatHhmm(end) ?? '—', source })})`);
     this._publish();
+  }
+
+  // MARK: зміна часу сесії
+
+  extend(module: string, minutes: number, source: ModuleSource) {
+    return this._serial(() => this._extend(module, minutes, source));
+  }
+
+  private _extend(module: string, minutes: number, source: ModuleSource) {
+    if (![15, 30, 60, 120].includes(minutes)) {
+      return this._log(`⏱ ${moduleTitle(module)}: можна додати лише 15, 30, 60 або 120 хв`);
+    }
+    const session = this._sessionForTimeChange(module);
+    if (!session) return;
+
+    const seconds = minutes * 60;
+    const end = isPaused(session)
+      ? (session.remainingSeconds ?? 0) + seconds
+      : new Date(Date.parse(sessionEnd(session)) + seconds * 1000).toISOString();
+    const fields = this._saveSessionTime(module, session, end);
+    this._log(`⏱ ${moduleTitle(module)}: додано ${minutes} хв (${fieldsText({ event: `${eventPrefix(module)}extend`, ...fields, minutes, source })})`);
+    this._publish();
+  }
+
+  setEndAt(module: string, hhmm: string, source: ModuleSource) {
+    return this._serial(() => this._setEndAt(module, hhmm, source));
+  }
+
+  private _setEndAt(module: string, hhmm: string, source: ModuleSource) {
+    const now = new Date();
+    const target = nextOccurrence(hhmm, now);
+    if (!target) return this._log(`⏱ ${moduleTitle(module)}: введіть час у форматі HH:MM`);
+    const session = this._sessionForTimeChange(module);
+    if (!session) return;
+
+    const end = isPaused(session) ? Math.round((target.getTime() - now.getTime()) / 1000) : target.toISOString();
+    const fields = this._saveSessionTime(module, session, end);
+    this._log(`⏱ ${moduleTitle(module)}: час завершення змінено на ${hhmm} (${fieldsText({ event: `${eventPrefix(module)}endAt`, ...fields, value: hhmm, source })})`);
+    this._publish();
+  }
+
+  private _sessionForTimeChange(module: string): AwakeSession | SleeperSession | null {
+    const session = this._sessionOf(module);
+    if (!session) {
+      this._log(`⏱ ${moduleTitle(module)}: немає сесії для зміни часу`);
+      return null;
+    }
+    if (isEndless(session)) {
+      this._log(`⏱ ${moduleTitle(module)}: безстрокова сесія`);
+      return null;
+    }
+    if (module === AWAKE_MODULE && !this._permissions.allowed('awake', 'sleepControl')) {
+      this._log('Керування сном вимкнено для модуля Awake або не видано дозвіл');
+      return null;
+    }
+    return session;
+  }
+
+  /** Залишок у секундах на паузі або ISO кінця для сесії, що йде. */
+  private _saveSessionTime(module: string, session: AwakeSession | SleeperSession, end: number | string): Record<string, string | number> {
+    session.guardRev = this._nextGuardRev();
+    if (typeof end === 'number') session.remainingSeconds = end;
+    else if ('until' in session) session.until = end;
+    else session.sleepAt = end;
+    this._saveSession(module);
+    return typeof end === 'number' ? { remaining: end } : { until: formatHhmm(end) ?? '—' };
   }
 
   // MARK: перевизначення для сесії (ModuleSessionsPort)

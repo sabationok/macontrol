@@ -51,9 +51,11 @@ export interface ModuleContext extends ModulePagesContext {
    * наступної, інакше значення за замовчуванням.
    */
   sessionSetting<T extends SettingValue>(key: string, power?: PowerSourceKey): T;
-  /** Пауза і продовження сесії модуля; сесії веде не сервер — помилка. */
+  /** Пауза, продовження і зміна часу сесії модуля; сесії веде не сервер — помилка. */
   pauseSession(source: ModuleSource): Promise<void>;
   resumeSession(source: ModuleSource): Promise<void>;
+  extendSession(minutes: number, source: ModuleSource): Promise<void>;
+  setSessionEndAt(hhmm: string, source: ModuleSource): Promise<void>;
   /**
    * Чому цей модуль зараз не може користуватись системним дозволом: не видано в системі або вимкнено модулю
    * на сторінці «Дозволи». null — дозвіл є. Модуль показує причину на своїй сторінці.

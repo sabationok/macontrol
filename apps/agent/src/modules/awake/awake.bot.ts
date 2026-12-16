@@ -45,6 +45,16 @@ export class AwakeBot {
     await ctx.resumeSession(source);
   }
 
+  @BotAction('extend')
+  async extend(@BotParams('minutes') minutes: BotParamValue | undefined, @BotCtx() ctx: ModuleContext, @BotSource() source: ModuleSource) {
+    if (typeof minutes === 'number') await ctx.extendSession(minutes, source);
+  }
+
+  @BotAction('endAt')
+  async endAt(@BotParams('value') value: BotParamValue | undefined, @BotCtx() ctx: ModuleContext, @BotSource() source: ModuleSource) {
+    if (typeof value === 'string') await ctx.setSessionEndAt(value, source);
+  }
+
   @BotAction('restoreSleep')
   restoreSleep(@BotCtx() ctx: ModuleContext, @BotSource() source: ModuleSource) {
     ctx.sendToMac({ action: 'setting', key: 'awake.restoreSleep', value: true }, source);

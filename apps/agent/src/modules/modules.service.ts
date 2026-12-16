@@ -249,6 +249,8 @@ export class ModulesService implements OnApplicationBootstrap {
         this.sessionSetting(module.id, key, power ?? powerSourceOf(bridge.state)) as T,
       pauseSession: (source) => this._requireSessions(module.id).pause(module.id, source),
       resumeSession: (source) => this._requireSessions(module.id).resume(module.id, source),
+      extendSession: (minutes, source) => this._requireSessions(module.id).extend(module.id, minutes, source),
+      setSessionEndAt: (hhmm, source) => this._requireSessions(module.id).setEndAt(module.id, hhmm, source),
       missingPermission: (permission) => this._permissions.missing(module.id, permission),
       sendToMac: (command, source) => {
         bridge.sendCommand(command, source);
