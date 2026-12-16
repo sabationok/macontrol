@@ -14,6 +14,10 @@ export interface JsonViewOption {
 const MIN_SCALE = 80;
 const MAX_SCALE = 160;
 const STEP = 10;
+/** Той самий внутрішній відступ, що в `.u-block` (BlockLayout): рядок `top` стає у відступ, як пошук. */
+const TOP_INSET = {
+  padding: 'calc(var(--ui-block-py) * var(--ui-k)) calc(var(--ui-block-px) * var(--ui-k)) 0',
+} as const;
 
 /**
  * Блок JSON, як `JsonBlock` з бібліотеки, але з довільним списком видів («Дерево | Індекс | Текст») і окремим
@@ -66,16 +70,17 @@ export function JsonViewsBlock({
       labels={{ empty: labels.empty, noPath: labels.noPath, copyValue: labels.copyValue, copyPath: labels.copyPath, loading: labels.loading, loadFailed: labels.loadFailed, retry: labels.retry }}
     />
   );
+  const topRow = top ? <div style={TOP_INSET}>{top}</div> : null;
   if (value == null)
     return (
       <>
-        {top}
+        {topRow}
         {viewer}
       </>
     );
   return (
     <>
-      {top}
+      {topRow}
       <BlockLayout
       start={<SearchInput value={draft} onChange={setDraft} onSearch={setPath} onClear={() => setPath('')} placeholder={labels.path} labels={{ search: labels.search, clear: labels.clear }} />}
       end={end}
