@@ -1,3 +1,4 @@
+import { assertTabsPlacement } from './helpers/assert-tabs-placement';
 import { ModuleRef } from '@nestjs/core';
 import { AGENT_CONFIG, type AgentConfig } from '../config/agent-config';
 import { GUARD_MODULE, GUARD_SETTINGS, changeTimeout, guardTimeout } from '../guard/constants/guard-settings';
@@ -385,6 +386,7 @@ export class ModulesService implements OnApplicationBootstrap {
     }
     pages.push(this._settingsPage(), this._settingsAppearancePage());
     assertPageIds(pages);
+    pages.forEach(assertTabsPlacement);
     return pages;
   }
 
