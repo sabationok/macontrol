@@ -7,7 +7,7 @@ export interface JsonBlockViewOption {
   label: string;
 }
 
-export type JsonBlockDefaultLabels = Pick<JsonBlockLabels, 'view' | 'textSize' | 'smaller' | 'bigger' | 'copy' | 'settings' | 'fullScreen' | 'collapse'>;
+export type JsonBlockDefaultLabels = { columns?: string } & Pick<JsonBlockLabels, 'view' | 'textSize' | 'smaller' | 'bigger' | 'copy' | 'settings' | 'fullScreen' | 'collapse'>;
 
 const MIN_SCALE = 80;
 const MAX_SCALE = 160;
@@ -42,7 +42,7 @@ export function getJsonBlockDefaults({
 }): { menu: MenuEntry[]; expandable: true; menuLabel: string; labels: { fullScreen: string; collapse: string } } {
   return {
     menu: [
-      { id: 'json.view', kind: 'segmented', group: 'fields', label: labels.view, value: view, options: views.map((item) => ({ value: item.id, label: item.label })), onChange: onViewChange },
+      { id: 'json.view', kind: 'segmented', group: 'fields', label: labels.view, value: view, options: [...views, ...(views.some((item) => item.id === 'columns') ? [] : [{ id: 'columns', label: labels.columns ?? 'Колонки' }])].map((item) => ({ value: item.id, label: item.label })), onChange: onViewChange },
       {
         id: 'json.text',
         kind: 'stepper',

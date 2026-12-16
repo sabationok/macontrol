@@ -4,6 +4,7 @@
 import { BlockLayout, JsonViewer, SearchInput, type JsonBlockLabels } from '@sabationok/umbra-ui';
 import { useMemo, useState, type ReactNode } from 'react';
 import { getJsonBlockDefaults } from './json-block-defaults.ts';
+import { JsonColumns } from './JsonColumns.tsx';
 import { Segmented } from './Segmented.ts';
 
 export interface JsonViewOption {
@@ -60,7 +61,9 @@ export function JsonViewsBlock({
     if (!needle || !rows || typeof rows !== 'object') return rows;
     return Object.fromEntries(Object.entries(rows).filter(([id]) => id.toLowerCase().includes(needle)));
   }, [view, values.tree, values.index, path]);
-  const viewer = (
+  const viewer = view === 'columns' ? (
+    <JsonColumns value={values.tree} path={path} onPathChange={(next) => { setPath(next); setDraft(next); }} textScale={textScale} labels={{}} />
+  ) : (
     <JsonViewer
       value={value}
       path={view === 'index' ? '' : path}

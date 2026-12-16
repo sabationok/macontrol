@@ -8,6 +8,7 @@ import '../ui-shim/sdui-blocks.css';
 import '../ui-shim/modal.css';
 import '../ui-shim/shims.css';
 import '../ui-shim/master-detail.css';
+import '../ui-shim/json-columns.css';
 import '../ui-shim/nav-header.css';
 import '../ui-shim/time-field.css';
 import '../ui-shim/expanded-view.css';
