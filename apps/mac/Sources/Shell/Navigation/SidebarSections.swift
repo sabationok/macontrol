@@ -56,35 +56,3 @@ func sidebarPages(_ sections: [SidebarSection]) -> [UiPageInfo] {
     func walk(_ node: SidebarNode) -> [UiPageInfo] { [node.page] + node.children.flatMap(walk) }
     return sections.flatMap { $0.nodes.flatMap(walk) }
 }
-
-/// `pathToPage`: the path of a page from the index. A detail page comes after its `parent`'s path and has no tabs;
-/// the parent may be a detail page too (group → app → «Огляд»), then the path goes up through the index.
-func pathToPage(_ sections: [SidebarSection], _ page: UiPageInfo?, _ pages: [UiPageInfo]) -> [SidebarNode] {
-    guard let page, page.detail == true, let parentId = page.parent else { return pathTo(sections, page?.id) }
-    let parentPage = pages.first { $0.id == parentId && $0.detail == true }
-    let parent = if let parentPage, parentPage.id != page.id { pathToPage(sections, parentPage, pages) } else { pathTo(sections, parentId) }
-    return parent.isEmpty ? [] : parent + [SidebarNode(page: page, children: [])]
-}
-
-/// Path from the root to page `id`: [module, …, the page]; empty when there is no such page.
-func pathTo(_ sections: [SidebarSection], _ id: String?) -> [SidebarNode] {
-    func find(_ node: SidebarNode) -> [SidebarNode]? {
-        if node.page.id == id { return [node] }
-        for child in node.children {
-            if let rest = find(child) { return [node] + rest }
-        }
-        return nil
-    }
-    for node in sections.flatMap(\.nodes) {
-        if let path = find(node) { return path }
-    }
-    return []
-}
-
-/// Tabs of the current level. A page with children is a level itself: it and its children. A leaf page belongs
-/// to its parent's level. Without children on the level there are no tabs.
-func levelOf(_ path: [SidebarNode]) -> (level: SidebarNode?, tabs: [UiPageInfo]) {
-    let current = path.last
-    let level: SidebarNode? = (current?.children.isEmpty == false) ? current : (path.count >= 2 ? path[path.count - 2] : nil)
-    return (level, level.map { [$0.page] + $0.children.map(\.page) } ?? [])
-}

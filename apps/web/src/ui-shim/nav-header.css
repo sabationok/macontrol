@@ -1,5 +1,6 @@
-/* NavHeader: крихти розміром із назву рядка (не заголовок сторінки), поточна жирна; на вузькому екрані «‹» і назва. */
-.nav-crumbs { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; overflow: hidden; font-size: var(--fs-sm); line-height: 1.5; }
+/* NavHeader: крихти `--fs-sm`, поточна жирна; на власній сторінці власника вкладок — його назва заголовком (шапка вища);
+   на вузькому екрані «‹» і назва. Перехід заголовок ↔ крихти — зміна розміру й відступу одного й того ж елемента. */
+.nav-crumbs { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; overflow: hidden; font-size: var(--fs-sm); line-height: 1.5; transition: font-size .22s var(--ease); }
 .nav-crumb { display: inline-flex; align-items: center; gap: 4px; min-width: 0; flex: none; color: var(--fg-3); white-space: nowrap; }
 .nav-crumb svg { width: 14px; height: 14px; flex: none; }
 .nav-crumb button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
@@ -12,4 +13,13 @@
 @media (max-width: 639px) {
   .nav-back { display: inline-grid; }
   .nav-crumb:not([data-current]) { display: none; }
+}
+
+.s-top.nav-head { padding-top: calc(8px + env(safe-area-inset-top, 0px)); transition: padding .22s var(--ease); }
+.s-top.nav-head[data-title] { padding-top: calc(22px + env(safe-area-inset-top, 0px)); }
+.nav-head[data-title] .nav-crumbs { font-size: var(--fs-xl); line-height: 1.3; }
+.nav-head[data-title] .nav-crumb[data-current] b { font-weight: 700; }
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-crumbs, .s-top.nav-head { transition: none; }
 }

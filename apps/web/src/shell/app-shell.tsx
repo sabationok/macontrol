@@ -163,6 +163,7 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
           <NavHeader
             crumbs={crumbs}
             tabs={tabs}
+            asTitle={!page?.detail && nav.selectedTab === undefined && crumbs.length > 0}
             onNavigate={navigate}
             leading={<IconButton className="u-icon-btn s-burger" icon={Menu} label="Меню" onClick={() => setDrawer(true)} />}
             trailing={trailing}

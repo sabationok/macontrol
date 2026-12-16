@@ -83,6 +83,9 @@ final class MaControlDelegate: NSObject, NSApplicationDelegate {
     private static let frameName = "MaControl.main"
 
     func applicationDidFinishLaunching(_ notification: Notification) {
+        #if DEBUG
+        navOfSelfCheck()
+        #endif
         let o = LaunchOptions.current
         if o.perf != nil {
             perf(o)

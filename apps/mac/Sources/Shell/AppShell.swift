@@ -7,7 +7,7 @@ import SwiftUI
 /// - the level's NavTabs `.s-tabs`;
 /// - `SourceBanner`;
 /// - content `.s-content`: max-width 760, 18 pt between blocks, `PageNodes` followed by page notices.
-/// The menu comes from `Lib/SidebarSections.swift` (`sidebarSections` / `pathTo` / `levelOf`).
+/// The menu comes from `Navigation/SidebarSections.swift`; crumbs, tabs and the selected tab from `navOf` (`Nav/NavOf.swift`).
 struct AppShell: View {
     @ObservedObject var server: ServerConnection
     let options: LaunchOptions
@@ -35,15 +35,10 @@ struct AppShell: View {
         let routeOf = { (p: UiPageInfo) in Route.page(p.id, p.params, params) }
         let current = page.map(routeOf)
         let detail = page?.detail == true
-        let path = pathToPage(sections, page, index)
-        let level = detail ? (level: nil, tabs: []) : levelOf(path)
-        let tabs = level.tabs
-        // As on the web, the first two levels show the top menu item's title.
-        // Deeper levels show the path from the module to the tab level in the header line.
-        let top = path.first
-        let levelAt = level.level.flatMap { l in path.firstIndex { $0.page.id == l.page.id } } ?? -1
-        let crumbs = levelAt > 0 ? Array(path[...levelAt]) : []
-        let crumbLevel = crumbs.last?.page
+        let nav = navOf(index, server.shell?.modules ?? [], page?.id)
+        // `T` (the tab owner) is never a tab. On its own page (no tab selected) the header shows its name as the
+        // title; one level deeper (a tab or a detail page) the title turns into crumbs and the header gets lower.
+        let asTitle = !detail && nav.selectedTab == nil && !nav.crumbs.isEmpty
         let labelOf = moduleLabels(server.shell, sections)
         // Titles of template pages come from the state (`bind` with `{key}`): one index entry serves every record.
         let titleOf = { (p: UiPageInfo) -> String in
@@ -51,15 +46,14 @@ struct AppShell: View {
                   case .string(let path)? = props["title"], case .string(let title)? = AppStateJSON.read(server.appState, path) else { return p.title }
             return title
         }
-        // Each ancestor gets one link. Template parents use their own params from the current route.
-        let detailCrumbs: [Crumb] = detail ? path.dropLast().compactMap { node in
-            guard (node.page.params ?? []).allSatisfy({ params[$0] != nil }) else { return nil }
-            let label = node.page.detail == true ? titleOf(node.page) : labelOf(node.page)
-            return Crumb(id: routeOf(node.page), title: label)
-        } : []
-        let ancestors = detail ? detailCrumbs : crumbs.dropLast().map {
-            Crumb(id: routeOf($0.page), title: labelOf($0.page))
-        }
+        // Each crumb gets one link; a template parent without its params in the route is skipped. The last crumb is the
+        // current name (the detail page itself, or `T`), the rest are links up the tree.
+        let name = { (p: UiPageInfo) in p.detail == true ? titleOf(p) : labelOf(p) }
+        let linked: [Crumb] = nav.crumbs.filter { $0.id == page?.id || ($0.params ?? []).allSatisfy { params[$0] != nil } }
+            .map { Crumb(id: routeOf($0), title: name($0)) }
+        let ancestors = Array(linked.dropLast())
+        let currentName = linked.last?.title ?? "MaControl"
+        let tabs = nav.tabs
 
         Shell(chrome: .unifiedToolbar) {
             Sidebar(groups: navGroups(sections, labelOf), selection: $hash) {
@@ -70,20 +64,10 @@ struct AppShell: View {
                 source
             }
         } header: { ctx in
-            if detail, let page {
-                NavHeader(titleOf(page), crumbs: ancestors,
-                          onBack: ancestors.last.map { up in { hash = up.id } },
-                          onMenu: ctx.compact ? ctx.toggleSidebar : nil,
-                          onCrumb: { hash = $0.id })
-            } else if let crumbLevel {
-                NavHeader(labelOf(crumbLevel), crumbs: ancestors,
-                          onBack: ancestors.last.map { up in { hash = up.id } },
-                          onMenu: ctx.compact ? ctx.toggleSidebar : nil,
-                          onCrumb: { hash = $0.id })
-            } else {
-                NavHeader(top.map { labelOf($0.page) } ?? "MaControl",
-                       onMenu: ctx.compact ? ctx.toggleSidebar : nil)
-            }
+            NavHeader(currentName, crumbs: ancestors,
+                      onBack: ancestors.last.map { up in { hash = up.id } },
+                      onMenu: ctx.compact ? ctx.toggleSidebar : nil,
+                      onCrumb: { hash = $0.id }, asTitle: asTitle)
         } bar: { _ in
             if !tabs.isEmpty, let id = page?.id {
                 ChoiceNavTabs(selection: Binding(get: { id }, set: { hash = $0 }),

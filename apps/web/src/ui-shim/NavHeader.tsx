@@ -18,17 +18,19 @@ export interface NavTab {
 }
 
 /**
- * NavHeader: шапка сторінки — крихти (розмір назви рядка, поточна жирна) і рядок вкладок. Одна форма на кожній сторінці.
+ * NavHeader: шапка сторінки — крихти (`--fs-sm`, поточна жирна) і рядок вкладок. Одна форма на кожній сторінці.
+ * - `asTitle` (власна сторінка власника вкладок): замість крихт — його назва заголовком, шапка вища; на рівень глибше заголовок
+ *   стискається в крихти (перехід у CSS, без руху за `prefers-reduced-motion`).
  * - Не вміщаються: середні крихти ховаються в меню «…», остання обрізається трикрапкою.
  * - Вузьке вікно (< 640px): «‹» на батька (вгору по ієрархії, не по історії) і назва поточної.
  * - Вкладки в один рядок; більше п’яти чи не вміщаються у ширину — той самий перелік списком (не гортання, не обрізання).
  */
-export function NavHeader({ crumbs, tabs, onNavigate, leading, trailing }: { crumbs: NavCrumb[]; tabs: NavTab[]; onNavigate: (id: string) => void; leading?: ReactNode; trailing?: ReactNode }) {
+export function NavHeader({ crumbs, tabs, asTitle = false, onNavigate, leading, trailing }: { crumbs: NavCrumb[]; tabs: NavTab[]; asTitle?: boolean; onNavigate: (id: string) => void; leading?: ReactNode; trailing?: ReactNode }) {
   const navRef = useRef<HTMLElement>(null);
   const [folded, setFolded] = useState(false);
   const [width, setWidth] = useState(0);
   const key = crumbs.map((c) => `${c.id}:${c.label}`).join('/');
-  const canFold = crumbs.length > 2;
+  const canFold = !asTitle && crumbs.length > 2;
 
   useLayoutEffect(() => {
     const nav = navRef.current;
@@ -51,7 +53,8 @@ export function NavHeader({ crumbs, tabs, onNavigate, leading, trailing }: { cru
   const last = crumbs.at(-1);
   const parent = crumbs.at(-2);
   const hidden = folded && canFold ? crumbs.slice(1, -1) : [];
-  const shown = folded && canFold ? [crumbs[0]!, last!] : crumbs;
+  // На власній сторінці власника вкладок шлях згортається в один заголовок: назва `T` крупно, крихт немає.
+  const shown = asTitle ? [last!] : folded && canFold ? [crumbs[0]!, last!] : crumbs;
   const link = (c: NavCrumb) => (
     <button type="button" onClick={() => onNavigate(c.id)}>
       {c.label}
@@ -60,7 +63,7 @@ export function NavHeader({ crumbs, tabs, onNavigate, leading, trailing }: { cru
 
   return (
     <>
-      <header className="s-top nav-head">
+      <header className="s-top nav-head" data-title={asTitle ? 'true' : undefined}>
         {leading}
         {parent ? <IconButton className="u-icon-btn nav-back" icon={ChevronLeft} label="На рівень вище" onClick={() => onNavigate(parent.id)} /> : null}
         <nav className="nav-crumbs" aria-label="Шлях" ref={navRef}>

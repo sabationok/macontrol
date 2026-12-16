@@ -5,7 +5,9 @@ import SwiftUI
 /// @spec Same surface as Umbra `Header`. Crumbs and the current name use the row-title size, the current one is
 ///       bold. Adaptive (`docs/shell-layout-spec.md` § Navigation): the full chain, then first crumb + «…» (a menu
 ///       with the folded middle crumbs) + current, then only the current name next to «‹». The current name
-///       truncates at the end, never clips.
+///       truncates at the end, never clips. `asTitle` (the tab owner's own page): no crumbs, the name is the page
+///       title (`Font.xl`) and the header is higher; one level deeper it shrinks into crumbs (`Font.sm`, current
+///       bold) and the header gets lower. Animated, none under Reduce Motion.
 /// @keywords header, crumbs, breadcrumbs, шапка, крихти
 struct NavHeader<Trailing: View>: View {
     private let title: String
@@ -14,13 +16,16 @@ struct NavHeader<Trailing: View>: View {
     private let onMenu: (() -> Void)?
     private let onCrumb: ((Crumb) -> Void)?
     private let chip: String?
+    private let asTitle: Bool
     private let trailing: Trailing
     @Environment(\.umbra) private var theme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(_ title: String, crumbs: [Crumb] = [], onBack: (() -> Void)? = nil,
-         onMenu: (() -> Void)? = nil, onCrumb: ((Crumb) -> Void)? = nil, chip: String? = nil,
+         onMenu: (() -> Void)? = nil, onCrumb: ((Crumb) -> Void)? = nil, chip: String? = nil, asTitle: Bool = false,
          @ViewBuilder trailing: () -> Trailing) {
         self.title = title
+        self.asTitle = asTitle
         self.chip = chip
         self.crumbs = crumbs
         self.onBack = onBack
@@ -34,21 +39,28 @@ struct NavHeader<Trailing: View>: View {
             if let onMenu { IconButton("sidebar.left", label: "Меню", action: onMenu) }
             if let onBack { IconButton("chevron.left", label: "Назад", action: onBack) }
             ViewThatFits(in: .horizontal) {
-                chain(folded: false)
-                chain(folded: crumbs.count > 1)
-                currentOnly
+                if asTitle {
+                    currentOnly
+                } else {
+                    chain(folded: false)
+                    chain(folded: crumbs.count > 1)
+                    currentOnly
+                }
             }
             .padding(.leading, onBack == nil && onMenu == nil ? 0 : 2)
             .layoutPriority(1)
             Spacer(minLength: 0)
-                .frame(height: Layout.headerHeight)
+                .frame(height: bandHeight)
                 .background { WindowDragArea() }
             trailing
         }
-        .frame(height: Layout.headerHeight)
+        .frame(height: bandHeight)
+        .animation(reduceMotion ? nil : Motion.ease, value: asTitle)
     }
 
-    private var rowTitle: SwiftUI.Font { Umbra.Font.body }
+    /// Title mode is higher than the crumb line.
+    private var bandHeight: CGFloat { asTitle ? Layout.headerHeight + 14 : Layout.headerHeight }
+    private var rowTitle: SwiftUI.Font { asTitle ? Umbra.Font.xl : Umbra.Font.sm }
 
     /// The full chain, or the first crumb + «…» + current. Never truncates: when it does not fit, the next variant is used.
     private func chain(folded: Bool) -> some View {
@@ -80,7 +92,7 @@ struct NavHeader<Trailing: View>: View {
     private var current: some View {
         HStack(spacing: 6) {
             Text(title)
-                .font(rowTitle.weight(.semibold))
+                .font(rowTitle.weight(asTitle ? .bold : .semibold))
                 .foregroundStyle(theme.palette.fg)
                 .lineLimit(1)
                 .truncationMode(.tail)
@@ -88,7 +100,7 @@ struct NavHeader<Trailing: View>: View {
             if let chip { Chip(chip).padding(.leading, 4) }
         }
         .allowsHitTesting(false)
-        .frame(height: Layout.headerHeight)
+        .frame(height: bandHeight)
         .background { WindowDragArea() }
     }
 
@@ -111,7 +123,7 @@ struct NavHeader<Trailing: View>: View {
 
 extension NavHeader where Trailing == EmptyView {
     init(_ title: String, crumbs: [Crumb] = [], onBack: (() -> Void)? = nil,
-         onMenu: (() -> Void)? = nil, onCrumb: ((Crumb) -> Void)? = nil, chip: String? = nil) {
-        self.init(title, crumbs: crumbs, onBack: onBack, onMenu: onMenu, onCrumb: onCrumb, chip: chip) { EmptyView() }
+         onMenu: (() -> Void)? = nil, onCrumb: ((Crumb) -> Void)? = nil, chip: String? = nil, asTitle: Bool = false) {
+        self.init(title, crumbs: crumbs, onBack: onBack, onMenu: onMenu, onCrumb: onCrumb, chip: chip, asTitle: asTitle) { EmptyView() }
     }
 }
