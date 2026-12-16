@@ -79,10 +79,9 @@ Model (one pure function, `navOf(path)`, the same on web and Mac; covered by uni
 - Sidebar folding (owner, 2026-12-16 17:13): only the top item that holds the open page shows its children; every
   other top item is folded to one line. Opening another item unfolds it and folds the previous one. Same on the
   desktop sidebar, the phone drawer and the Mac.
-- Sidebar background is graphite, not near-black (owner, 2026-12-16 17:13): the sidebar and the drawer use a graphite
-  surface token of the lib (dark theme ≈ `--surface-2`), one level lighter than the page, on web and Mac alike.
+- Sidebar glass everywhere (lib tint); graphite only as the drawer, on web also glass (owner 2026-12-16 17:53).
 - Drawer on a phone is glass (owner 2026-12-16 17:27): the same glass recipe as the modals, graphite at their alpha, the
-  page shows through blurred. The desktop sidebar stays solid graphite. Web only for now.
+  page shows through blurred. The desktop sidebar keeps the lib tint. Web only for now.
 - Tab targets ≥ 44 px on a phone (owner 2026-12-16 17:15): a navigation tab stays as it looks, its tap area reaches
   the whole label plus about 12 px each side and 8 px up and down (40 px on desktop). The sidebar column keeps the server
   status note and the build label pinned at the bottom; only the menu between the host card and them scrolls.

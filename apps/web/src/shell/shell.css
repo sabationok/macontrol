@@ -12,9 +12,6 @@
   position: sticky; top: var(--dvi-inset-top, 0px); height: var(--s-vh); display: flex; flex-direction: column;
   background: var(--sidebar-tint); border-right: 1px solid var(--line); overflow: hidden;
 }
-/* TODO(cleanup): upstream to umbra-ui. Dark solid sidebar is graphite (`--surface-2`), not the lib's near-black `--bg-app`.
-   Light and the photo backdrop keep the lib's tint. */
-:root:not([data-theme='light']) { --sidebar-tint: var(--surface-2); }
 /* Картка Mac угорі сайдбару, як у Mac-аппці: окрема підкладка під назвою й хостом. */
 .s-host {
   display: flex; align-items: center; gap: 10px; margin: 12px 10px 10px; padding: 10px 12px; border-radius: 12px;
