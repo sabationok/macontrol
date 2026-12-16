@@ -22,26 +22,23 @@ test('tab directly inside drill item', () => assert.throws(() => check({
   id: 'sources', type: 'drillList', items: [{ id: 'one', title: 'One', children: [tabs()] }],
 }), /example.*switch/));
 
-test('tabs cannot be direct shared children', () => {
-  assert.throws(() => check({ id: 'plan', type: 'tabs', tabs: [], shared: [tabs()] }), /example.*switch/);
-});
-
 for (const build of [buildSessionPage, buildTimerPage]) {
-  test(`${build.name} shares one timer above the plan panels`, () => {
+  test(`${build.name} places one timer section before the plan card`, () => {
     const page = build({
       settingNode: (id: string) => ({ ...text, id }),
       settingDefinition: (key: string) => ({ key, type: 'switch', label: key }),
     } as unknown as ModuleContext);
     assertTabsPlacement(page);
-    const card = page.children.find(node => node.type === 'section');
+    const [timer, card] = page.children.filter(node => node.type === 'section');
+    assert.equal(timer.id, 'timer');
+    assert.equal(card.id, 'card');
     assert.ok(card?.type === 'section');
     const plan = card.children[0];
     assert.ok(plan?.type === 'tabs');
     assert.equal(plan.id, 'plan');
-    assert.deepEqual(plan.shared?.map(node => node.type), ['timer']);
     assert.equal(card.children[1]?.id, 'add');
     const { nodes } = normalizePage(page);
     const timers = Object.values(nodes).filter(row => row.node.type === 'timer');
-    assert.deepEqual(timers.map(row => row.parentId), [`${page.id}.plan`]);
+    assert.deepEqual(timers.map(row => row.parentId), [`${page.id}.timer`]);
   });
 }

@@ -9,7 +9,7 @@ import { SLEEP_POWER_KEYS } from '../constants/sleep-pages';
 import { SLEEP_TIMER_OPTIONS } from '../constants/sleep-timer-options';
 
 /**
- * Сторінка «Sleeper» за патерном сесії Awake: відлік зверху, вкладки «Період» | «Час» і кнопка внизу.
+ * Таймер сесії — окремий блок угорі сторінки. Картка під ним починається з вкладок «Період» і «Час».
  * Одночасно працює одна сесія: старт таймера закриває Awake, старт Awake — таймер. Як і в Awake, що видно, вирішує
  * `show` за `sleep.session`: старт і скасування міняють лише стейт, не layout.
  */
@@ -20,7 +20,6 @@ export function buildTimerPage(ctx: ModuleContext): UiPage {
       'sleep',
       { key: 'minutes', label: 'Тривалість', icon: { symbol: 'timer', tone: 'indigo' }, options: SLEEP_TIMER_OPTIONS, session: true },
       { key: 'draft.until', icon: { symbol: 'clock', tone: 'indigo' }, label: 'Заснути о' },
-      sessionTimerNodes(card),
     ),
     ...sessionTimeRows(card),
   ];
@@ -37,8 +36,9 @@ export function buildTimerPage(ctx: ModuleContext): UiPage {
       // Статус — плашкою згори, над карткою таймера (owner, 2026-12-10). Одна сесія за раз: поки йде Awake, таймера
       // немає, тож вистачає умови на Awake.
       awakeRunningNotice(),
+      { id: 'timer', type: 'section', children: sessionTimerNodes(card) },
       {
-        id: 'timer',
+        id: 'card',
         type: 'section',
         footer: 'Mac засне в зазначений час, навіть якщо грає відео. Таймер і сесія Awake не працюють разом: нова сесія завершує попередню.',
         children,

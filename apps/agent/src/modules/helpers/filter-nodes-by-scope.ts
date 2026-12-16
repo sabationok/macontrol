@@ -13,7 +13,6 @@ export function filterNodesByScope(nodes: UiNode[], scope: UiScope): UiNode[] {
       if (node.type === 'tabs') {
         return {
           ...node,
-          ...(node.shared && { shared: filterNodesByScope(node.shared, scope) }),
           tabs: node.tabs.map((tab) => ({ ...tab, children: filterNodesByScope(tab.children, scope) })),
         };
       }

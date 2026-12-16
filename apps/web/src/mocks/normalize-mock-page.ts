@@ -39,9 +39,8 @@ export function normalizeMockPage(page: UiPage): UiPageLayout {
           walk(children, add(itemId, id, { ...item, type: 'drillItem', value }));
         }
       } else if (node.type === 'tabs') {
-        const { id: _id, tabs, shared, ...props } = node;
+        const { id: _id, tabs, ...props } = node;
         const row = add(id, parent.id, props);
-        if (shared) walk(shared, row);
         for (const tab of tabs) {
           const tabId = claim(id, tab.id, true);
           row.children.push(tabId);

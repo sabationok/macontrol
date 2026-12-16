@@ -926,7 +926,6 @@ function TabsNode({ node, page, periodPageId }: { node: UiTabs; page?: boolean; 
     return (
       <>
         {header}
-        {node.shared && <PageNodes nodes={node.shared} />}
         {/* Ключ на табі: при перемиканні вміст заходить анімацією ліби (`data-stagger`); `contents` лишає сітку сторінки. */}
         <div key={active?.id} data-stagger="" style={{ display: 'contents' }}>
           <PageNodes nodes={active?.children ?? []} />
@@ -937,11 +936,6 @@ function TabsNode({ node, page, periodPageId }: { node: UiTabs; page?: boolean; 
   return (
     <div className="u-tabs-node">
       {header}
-      {node.shared?.map((child) => (
-        <div key={child.id} className="u-tabs-node-cell">
-          <NodeView node={child} />
-        </div>
-      ))}
       {/* Усі панелі в одній клітинці сітки, видно лише активну: висота — найбільша з панелей, тож перемикач режиму
           не зсуває нічого нижче, і вміст не заходить анімацією (вона розмиває текст). */}
       <div className="u-tabs-node-body">

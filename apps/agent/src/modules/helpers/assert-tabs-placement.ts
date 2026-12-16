@@ -8,7 +8,6 @@ export function assertTabsPlacement(page: Pick<UiPage, 'id' | 'children'>): void
         if (index !== 0 || (parent !== 'page' && parent !== 'section')) {
           throw new Error(`Page "${page.id}": tabs "${node.id}" must be first in a page or section`);
         }
-        if (node.shared) walk(node.shared, 'tab');
         for (const tab of node.tabs) walk(tab.children, 'tab');
       } else if (node.type === 'section') {
         walk(node.children, 'section');

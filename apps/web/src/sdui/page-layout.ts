@@ -40,11 +40,9 @@ export function layoutNodes(layout: UiPageLayout, state?: unknown): UiNode[] {
           }),
         };
       case 'tabs': {
-        const shared = inflate(row);
         return {
           ...node,
           id: row.id,
-          ...(shared.length && { shared }),
           tabs: rowsOf(row).flatMap((tab) => {
             if (tab.node.type !== 'tab') return [];
             const props = resolveNodeProps(tab.node, state);

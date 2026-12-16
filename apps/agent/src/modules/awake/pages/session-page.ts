@@ -13,7 +13,7 @@ import { sleepRows } from '../helpers/sleep-row';
 const SESSION = 'awake.session';
 
 /**
- * Сторінка «Сесія»: великий таймер зверху, вкладки «Період» | «Час», перемикачі старту і кнопки внизу.
+ * Таймер сесії — окремий блок угорі сторінки. Картка під ним починається з вкладок «Період» і «Час».
  * Layout не залежить від того, чи сесія йде: що з чого видно, вирішує `show` за `awake.session` (скіл `sdui`
  * «State, bind, show»), тож старт, стоп і пауза міняють лише стейт. Без сесії — «Старт»; під час неї — «Стоп | Пауза»,
  * на паузі — «Стоп | Продовжити», без підтверджень. Під карткою — акордеон «Розширені налаштування» сесії.
@@ -25,7 +25,6 @@ export function buildSessionPage(ctx: ModuleContext): UiPage {
       'awake',
       { key: 'duration', label: 'Тривалість', icon: { symbol: 'timer', tone: 'accent' }, options: DURATION_OPTIONS, session: true },
       { key: 'draft.until', icon: { symbol: 'clock', tone: 'accent' }, label: 'Не спати до' },
-      sessionTimerNodes(card),
     ),
     ...sessionTimeRows(card),
     // Видно завжди (owner, 2026-11-28): під час сесії вони діють на «Старт», що її перезапускає.
@@ -42,6 +41,7 @@ export function buildSessionPage(ctx: ModuleContext): UiPage {
     // Статуси — плашками згори, над карткою (owner, 2026-12-10): без дозволу на керування сном сесію не запустити
     // (причину дає стейт, «Старт» сірий).
     sessionBlockedNotice('awake'),
+    { id: 'timer', type: 'section', children: sessionTimerNodes(card) },
     {
       id: 'card',
       type: 'section',

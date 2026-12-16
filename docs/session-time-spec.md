@@ -110,10 +110,13 @@ Time field keyboard:
 The owner's correction after the tabs placement check moved the timer under the «Період | Час» switch and drew the
 switch as a segmented pill on the left:
 
-- Order in the card: tabs → timer → the active tab's row («Тривалість» or «Час») → «Додати» → start switches →
-  advanced settings → buttons. The timer is the same in both tabs.
-- Contract: `UiTabs.shared?: UiNode[]` — nodes shown under the tab row and above the active tab's children, the same
-  for every tab (the timer here). The tabs placement check stays as it is (tabs first in the section).
+- ~~Order in the card: tabs → timer → the active tab's row~~ and ~~`UiTabs.shared`~~: replaced at 14:00, below.
+
+**Timer above, as its own block (owner, 2026-12-16 14:00, replaces the order above).** «Таймер тут загальний був і
+є. А таби — це зміна секції, а не зміна пейджі. Секція під таймером.» The timer belongs to the page, not to a tab:
+it is its own section at the very top of the page (after the status notices), with no title. The card under it starts
+with the «Період | Час» tabs (kind 3), then the active tab's row, «Додати», start switches, advanced settings, buttons.
+`UiTabs.shared` is removed from the contract and every client: nothing else used it.
 
 ### Three switches, the look follows the place (owner, 2026-12-16 13:34–13:35, replaces the `look` field)
 
@@ -131,7 +134,19 @@ The look of a switch is decided by where it stands, never by a node field (`UiTa
    background**. Its width is either the page width or the width of its content, depending on how many items there are
    and how long they are (the renderer decides; it never hugs the left edge).
 
-The plan tabs are kind 3: the old head row, stretched, with the timer as `shared` under it.
+The plan tabs are kind 3: the head row of the card, stretched; the timer is the block above the card.
 
-Not done when written: web kinds 1–3 (the `look` field out), Mac `shared` and kinds 1–3
+Not done when written: the timer block (server), `shared` out of contract and web; Mac kinds 1–3
 (Mac build only with the owner's yes).
+
+### Switch look by its function, as a layout (owner, 2026-12-16 14:17, voice)
+
+The look of a switch follows what it does, and each kind is a **layout** that owns its switch, never a switch inserted
+by hand into some block:
+
+- **Filter** (a filter section the page composes itself): its own row with the dark background, the label on the left
+  and the tabs (2–4 options) on the right. Filters are composed per page; there is no single filter layout.
+- **Section change** (kind 3): the section layout carries its switch as its first row, stretched to the row's full
+  width and centred.
+- **Page navigation** (kind 2): a page-navigation layout with the tabs centred; never pushed inside a block.
+- Kinds 1 (block state) and 4 (page-wide switch) stay as above.

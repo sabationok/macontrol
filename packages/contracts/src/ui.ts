@@ -324,8 +324,6 @@ export interface UiText extends UiNodeBase {
  */
 export interface UiTabs extends UiNodeBase {
   type: 'tabs';
-  /** Спільні для всіх вкладок вузли під перемикачем і над вмістом активної вкладки. */
-  shared?: UiNode[];
   /** `bind` — пропи вкладки зі стейту, як у вузла. Назва вкладки ніколи не несе статусу (owner, 2026-12-10). */
   tabs: { id: string; label: string; bind?: import('./state').UiPropsBind; children: UiNode[] }[];
   /** Вкладка, з якої почати. */
@@ -1064,7 +1062,7 @@ export interface UiDrillItemRow extends Omit<UiDrillListItem, 'id' | 'children'>
 /** Пропси вузла в рядку: без `id` (він у рядку) і без дітей (вони в `children` рядка). */
 type UiRowProps<T> =
   T extends UiSection ? Omit<T, 'id' | 'children'> :
-  T extends UiTabs ? Omit<T, 'id' | 'tabs' | 'shared'> :
+  T extends UiTabs ? Omit<T, 'id' | 'tabs'> :
   T extends UiDrillList ? Omit<T, 'id' | 'items'> :
   Omit<T, 'id'>;
 
