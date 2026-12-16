@@ -74,6 +74,14 @@ struct FormFields: View {
                 Select(f.label, selection: binding, options: (f.options ?? []).map {
                     Option($0.value, $0.label, disabled: $0.disabled ?? false)
                 })
+            case "time":
+                HStack {
+                    label(f, tip)
+                    Spacer()
+                    TimeField(value: binding.wrappedValue, title: f.label, confirmLabel: f.confirmLabel) {
+                        binding.wrappedValue = $0
+                    }
+                }
             case "duration":
                 if let spec = f.duration {
                     HStack(spacing: 12) {

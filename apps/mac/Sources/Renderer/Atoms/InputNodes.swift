@@ -3,9 +3,10 @@ import SwiftUI
 /// Port of the web `InputNode` / `ProgressNode` (`web/src/sdui/node-view.tsx`), drawn with Umbra `Row` + `InlineField`
 /// and `Meter`.
 
-/// `InputNode`: a text or number field in a row. Typing keeps a local draft; Return or leaving the field writes it when
+/// `InputNode`: a time, text or number field in a row. Typing keeps a local draft; Return or leaving the field writes it when
 /// it changed and is valid, Esc drops it. The check error replaces the hint, as on the web.
 struct InputNode: View {
+    @StateObject private var request = PendingControl()
     let node: UiInput
     let send: SendEvent
     /// What is typed and not yet confirmed by the server: kept until the state brings the new value, so the field does
@@ -25,9 +26,16 @@ struct InputNode: View {
         let text = draft ?? saved
         let error = draft == nil ? nil : fieldError(node.kind.rawValue, text, min: node.min, max: node.max)
         Row(node.label, hint: node.hint, error: error, symbol: node.icon?.symbol, tone: node.icon?.tone.umbra) {
-            InlineField(node.label, text: Binding(get: { text }, set: { draft = $0 }), placeholder: node.placeholder ?? "",
-                        unit: node.unit, invalid: error != nil, onCommit: { commit(error) }, onCancel: { draft = nil })
-                .disabled(node.disabled ?? false)
+            if node.kind == .time {
+                TimeField(value: saved, title: node.label, confirmLabel: node.confirmLabel) { next in
+                    request.perform(module: node.module) { send(.setting(node.setting, .string(next))) }
+                }
+                .disabled(node.disabled == true || request.busy)
+            } else {
+                InlineField(node.label, text: Binding(get: { text }, set: { draft = $0 }), placeholder: node.placeholder ?? "",
+                            unit: node.unit, invalid: error != nil, onCommit: { commit(error) }, onCancel: { draft = nil })
+                    .disabled(node.disabled ?? false)
+            }
         }
         .onChange(of: saved) { draft = nil }
     }

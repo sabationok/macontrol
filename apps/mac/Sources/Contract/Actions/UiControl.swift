@@ -8,6 +8,7 @@ enum UiControl: Decodable, Hashable {
     case select(value: String, options: [UiOption], disabled: Bool, setting: UiSettingRef?, action: UiAction?, menu: Bool)
     /// Повзунок: відпущений, викликає `action` з `value` = число.
     case slider(value: Double, min: Double, max: Double, step: Double?, disabled: Bool, action: UiAction)
+    case choice(options: [UiChoiceOption], disabled: Bool, hint: String?)
     case button(UiButton)
     /// Вид від новішого сервера (або зіпсований): рядок малюється з назвою, без елемента.
     case unsupported
@@ -20,7 +21,7 @@ enum UiControl: Decodable, Hashable {
         }
     }
 
-    private enum Keys: String, CodingKey { case type, value, disabled, setting, on, off, options, button, action, min, max, step, presentation }
+    private enum Keys: String, CodingKey { case type, hint, value, disabled, setting, on, off, options, button, action, min, max, step, presentation }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: Keys.self)
@@ -39,6 +40,12 @@ enum UiControl: Decodable, Hashable {
                 setting: try c.decodeIfPresent(UiSettingRef.self, forKey: .setting),
                 action: try c.decodeIfPresent(UiAction.self, forKey: .action),
                 menu: try c.decodeIfPresent(String.self, forKey: .presentation) == "menu")
+        case "choice":
+            guard let options = try? c.decode([UiChoiceOption].self, forKey: .options) else {
+                self = .unsupported
+                return
+            }
+            self = .choice(options: options, disabled: disabled, hint: try? c.decode(String.self, forKey: .hint))
         case "slider":
             self = .slider(
                 value: try c.decode(Double.self, forKey: .value),

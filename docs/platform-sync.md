@@ -16,7 +16,7 @@ at «чекає» (owner, 2026-12-12: «у аппці додано всі змі
 | 16.12 | Бокове меню ховається у висувну панель у вікні вужчому за 820 | — | є | є | |
 | 16.12 | Мінімальна ширина вікна аппки 480 | — | — | є | Веб: ширину вікна визначає браузер. |
 | 16.12 | Вузьке вікно: сторінка не ширша за вікно, крихти шапки скорочуються («…», потім лише «‹» і назва), вкладки й перемикачі стають списком | — | перевірити (головна сесія) | є | Mac: `UI/Molecules/NavHeader.swift` (тимчасова підміна), `ChoiceNavTabs`, `ChoiceSwitch`, панель списку в `ItemsNode`. |
-| 16.12 | Mac читає невідомий вид елемента (`control`) як «без елемента»: рядок лишається з назвою, сторінка не падає; невідоме поле форми — як текст. Справжні чіпи й поле часу вкладки «Час» для Mac — окремими рядками, коли з'являться | — | — | є | Mac: `UiControl.unsupported`, перевірка `scripts/check-unknown-control.sh`. Mac `time` і чіпи: чекає. |
+| 16.12 | Mac читає невідомий вид елемента (`control`) як «без елемента»: рядок лишається з назвою, сторінка не падає; невідоме поле форми — як текст. Справжні чіпи й поле часу вкладки «Час» для Mac — окремими рядками, коли з'являться | — | — | є | Mac: `UiControl.unsupported`, перевірка `scripts/check-unknown-control.sh`. Mac: чіпи й поле часу є. |
 | 16.12 | Перемикачі сторінок і блоків, список понад п’ять пунктів, джерела сповіщень Telegram | є | є | чекає | На Mac перевірити розміщення й вибір із довгого списку. |
 | 15.12 | Кнопки «Web UI» і «Відкрити» лише для HTTPS, інакше в меню чату — команди | є | — | — | Кнопки Telegram формує лише сервер. |
 | 15.12 | Підключення до сервісів Deploy Hub за адресами *.localhost | є | — | — | Зміна лише в запитах сервера Node.js. |
@@ -41,5 +41,5 @@ A row leaves once every column is done and installed.
 | Change | Web UI | Mac app | Telegram bot |
 |---|---|---|---|
 | LAN: every browser request is signed by the paired device key, pages are read plain, the server config decides what is encrypted (2026-12-15) | done | no meaning: the app talks to the server over the local socket | no meaning: the bot goes through Telegram, not LAN |
-| Add-time chips (+15 / +20 / +30 хв) on Awake / Sleeper session cards and the wheel time field in the «Час» tab (2026-12-16) | done | waits: the `choice` row control and the setting kind `time` with the wheel time field | no meaning: the bot keeps its own extend action |
+| Add-time chips (+15 / +20 / +30 хв) on Awake / Sleeper session cards and the wheel time field in the «Час» tab (2026-12-16) | done | є | no meaning: the bot keeps its own extend action |
 | Narrow window: smaller crumbs that fold, tab rows and segmented controls that do not fit become a select, grids cannot outgrow the window (2026-12-16) | done | waits: `mac-structure` session | no meaning: the bot has no layout |

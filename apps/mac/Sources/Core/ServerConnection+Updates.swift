@@ -41,6 +41,7 @@ extension ServerConnection {
             ServerClock.shared.sample(full.serverTime)
             stateRev = full.rev
             setState(full.state)
+            PendingControl.updates.send(nil)
         case .success(.statePatch(let patch)):
             ServerClock.shared.sample(patch.serverTime)
             // A gap or a patch before any full state: ask the whole state again.
@@ -49,7 +50,9 @@ extension ServerConnection {
             guard !patch.ops.isEmpty else { return }
             guard let next = AppStateJSON.apply(current, patch.ops) else { return askState() }
             setState(next)
+            PendingControl.updates.send(Set(patch.ops.compactMap { $0.path.split(separator: ".").first.map(String.init) }))
         case .success(.notify(let notify)):
+            if notify.kind == .error { PendingControl.updates.send(nil) }
             show(notify)
         case .success(.updated(let pageId, let rev, _)) where pageId == DockMenu.pageId:
             // The Dock menu is not on screen: always take the new one.

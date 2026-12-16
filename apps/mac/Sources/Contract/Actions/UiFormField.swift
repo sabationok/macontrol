@@ -4,9 +4,10 @@ import Foundation
 struct UiFormField: Decodable, Hashable, Identifiable {
     var name: String
     var label: String
-    /// text | password | url | number | select | duration | action; невідомий вид (напр. time) малюється як text.
+    /// text | password | url | number | select | duration | action | time; невідомий вид малюється як text.
     var kind: String
     var value: String?
+    var confirmLabel: String?
     var placeholder: String?
     var hint: String?
     var required: Bool?

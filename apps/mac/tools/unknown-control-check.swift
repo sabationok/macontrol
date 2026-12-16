@@ -18,5 +18,7 @@ do {
     if f.kind != "time" || f.label != "Час" { fail("field not decoded") }
     let i = try dec.decode(UiInput.self, from: raw("input"))
     if i.kind != .text { fail("input kind is \(i.kind)") }
+    let timeInput = try dec.decode(UiInput.self, from: raw("timeInput"))
+    if timeInput.kind != .time { fail("time input kind is \(timeInput.kind)") }
     print("ok unknown control, field kind, input kind")
 } catch { print("error: \(error)"); exit(2) }

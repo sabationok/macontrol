@@ -7,6 +7,7 @@ struct ControlView: View {
     let control: UiControl
     let label: String
     let send: SendEvent
+    @StateObject private var request = PendingControl()
     @EnvironmentObject private var runner: RunAction
     /// Rows of the session (`target: .session`): the pick stays here until «Старт», no request and no pending.
     @ObservedObject private var draft = SessionDraft.shared
@@ -38,6 +39,12 @@ struct ControlView: View {
                     send(.action(action))
                 }
             }
+        case .choice(let options, let disabled, let hint):
+            ChoiceChips(options: options, label: \.label) { option in
+                request.perform(module: option.action.module) { send(.action(option.action)) }
+            }
+            .disabled(disabled || request.busy)
+            .help(disabled ? hint ?? "" : "")
         case .slider(let value, let min, let max, let step, let disabled, let action):
             SliderControl(label: label, value: value, range: min...max, step: step, action: action, send: send)
                 .disabled(disabled)
