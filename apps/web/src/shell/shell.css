@@ -14,7 +14,7 @@
 }
 /* TODO(cleanup): upstream to umbra-ui. Dark solid sidebar is graphite (`--surface-2`), not the lib's near-black `--bg-app`.
    Light and the photo backdrop keep the lib's tint. */
-:root:not([data-theme='light']):not([data-backdrop='photo']) { --sidebar-tint: var(--surface-2); }
+:root:not([data-theme='light']) { --sidebar-tint: var(--surface-2); }
 /* Картка Mac угорі сайдбару, як у Mac-аппці: окрема підкладка під назвою й хостом. */
 .s-host {
   display: flex; align-items: center; gap: 10px; margin: 12px 10px 10px; padding: 10px 12px; border-radius: 12px;
@@ -102,10 +102,11 @@
 }
 /* Не вміщається: перелік стає списком (NavHeader), рядок ніколи не гортається й не обрізає. */
 .s-tabs > :is(div, select) { margin-block: 4px 8px; max-width: 100%; }
-/* Ціль дотику: вкладка лишається як є, а зона натискання охоплює підпис із запасом (lib не має кроку для вкладок, тож
-   pseudo-елемент; висота ≈ 52 px, ≥ 44 на телефоні). Рядок не обрізає її: він і так не гортається. */
+/* Ціль дотику: вкладка лишається як є, зона натискання виходить лише вгору й униз (висота ≈ 52 px, ≥ 44 на телефоні).
+   Убік вона не виходить: інакше `scrollWidth` кнопки стає більшим за `clientWidth`, `contentOverflows` вважає, що вкладки
+   не вміщаються, і рядок стає списком. Простір між вкладками й так дає запас збоку. */
 .s-tabs.nav-tabs { overflow: visible; }
-.s-tabs button::before { content: ''; position: absolute; inset: -8px -12px; }
+.s-tabs button::before { content: ''; position: absolute; inset: -8px 0; }
 .s-tabs button {
   position: relative; padding: 6px 2px 12px; border: 0; background: none; color: var(--fg-3);
   font: inherit; font-size: 13.5px; white-space: nowrap; cursor: pointer;
