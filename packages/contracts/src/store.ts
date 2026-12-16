@@ -167,11 +167,18 @@ export const isReservedStorePrefix = (name: string): boolean =>
  * `page(id)` — одна сторінка (`UiPageLayout`), `state` — AppState.
  */
 export const STORE_UI_KEYS = {
+  /** Лише сервер зберігає ревізії на сайті { shell: string; pages: Record<string, string> }. Клієнти їх не читають. */
+  revs: 'ui:revs',
   shell: 'ui:shell',
   page: (pageId: string) => `ui:page:${pageId}`,
   state: 'ui:state',
   pulse: 'ui:pulse',
 } as const;
+
+export interface UiStoreRevs {
+  shell: string;
+  pages: Record<string, string>;
+}
 
 export const UI_PULSE_MS = 30_000;
 export const UI_PULSE_TIMEOUT_MS = 3 * UI_PULSE_MS;

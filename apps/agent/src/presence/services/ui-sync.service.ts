@@ -1,6 +1,6 @@
 import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { STORE_UI_CHANNEL, STORE_UI_KEYS } from '@macontrol/contracts';
-import type { StoreCommand, UiShell, UiStoreEvent } from '@macontrol/contracts';
+import type { StoreCommand, UiStoreEvent, UiStoreRevs } from '@macontrol/contracts';
 import type { Subscription } from 'rxjs';
 import { ModulesService } from '../../modules/modules.service';
 import { WebStoreService } from '../../web-store';
@@ -31,7 +31,7 @@ export class UiSyncService implements OnModuleInit, OnModuleDestroy {
     private readonly _state: AppStateService,
   ) {}
 
-  /** Публікує, лише поки сховище підключене; нове підключення спершу звіряє `rev` індексу зі збереженим. */
+  /** При кожному підключенні звіряє індекс і сторінки з `ui:revs`. */
   onModuleInit() {
     this._subs.push(
       this._store.changed$.subscribe(() => this._linkChanged()),
@@ -95,19 +95,13 @@ export class UiSyncService implements OnModuleInit, OnModuleDestroy {
     return this._store.state.status === 'connected';
   }
 
-  /** Збірка вже на сайті, якщо збережений індекс має той самий `rev`; інакше пишеться все наново. */
+  /** Без коректного запису `ui:revs` публікує весь макет. */
   async sync() {
     await this._whenConnected(async () => {
-      const { shell, pages } = await this._modules.buildAll('all');
-      if (await this._storedShellRev() === shell.rev) {
-        this._shellRev = shell.rev;
-        this._pageRevs.clear();
-        pages.forEach((page) => this._pageRevs.set(page.id, page.rev));
-        return;
-      }
-      // Префікс порожній чи з іншою збіркою: усе опубліковане вважається невідомим.
-      this._shellRev = '';
+      const stored = await this._storedRevs();
+      this._shellRev = stored?.shell ?? '';
       this._pageRevs.clear();
+      for (const [id, rev] of Object.entries(stored?.pages ?? {})) this._pageRevs.set(id, rev);
       await this._publishLayout();
     });
   }
@@ -116,14 +110,15 @@ export class UiSyncService implements OnModuleInit, OnModuleDestroy {
     if (this._connected) await run();
   }
 
-  /** `rev` індексу, що лежить на сайті; null — ключа немає, він пошкоджений або читання не вдалось. */
-  private async _storedShellRev(): Promise<string | null> {
+  private async _storedRevs(): Promise<UiStoreRevs | null> {
     try {
-      const { results } = await this._store.exec([['GET', STORE_UI_KEYS.shell]]);
+      const { results } = await this._store.exec([['GET', STORE_UI_KEYS.revs]]);
       const first = results[0];
       if (!first || 'error' in first || typeof first.result !== 'string') return null;
-      const rev = (JSON.parse(first.result) as Partial<UiShell>).rev;
-      return typeof rev === 'string' ? rev : null;
+      const revs = JSON.parse(first.result) as Partial<UiStoreRevs> | null;
+      if (typeof revs?.shell !== 'string' || !revs.pages || typeof revs.pages !== 'object'
+        || Array.isArray(revs.pages) || Object.values(revs.pages).some((rev) => typeof rev !== 'string')) return null;
+      return { shell: revs.shell, pages: revs.pages };
     } catch {
       return null;
     }
@@ -150,7 +145,12 @@ export class UiSyncService implements OnModuleInit, OnModuleDestroy {
       this._shellRev = shell.rev;
       changed = true;
     }
-    if (changed) await this._run([this._publish({ type: 'layout.changed', rev: shell.rev })]);
+    if (!changed) return;
+    const revs: UiStoreRevs = { shell: this._shellRev, pages: Object.fromEntries(this._pageRevs) };
+    await this._run([
+      ['SET', STORE_UI_KEYS.revs, JSON.stringify(revs)],
+      this._publish({ type: 'layout.changed', rev: revs.shell }),
+    ]);
   }
 
   /** Команди на сайт; `true` — усі пройшли. Помилка пишеться в лог раз, до відновлення. */

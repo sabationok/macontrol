@@ -6,8 +6,11 @@ import { WebStoreService } from '../src/web-store/services/web-store.service';
 
 type Command = [string, ...(string | number)[]];
 
-function setup(initialRev: string | null) {
-  let storedShellRev = initialRev;
+const current = { shell: 'shell-1', pages: { a: 'a-1', b: 'b-1' } };
+
+function setup(initial: unknown = current) {
+  const values = new Map<string, string>();
+  if (initial !== null) values.set('ui:revs', JSON.stringify(initial));
   const commands: Command[] = [];
   const batches: Command[][] = [];
   const changed$ = new Subject<void>();
@@ -17,11 +20,12 @@ function setup(initialRev: string | null) {
     exec: async (batch: Command[]) => {
       batches.push(batch);
       commands.push(...batch);
-      for (const command of batch) if (command[0] === 'SET' && command[1] === 'ui:shell') storedShellRev = JSON.parse(String(command[2])).rev;
       return {
-        results: batch.map((command) => ({
-          result: command[0] === 'GET' && storedShellRev ? JSON.stringify({ rev: storedShellRev }) : null,
-        })),
+        results: batch.map(([name, key, value]) => {
+          if (name === 'SET') values.set(String(key), String(value));
+          if (name === 'DEL') values.delete(String(key));
+          return { result: name === 'GET' ? values.get(String(key)) ?? null : null };
+        }),
       };
     },
   };
@@ -50,8 +54,8 @@ function setup(initialRev: string | null) {
 
 const writes = (commands: Command[]) => commands.filter(([name]) => name !== 'GET');
 
-test('same stored index rev: only state is written, also after a reconnect', async () => {
-  const { service, commands, changed$, store } = setup('shell-1');
+test('same stored shell and page revs: only state is written, also after a reconnect', async () => {
+  const { service, commands, changed$, store } = setup();
   service.onModuleInit();
   await service.sync();
   assert.deepEqual(writes(commands).map((cmd) => cmd[1]), ['ui:state']);
@@ -66,10 +70,34 @@ test('same stored index rev: only state is written, also after a reconnect', asy
   service.onModuleDestroy();
 });
 
-test('different stored index rev: pages then index are written once, unchanged revs are not rewritten', async () => {
-  const { service, commands, layoutChanged$ } = setup('old');
+test('same shell with one stale page updates only that page before notifying clients', async () => {
+  const { service, commands } = setup({ ...current, pages: { a: 'old', b: 'b-1' } });
   await service.sync();
-  assert.deepEqual(writes(commands).map(([name, key]) => `${name} ${key}`), ['SET ui:page:a', 'SET ui:page:b', 'SET ui:shell', 'PUBLISH dev:ui:events']);
+  assert.deepEqual(commands, [
+    ['GET', 'ui:revs'],
+    ['SET', 'ui:page:a', JSON.stringify({ id: 'a', rev: 'a-1' })],
+    ['SET', 'ui:revs', JSON.stringify(current)],
+    ['PUBLISH', 'dev:ui:events', JSON.stringify({ type: 'layout.changed', rev: 'shell-1' })],
+  ]);
+});
+
+test('a removed page is deleted before saving the new revisions', async () => {
+  const { service, commands } = setup({ ...current, pages: { ...current.pages, gone: 'old' } });
+  await service.sync();
+  assert.deepEqual(commands[1], ['DEL', 'ui:page:gone']);
+  assert.deepEqual(commands[2], ['SET', 'ui:revs', JSON.stringify(current)]);
+});
+
+test('invalid page revisions invalidate the entire record', async () => {
+  const { service, commands } = setup({ ...current, pages: { a: 'a-1', b: 2 } });
+  await service.sync();
+  assert.deepEqual(writes(commands).map((cmd) => cmd[1]), ['ui:page:a', 'ui:page:b', 'ui:shell', 'ui:revs', 'dev:ui:events']);
+});
+
+test('missing ui:revs: pages then index are written once, unchanged revs are not rewritten', async () => {
+  const { service, commands, layoutChanged$ } = setup(null);
+  await service.sync();
+  assert.deepEqual(writes(commands).map(([name, key]) => `${name} ${key}`), ['SET ui:page:a', 'SET ui:page:b', 'SET ui:shell', 'SET ui:revs', 'PUBLISH dev:ui:events']);
   assert.deepEqual(JSON.parse(String(commands.at(-1)?.[2])), { type: 'layout.changed', rev: 'shell-1' });
   commands.length = 0;
   service.onModuleInit();
@@ -82,7 +110,7 @@ test('different stored index rev: pages then index are written once, unchanged r
 
 test('debounces filtered patches, pairs each event with its snapshot and stops on disconnect', async (t) => {
   t.mock.timers.enable({ apis: ['setInterval', 'setTimeout'] });
-  const { service, batches, patches$, changed$, store } = setup('shell-1');
+  const { service, batches, patches$, changed$, store } = setup();
   t.after(() => service.onModuleDestroy());
   const flush = () => new Promise((resolve) => setImmediate(resolve));
   service.onModuleInit();
@@ -123,7 +151,7 @@ test('only one 30s pulse interval and no retries on failed connect', async () =>
     throw new Error('offline');
   });
   try {
-    const { service, changed$ } = setup('shell-1');
+    const { service, changed$ } = setup();
     service.onModuleInit();
     changed$.next();
     await service.sync();
