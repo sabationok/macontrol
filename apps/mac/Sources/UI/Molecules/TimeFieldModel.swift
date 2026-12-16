@@ -34,9 +34,30 @@ struct TimeFieldModel {
         if part == .hour { hour = number } else { minute = number }
     }
 
+    static func wheelValue(_ value: Int, count: Int, steps: Int) -> Int {
+        (value + steps % count + count) % count
+    }
+
+    struct WheelDelta {
+        private var remainder = 0.0
+        private var last: TimeInterval = 0
+
+        mutating func consume(_ delta: Double, precise: Bool, at time: TimeInterval) -> Int {
+            defer { last = time }
+            if !precise || time - last > 0.180 || remainder * delta < 0 { remainder = 0 }
+            let total = remainder + delta
+            if precise {
+                let threshold = 48.0
+                remainder = abs(total) >= 2 * threshold ? 0 : total.truncatingRemainder(dividingBy: threshold)
+                if abs(total) < threshold { return 0 }
+            }
+            return total == 0 ? 0 : (total > 0 ? 1 : -1)
+        }
+    }
+
     mutating func step(_ delta: Int) {
-        if segment == .hour { pick(.hour, (hour + delta + 24) % 24) }
-        else { pick(.minute, (minute + delta + 60) % 60) }
+        if segment == .hour { pick(.hour, Self.wheelValue(hour, count: 24, steps: delta)) }
+        else { pick(.minute, Self.wheelValue(minute, count: 60, steps: delta)) }
     }
 
     mutating func typeDigit(_ digit: Int) {

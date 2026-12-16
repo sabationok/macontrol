@@ -29,6 +29,17 @@ minute precision. Its value format `HH:MM` stays, so stored drafts survive.
   - Confirm button with no session: «Почати», which starts the session until that time.
   - Confirm button while a session runs: «Змінити».
 
+**Wheel look** (owner 2026-12-16: «такий як у Vorssaint, з крутилкою, у наших стилях»; reference: the owner's
+Vorssaint screenshot of 2026-12-16 01:33). The first build was a plain scroll list of small numbers; it becomes a drum:
+- Each wheel shows three rows: the one before, the picked one, the one after. Hours and minutes stand side by side with
+  a «:» between them.
+- The picked row sits on a fixed tile (accent-soft fill, medium radius) in big accent digits (about 36 px, semibold,
+  tabular). The rows above and below are smaller and dimmed; a click on one picks it.
+- Scrolling by mouse wheel or trackpad turns the drum one row per step and snaps; the numbers wrap (23 → 00, 59 → 00),
+  like the keyboard.
+- Header: the title on the left, the typed value on the right as a small pill whose active segment is highlighted.
+- Same on the web (`TimeField`) and the Mac (`TimeField`, `TimeWheel`); tokens only, no new colours.
+
 Time field keyboard:
 
 | Key | What it does |

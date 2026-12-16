@@ -27,7 +27,7 @@ struct TimeField: View {
         .buttonStyle(.umbra(size: .small))
         .popover(isPresented: $open, arrowEdge: .bottom) {
             VStack(spacing: 12) {
-                HStack(alignment: .firstTextBaseline) {
+                HStack(spacing: 8) {
                     Text(title).font(Umbra.Font.sm).foregroundStyle(theme.palette.fg2)
                     Spacer()
                     HStack(spacing: 0) {
@@ -35,12 +35,21 @@ struct TimeField: View {
                         Text(":")
                         segment(.minute, entry.minute)
                     }
-                    .font(Umbra.Font.xl.weight(.semibold).monospacedDigit())
+                    .font(Umbra.Font.lg.weight(.semibold).monospacedDigit())
+                    .foregroundStyle(theme.palette.fg)
+                    .padding(2)
+                    .background(theme.palette.bgApp, in: RoundedRectangle(cornerRadius: Radius.md))
                 }
-                HStack(spacing: 8) {
+                HStack(spacing: 4) {
                     TimeWheel(label: "Години", count: 24, selected: entry.hour) { entry.pick(.hour, $0) }
+                    Text(":")
+                        .font(Umbra.Font.lg)
+                        .scaleEffect(2)
+                        .foregroundStyle(theme.palette.fg.opacity(0.45))
+                        .accessibilityHidden(true)
                     TimeWheel(label: "Хвилини", count: 60, selected: entry.minute) { entry.pick(.minute, $0) }
                 }
+                .frame(maxWidth: Umbra.Layout.rowMinHeight * 4)
                 HStack(spacing: 8) {
                     Text(entry.caption).font(Umbra.Font.xs).foregroundStyle(theme.palette.fg2)
                     Spacer(minLength: 0)
@@ -66,6 +75,7 @@ struct TimeField: View {
             .buttonStyle(.plain)
             .focusable(false)
             .padding(.horizontal, 4)
+            .padding(.vertical, 2)
             .foregroundStyle(entry.segment == part ? theme.palette.accent : theme.palette.fg)
             .background(entry.segment == part ? theme.palette.accentSoft : .clear,
                         in: RoundedRectangle(cornerRadius: Radius.sm))

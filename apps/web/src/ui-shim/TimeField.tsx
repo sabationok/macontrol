@@ -5,12 +5,10 @@ import { Button } from '@sabationok/umbra-ui';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { formatTime, parseTime, timeCaption } from './time-caption';
-import { reduceTimeKey, timeEntry, type TimeEntry } from './time-keys';
+import { reduceTimeKey, timeEntry, type TimeEntry, type TimeSegment } from './time-keys';
+import { wheelDelta, wheelValue } from './time-wheel';
 
-const ITEM = 32;
 const POP_WIDTH = 248;
-const HOURS = Array.from({ length: 24 }, (_, i) => i);
-const MINUTES = Array.from({ length: 60 }, (_, i) => i);
 const two = (n: number) => String(n).padStart(2, '0');
 
 /**
@@ -82,6 +80,10 @@ export function TimeField({ value, disabled, hint, confirmLabel = 'Почати'
 
   const pick = (next: 'hour' | 'minute') => setEntry((e) => ({ ...e, typed: '', segment: next }));
 
+  const turn = useCallback((part: TimeSegment, steps: number) => {
+    setEntry((e) => ({ ...e, segment: part, typed: '', [part]: wheelValue(e[part], part, steps) }));
+  }, []);
+
   const onKeyDown = (event: ReactKeyboardEvent) => {
     const result = reduceTimeKey(entry, event.key, event.shiftKey);
     if (!result.handled) return;
@@ -114,15 +116,16 @@ export function TimeField({ value, disabled, hint, confirmLabel = 'Почати'
             <div ref={pop} className="u-time-pop" role="dialog" aria-label={title} tabIndex={-1} style={{ left: at.left, top: at.top }} onKeyDown={onKeyDown}>
               <div className="u-time-head">
                 <span className="u-time-title">{title}</span>
-                <span className="u-time-big tnum">
+                <span className="u-time-pill tnum">
                   <button type="button" tabIndex={-1} className="u-time-seg" data-active={segment === 'hour'} onClick={() => pick('hour')}>{two(hour)}</button>
                   :
                   <button type="button" tabIndex={-1} className="u-time-seg" data-active={segment === 'minute'} onClick={() => pick('minute')}>{two(minute)}</button>
                 </span>
               </div>
               <div className="u-time-wheels">
-                <Wheel label="Години" items={HOURS} selected={hour} onSelect={(n) => setEntry((e) => ({ ...e, hour: n, segment: 'hour', typed: '' }))} />
-                <Wheel label="Хвилини" items={MINUTES} selected={minute} onSelect={(n) => setEntry((e) => ({ ...e, minute: n, segment: 'minute', typed: '' }))} />
+                <Wheel label="Години" part="hour" selected={hour} onTurn={turn} />
+                <span className="u-time-colon" aria-hidden="true">:</span>
+                <Wheel label="Хвилини" part="minute" selected={minute} onTurn={turn} />
               </div>
               <div className="u-time-foot">
                 <span className="u-time-caption">{caption && parsed && parsed.hour === hour && parsed.minute === minute ? caption : timeCaption(hour, minute, new Date())}</span>
@@ -136,34 +139,53 @@ export function TimeField({ value, disabled, hint, confirmLabel = 'Почати'
   );
 }
 
-/** One scroll-snap wheel: the item at the centre is the selected one; a click on an item selects it. */
-function Wheel({ label, items, selected, onSelect }: { label: string; items: number[]; selected: number; onSelect: (n: number) => void }) {
+function Wheel({ label, part, selected, onTurn }: {
+  label: string;
+  part: TimeSegment;
+  selected: number;
+  onTurn: (part: TimeSegment, steps: number) => void;
+}) {
   const list = useRef<HTMLDivElement>(null);
-  const settle = useRef<number | undefined>(undefined);
-  // Keep the selected item centred; a scroll that already ends there changes nothing.
-  useLayoutEffect(() => {
+  const touchY = useRef(0);
+
+  useEffect(() => {
     const el = list.current;
-    if (el && Math.round(el.scrollTop / ITEM) !== selected) el.scrollTop = selected * ITEM;
-  }, [selected]);
-  useEffect(() => () => window.clearTimeout(settle.current), []);
+    if (!el) return;
+    let remainder = 0;
+    let last = 0;
+    // React's delegated wheel listener is passive. Keep scrolling inside this drum.
+    const scroll = (event: WheelEvent) => {
+      if (event.ctrlKey) return;
+      event.preventDefault();
+      const delta = wheelDelta(event.timeStamp - last > 180 ? 0 : remainder, event.deltaMode, event.deltaY);
+      last = event.timeStamp;
+      remainder = delta.remainder;
+      if (delta.steps) onTurn(part, delta.steps);
+    };
+    el.addEventListener('wheel', scroll, { passive: false });
+    return () => el.removeEventListener('wheel', scroll);
+  }, [part, onTurn]);
+
   return (
     <div
       ref={list}
       className="u-time-wheel"
       role="listbox"
       aria-label={label}
-      onScroll={(event) => {
-        const el = event.currentTarget;
-        window.clearTimeout(settle.current);
-        settle.current = window.setTimeout(() => {
-          const index = Math.min(items.length - 1, Math.max(0, Math.round(el.scrollTop / ITEM)));
-          if (index !== selected) onSelect(items[index]);
-        }, 90);
+      onTouchStart={(event) => { touchY.current = event.touches[0].clientY; }}
+      onTouchMove={(event) => {
+        if (event.touches.length !== 1) return;
+        const y = event.touches[0].clientY;
+        const { steps, remainder } = wheelDelta(0, 0, touchY.current - y);
+        if (steps) {
+          touchY.current = y + remainder;
+          onTurn(part, steps);
+        }
       }}
     >
-      {items.map((n) => (
-        <button key={n} type="button" tabIndex={-1} role="option" aria-selected={n === selected} className="u-time-item tnum" data-selected={n === selected} onClick={() => onSelect(n)}>
-          {two(n)}
+      {[-1, 0, 1].map((offset) => (
+        <button key={offset} type="button" tabIndex={-1} role="option" aria-selected={offset === 0} className="u-time-item tnum" onClick={() => onTurn(part, offset)}>
+          {two(wheelValue(selected, part, offset))}
         </button>
       ))}
     </div>
