@@ -227,15 +227,15 @@ function ServerNote({ offline }: { offline: boolean }) {
 }
 
 function StageNote({ published, unavailable }: { published: boolean; unavailable: boolean }) {
-  const state = !published ? 'сервера немає' : unavailable ? 'не відповідає' : 'онлайн';
+  const state = !published ? 'Сервера немає' : unavailable ? 'Не відповідає' : 'Онлайн';
   const tone = !published ? 'warn' : unavailable ? 'danger' : 'ok';
   return (
     <div className="s-server" data-tone={tone}>
       <Activity />
       <span>
-        Прев'ю
+        {state}
         <br />
-        <small>{state}</small>
+        <small>Прев'ю</small>
       </span>
     </div>
   );
