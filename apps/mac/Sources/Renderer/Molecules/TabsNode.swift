@@ -46,8 +46,7 @@ struct TabsNode: View {
     }
 
     private var segmented: some View {
-        ChoiceSwitch(label: active?.label ?? "Вкладка",
-                     selection: Binding(get: { tabs.contains { $0.id == value } ? value : tabs.first?.id ?? "" },
+        ChoiceSwitch(selection: Binding(get: { tabs.contains { $0.id == value } ? value : tabs.first?.id ?? "" },
                                         set: select),
                      options: tabs.map { Option($0.id, $0.label) }, marked: marked)
     }

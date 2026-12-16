@@ -7,27 +7,27 @@ import SwiftUI
 struct ChoiceSwitch<Value: Hashable>: View {
     static var maxSegments: Int { 5 }
 
-    let label: String
+    /// `fill`: take the whole row (leading) in a column; false = natural size, for a toolbar or a row beside other controls.
+    var fill = true
     @Binding var selection: Value
     let options: [Option<Value>]
     var marked: Value? = nil
 
     var body: some View {
-        Group {
+        let content = Group {
             if options.count <= Self.maxSegments {
                 ViewThatFits(in: .horizontal) {
                     segmented.fixedSize()
-                    Select(label, selection: $selection, options: options, fullWidth: true, style: .menu)
+                    Select("", selection: $selection, options: options, fullWidth: fill, style: .menu)
                 }
             } else {
                 ViewThatFits(in: .horizontal) {
-                    Select(label, selection: $selection, options: options, style: .menu)
-                    Select(label, selection: $selection, options: options, fullWidth: true, style: .menu)
+                    Select("", selection: $selection, options: options, style: .menu)
+                    Select("", selection: $selection, options: options, fullWidth: true, style: .menu)
                 }
             }
         }
-        .frame(minWidth: 0, maxWidth: .infinity, alignment: .center)
-        .clipped()
+        if fill { content.frame(minWidth: 0, maxWidth: .infinity, alignment: .leading) } else { content }
     }
 
     private var segmented: some View {

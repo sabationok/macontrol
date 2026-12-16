@@ -48,10 +48,10 @@ struct ItemsNode: View {
             if views != nil || sorts.count > 1 || node.search != nil { toolbar }
             if groups.count > 1 {
                 VStack(alignment: .leading, spacing: 8) {
-                    GroupPicker(groups: groups, label: groupBy?.all ?? "Група",
+                    GroupPicker(groups: groups,
                                 selection: Binding(get: { current }, set: { group = $0; subgroup = "" }))
                     if !currentSub.isEmpty {
-                        GroupPicker(groups: subgroups, label: then?.all ?? "Підгрупа",
+                        GroupPicker(groups: subgroups,
                                     selection: Binding(get: { currentSub }, set: { subgroup = $0 }))
                     }
                 }
@@ -82,11 +82,10 @@ struct ItemsNode: View {
     @ViewBuilder
     private func toolbarControls(stacked: Bool) -> some View {
         if let views {
-            Segmented(selection: Binding(get: { view }, set: { next in
+            ChoiceSwitch(fill: false, selection: Binding(get: { view }, set: { next in
                 storedView = next
                 UserDefaults.standard.set(next, forKey: viewKey)
             }), options: [Option("tabs", views.tabs), Option("list", views.list)])
-            .fixedSize()
         }
         if sorts.count > 1 {
             SortPicker(sorts: sorts, selection: Binding(get: { sort?.id ?? "" }, set: { sortId = $0 }))

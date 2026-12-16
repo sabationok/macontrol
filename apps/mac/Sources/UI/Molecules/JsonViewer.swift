@@ -21,7 +21,7 @@ struct JsonViewer: View {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {
                     SearchField(text: $query, placeholder: "Шлях: awake.session")
-                    Segmented(selection: $mode, options: [Option("tree", "Дерево"), Option("raw", "Текст")]).fixedSize()
+                    ChoiceSwitch(fill: false, selection: $mode, options: [Option("tree", "Дерево"), Option("raw", "Текст")])
                     IconButton("doc.on.doc", label: "Копіювати JSON") { JsonViewer.copy(shown.map(JsonViewer.text) ?? "") }
                 }
                 if let shown {

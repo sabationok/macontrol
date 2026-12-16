@@ -86,8 +86,7 @@ struct AppShell: View {
             }
         } bar: { _ in
             if !tabs.isEmpty, let id = page?.id {
-                ChoiceNavTabs(label: page?.tab ?? page?.title ?? "Вкладка",
-                              selection: Binding(get: { id }, set: { hash = $0 }),
+                ChoiceNavTabs(selection: Binding(get: { id }, set: { hash = $0 }),
                               options: tabs.map { Option($0.id, $0.tab ?? $0.title) })
             }
         } content: { _ in

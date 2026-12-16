@@ -37,7 +37,7 @@ struct Picker: View {
             if let current {
                 if let label { Text(label).font(Umbra.Font.xs).foregroundStyle(theme.palette.fg3) }
                 if groups.count > 1 {
-                    ChoiceSwitch(label: label ?? "Група", selection: Binding(get: { current.value }, set: pickGroup),
+                    ChoiceSwitch(selection: Binding(get: { current.value }, set: pickGroup),
                                  options: groups.map { Option($0.value, $0.label) })
                 }
                 if current.options.count > 1 {
