@@ -1,21 +1,6 @@
-import { HttpException } from '../api/http-exception.ts';
 import 'server-only';
 import type { StoreExecResult } from '@macontrol/contracts';
-
-/** Спільний інтерфейс сховища вебу для Upstash REST і Redis TCP. */
-export interface StoreRedis {
-  subscribe(channel: string, onMessage: (message: string) => void, onEnd?: () => void): () => void;
-  readonly isConfigured: boolean;
-  command<T = unknown>(command: (string | number)[]): Promise<T>;
-  /** Кожна команда зі своїм `result` / `error`; `atomic` — MULTI/EXEC. */
-  pipeline(commands: (string | number)[][], atomic?: boolean): Promise<StoreExecResult[]>;
-}
-
-export class StoreUnavailableError extends HttpException<'STORE_UNAVAILABLE'> {
-  constructor(message: string) {
-    super(503, 'STORE_UNAVAILABLE', message);
-  }
-}
+import { StoreUnavailableError, type StoreDriver, type StoreRedis } from './store-client';
 
 /** Запис потребує повного токена: `UPSTASH_REDIS_REST_TOKEN` або `KV_REST_API_TOKEN` (не read-only з маркетплейсу). */
 function credentials() {
@@ -66,10 +51,7 @@ async function streamChannel(channel: string, onMessage: (message: string) => vo
   }
 }
 
-export const upstashStore: StoreRedis = {
-  get isConfigured() {
-    return credentials() !== null;
-  },
+const upstashStore: StoreRedis = {
   subscribe(channel, onMessage, onEnd) {
     const controller = new AbortController();
     const end = () => {
@@ -90,4 +72,10 @@ export const upstashStore: StoreRedis = {
     const error = (data as { error?: string } | null)?.error ?? 'помилка Upstash';
     return commands.map(() => ({ error }));
   },
+};
+
+export const storeDriver: StoreDriver = {
+  provider: 'upstash',
+  isConfigured: () => credentials() !== null,
+  create: () => upstashStore,
 };

@@ -2,13 +2,13 @@ import { previewOpenRoute, previewOnly, HttpException } from '@/server/api';
 import { NextResponse } from 'next/server';
 import { isSnapshotInterval, type SnapshotSettingsBody } from '@/mocks/preview-snapshot-config';
 import { readSnapshotSettings, refreshSnapshotNow, setSnapshotInterval } from '@/server/mock/dev-snapshot.vercel';
-import { webStore } from '@/server/store/store-provider.vercel';
+import { isStoreConfigured } from '@/server/store/store-provider.vercel';
 
 export const dynamic = 'force-dynamic';
 
 /** Копія dev на stage preview: інтервал оновлення і «Оновити зараз». Лише на preview; на dev і production — 404. */
 function requireStore() {
-  if (!webStore.isConfigured) throw new HttpException(503, 'STORE_UNAVAILABLE', 'Сховища немає: копії dev теж');
+  if (!isStoreConfigured()) throw new HttpException(503, 'STORE_UNAVAILABLE', 'Сховища немає: копії dev теж');
 }
 
 export const GET = previewOpenRoute().guard(previewOnly).guard(requireStore).handle(async () => {

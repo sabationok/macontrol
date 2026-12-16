@@ -1,6 +1,6 @@
 import 'server-only';
 import { REDIS_KEY_PREFIX } from '@macontrol/contracts';
-import { webStore } from '../store/store-provider.vercel';
+import { getStoreClient, isStoreConfigured } from '../store/store-provider.vercel';
 
 /**
  * Мок-API статистики для stage preview (сервера MaControl там немає). Дані генеруються тут, на сервері Vercel, на
@@ -25,13 +25,13 @@ export async function readMockStat(name: string): Promise<{ value: unknown; sour
   const stat = Object.hasOwn(MOCK_STATS, name) ? MOCK_STATS[name] : undefined;
   if (!stat) return undefined;
   // Без сховища (локальний next dev без ключів) — щоразу нове, але сторінка однаково працює.
-  if (!webStore.isConfigured) return { value: stat.generate(new Date()), source: 'generated' };
-  const cached = await webStore.command<string | null>(['GET', key(name)]);
+  if (!isStoreConfigured()) return { value: stat.generate(new Date()), source: 'generated' };
+  const cached = await getStoreClient().command<string | null>(['GET', key(name)]);
   if (cached) return { value: JSON.parse(cached) as unknown, source: 'store' };
   const value = stat.generate(new Date());
   // NX: два одночасні перші запити не перепишуть одне одного; програв — читає те, що записав переможець.
-  const set = await webStore.command<string | null>(['SET', key(name), JSON.stringify(value), 'EX', stat.ttlSeconds, 'NX']);
+  const set = await getStoreClient().command<string | null>(['SET', key(name), JSON.stringify(value), 'EX', stat.ttlSeconds, 'NX']);
   if (set === 'OK') return { value, source: 'generated' };
-  const winner = await webStore.command<string | null>(['GET', key(name)]);
+  const winner = await getStoreClient().command<string | null>(['GET', key(name)]);
   return { value: winner ? (JSON.parse(winner) as unknown) : value, source: 'store' };
 }

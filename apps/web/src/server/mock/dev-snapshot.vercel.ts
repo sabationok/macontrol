@@ -1,7 +1,7 @@
 import 'server-only';
 import { REDIS_KEY_PREFIX, STORE_STAGE_PREFIX, type StoreExecResult } from '@macontrol/contracts';
 import { DEFAULT_SNAPSHOT_INTERVAL, isSnapshotInterval, type SnapshotInterval, type SnapshotSettings } from '@/mocks/preview-snapshot-config';
-import { webStore } from '../store/store-provider.vercel';
+import { getStoreClient, isStoreConfigured } from '../store/store-provider.vercel';
 import { storeService } from '../store/store-service.vercel';
 
 /**
@@ -29,7 +29,7 @@ const resultOf = (reply: StoreExecResult | undefined) => (reply && 'result' in r
 export const SNAPSHOT_PREFIX = 'preview-snapshot';
 
 async function readConfig(): Promise<SnapshotConfig> {
-  const raw = await webStore.command<string | null>(['GET', CONFIG_KEY]);
+  const raw = await getStoreClient().command<string | null>(['GET', CONFIG_KEY]);
   const parsed = raw ? (JSON.parse(raw) as Partial<SnapshotConfig>) : {};
   return {
     intervalMinutes: isSnapshotInterval(parsed.intervalMinutes) ? parsed.intervalMinutes : DEFAULT_SNAPSHOT_INTERVAL,
@@ -39,7 +39,7 @@ async function readConfig(): Promise<SnapshotConfig> {
 }
 
 async function writeConfig(config: SnapshotConfig): Promise<SnapshotSettings> {
-  await webStore.command(['SET', CONFIG_KEY, JSON.stringify(config)]);
+  await getStoreClient().command(['SET', CONFIG_KEY, JSON.stringify(config)]);
   return { intervalMinutes: config.intervalMinutes, refreshedAt: config.refreshedAt };
 }
 
@@ -59,9 +59,9 @@ export async function refreshSnapshotNow(): Promise<SnapshotSettings> {
 }
 
 export async function readDevSnapshot(keys: string[]): Promise<(string | null)[]> {
-  if (!webStore.isConfigured) return keys.map(() => null);
+  if (!isStoreConfigured()) return keys.map(() => null);
   const { intervalMinutes, epoch } = await readConfig();
-  const replies = await webStore.pipeline(
+  const replies = await getStoreClient().pipeline(
     keys.flatMap((k) => [
       ['GET', key(k)],
       ['SET', freshKey(k, epoch), '1', 'EX', intervalMinutes * 60, 'NX'],
@@ -73,7 +73,7 @@ export async function readDevSnapshot(keys: string[]): Promise<(string | null)[]
   if (stale.length > 0) {
     const fresh = (await storeService.readOwn(STORE_STAGE_PREFIX.dev, stale)) ?? stale.map(() => null);
     const updates = stale.flatMap((k, i) => (fresh[i] ? [[k, fresh[i]] as const] : []));
-    if (updates.length > 0) await webStore.pipeline(updates.map(([k, v]) => ['SET', key(k), v, 'EX', SNAPSHOT_TTL_SECONDS]));
+    if (updates.length > 0) await getStoreClient().pipeline(updates.map(([k, v]) => ['SET', key(k), v, 'EX', SNAPSHOT_TTL_SECONDS]));
     for (const [k, v] of updates) cached.set(k, v);
   }
   return keys.map((k) => cached.get(k) ?? null);

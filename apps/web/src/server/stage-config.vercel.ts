@@ -1,6 +1,6 @@
 import 'server-only';
 import { STORE_STAGE_PREFIX, type StoreStage } from '@macontrol/contracts';
-import { StoreUnavailableError } from './store/store-redis.vercel';
+import { StoreUnavailableError } from './store/store-client';
 import { storeService, StoreHttpError } from './store/store-service.vercel';
 import { readDevSnapshot, SNAPSHOT_PREFIX } from './mock/dev-snapshot.vercel';
 
