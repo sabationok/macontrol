@@ -13,7 +13,7 @@ at «чекає» (owner, 2026-12-12: «у аппці додано всі змі
 
 | Дата | Зміна | Сервер | Веб | Mac | Примітка |
 | --- | --- | --- | --- | --- |
-| 16.12 | Awake і Sleeper — «Період / Час» по центру без фону, таймер під вкладками перед рядком вибору | є | є | чекає | Mac — підтримати `UiTabs.look` і `shared`. |
+| 16.12 | Awake і Sleeper — «Період / Час» по центру в окремому рядку на всю ширину, таймер під ними. У заголовку статистики перемикач менший | є | є | чекає | Mac — підтримати `shared`, розтягнути вкладки секції та зменшити перемикач у заголовку. |
 | 16.12 | Прев'ю читає власне сховище, куди пише прев'ю-сервер, замість застиглої копії dev; вкладку «Прев'ю» з вибором інтервалу копії прибрано | є | є | — | Mac: у аппки прев'ю немає. Сервер: `scripts/server-preview.sh` передає `MACONTROL_WEB_URL` / `MACONTROL_WEB_STORE_PASSWORD` / `MACONTROL_WEB_STORE_RESERVE_KEY`. |
 | 16.12 | Вибір часу на трьох рядках із підсвіченим значенням і переходом через нуль. Одна подія прокручування зміщує барабан щонайбільше на один рядок | — | є | є | На Mac ще не перевірено у збірці. |
 | 16.12 | Бокове меню ховається у висувну панель у вікні вужчому за 820 | — | є | є | |
@@ -46,3 +46,4 @@ A row leaves once every column is done and installed.
 | LAN: every browser request is signed by the paired device key, pages are read plain, the server config decides what is encrypted (2026-12-15) | done | no meaning: the app talks to the server over the local socket | no meaning: the bot goes through Telegram, not LAN |
 | Add-time chips (+15 / +20 / +30 хв) on Awake / Sleeper session cards and the wheel time field in the «Час» tab (2026-12-16) | done | є | no meaning: the bot keeps its own extend action |
 | Narrow window: smaller crumbs that fold, tab rows and segmented controls that do not fit become a select, grids cannot outgrow the window (2026-12-16) | done | waits: `mac-structure` session | no meaning: the bot has no layout |
+| Page tab row centred in the content column; starts from the left where it cannot fit (2026-12-16) | done | done in source, compile-checked, not built or installed | no meaning: the bot has no layout |

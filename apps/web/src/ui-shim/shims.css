@@ -27,6 +27,8 @@ a.u-icon-btn { text-decoration: none; }
 
 /* Перемикач міряє власну ширину (useFitSwitch): вузол не росте від вмісту й не виходить за вікно. */
 .u-switch-fit { min-width: 0; max-width: 100%; display: flex; }
+.u-page-tabs { display: flex; width: 100%; justify-content: center; background: transparent; }
+.u-page-tabs[data-sticky="true"] { position: sticky; top: 0; z-index: 2; }
 .u-page-tabs > .u-switch-fit { justify-content: center; }
 /* Сітка без явної колонки росте від найширшого вмісту (min-content). Колонка завжди minmax(0, 1fr): вміст стискається. */
 .u-tabs-node-body, .u-section-blocks, .u-md { grid-template-columns: minmax(0, 1fr); }

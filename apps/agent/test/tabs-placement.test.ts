@@ -38,7 +38,6 @@ for (const build of [buildSessionPage, buildTimerPage]) {
     const plan = card.children[0];
     assert.ok(plan?.type === 'tabs');
     assert.equal(plan.id, 'plan');
-    assert.equal(plan.look, 'tabs');
     assert.deepEqual(plan.shared?.map(node => node.type), ['timer']);
     assert.equal(card.children[1]?.id, 'add');
     const { nodes } = normalizePage(page);

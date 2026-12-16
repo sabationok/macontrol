@@ -324,8 +324,6 @@ export interface UiText extends UiNodeBase {
  */
 export interface UiTabs extends UiNodeBase {
   type: 'tabs';
-  /** `tabs` — вкладки по центру без фону, що змінюють вміст блока. `segmented` (типово) — перемикач у капсулі. */
-  look?: 'tabs' | 'segmented';
   /** Спільні для всіх вкладок вузли під перемикачем і над вмістом активної вкладки. */
   shared?: UiNode[];
   /** `bind` — пропи вкладки зі стейту, як у вузла. Назва вкладки ніколи не несе статусу (owner, 2026-12-10). */

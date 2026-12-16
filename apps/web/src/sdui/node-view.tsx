@@ -920,7 +920,7 @@ function TabsNode({ node, page, periodPageId }: { node: UiTabs; page?: boolean; 
     void send({ type: 'setting', change: { ...node.setting, value: next } }).then(() => setChosen(null));
   };
   const header = (
-    <TabsHeader look={node.look} page={page} sticky={node.sticky} value={active?.id ?? ''} options={node.tabs.map((tab) => ({ value: tab.id, label: tab.label }))} marked={node.marked} onChange={onChange} />
+    <TabsHeader page={page} sticky={node.sticky} value={active?.id ?? ''} options={node.tabs.map((tab) => ({ value: tab.id, label: tab.label }))} marked={node.marked} onChange={onChange} />
   );
   if (page) {
     return (

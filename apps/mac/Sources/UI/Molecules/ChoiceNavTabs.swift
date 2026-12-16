@@ -17,7 +17,7 @@ struct ChoiceNavTabs<Value: Hashable>: View {
                 NavTabs(selection: $selection, options: options).fixedSize(horizontal: true, vertical: false)
                 Select("", selection: $selection, options: options, fullWidth: true, style: .menu)
             }
-            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+            .frame(minWidth: 0, maxWidth: .infinity, alignment: .center)
         }
     }
 }

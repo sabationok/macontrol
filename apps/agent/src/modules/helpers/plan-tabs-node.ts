@@ -52,7 +52,6 @@ export function planTabsNode(module: string, period: PlanTabField, time: PlanTab
   return {
     id: 'plan',
     type: 'tabs',
-    look: 'tabs',
     ...(shared && { shared }),
     setting: { module, key: 'draft.mode' },
     tabs: [
