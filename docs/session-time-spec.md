@@ -126,6 +126,11 @@ The look of a switch is decided by where it stands, never by a node field (`UiTa
    at the top of the section, the pill always **centred and stretched to the row's width** (items share it equally).
    More than 5 items or no room → the select, as everywhere.
 
+4. **A page-wide switch that is not navigation** (a `UiTabs` at page level, e.g. a stats page's «Сьогодні | Дні |
+   Тижні | Місяці» above all sections; owner 13:38, with a screenshot): at the top of the page, **centred, with no row
+   background**. Its width is either the page width or the width of its content, depending on how many items there are
+   and how long they are (the renderer decides; it never hugs the left edge).
+
 The plan tabs are kind 3: the old head row, stretched, with the timer as `shared` under it.
 
 Not done when written: web kinds 1–3 (the `look` field out), Mac `shared` and kinds 1–3
