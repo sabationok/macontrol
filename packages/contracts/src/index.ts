@@ -15,6 +15,7 @@ export * from './page-id';
 export * from './debug';
 export * from './store';
 export * from './data';
+export * from './data-key';
 
 export type PowerSource = 'AC' | 'BAT' | 'unknown';
 export type ThermalLevel = 'nominal' | 'fair' | 'serious' | 'critical';
