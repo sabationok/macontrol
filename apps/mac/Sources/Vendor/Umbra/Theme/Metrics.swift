@@ -23,7 +23,8 @@ public enum Layout {
     public static let rowMinHeight: CGFloat = 44
     public static let sidebarWidth: CGFloat = 232
     /// Below this window width the sidebar becomes an overlay.
-    public static let compactWidth: CGFloat = 640
+    /// Same breakpoint as the web shell (apps/web/src/shell/shell.css).
+    public static let compactWidth: CGFloat = 820
     /// Content column max width, like `.s-content`.
     public static let contentMaxWidth: CGFloat = 760
     public static let headerHeight: CGFloat = 52
