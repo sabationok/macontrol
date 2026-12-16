@@ -116,6 +116,8 @@ test('налаштування: шлях, варіант живлення, null,
   assert.equal((resolveNodeProps(sw, state) as typeof sw & { value?: boolean }).value, true);
   const row = { type: 'row', control: { type: 'select', setting: { module: 'awake', key: 'duration', power: 'current' as const }, options: [] } };
   assert.equal((resolveNodeProps(row, state) as { control: { value?: string } }).control.value, '60');
+  const timeRow = { type: 'row', control: { type: 'time', setting: { module: 'awake', key: 'start' }, value: '00:00' } };
+  assert.equal((resolveNodeProps(timeRow, { awake: { settings: { start: '08:45' } } }) as { control: { value?: string } }).control.value, '08:45');
 });
 
 test('dict: варіанти й доступні дії з `<m>.options` / `<m>.actions`, поле форми зі стейту', () => {

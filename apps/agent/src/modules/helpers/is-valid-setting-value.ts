@@ -8,6 +8,8 @@ export function isValidSettingValue(definition: SettingDefinition, value: Settin
       return typeof value === 'boolean';
     case 'text':
       return typeof value === 'string';
+    case 'time':
+      return typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
     case 'select':
       return definition.options.some((option) => optionValue(definition, option) === value);
   }

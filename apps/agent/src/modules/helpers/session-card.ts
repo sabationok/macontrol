@@ -1,5 +1,6 @@
 import { defineProps, showUnless, showWhen } from '@macontrol/contracts';
-import type { SessionCardState, SessionPlan, SessionStartState, StatePath, UiButton, UiButtons, UiNotice, UiTimer, UiTimerSource, UiTone } from '@macontrol/contracts';
+import type { SessionCardState, SessionPlan, SessionStartState, StatePath, UiButton, UiButtons, UiNode, UiNotice, UiRow, UiTimer, UiTimerSource, UiTone } from '@macontrol/contracts';
+import { NO_SESSION_END, type SessionEndView } from '../../mac-sessions/helpers/format-clock';
 import type { ModuleContext } from '../types/mac-module';
 
 /**
@@ -16,11 +17,14 @@ export interface SessionStatePaths {
 export function sessionPhasePaths(session: SessionStatePaths['session']) {
   return session === 'awake.session'
     ? {
+        /** Сесія є: йде або на паузі. */
+        active: showWhen('awake.session.phase', 'running', 'paused'),
         running: showWhen('awake.session.phase', 'running'),
         paused: showWhen('awake.session.phase', 'paused'),
         remaining: 'awake.session.remainingSeconds' as const,
       }
     : {
+        active: showWhen('sleep.session.phase', 'running', 'paused'),
         running: showWhen('sleep.session.phase', 'running'),
         paused: showWhen('sleep.session.phase', 'paused'),
         remaining: 'sleep.session.remainingSeconds' as const,
@@ -62,12 +66,12 @@ export interface SessionCard {
 }
 
 /** Шлях `<module>.view.<key>` картки сесії. */
-function viewPath(module: string, key: 'card' | 'plan' | 'start' | 'blocked'): StatePath {
+function viewPath(module: string, key: 'card' | 'plan' | 'start' | 'blocked' | 'endAt' | 'endDay' | 'endIn'): StatePath {
   return `${module}.view.${key}` as StatePath;
 }
 
 /**
- * Живі значення картки сесії (`<module>.view.card`, `.plan`, `.start`, `.blocked`): яку картку показати, що запустить
+ * Живі значення картки сесії (`<module>.view.card`, `.plan`, `.start`, `.blocked`, `.endAt`, `.endDay`, `.endIn`): яку картку показати, що запустить
  * «Старт», чи його можна натиснути і чому ні. Дозвіл рахується тут, а не в layout: layout збирається раз, а воркер
  * звітує дозволи вже після старту сервера. Час кінця плану рахує таймер клієнта, тож щохвилини тут нічого не міняється.
  */
@@ -76,9 +80,10 @@ export function sessionCardLive(
   hasSession: boolean,
   plan: SessionPlan,
   blocked: string | null = null,
-): { card: SessionCardState; plan: SessionPlan; start: SessionStartState; blocked: string | null } {
+  end: SessionEndView = NO_SESSION_END,
+): { card: SessionCardState; plan: SessionPlan; start: SessionStartState; blocked: string | null } & SessionEndView {
   const start: SessionStartState = hasSession ? 'none' : online && !blocked ? 'enabled' : 'disabled';
-  return { card: hasSession ? 'session' : online ? 'idle' : 'offline', plan, start, blocked };
+  return { card: hasSession ? 'session' : online ? 'idle' : 'offline', plan, start, blocked, ...(hasSession ? end : NO_SESSION_END) };
 }
 
 /**
@@ -134,6 +139,38 @@ export function sessionTimerNodes(card: SessionCard): UiTimer[] {
     { tone: 'gray', variant: { kind: 'fixed', value: '—', caption: 'Mac офлайн' } },
   ];
   return [{ id, type: 'timer', value: '—', sources }];
+}
+
+/**
+ * «Додати» і «До» (owner, 2026-12-16): поки сесія йде чи на паузі. «Додати» — один рядок із контролом `choice`
+ * (`+15 хв`…`+2 г`); «До» — поле часу, значення — кінець сесії зі стейту (`<module>.view.endAt`), підтвердження шле
+ * `endAt`. Дії рахує сервер. Безстрокова сесія: рішення 2026-12-16, не зроблено (`docs/session-time-spec.md`).
+ */
+export function sessionTimeRows(card: SessionCard): UiNode[] {
+  const { module, paths } = card;
+  const show = sessionPhasePaths(paths.session).active;
+  const option = (id: string, label: string, minutes: number) => ({ id, label, action: { module, name: 'extend', params: { minutes } } });
+  const add: UiRow = {
+    id: 'add',
+    type: 'row',
+    label: 'Додати',
+    icon: { symbol: 'plus.circle', tone: card.tone },
+    show,
+    control: {
+      type: 'choice',
+      options: [option('m15', '+15 хв', 15), option('m30', '+30 хв', 30), option('m60', '+1 г', 60), option('m120', '+2 г', 120)],
+    },
+  };
+  const until: UiRow = {
+    id: 'until',
+    type: 'row',
+    label: 'До',
+    icon: { symbol: 'clock', tone: card.tone },
+    show,
+    control: { type: 'time', action: { module, name: 'endAt' }, confirmLabel: 'Змінити' },
+    bind: defineProps<UiRow>({ value: viewPath(module, 'endAt'), valueDay: viewPath(module, 'endDay'), valueIn: viewPath(module, 'endIn') }),
+  };
+  return [add, until];
 }
 
 /** «Старт» без сесії і сірий «Старт», поки Mac офлайн або бракує дозволу (недоступне видно сірим, не ховається). */

@@ -81,7 +81,9 @@ Look (web lib + Umbra, one `NavHeader` component, no per-page variant):
 - Crumbs in the header use the row title size, not a page heading; the current one bold.
 - When they do not fit: middle crumbs fold into «…» (a menu with them), the last one ends with an ellipsis; on a
   phone width only «‹» back to the parent and the current name.
-- The tab row is one line and scrolls sideways; it never wraps or squeezes.
+- The tab row is one line. When it does not fit the width (or has more than 5 tabs) the same tabs become a select with the
+  current tab as its label (owner, 2026-12-16): never scrolled, wrapped, squeezed or clipped. In-page tabs and segmented
+  controls follow the same rule. Crumbs use the secondary text size (`--fs-sm`).
 
 Owner and limits: one project agent, `macontrol-navigation`, owns this model and `NavHeader` / the sidebar on web and
 Mac; other work never edits them. A page structure change needs no navigation change; if it seems to, that is a

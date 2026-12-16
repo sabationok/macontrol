@@ -5,6 +5,7 @@ import { Fragment, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Badge, Button, Select, type ButtonVariant } from '@sabationok/umbra-ui';
 import { Modal } from '@/ui-shim/Modal';
+import { TimeField } from '@/ui-shim/TimeField';
 import { dialogs } from './dialogs';
 import { useBusySend } from './event-scope';
 import { fieldError } from './field-error';
@@ -136,7 +137,7 @@ function DurationField({ id, spec, value, onChange }: { id: string; spec: UiDura
 
 /** Короткий числовий ввід (тривалість або число з `max` до п'яти знаків) — компактний рядок: назва ліворуч, вузьке поле праворуч. */
 function isCompactField(f: UiFormField): boolean {
-  if (f.kind === 'duration') return true;
+  if (f.kind === 'duration' || f.kind === 'time') return true;
   return f.kind === 'number' && f.max !== undefined && String(f.max).length <= 5;
 }
 
@@ -202,6 +203,8 @@ function FormDialog({ item, form, busy, error: serverError, onClose, onSubmit }:
             </label>
             {f.kind === 'select' ? (
               <Select id={id} label={f.label} value={values[f.name] ?? ''} options={f.options ?? []} onChange={set} />
+            ) : f.kind === 'time' ? (
+              <TimeField value={values[f.name] || undefined} title={f.label} confirmLabel={f.confirmLabel} onConfirm={set} />
             ) : f.kind === 'duration' && f.duration ? (
               <DurationField id={id} spec={f.duration} value={values[f.name] ?? ''} onChange={set} />
             ) : (

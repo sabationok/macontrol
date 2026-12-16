@@ -67,13 +67,7 @@ export function buildGroupsListPage(): UiPage {
     group: 'modules',
     // Дозвіл на публікацію — справа адміна: через Vercel не віддаємо.
     scope: 'local',
-    children: [
-      {
-        id: 'list',
-        type: 'section',
-        children: [{ id: 'list.tabs', type: 'tabs', sticky: true, tabs: LIST_TABS.map(tab) }],
-      },
-    ],
+    children: [{ id: 'list.tabs', type: 'tabs', sticky: true, tabs: LIST_TABS.map(tab) }],
   };
 }
 

@@ -1,3 +1,4 @@
+import { assertTabsPlacement } from './helpers/assert-tabs-placement';
 import { ModuleRef } from '@nestjs/core';
 import { AGENT_CONFIG, type AgentConfig } from '../config/agent-config';
 import { GUARD_MODULE, GUARD_SETTINGS, changeTimeout, guardTimeout } from '../guard/constants/guard-settings';
@@ -249,6 +250,8 @@ export class ModulesService implements OnApplicationBootstrap {
         this.sessionSetting(module.id, key, power ?? powerSourceOf(bridge.state)) as T,
       pauseSession: (source) => this._requireSessions(module.id).pause(module.id, source),
       resumeSession: (source) => this._requireSessions(module.id).resume(module.id, source),
+      extendSession: (minutes, source) => this._requireSessions(module.id).extend(module.id, minutes, source),
+      setSessionEndAt: (hhmm, source) => this._requireSessions(module.id).setEndAt(module.id, hhmm, source),
       missingPermission: (permission) => this._permissions.missing(module.id, permission),
       sendToMac: (command, source) => {
         bridge.sendCommand(command, source);
@@ -385,6 +388,7 @@ export class ModulesService implements OnApplicationBootstrap {
     }
     pages.push(this._settingsPage(), this._settingsAppearancePage());
     assertPageIds(pages);
+    pages.forEach(assertTabsPlacement);
     return pages;
   }
 

@@ -1,4 +1,6 @@
 import { Bot, BotAction, BotCtx, BotParams, BotScreen, BotSource, type BotMenu, type BotParamValue } from '../../bot';
+import { EndAtSessionDto } from '../../mac-sessions/dto/end-at-session.dto';
+import { ExtendSessionDto } from '../../mac-sessions/dto/extend-session.dto';
 import { escapeHtml } from '../../common/escape-html';
 import { MACONTROL_BOT } from '../constants/macontrol-bot';
 import type { ModuleContext } from '../types/mac-module';
@@ -43,6 +45,16 @@ export class AwakeBot {
   @BotAction('resume')
   async resume(@BotCtx() ctx: ModuleContext, @BotSource() source: ModuleSource) {
     await ctx.resumeSession(source);
+  }
+
+  @BotAction('extend')
+  async extend(@BotParams('minutes') minutes: BotParamValue | undefined, @BotCtx() ctx: ModuleContext, @BotSource() source: ModuleSource) {
+    await ctx.extendSession(ExtendSessionDto.parse({ minutes }).minutes, source);
+  }
+
+  @BotAction('endAt')
+  async endAt(@BotParams('value') value: BotParamValue | undefined, @BotCtx() ctx: ModuleContext, @BotSource() source: ModuleSource) {
+    await ctx.setSessionEndAt(EndAtSessionDto.parse({ value }).value, source);
   }
 
   @BotAction('restoreSleep')

@@ -3,11 +3,10 @@ import { defineProps, showUnless, showWhen } from '@macontrol/contracts';
 import type { UiButton, UiNode, UiPage, UiRow } from '@macontrol/contracts';
 import type { ModuleContext } from '../../types/mac-module';
 import { DURATION_OPTIONS } from '../constants/awake-settings';
-import { UNTIL_OPTIONS } from '../../constants/until-options';
 import { planTabsNode } from '../../helpers/plan-tabs-node';
 import { sessionSettingsSection } from '../../helpers/power-settings-block';
 import { AWAKE_POWER_KEYS } from '../constants/awake-pages';
-import { type SessionCard, sessionBlockedNotice, sessionButtons, sessionTimerNodes } from '../../helpers/session-card';
+import { type SessionCard, sessionBlockedNotice, sessionButtons, sessionTimeRows, sessionTimerNodes } from '../../helpers/session-card';
 import { sleepRows } from '../helpers/sleep-row';
 
 /** Сесія йде / ні: за цією гілкою AppState перемикаються таймер, кнопки й «зараз»-дії. */
@@ -22,12 +21,13 @@ const SESSION = 'awake.session';
 export function buildSessionPage(ctx: ModuleContext): UiPage {
   const card: SessionCard = AWAKE_CARD;
   const session: UiNode[] = [
-    ...sessionTimerNodes(card),
     planTabsNode(
       'awake',
       { key: 'duration', label: 'Тривалість', icon: { symbol: 'timer', tone: 'accent' }, options: DURATION_OPTIONS, session: true },
-      { key: 'draft.until', icon: { symbol: 'clock', tone: 'accent' }, label: 'Не спати до', options: UNTIL_OPTIONS },
+      { key: 'draft.until', icon: { symbol: 'clock', tone: 'accent' }, label: 'Не спати до' },
     ),
+    ...sessionTimerNodes(card),
+    ...sessionTimeRows(card),
     // Видно завжди (owner, 2026-11-28): під час сесії вони діють на «Старт», що її перезапускає.
     ctx.settingNode('draft.start.display.off'),
     ctx.settingNode('draft.start.lock'),
