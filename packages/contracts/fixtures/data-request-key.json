@@ -1,0 +1,8 @@
+[
+  { "source": "memory", "query": {}, "key": "memory?" },
+  { "source": "traffic", "query": { "range": "day", "n": 1 }, "key": "traffic?n=1&range=day" },
+  { "source": "traffic", "query": { "n": "1" }, "key": "traffic?n=~1" },
+  { "source": "a b", "query": { "k y": "x/y" }, "key": "a%20b?k%20y=x%2Fy" },
+  { "source": "s", "query": { "on": true, "off": "false", "z": 0, "f": 1.5 }, "key": "s?f=1.5&off=~false&on=true&z=0" },
+  { "source": "s", "query": { "t": "привіт" }, "key": "s?t=%D0%BF%D1%80%D0%B8%D0%B2%D1%96%D1%82" }
+]
