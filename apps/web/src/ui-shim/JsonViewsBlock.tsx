@@ -32,6 +32,7 @@ export function JsonViewsBlock({
   textScale,
   onTextScaleChange,
   labels,
+  openDepth = 1,
 }: {
   /** Значення за видом; `text` бере `tree`. */
   values: { tree: unknown; index: unknown };
@@ -43,6 +44,8 @@ export function JsonViewsBlock({
   top?: ReactNode;
   /** Рядок над переглядачем (прогрес довантаження). */
   note?: ReactNode;
+  /** Гілки, відкриті на старті (за замовчуванням 1). */
+  openDepth?: number;
   textScale: number;
   onTextScaleChange: (percent: number) => void;
   labels: Partial<JsonBlockLabels> & Pick<JsonBlockLabels, 'path' | 'search' | 'clear' | 'settings' | 'view' | 'textSize' | 'smaller' | 'bigger' | 'copy' | 'fullScreen' | 'collapse' | 'empty'>;
@@ -63,7 +66,7 @@ export function JsonViewsBlock({
       path={view === 'index' ? '' : path}
       mode={view === 'text' ? 'raw' : 'tree'}
       textScale={textScale}
-      openDepth={1}
+      openDepth={openDepth}
       labels={{ empty: labels.empty, noPath: labels.noPath, copyValue: labels.copyValue, copyPath: labels.copyPath, loading: labels.loading, loadFailed: labels.loadFailed, retry: labels.retry }}
     />
   );

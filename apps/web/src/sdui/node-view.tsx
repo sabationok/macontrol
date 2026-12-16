@@ -221,6 +221,7 @@ function AppContentNode({ node }: { node: UiJson }) {
 
 function MasterDetailNode({ node }: { node: UiMasterDetail }) {
   const [textScale, setTextScale] = useJsonTextScale();
+  const [detailView, setDetailView] = useState('tree');
   const items = Array.isArray(node.items) ? node.items : [];
   const [filters, setFilters] = useState<Record<string, string>>({});
   const [paused, setPaused] = useState<UiMasterDetailItem[] | null>(null);
@@ -257,7 +258,7 @@ function MasterDetailNode({ node }: { node: UiMasterDetail }) {
         rows={shown.map((item) => ({ id: item.id, label: item.label, hint: item.hint, value: item.value, chip: item.chip, danger: item.tone === 'red' }))}
         selected={current?.id ?? null}
         onSelect={setSelected}
-        detail={<JsonBlock value={current?.detail} openDepth={2} textScale={textScale} onTextScaleChange={setTextScale} labels={{ ...JSON_LABELS, empty: node.detailEmpty ?? 'Порожньо' }} />}
+        detail={<JsonViewsBlock values={{ tree: current?.detail, index: undefined }} views={SOURCE_JSON_VIEWS} view={detailView} onViewChange={setDetailView} openDepth={2} textScale={textScale} onTextScaleChange={setTextScale} labels={{ ...JSON_LABELS, empty: node.detailEmpty ?? 'Порожньо' } as never} />}
         empty={node.empty ?? ''}
         detailEmpty={node.detailEmpty ?? ''}
       />
