@@ -76,6 +76,14 @@ Model (one pure function, `navOf(path)`, the same on web and Mac; covered by uni
 - Labels: a module's first page is named by `shell.modules[].title` (as now); other pages by `title`.
 - Sidebar: top items and one level of their children, no deeper and no chevrons below that (Telegram → Бот,
   Менеджер; Bot's and Manager's own children only as tabs on their pages, `docs/telegram-sections-spec.md`).
+- Sidebar folding (owner, 2026-12-16 17:13): only the top item that holds the open page shows its children; every
+  other top item is folded to one line. Opening another item unfolds it and folds the previous one. Same on the
+  desktop sidebar, the phone drawer and the Mac.
+- Sidebar background is graphite, not near-black (owner, 2026-12-16 17:13): the sidebar and the drawer use a graphite
+  surface token of the lib (dark theme ≈ `--surface-2`), one level lighter than the page, on web and Mac alike.
+- Tab targets ≥ 44 px on a phone (owner 2026-12-16 17:15): a navigation tab stays as it looks, its tap area reaches
+  the whole label plus about 12 px each side and 8 px up and down (40 px on desktop). The sidebar column keeps the server
+  status note and the build label pinned at the bottom; only the menu between the host card and them scrolls.
 
 Look (web lib + Umbra, one `NavHeader` component, no per-page variant):
 - Crumbs in the header use the row title size, not a page heading; the current one bold.

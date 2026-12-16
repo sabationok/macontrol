@@ -26,7 +26,8 @@ extension AppShell {
     }
 
     /// `NavNode` / `SubNode`: a disabled module stays visible, greyed, with the reason as a hint; it does not expand.
-    func navGroups(_ sections: [SidebarSection], _ labelOf: (UiPageInfo) -> String) -> [SidebarGroup] {
+    /// Children show only under the top item that holds the open page (`open`, the top crumb); the others are one line.
+    func navGroups(_ sections: [SidebarSection], _ labelOf: (UiPageInfo) -> String, open: String?) -> [SidebarGroup] {
         let disabledOf = Dictionary((server.shell?.modules ?? []).compactMap { m in m.disabled.map { (m.id, $0) } },
                                     uniquingKeysWith: { a, _ in a })
         func item(_ node: SidebarNode, top: Bool) -> SidebarItem {
@@ -34,7 +35,7 @@ extension AppShell {
             return SidebarItem(id: node.page.id, title: labelOf(node.page),
                                     symbol: top ? node.page.icon.symbol : nil,
                                     disabled: disabled != nil, hint: disabled,
-                                    children: disabled == nil ? node.children.map { item($0, top: false) } : [])
+                                    children: disabled == nil && (!top || node.page.id == open) ? node.children.map { item($0, top: false) } : [])
         }
         return sections.map { section in
             SidebarGroup(id: section.key, title: section.key == "system" ? "Система" : nil,

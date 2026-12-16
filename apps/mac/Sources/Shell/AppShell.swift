@@ -56,7 +56,7 @@ struct AppShell: View {
         let tabs = nav.tabs
 
         Shell(chrome: .unifiedToolbar) {
-            Sidebar(groups: navGroups(sections, labelOf), selection: $hash) {
+            Sidebar(groups: navGroups(sections, labelOf, open: nav.crumbs.first?.id), selection: $hash) {
                 host
             } footer: {
                 // The plaque sits at the very bottom, no reserved gap (owner, 2026-11-30); the dev indicator's

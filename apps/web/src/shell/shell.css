@@ -7,10 +7,14 @@
 }
 
 /* ---------- sidebar ---------- */
+/* Колонка: картка хоста, меню (єдине, що прокручується), унизу стан сервера й збірка — завжди на видноті (owner, 2026-12-16 17:15). */
 .s-side {
   position: sticky; top: var(--dvi-inset-top, 0px); height: var(--s-vh); display: flex; flex-direction: column;
-  background: var(--sidebar-tint); border-right: 1px solid var(--line); overflow-y: auto;
+  background: var(--sidebar-tint); border-right: 1px solid var(--line); overflow: hidden;
 }
+/* TODO(cleanup): upstream to umbra-ui. Dark solid sidebar is graphite (`--surface-2`), not the lib's near-black `--bg-app`.
+   Light and the photo backdrop keep the lib's tint. */
+:root:not([data-theme='light']):not([data-backdrop='photo']) { --sidebar-tint: var(--surface-2); }
 /* Картка Mac угорі сайдбару, як у Mac-аппці: окрема підкладка під назвою й хостом. */
 .s-host {
   display: flex; align-items: center; gap: 10px; margin: 12px 10px 10px; padding: 10px 12px; border-radius: 12px;
@@ -27,7 +31,7 @@
 .s-host-icon svg { width: 15px; height: 15px; }
 .s-close { display: none; }
 
-.s-side nav { flex: 1; padding: 4px 8px 12px; }
+.s-side nav { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 8px 12px; }
 .s-group + .s-group { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 .s-group-title { display: block; padding: 0 8px 6px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--fg-3); }
 
@@ -98,6 +102,10 @@
 }
 /* Не вміщається: перелік стає списком (NavHeader), рядок ніколи не гортається й не обрізає. */
 .s-tabs > :is(div, select) { margin-block: 4px 8px; max-width: 100%; }
+/* Ціль дотику: вкладка лишається як є, а зона натискання охоплює підпис із запасом (lib не має кроку для вкладок, тож
+   pseudo-елемент; висота ≈ 52 px, ≥ 44 на телефоні). Рядок не обрізає її: він і так не гортається. */
+.s-tabs.nav-tabs { overflow: visible; }
+.s-tabs button::before { content: ''; position: absolute; inset: -8px -12px; }
 .s-tabs button {
   position: relative; padding: 6px 2px 12px; border: 0; background: none; color: var(--fg-3);
   font: inherit; font-size: 13.5px; white-space: nowrap; cursor: pointer;

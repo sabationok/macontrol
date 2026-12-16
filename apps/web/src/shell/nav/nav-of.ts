@@ -71,9 +71,14 @@ function childrenOf(page: UiPageInfo, pages: UiPageInfo[], parents: Map<string, 
     .map(({ p }) => p);
 }
 
-/** Меню: модулі, системні сторінки, Debug; у кожній групі верхні пункти й один рівень їхніх дітей. Порожні групи не потрібні. */
-export function sidebarOf(pages: UiPageInfo[], modules: UiModuleInfo[]): SidebarSection[] {
+/**
+ * Меню: модулі, системні сторінки, Debug; у кожній групі верхні пункти. Діти показані лише в того верхнього пункту, у якому
+ * лежить відкрита сторінка (owner, 2026-12-16 17:13); решта верхніх пунктів — один рядок. Порожні групи не потрібні.
+ */
+export function sidebarOf(pages: UiPageInfo[], modules: UiModuleInfo[], openId?: string): SidebarSection[] {
   const parents = parentsOf(pages);
+  const open = pages.find((p) => p.id === openId && inNav(p));
+  const holder = open ? chainOf(open, parents)[0]?.id : undefined;
   const order = new Map(modules.map((m, i) => [m.id, i]));
   // Вкладений модуль вимкнено — його сторінок у меню немає (вимкнений верхній лишається сірим пунктом).
   const hidden = new Set(modules.filter((m) => m.parent && m.disabled).map((m) => m.id));
@@ -83,7 +88,7 @@ export function sidebarOf(pages: UiPageInfo[], modules: UiModuleInfo[]): Sidebar
       .map((p, index) => ({ p, index }))
       .filter(({ p }) => p.group === group && !parents.get(p.id))
       .sort((a, b) => (order.get(a.p.module) ?? modules.length) - (order.get(b.p.module) ?? modules.length) || a.index - b.index)
-      .map(({ p }) => ({ page: p, children: childrenOf(p, visible, parents, modules) }));
+      .map(({ p }) => ({ page: p, children: p.id === holder ? childrenOf(p, visible, parents, modules) : [] }));
   return (['modules', 'system', 'debug'] as const).map((key) => ({ key, nodes: tops(key) })).filter((section) => section.nodes.length > 0);
 }
 
@@ -99,7 +104,7 @@ export function titleModeOf(nav: Pick<Nav, 'crumbs' | 'selectedTab'>, detail: bo
 
 /** Навігація для відкритої сторінки: крихти, вкладки, вибрана вкладка, меню. Чиста функція від ієрархії. */
 export function navOf(pages: UiPageInfo[], modules: UiModuleInfo[], currentId: string | undefined): Nav {
-  const sidebar = sidebarOf(pages, modules);
+  const sidebar = sidebarOf(pages, modules, currentId);
   const current = pages.find((p) => p.id === currentId && inNav(p));
   if (!current) return { crumbs: [], tabs: [], sidebar };
   const parents = parentsOf(pages);
