@@ -36,9 +36,9 @@ struct AppShell: View {
         let current = page.map(routeOf)
         let detail = page?.detail == true
         let nav = navOf(index, server.shell?.modules ?? [], page?.id)
-        // `T` (the tab owner) is never a tab. On its own page (no tab selected) the header shows its name as the
-        // title; one level deeper (a tab or a detail page) the title turns into crumbs and the header gets lower.
-        let asTitle = !detail && nav.selectedTab == nil && !nav.crumbs.isEmpty
+        // `T` (the tab owner) is never a tab. On a top item's own page (one crumb, no tab selected) the header shows its name as the
+        // title; a nested owner (Telegram › Бот) already shows crumbs; one level deeper (a tab or a detail page) the title turns into crumbs and the header gets lower.
+        let asTitle = !detail && nav.selectedTab == nil && nav.crumbs.count == 1
         let labelOf = moduleLabels(server.shell, sections)
         // Titles of template pages come from the state (`bind` with `{key}`): one index entry serves every record.
         let titleOf = { (p: UiPageInfo) -> String in

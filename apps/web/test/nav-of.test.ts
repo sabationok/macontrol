@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { UiModuleInfo, UiPageInfo } from '@macontrol/contracts';
-import { labelOf, navOf } from '../src/shell/nav/nav-of.ts';
+import { labelOf, navOf, titleModeOf } from '../src/shell/nav/nav-of.ts';
 
 const icon = { symbol: 'circle' };
 const page = (id: string, module: string, extra: Partial<UiPageInfo> = {}): UiPageInfo => ({ id, module, title: `t:${id}`, icon, group: 'modules', ...extra }) as UiPageInfo;
@@ -101,6 +101,16 @@ describe('navOf', () => {
       const owner = nav.crumbs.at(-1);
       if (nav.tabs.length) assert.ok(!nav.tabs.some((t) => t.id === owner?.id), p.id);
     }
+  });
+});
+
+describe('titleModeOf', () => {
+  it('big title only on a top item own page; nested owner, tab and detail get crumbs', () => {
+    const mode = (id: string) => titleModeOf(navOf(pages, modules, id), pages.find((p) => p.id === id)?.detail);
+    assert.equal(mode('telegram'), true);
+    assert.equal(mode('telegram.bot.overview'), false);
+    assert.equal(mode('telegram.bot.commands'), false);
+    assert.equal(mode('telegram.groups.app'), false);
   });
 });
 

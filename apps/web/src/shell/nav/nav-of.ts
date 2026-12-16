@@ -92,6 +92,11 @@ export function sidebarPages(sidebar: SidebarSection[]): UiPageInfo[] {
   return sidebar.flatMap((section) => section.nodes.flatMap((n) => [n.page, ...n.children]));
 }
 
+/** Велика назва замість крихт — лише на власній сторінці верхнього пункту меню (одна крихта, вкладка не вибрана). Глибше — крихти. */
+export function titleModeOf(nav: Pick<Nav, 'crumbs' | 'selectedTab'>, detail: boolean | undefined): boolean {
+  return !detail && nav.selectedTab === undefined && nav.crumbs.length === 1;
+}
+
 /** Навігація для відкритої сторінки: крихти, вкладки, вибрана вкладка, меню. Чиста функція від ієрархії. */
 export function navOf(pages: UiPageInfo[], modules: UiModuleInfo[], currentId: string | undefined): Nav {
   const sidebar = sidebarOf(pages, modules);

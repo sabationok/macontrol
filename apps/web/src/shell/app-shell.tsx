@@ -2,7 +2,7 @@
 import type { UiPageInfo, UiShell } from '@macontrol/contracts';
 import { DatabaseZap, Menu, Power, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { labelOf as labelOfPages, navOf, sidebarOf, sidebarPages, type SidebarNode } from './nav/nav-of';
+import { labelOf as labelOfPages, navOf, titleModeOf, sidebarOf, sidebarPages, type SidebarNode } from './nav/nav-of';
 import { PageNodes } from '@/sdui/node-view';
 import type { PageStore } from '@/sdui/page-layout';
 import { useAppStateStore, useStateSelector } from '@/sdui/app-state-store';
@@ -163,7 +163,7 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
           <NavHeader
             crumbs={crumbs}
             tabs={tabs}
-            asTitle={!page?.detail && nav.selectedTab === undefined && crumbs.length > 0}
+            asTitle={titleModeOf(nav, page?.detail)}
             onNavigate={navigate}
             leading={<IconButton className="u-icon-btn s-burger" icon={Menu} label="Меню" onClick={() => setDrawer(true)} />}
             trailing={trailing}
