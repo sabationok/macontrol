@@ -63,7 +63,7 @@ import { navigate } from '@/shell/route';
 import { armTimerAudio, playTimerSound, unlockTimerAudio } from '@/shell/timer-sound';
 import { fieldError } from './field-error';
 import { dialogs } from './dialogs';
-import { buttonVariant, fromButton, fromMenuItem, useRunAction, type RunnableAction } from './use-run-action';
+import { FormDialog, buttonVariant, fromButton, fromMenuItem, useRunAction, type RunnableAction } from './use-run-action';
 
 /* ---------- time ---------- */
 
@@ -531,21 +531,56 @@ function SelectControl({ id, control, label }: { id: string; control: Extract<Ui
   const { send, busy } = useBusySend();
   const server = control.setting ? runtime.setting(control.setting.module, control.setting.key, control.value ?? '') : runtime.local(id, control.value ?? '');
   const value = useSessionDraft(control.setting, server);
+  const [editing, setEditing] = useState(false);
+  const { custom } = control;
+  const current = String(value);
+  const options = [...control.options];
+  const customKey = '__custom_number__';
+  if (custom) {
+    if (current && !options.some((option) => option.value === current)) {
+      options.push({ value: current, label: current + custom.unit });
+    }
+    options.push({ value: customKey, label: custom.label });
+  }
+
+  const change = (next: string) => {
+    if (isSessionTarget(control.setting)) return setSessionDraft(control.setting, next);
+    if (control.setting) return void send({ type: 'setting', change: { ...control.setting, value: next } }, label);
+    runtime.setLocal(id, next);
+    if (!control.action) return;
+    void send({ type: 'action', action: { ...control.action, params: { ...control.action.params, value: next } } }, label);
+  };
+
   return (
-    <Select
-      id={`ctl-${id}`}
-      label={label}
-      value={value}
-      options={control.options}
-      disabled={control.disabled || busy}
-      onChange={(next) => {
-        if (isSessionTarget(control.setting)) return setSessionDraft(control.setting, next);
-        if (control.setting) return void send({ type: 'setting', change: { ...control.setting, value: next } }, label);
-        runtime.setLocal(id, next);
-        if (!control.action) return;
-        void send({ type: 'action', action: { ...control.action, params: { ...control.action.params, value: next } } }, label);
-      }}
-    />
+    <>
+      <Select
+        id={`ctl-${id}`}
+        label={label}
+        value={current}
+        options={options}
+        disabled={control.disabled || busy}
+        onChange={(next) => custom && next === customKey ? setEditing(true) : change(next)}
+      />
+      {editing && custom ? createPortal(
+        <FormDialog
+          form={{
+            title: custom.title,
+            fields: [{
+              name: 'value', kind: 'number', label: custom.field, value: current, required: true,
+              min: custom.min, max: custom.max, step: 1, unit: custom.unit,
+            }],
+          }}
+          busy={busy}
+          error={null}
+          onClose={() => setEditing(false)}
+          onSubmit={({ value }) => {
+            setEditing(false);
+            change(String(Number(value)));
+          }}
+        />,
+        document.body,
+      ) : null}
+    </>
   );
 }
 
@@ -699,7 +734,7 @@ function SettingSelectNode({ node }: { node: Extract<UiNode, { type: 'select' }>
         label: node.label,
         hint: node.hint,
         icon: node.icon,
-        control: { type: 'select', value: node.value, options: node.options, disabled: node.disabled, setting: settingTarget(node) },
+        control: { type: 'select', value: node.value, options: node.options, custom: node.custom, disabled: node.disabled, setting: settingTarget(node) },
       }}
     />
   );

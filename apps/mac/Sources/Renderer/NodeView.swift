@@ -19,9 +19,9 @@ struct NodeView: View {
         case .toggle(let id, let label, let hint, let icon, let setting, let value, let disabled):
             SettingSwitchNode(id: id, label: label, hint: hint, icon: icon, setting: setting, value: value,
                               disabled: disabled, send: send)
-        case .select(let id, let label, let hint, let icon, let setting, let value, let options, let disabled):
+        case .select(let id, let label, let hint, let icon, let setting, let value, let options, let custom, let disabled):
             SettingSelectNode(id: id, label: label, hint: hint, icon: icon, setting: setting, value: value,
-                              options: options, disabled: disabled, send: send)
+                              options: options, custom: custom, disabled: disabled, send: send)
         case .buttons(_, let buttons): ButtonsNode(buttons: buttons, send: send)
         case .list(let list): ListNode(node: list)
         // `<p class="u-section-foot" style="padding: 12px 14px">`

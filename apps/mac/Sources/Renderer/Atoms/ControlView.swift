@@ -24,16 +24,16 @@ struct ControlView: View {
                 else if let setting { send(.setting(setting, .bool(next))) }
                 else if let action = next ? on : off { send(.action(action)) }
             })).toggleStyle(.umbra).labelsHidden().disabled(disabled)
-        case .select(let value, let options, let disabled, let setting, _, let menu) where SessionDraft.holds(setting):
-            let ref = setting!
-            let shown: String = { if case .string(let picked)? = draft.value(ref) { return picked }; return value }()
-            Select(label, selection: Binding(get: { shown }, set: { draft.set(ref, .string($0)) }),
-                   options: options.map { Option($0.value, $0.label, disabled: $0.disabled ?? false) },
-                   style: menu ? .menu : .list)
-            .disabled(disabled)
-        case .select(let value, let options, let disabled, let setting, let action, let menu):
-            PendingSelect(label: label, value: value, options: options, disabled: disabled, menu: menu) { next in
-                if let setting { send(.setting(setting, .string(next))) }
+        case .select(let value, let options, let custom, let disabled, let setting, let action, let menu):
+            let target = SessionDraft.holds(setting) ? setting : nil
+            let shown: String = {
+                if let target, case .string(let picked)? = draft.value(target) { return picked }
+                return value
+            }()
+            PendingSelect(label: label, value: shown, options: options, disabled: disabled, menu: menu,
+                          custom: custom, isDraft: target != nil) { next in
+                if let target { draft.set(target, .string(next)) }
+                else if let setting { send(.setting(setting, .string(next))) }
                 else if var action {
                     action.params = (action.params ?? [:]).merging(["value": .string(next)]) { $1 }
                     send(.action(action))

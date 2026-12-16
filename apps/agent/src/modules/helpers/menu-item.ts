@@ -39,6 +39,7 @@ export function settingControl(node: UiNode): UiControl | undefined {
       type: 'select',
       value: node.value,
       options: node.options,
+      ...(node.custom ? { custom: node.custom } : {}),
       setting: { module: node.module, key: node.key },
       ...(node.disabled ? { disabled: true } : {}),
     };

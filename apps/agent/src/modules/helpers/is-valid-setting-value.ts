@@ -11,6 +11,8 @@ export function isValidSettingValue(definition: SettingDefinition, value: Settin
     case 'time':
       return typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
     case 'select':
-      return definition.options.some((option) => optionValue(definition, option) === value);
+      if (definition.options.some((option) => optionValue(definition, option) === value)) return true;
+      return !!definition.custom && typeof value === 'number' && Number.isInteger(value)
+        && value >= definition.custom.min && value <= definition.custom.max;
   }
 }

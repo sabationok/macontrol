@@ -80,6 +80,7 @@ const LATENCY_MS = 350;
 interface MockSetting {
   ref: SettingRef;
   options?: UiOption[];
+  custom?: boolean;
 }
 
 /** Адреса значення, яке читає контрол, включно з чернеткою до старту сесії. */
@@ -94,7 +95,9 @@ function settingValuePath(ref: SettingRef, state: AppState): string {
 
 const NUMERIC_OPTION = /^-?\d+(\.\d+)?$/;
 
-function decodeValue(value: Value, options: UiOption[] | undefined): Value {
+function decodeValue(value: Value, setting?: MockSetting): Value {
+  if (setting?.custom && typeof value === 'string' && NUMERIC_OPTION.test(value)) return Number(value);
+  const options = setting?.options;
   if (typeof value !== 'string' || !options?.some((option) => option.value === value)) return value;
   if (value === NULL_OPTION_VALUE) return null;
   return options.every((option) => option.value === NULL_OPTION_VALUE || NUMERIC_OPTION.test(option.value)) ? Number(value) : value;
@@ -106,7 +109,7 @@ function takeSettingValue(node: UiNodeProps): { setting: MockSetting; value: Val
   if ((props.type === 'switch' || props.type === 'select' || props.type === 'input') && typeof props.module === 'string' && typeof props.key === 'string' && isValue(props.value)) {
     const { value, ...rest } = props;
     return {
-      setting: { ref: props as unknown as SettingRef, options: props.type === 'select' ? props.options as UiOption[] | undefined : undefined },
+      setting: { ref: props as unknown as SettingRef, custom: props.type === 'select' && !!props.custom, options: props.type === 'select' ? props.options as UiOption[] | undefined : undefined },
       value,
       node: rest as unknown as UiNodeProps,
     };
@@ -114,7 +117,7 @@ function takeSettingValue(node: UiNodeProps): { setting: MockSetting; value: Val
   if ('control' in node && node.control && (node.control.type === 'switch' || node.control.type === 'select') && node.control.setting && isValue(node.control.value)) {
     const { value, ...control } = node.control;
     return {
-      setting: { ref: node.control.setting, options: node.control.type === 'select' ? node.control.options : undefined },
+      setting: { ref: node.control.setting, custom: node.control.type === 'select' && !!node.control.custom, options: node.control.type === 'select' ? node.control.options : undefined },
       value,
       node: { ...node, control } as UiNodeProps,
     };
@@ -177,7 +180,7 @@ class PreviewStore {
       const state = this._compose();
       const path = settingValuePath(event.change, state);
       const setting = this._settings.get(settingStatePath(event.change));
-      return { status: 200, ops: [{ path, value: decodeValue(event.change.value, setting?.options) }] };
+      return { status: 200, ops: [{ path, value: decodeValue(event.change.value, setting) }] };
     }
     const route = ROUTES.get(event.action.module)?.[event.action.name];
     return route ? route(event.action.params ?? {}, this._compose()) : null;
@@ -255,11 +258,11 @@ class PreviewStore {
       if (!found) continue;
       nodes ??= { ...layout.nodes };
       nodes[id] = { ...row, node: found.node };
-      const { ref, options } = found.setting;
+      const { ref } = found.setting;
       this._settings.set(settingStatePath(ref), found.setting);
       const path = settingValuePath(ref, this._compose());
       if (this._seeds.has(path)) continue;
-      const value = decodeValue(found.value, options);
+      const value = decodeValue(found.value, found.setting);
       this._seeds.set(path, value);
       if (!this._overlay.has(path) && readStatePath(this._server, path) === undefined) added.push({ path, value });
     }

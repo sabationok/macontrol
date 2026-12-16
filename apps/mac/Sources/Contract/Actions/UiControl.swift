@@ -1,11 +1,16 @@
 import Foundation
 
+struct UiCustomNumber: Decodable, Hashable {
+    let min, max: Double
+    let unit, label, title, field: String
+}
+
 /// Керувальний елемент праворуч у рядку.
 enum UiControl: Decodable, Hashable {
     /// Перемикач: з `setting` пише налаштування, без нього викликає `on` / `off`.
     case toggle(value: Bool, disabled: Bool, setting: UiSettingRef?, on: UiAction?, off: UiAction?)
     /// Вибір: з `setting` пише налаштування, без нього викликає `action` з `value` = вибране.
-    case select(value: String, options: [UiOption], disabled: Bool, setting: UiSettingRef?, action: UiAction?, menu: Bool)
+    case select(value: String, options: [UiOption], custom: UiCustomNumber?, disabled: Bool, setting: UiSettingRef?, action: UiAction?, menu: Bool)
     /// Повзунок: відпущений, викликає `action` з `value` = число.
     case slider(value: Double, min: Double, max: Double, step: Double?, disabled: Bool, action: UiAction)
     case choice(options: [UiChoiceOption], disabled: Bool, hint: String?)
@@ -16,12 +21,12 @@ enum UiControl: Decodable, Hashable {
     /// The setting the control writes, if any.
     var setting: UiSettingRef? {
         switch self {
-        case .toggle(_, _, let setting, _, _), .select(_, _, _, let setting, _, _): setting
+        case .toggle(_, _, let setting, _, _), .select(_, _, _, _, let setting, _, _): setting
         default: nil
         }
     }
 
-    private enum Keys: String, CodingKey { case type, hint, value, disabled, setting, on, off, options, button, action, min, max, step, presentation }
+    private enum Keys: String, CodingKey { case type, hint, value, disabled, setting, on, off, options, custom, button, action, min, max, step, presentation }
 
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: Keys.self)
@@ -36,7 +41,8 @@ enum UiControl: Decodable, Hashable {
         case "select":
             self = .select(
                 value: try c.decodeIfPresent(String.self, forKey: .value) ?? "",
-                options: try c.decode([UiOption].self, forKey: .options), disabled: disabled,
+                options: try c.decode([UiOption].self, forKey: .options),
+                custom: try c.decodeIfPresent(UiCustomNumber.self, forKey: .custom), disabled: disabled,
                 setting: try c.decodeIfPresent(UiSettingRef.self, forKey: .setting),
                 action: try c.decodeIfPresent(UiAction.self, forKey: .action),
                 menu: try c.decodeIfPresent(String.self, forKey: .presentation) == "menu")

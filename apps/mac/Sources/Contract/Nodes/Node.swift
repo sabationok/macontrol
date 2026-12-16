@@ -10,7 +10,7 @@ indirect enum UiNode: Decodable, Identifiable, Hashable {
     case row(UiRow)
     case status(UiStatus)
     case toggle(id: String, label: String, hint: String?, icon: UiIcon?, setting: UiSettingRef, value: Bool, disabled: Bool)
-    case select(id: String, label: String, hint: String?, icon: UiIcon?, setting: UiSettingRef, value: String, options: [UiOption], disabled: Bool)
+    case select(id: String, label: String, hint: String?, icon: UiIcon?, setting: UiSettingRef, value: String, options: [UiOption], custom: UiCustomNumber?, disabled: Bool)
     case buttons(id: String, buttons: [UiButton])
     case list(UiList)
     case text(id: String, text: String, tone: UiTone?)
@@ -40,7 +40,7 @@ indirect enum UiNode: Decodable, Identifiable, Hashable {
 
     var id: String {
         switch self {
-        case .toggle(let id, _, _, _, _, _, _), .select(let id, _, _, _, _, _, _, _),
+        case .toggle(let id, _, _, _, _, _, _), .select(let id, _, _, _, _, _, _, _, _),
              .buttons(let id, _), .text(let id, _, _), .tabs(let id, _, _, _, _), .separator(let id, _), .qr(let id, _, _, _),
              .unknown(let id):
             id
@@ -64,7 +64,7 @@ indirect enum UiNode: Decodable, Identifiable, Hashable {
     }
 
     private enum Keys: String, CodingKey {
-        case type, id, title, footer, children, word, expiresAt, imageUrl, label, hint, icon, module, key, value, options, disabled, buttons, items, empty, text, tone, tabs, setting, target, power, marked
+        case type, id, title, footer, children, word, expiresAt, imageUrl, label, hint, icon, module, key, value, options, custom, disabled, buttons, items, empty, text, tone, tabs, setting, target, power, marked
     }
 
     init(from decoder: Decoder) throws {
@@ -96,7 +96,8 @@ indirect enum UiNode: Decodable, Identifiable, Hashable {
                            icon: try c.decodeIfPresent(UiIcon.self, forKey: .icon),
                            setting: try settingRef(),
                            value: try c.decodeIfPresent(String.self, forKey: .value) ?? "",
-                           options: try c.decode([UiOption].self, forKey: .options), disabled: disabled)
+                           options: try c.decode([UiOption].self, forKey: .options),
+                           custom: try c.decodeIfPresent(UiCustomNumber.self, forKey: .custom), disabled: disabled)
         case "buttons":
             self = .buttons(id: id, buttons: try c.decode([UiButton].self, forKey: .buttons))
         case "list":

@@ -51,7 +51,8 @@ func fromMenuItem(_ item: UiMenuItem) -> RunnableAction {
 final class RunAction: ObservableObject {
     struct Pending {
         var item: RunnableAction
-        var send: SendEvent
+        var send: SendEvent?
+        var submit: (([String: String]) -> Void)?
         /// The Touch ID grant id for a protected action; sent with the form as `proof`.
         var proof: String?
     }
@@ -94,15 +95,26 @@ final class RunAction: ObservableObject {
         pending = Pending(item: waiting.item, send: waiting.send, proof: proof.id)
     }
 
+    func present(_ form: UiForm, submit: @escaping ([String: String]) -> Void) {
+        let item = RunnableAction(label: form.title ?? "", variant: .default, form: form)
+        pending = Pending(item: item, submit: submit)
+    }
+
     func fire(_ extra: [String: String] = [:]) {
-        guard let pending, var action = pending.item.action else { return }
+        guard let pending else { return }
+        if let submit = pending.submit {
+            self.pending = nil
+            submit(extra)
+            return
+        }
+        guard var action = pending.item.action else { return }
         var values = extra
         if let proof = pending.proof { values["proof"] = proof }
         if !values.isEmpty {
             action.params = (action.params ?? [:]).merging(values.mapValues { .string($0) }) { $1 }
         }
         self.pending = nil
-        pending.send(Self.event(action, pending.item))
+        pending.send?(Self.event(action, pending.item))
     }
 
     func close() { pending = nil }

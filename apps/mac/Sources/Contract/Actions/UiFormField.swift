@@ -19,6 +19,7 @@ struct UiFormField: Decodable, Hashable, Identifiable {
     var min: Double?
     var max: Double?
     var step: Double?
+    var wholeNumbersOnly: Bool?
     var unit: String?
     /// Заголовок секції форми: поля з однаковим `section` ідуть підряд під одним заголовком.
     var section: String?

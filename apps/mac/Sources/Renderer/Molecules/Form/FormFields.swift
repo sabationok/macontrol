@@ -28,6 +28,9 @@ struct FormFields: View {
             else if let other = f.sameAs, v != values[other] { out[f.name] = "Значення не збігаються" }
             else if f.kind == "number", !v.trimmingCharacters(in: .whitespaces).isEmpty || f.required == true,
                     let error = fieldError(f.kind, v, min: f.min, max: f.max) { out[f.name] = error }
+            else if f.wholeNumbersOnly == true, Int(v.trimmingCharacters(in: .whitespaces)) == nil {
+                out[f.name] = "Введи ціле число"
+            }
         }
         return out
     }

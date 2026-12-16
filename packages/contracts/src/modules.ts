@@ -64,6 +64,7 @@ export interface SelectSetting extends SettingBase {
   default: string | number | null;
   /** Запасні варіанти і перевірка значення; коли варіанти залежать від даних, вузол бере їх з довідника `dict`. */
   options: import('./ui').UiOption[];
+  custom?: import('./ui').UiSelectCustom;
   /**
    * ID довідника варіантів у AppState (`<модуль>.options.<назва>`), коли варіанти залежать від даних (пристрої
    * поруч): розмітка збирається раз, тож свіжі варіанти вузол бере звідти. Модуль дає їх у `dicts()`.

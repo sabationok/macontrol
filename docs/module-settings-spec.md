@@ -84,3 +84,16 @@ Pause:
 ## Out of scope
 
 «Стишувати звук наприкінці» (Sleeper), the memory module, the web review fixes.
+
+## Custom number in a select (owner, 2026-12-16)
+
+«Повернути сон при заряді» offers more steps and a typed value.
+
+- Options: 5, 10, 15, 20, 25 %. Below them the entry «Свій…», which asks for a number from 1 to 99.
+- Generic, not battery-only: a select setting may declare `custom: { min, max, unit, label, title, field }`. The server
+  copies it into the select node and the row control, validates a typed value against the range (whole numbers only) and
+  builds the label of such a value as `<number><unit>`.
+- Clients add the «Свій…» entry to the dropdown, ask for the number in their existing form dialog (number field with
+  min, max, unit) and send the same setting change as for a listed option (a session draft on the session page). A
+  current value that is not in the list is shown as `<number><unit>`. The clients hold no range or unit of their own.
+- Other percent settings keep their lists until the owner asks.

@@ -109,7 +109,9 @@ export const AWAKE_SETTINGS: SettingDefinition[] = [
       { value: '10', label: '10%' },
       { value: '15', label: '15%' },
       { value: '20', label: '20%' },
+      { value: '25', label: '25%' },
     ],
+    custom: { min: 1, max: 99, unit: '%', label: 'Свій…', title: 'Свій відсоток', field: 'Заряд' },
   },
   // Був сталим рядком «Критичний» (AWAKE_THERMAL_STOP); тепер налаштування з тим самим значенням за замовчуванням.
   {

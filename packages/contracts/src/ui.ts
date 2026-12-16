@@ -195,6 +195,7 @@ export type UiControl =
       /** Як у перемикача: значення налаштування приходить зі стейту. */
       value?: string;
       options: UiOption[];
+      custom?: UiSelectCustom;
       disabled?: boolean;
       /** Вибір пише налаштування модуля… */
       setting?: UiSettingTarget;
@@ -275,6 +276,16 @@ export interface UiSwitch extends UiNodeBase {
   power?: import('./modules').PowerVariant;
 }
 
+/** Власне ціле число у списку та підписи форми введення. */
+export interface UiSelectCustom {
+  min: number;
+  max: number;
+  unit: string;
+  label: string;
+  title: string;
+  field: string;
+}
+
 /** Випадний список налаштування модуля. */
 export interface UiSelect extends UiNodeBase {
   type: 'select';
@@ -286,6 +297,7 @@ export interface UiSelect extends UiNodeBase {
   /** Як у `UiSwitch.value`. */
   value?: string;
   options: UiOption[];
+  custom?: UiSelectCustom;
   disabled?: boolean;
   /** Як у `UiSwitch.target`. */
   target?: 'session';
