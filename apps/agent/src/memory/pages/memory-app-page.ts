@@ -68,7 +68,6 @@ export function buildMemoryAppPage(): UiPage {
           {
             id: 'view',
             type: 'tabs',
-            scope: 'web',
             tabs: [
               {
                 id: 'list',
@@ -89,7 +88,6 @@ export function buildMemoryAppPage(): UiPage {
               },
             ],
           },
-          { id: 'groups.list.mac', type: 'list', scope: 'mac', items: [], empty: 'Воркер ще не прислав процеси', data: memoryData('app', 'groups.list') },
         ],
       },
     ],

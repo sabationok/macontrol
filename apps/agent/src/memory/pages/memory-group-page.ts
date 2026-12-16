@@ -41,13 +41,11 @@ export function buildMemoryGroupPage(): UiPage {
           {
             id: 'view',
             type: 'tabs',
-            scope: 'web',
             tabs: [
               { id: 'list', label: 'Список', children: [{ id: 'processes.list', type: 'list', items: [], empty: 'Воркер ще не прислав процеси', data: memoryData('group', 'processes.list') }] },
               { id: 'donut', label: 'Коло', children: [{ id: 'processes.donut', type: 'donut', slices: [], data: memoryData('group', 'processes.donut') }] },
             ],
           },
-          { id: 'processes.list.mac', type: 'list', scope: 'mac', items: [], empty: 'Воркер ще не прислав процеси', data: memoryData('group', 'processes.list') },
         ],
       },
     ],
