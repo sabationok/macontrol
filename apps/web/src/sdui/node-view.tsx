@@ -161,8 +161,21 @@ function SourceJsonNode({ node }: { node: UiJson }) {
     return node.value;
   }, [node.source, node.value, state, sources]);
   const [textScale, setTextScale] = useJsonTextScale();
-  return <JsonBlock value={value} textScale={textScale} onTextScaleChange={setTextScale} labels={{ ...JSON_LABELS, empty: node.empty ?? 'Порожньо' }} />;
+  const [view, setView] = useState('tree');
+  return (
+    <JsonViewsBlock
+      values={{ tree: value, index: undefined }}
+      views={SOURCE_JSON_VIEWS}
+      view={view}
+      onViewChange={setView}
+      textScale={textScale}
+      onTextScaleChange={setTextScale}
+      labels={{ ...JSON_LABELS, empty: node.empty ?? 'Порожньо' } as never}
+    />
+  );
 }
+
+const SOURCE_JSON_VIEWS = [{ id: 'tree', label: JSON_LABELS.tree ?? 'Tree' }, { id: 'text', label: JSON_LABELS.text ?? 'Text' }];
 
 /**
  * Debug «Сторінки»: увесь зміст (навігація і сторінки з усіма вузлами). Вид (`views`: дерево, індекс, текст) і рівень

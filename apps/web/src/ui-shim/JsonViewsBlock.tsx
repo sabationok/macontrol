@@ -1,9 +1,9 @@
 'use client';
 // TODO(cleanup): move to umbra-ui — JsonBlock gets a `views` list (tree | index | raw) and an `end` slot; then this
 // shim is deleted and JsonNode passes them to the lib's JsonBlock.
-import { BlockLayout, JsonViewer, SearchInput, jsonAtPath, type JsonBlockLabels } from '@sabationok/umbra-ui';
-import { Copy } from 'lucide-react';
+import { BlockLayout, JsonViewer, SearchInput, type JsonBlockLabels } from '@sabationok/umbra-ui';
 import { useMemo, useState, type ReactNode } from 'react';
+import { getJsonBlockDefaults } from './json-block-defaults.ts';
 import { Segmented } from './Segmented.ts';
 
 export interface JsonViewOption {
@@ -11,9 +11,6 @@ export interface JsonViewOption {
   label: string;
 }
 
-const MIN_SCALE = 80;
-const MAX_SCALE = 160;
-const STEP = 10;
 /** Той самий внутрішній відступ, що в `.u-block` (BlockLayout): рядок `top` стає у відступ, як пошук. */
 const TOP_INSET = {
   padding: 'calc(var(--ui-block-py) * var(--ui-k)) calc(var(--ui-block-px) * var(--ui-k)) 0',
@@ -84,36 +81,7 @@ export function JsonViewsBlock({
       <BlockLayout
       start={<SearchInput value={draft} onChange={setDraft} onSearch={setPath} onClear={() => setPath('')} placeholder={labels.path} labels={{ search: labels.search, clear: labels.clear }} />}
       end={end}
-      menu={[
-        { id: 'json.view', kind: 'segmented', group: 'fields', label: labels.view, value: view, options: views.map((item) => ({ value: item.id, label: item.label })), onChange: onViewChange },
-        {
-          id: 'json.text',
-          kind: 'stepper',
-          group: 'fields',
-          label: labels.textSize,
-          value: `${textScale}%`,
-          decreaseText: 'A−',
-          increaseText: 'A+',
-          decreaseLabel: labels.smaller,
-          increaseLabel: labels.bigger,
-          canDecrease: textScale > MIN_SCALE,
-          canIncrease: textScale < MAX_SCALE,
-          onDecrease: () => onTextScaleChange(textScale - STEP),
-          onIncrease: () => onTextScaleChange(textScale + STEP),
-        },
-        {
-          id: 'json.copy',
-          group: 'actions',
-          label: labels.copy,
-          icon: Copy,
-          onSelect: () => {
-            const picked = jsonAtPath(value, view === 'index' ? '' : path.trim());
-            if (picked !== undefined) navigator.clipboard?.writeText(JSON.stringify(picked, null, 2)).catch(() => undefined);
-          },
-        },
-      ]}
-      menuLabel={labels.settings}
-      labels={{ fullScreen: labels.fullScreen, collapse: labels.collapse }}
+      {...getJsonBlockDefaults({ value, path: view === 'index' ? '' : path.trim(), views, view, onViewChange, textScale, onTextScaleChange, labels })}
     >
         {note}
         {viewer}
