@@ -2,7 +2,7 @@ import SwiftUI
 
 /// NavTabs (`.s-tabs`): navigation between sibling pages ONLY. A mode switch inside a page (an SDUI `tabs` node,
 /// Період / Час, День / Тиждень) is never NavTabs: use `Segmented`.
-/// 13.5 pt text tabs, 22 pt apart, fg-3 / fg when active, with a 2 pt accent underline under the active one and a hairline under the row.
+/// 13.5 pt text tabs, 22 pt apart, fg, semibold and a 2 pt fg underline when active, with a hairline under the label, and a hairline under the row.
 public struct NavTabs<Value: Hashable>: View {
     @Binding private var selection: Value
     private let options: [Option<Value>]
@@ -24,12 +24,12 @@ public struct NavTabs<Value: Hashable>: View {
                         withAnimation(Motion.ease) { selection = option.value }
                     } label: {
                         Text(option.label)
-                            .font(.system(size: 13.5))
-                            .foregroundStyle(active ? p.fg : p.fg3)
+                            .font(.system(size: 13.5, weight: active ? .semibold : .regular))
+                            .foregroundStyle(p.fg)
                             .padding(.top, 10).padding(.bottom, 12)
                             .overlay(alignment: .bottom) {
                                 if active {
-                                    RoundedRectangle(cornerRadius: 1).fill(p.accent).frame(height: 2)
+                                    RoundedRectangle(cornerRadius: 1).fill(p.fg).frame(height: 2)
                                         .matchedGeometryEffect(id: "underline", in: underline)
                                 }
                             }

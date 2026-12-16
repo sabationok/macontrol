@@ -105,11 +105,13 @@
 .s-tabs.nav-tabs { overflow: visible; }
 .s-tabs button::before { content: ''; position: absolute; inset: -8px 0; }
 .s-tabs button {
-  position: relative; padding: 6px 2px 12px; border: 0; background: none; color: var(--fg-3);
+  position: relative; padding: 6px 2px 12px; border: 0; background: none; color: var(--fg);
   font: inherit; font-size: 13.5px; white-space: nowrap; cursor: pointer;
 }
-.s-tabs button:hover { color: var(--fg); }
-.s-tabs button[aria-selected='true'] { color: var(--fg); }
+/* Вкладки навігації: підписи білі (--fg), активна жирніша (600) з підкресленням --fg на всю ширину підпису; без фону
+   (owner, 2026-12-16 18:02). Смужку малює umbra-ui (.u-tab-bar), тут лише колір. */
+.s-tabs button[aria-selected='true'] { font-weight: 600; }
+.s-tabs .u-tab-bar { background: var(--fg); }
 .s-tabs button[aria-selected='true']::after {
   content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 1px; background: var(--accent);
 }

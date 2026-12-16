@@ -6,6 +6,7 @@
 .nav-crumb button { padding: 0; border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
 .nav-crumb button:hover { color: var(--fg); }
 .nav-crumb[data-current] { flex: 0 1 auto; color: var(--fg); }
+.nav-crumb[data-current] .nav-owner { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; color: var(--fg); }
 .nav-crumb[data-current] b { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
 .nav-fold { display: inline-flex; }
 .nav-back { display: none; }

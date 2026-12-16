@@ -25,7 +25,7 @@ export interface NavTab {
  * - Вузьке вікно (< 640px): «‹» на батька (вгору по ієрархії, не по історії) і назва поточної.
  * - Вкладки в один рядок; більше п’яти чи не вміщаються у ширину — той самий перелік списком (не гортання, не обрізання).
  */
-export function NavHeader({ crumbs, tabs, asTitle = false, onNavigate, leading, trailing }: { crumbs: NavCrumb[]; tabs: NavTab[]; asTitle?: boolean; onNavigate: (id: string) => void; leading?: ReactNode; trailing?: ReactNode }) {
+export function NavHeader({ crumbs, tabs, asTitle = false, lastOpens = false, onNavigate, leading, trailing }: { crumbs: NavCrumb[]; tabs: NavTab[]; asTitle?: boolean; /** Відкрита вкладка власника: його назва в шапці веде на його власну сторінку. */ lastOpens?: boolean; onNavigate: (id: string) => void; leading?: ReactNode; trailing?: ReactNode }) {
   const navRef = useRef<HTMLElement>(null);
   const [folded, setFolded] = useState(false);
   const [width, setWidth] = useState(0);
@@ -71,10 +71,14 @@ export function NavHeader({ crumbs, tabs, asTitle = false, onNavigate, leading, 
             const current = c === last;
             return (
               <span key={c.id} className="nav-crumb" data-current={current ? 'true' : undefined} data-near={c === parent ? 'true' : undefined}>
-                {current ? (
+                {current && !lastOpens ? (
                   <b key={c.id} className="u-reveal" aria-current="page">
                     {c.label}
                   </b>
+                ) : current ? (
+                  <button key={c.id} type="button" className="nav-owner" aria-current="location" onClick={() => onNavigate(c.id)}>
+                    {c.label}
+                  </button>
                 ) : (
                   link(c)
                 )}

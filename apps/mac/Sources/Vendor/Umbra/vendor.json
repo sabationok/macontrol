@@ -5,6 +5,6 @@
   "version": "2.9.0",
   "sourceCommit": "25a1d90",
   "note": "Re-sync with rsync -a --delete --exclude vendor.json and update version / sourceCommit.",
-  "localChanges": ["Theme/Metrics.swift: Layout.compactWidth 640 -> 820 (owner 2026-12-16, web drawer breakpoint); upstream to umbra-ui in the next lib batch"],
+  "localChanges": ["Theme/Metrics.swift: Layout.compactWidth 640 -> 820 (owner 2026-12-16, web drawer breakpoint); upstream to umbra-ui in the next lib batch", "Navigation/NavTabs.swift: fg labels, semibold + fg underline when active; Navigation/Shell.swift: bar gets the header's leading inset (owner 2026-12-16 18:02); upstream in the next lib batch"],
   "syncedAt": "2026-12-07"
 }

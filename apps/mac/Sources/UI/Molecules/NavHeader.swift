@@ -15,6 +15,7 @@ struct NavHeader<Trailing: View>: View {
     private let onBack: (() -> Void)?
     private let onMenu: (() -> Void)?
     private let onCrumb: ((Crumb) -> Void)?
+    private let onCurrent: (() -> Void)?
     private let chip: String?
     private let asTitle: Bool
     private let trailing: Trailing
@@ -22,7 +23,7 @@ struct NavHeader<Trailing: View>: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(_ title: String, crumbs: [Crumb] = [], onBack: (() -> Void)? = nil,
-         onMenu: (() -> Void)? = nil, onCrumb: ((Crumb) -> Void)? = nil, chip: String? = nil, asTitle: Bool = false,
+         onMenu: (() -> Void)? = nil, onCrumb: ((Crumb) -> Void)? = nil, onCurrent: (() -> Void)? = nil, chip: String? = nil, asTitle: Bool = false,
          @ViewBuilder trailing: () -> Trailing) {
         self.title = title
         self.asTitle = asTitle
@@ -31,6 +32,7 @@ struct NavHeader<Trailing: View>: View {
         self.onBack = onBack
         self.onMenu = onMenu
         self.onCrumb = onCrumb
+        self.onCurrent = onCurrent
         self.trailing = trailing()
     }
 
@@ -99,7 +101,9 @@ struct NavHeader<Trailing: View>: View {
             // `.u-chip` right after the title (the page's scope, «лише в локальній мережі»).
             if let chip { Chip(chip).padding(.leading, 4) }
         }
-        .allowsHitTesting(false)
+        // On a tab of the owner the owner's name opens the owner's own page.
+        .allowsHitTesting(onCurrent != nil)
+        .onTapGesture { onCurrent?() }
         .frame(height: bandHeight)
         .background { WindowDragArea() }
     }
@@ -123,7 +127,7 @@ struct NavHeader<Trailing: View>: View {
 
 extension NavHeader where Trailing == EmptyView {
     init(_ title: String, crumbs: [Crumb] = [], onBack: (() -> Void)? = nil,
-         onMenu: (() -> Void)? = nil, onCrumb: ((Crumb) -> Void)? = nil, chip: String? = nil, asTitle: Bool = false) {
-        self.init(title, crumbs: crumbs, onBack: onBack, onMenu: onMenu, onCrumb: onCrumb, chip: chip, asTitle: asTitle) { EmptyView() }
+         onMenu: (() -> Void)? = nil, onCrumb: ((Crumb) -> Void)? = nil, onCurrent: (() -> Void)? = nil, chip: String? = nil, asTitle: Bool = false) {
+        self.init(title, crumbs: crumbs, onBack: onBack, onMenu: onMenu, onCrumb: onCrumb, onCurrent: onCurrent, chip: chip, asTitle: asTitle) { EmptyView() }
     }
 }

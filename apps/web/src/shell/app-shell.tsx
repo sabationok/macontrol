@@ -164,6 +164,7 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
             crumbs={crumbs}
             tabs={tabs}
             asTitle={titleModeOf(nav, page?.detail)}
+            lastOpens={nav.selectedTab !== undefined}
             onNavigate={navigate}
             leading={<IconButton className="u-icon-btn s-burger" icon={Menu} label="Меню" onClick={() => setDrawer(true)} />}
             trailing={trailing}

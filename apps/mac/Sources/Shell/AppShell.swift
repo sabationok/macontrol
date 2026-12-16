@@ -67,7 +67,9 @@ struct AppShell: View {
             NavHeader(currentName, crumbs: ancestors,
                       onBack: ancestors.last.map { up in { hash = up.id } },
                       onMenu: ctx.compact ? ctx.toggleSidebar : nil,
-                      onCrumb: { hash = $0.id }, asTitle: asTitle)
+                      onCrumb: { hash = $0.id },
+                      onCurrent: nav.selectedTab != nil ? linked.last.map { owner in { hash = owner.id } } : nil,
+                      asTitle: asTitle)
         } bar: { _ in
             if !tabs.isEmpty, let id = page?.id {
                 ChoiceNavTabs(selection: Binding(get: { id }, set: { hash = $0 }),
