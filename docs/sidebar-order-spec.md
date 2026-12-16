@@ -80,9 +80,11 @@ Status: чекає Codex, після 20:15 (new mechanism: lazy tree + hash tabs
   modules → pages → nodes → children; Індекс — flat: one row per item by its id (route rows and node rows as on the wire:
   id, parent, children, props), searchable by id; Текст — raw JSON. This is the JsonViewer's view switch (today
   «Дерево | Текст») extended with «Індекс» for this node; other json nodes keep two.
-- **Which pages** (a filter, a separate flow): «Завантажені» | «Усі». Завантажені — only pages this client has loaded
-  (no fetch); Усі — every page of the index, fetched through the page store / ETag (lazily on unfold in Дерево, all
-  at once with a progress line in Індекс and Текст). Navigation is always whole.
+- **Level** (owner 18:09: «що завантажене, а що повністю завантажити із сервака — це інше, різні рівні показу»), its
+  own control, not a filter of the view and not mixed with it: «Завантажене» — what this client already holds
+  (navigation it has + pages it has opened, no request at all); «Усе з сервера» — the server's full content: the
+  client fetches every page of the index through the page store / ETag (with a progress line), then shows it. Each
+  view (Дерево, Індекс, Текст) works on either level.
 
 No hash tabs on this page any more (`#index` opens the view «Індекс»). Contract: `UiJson` gets `views` (ids
 `tree | index | text`, server sends the list and the start view) and `pages` filter labels; the client owns which view
