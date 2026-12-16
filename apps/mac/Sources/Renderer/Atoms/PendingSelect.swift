@@ -65,7 +65,7 @@ struct PendingSelect: View {
         if let custom, case .duration(let min, let max, let step) = custom.variant {
             DurationWheel(title: custom.title, value: Int(current), min: min, max: max, step: step,
                           onConfirm: { apply(String($0)) }, onClose: { wheel = false })
-                .background(theme.palette.surface1)
+                .presentationBackground(.clear)
                 .environment(\.umbra, theme)
         }
     }

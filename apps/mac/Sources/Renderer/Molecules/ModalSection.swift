@@ -52,7 +52,8 @@ struct ModalSection: View {
             } actions: {
                 Button("Готово") { shown = false }.buttonStyle(.umbra(.accent))
             }
-            .background(theme.palette.surface1)
+            // The glass is the modal's own background (Umbra `Modal`); the sheet itself stays clear.
+            .presentationBackground(.clear)
             .environment(\.umbra, theme)
             .environmentObject(runner)
             // A confirm or a form from an action inside the sheet shows here, over the sheet, not behind it.

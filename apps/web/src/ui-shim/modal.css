@@ -4,8 +4,10 @@
   flex-direction: column;
   width: min(480px, 100%);
   max-height: calc(100vh - 32px);
-  border-radius: var(--r-lg);
-  background: var(--surface-1);
+  border-radius: 22px;
+  background: color-mix(in oklab, var(--surface-1) 62%, transparent);
+  -webkit-backdrop-filter: blur(28px) saturate(1.6);
+  backdrop-filter: blur(28px) saturate(1.6);
   border: 1px solid var(--line-strong);
   box-shadow: 0 30px 80px var(--shadow);
   animation: u-rise 0.18s var(--ease);

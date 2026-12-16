@@ -85,6 +85,10 @@ public struct Modal<Accessory: View, Content: View, Actions: View>: View {
         }
         .frame(width: width)
         .frame(minWidth: width == nil ? 300 : nil, maxWidth: width == nil ? 460 : nil, alignment: .leading)
+        // TODO(cleanup): upstream to swift-umbra-lib (glass modal)
+        // Frosted glass like a system dialog: the content behind the sheet is blurred and shows through.
+        .background(VisualEffect(.hudWindow, blending: .behindWindow, state: .active))
+        .clipShape(RoundedRectangle(cornerRadius: 22, style: .continuous))
         .accessibilityAddTraits(.isModal)
         .onExitCommand { if !covered && !asking { requestClose() } }
         // Escape = close even when nothing has the focus (an overlay takes none): a hidden `cancelAction` button reaches
