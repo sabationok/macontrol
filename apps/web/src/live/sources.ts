@@ -52,8 +52,7 @@ export async function readLines(res: Response, onLine: (line: string) => boolean
 
 /**
  * Web UI на Mac: `GET /api/ui/shell`, `GET /api/ui/pages/:pageId` і `POST /api/ui/events`. Як іде запит (кукі
- * Tailscale чи шифрований канал), вирішує `callAgent`. `base` — проксі перед сервером (Web UI прев'ю:
- * `/api/server`, ключ додає сервер Next), порожній — сам сервер.
+ * Tailscale чи шифрований канал), вирішує `callAgent`. `base` — адреса перед сервером, порожній — сам сервер.
  */
 export function localSource(base = ''): UiSource {
   return {

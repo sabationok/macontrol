@@ -8,10 +8,9 @@ import type { MockModule, MockReply } from './mock-module';
 import { normalizeMockPage, pageInfo } from './normalize-mock-page';
 import { patchedPageIds, patchLayout } from './patch-page';
 import { previewNetworksMock } from './preview-networks';
-import { previewSettingsMock } from './preview-settings-page';
 
 /** Модулі з мок-сторінками. Новий екран без сервера — ще одна фабрика тут. */
-const MOCK_MODULES: MockModule[] = [previewSettingsMock, previewNetworksMock];
+const MOCK_MODULES: MockModule[] = [previewNetworksMock];
 // Модуль, якого сервер не віддає, додається лише разом із власними сторінками: самі доповнення його не створюють.
 
 const MOCK_TAG = 'mock';
@@ -29,7 +28,7 @@ const ROUTES = new Map(MOCK_MODULES.filter((m) => m.routes).map((m) => [m.module
 const PATCHED = patchedPageIds(PATCHES);
 const PREVIEW_STATUS = { label: "прев'ю", tone: 'orange' } as const;
 
-/** Індекс, коли сервер ще нічого не опублікував: прев'ю тоді показує самі мок-модулі. */
+/** Індекс, коли прев'ю-сервер ще нічого не опублікував: прев'ю тоді показує самі мок-модулі. */
 const EMPTY_SHELL: UiShell = { rev: MOCK_TAG, app: { title: 'MaControl' }, modules: [], pages: [] };
 
 /** Індекс сервера + мок-сторінки: та сама id — заміна на місці, нова — після сторінок свого модуля. */
@@ -273,7 +272,7 @@ class PreviewStore {
 export type StatFetcher = (name: string) => Promise<unknown>;
 
 /**
- * Інтерцептор додає мок-сторінки до знімка dev.
+ * Інтерцептор додає мок-сторінки до того, що прев'ю-сервер опублікував у сховище прев'ю-вебу.
  * - Налаштування: на сервер не йдуть, значення лягає в стейт клієнта патчем, як від сервера (`PreviewStore.live`).
  * - Дії: маршрути мок-модулів (`MockModule.routes`) відповідають, як сервер (статус, патч стейту, `notify`); дії
  *   без маршруту — помилка «не підтримується в прев'ю», як від сервера. Що за контрол її надіслав — неважливо.

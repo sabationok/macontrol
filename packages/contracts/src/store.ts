@@ -123,10 +123,10 @@ export const STORE_PREFIX_PATTERN = /^[a-z0-9][a-z0-9-]{1,31}$/;
 export const STORE_MIN_PASSWORD = 12;
 
 /**
- * Stage сервера MaControl, що має свій префікс у сховищі. Прев'ю — режим вебу (мок-екрани поверх живих), не stage:
- * сайт dev у прев'ю читає той самий префікс сервера dev.
+ * Stage сервера MaControl, що має свій префікс у сховищі (owner, 2026-12-16, `state-shape-spec.md` 4б.13): прев'ю-сервер
+ * публікує у сховище прев'ю-вебу, як dev-сервер у dev-веб; копії dev у прев'ю більше немає.
  */
-export type StoreStage = 'dev' | 'production';
+export type StoreStage = 'dev' | 'production' | 'preview';
 
 /**
  * Один префікс на stage (owner, 2026-12-03): сайт stage читає лише його, агент того stage пише лише в нього. Обидва
@@ -134,6 +134,7 @@ export type StoreStage = 'dev' | 'production';
  */
 export const STORE_STAGE_PREFIX: Record<StoreStage, string> = {
   dev: 'macontrol-dev',
+  preview: 'macontrol-preview',
   production: 'macontrol-production',
 };
 
@@ -144,6 +145,7 @@ export const STORE_STAGE_PREFIX: Record<StoreStage, string> = {
  */
 export const STORE_STAGE_TTL_DAYS: Record<StoreStage, number> = {
   dev: 14,
+  preview: 14,
   production: 90,
 };
 
@@ -157,12 +159,8 @@ export function storeStageTtlSeconds(name: string): number | null {
  * Префікси stage зарезервовані: їх читає сайт, тож хто створив префікс, той і малює інтерфейс. Створити такий
  * префікс можна лише з ключем резерву сайту (сервер MaControl свого stage), не зі сторінки «Сховище» чи Connect.
  */
-// TODO(cleanup): прибрати, коли старий деплой macontrol-preview.vercel.app (читає цей префікс) буде видалено у Vercel.
-/** Колишні префікси stage, які ще читає старий деплой: лишаються зарезервованими, щоб їх ніхто не зайняв. */
-const RETIRED_STAGE_PREFIXES = ['macontrol-preview'];
-
 export const isReservedStorePrefix = (name: string): boolean =>
-  Object.values(STORE_STAGE_PREFIX).includes(name) || RETIRED_STAGE_PREFIXES.includes(name);
+  Object.values(STORE_STAGE_PREFIX).includes(name);
 
 /**
  * Ключі UI всередині префікса (сховище саме дописує `macontrol:store:data:<префікс>:`). `shell` — індекс роутів,

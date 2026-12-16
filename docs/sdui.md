@@ -45,8 +45,8 @@
 - **Вкладки «Налаштувань» від сервера, вміст «Вигляду» від клієнта** (owner, 2026-12-08; правило «one subject per
   page» зі скіла `sdui`): сервер дає `settings` і дочірню системну сторінку `settings.appearance`
   «Вигляд» (`parent: 'settings'`, без вузлів). Її вміст (тема, акцент, фон, скло, таймер) малює кожен клієнт сам за id
-  (web `apps/web/src/shell/client-pages.tsx`, Mac `AppShell.swift`). На stage preview інтерцептор так само додає
-  `settings.preview` «Прев'ю» (`apps/web/src/mocks/preview-settings-page.ts`). Назви вкладок клієнт не вигадує.
+  (web `apps/web/src/shell/client-pages.tsx`, Mac `AppShell.swift`). Вкладки «Прев'ю» на stage preview більше немає (2026-12-16, 4б.13).
+  Назви вкладок клієнт не вигадує.
 - **Vercel тільки читає**: дій звідти немає; пульсу агента (`ui:alive`, налаштування «Пульс для Vercel») немає — прибрано 4б.8, 2026-12-15.
 - Назви від сервера: `shell.modules[].title`, `page.title` (`CLAUDE.md`).
 - **Індекс і сторінки під `/api/ui/…`**, не `/ui/…`: решта API агента теж під `/api`.

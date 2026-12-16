@@ -11,7 +11,6 @@ let openStream: ReturnType<typeof createUiEvents> | undefined;
 
 export const GET = sessionRoute().handle(({ req: request }) => {
   const stage = readStage();
-  if (stage === 'preview') return new Response(null, { status: 204 });
   openStream ??= createUiEvents(getStoreClient(), STORE_UI_CHANNEL(STORE_STAGE_PREFIX[stage]));
   return new Response(openStream(request.signal), {
     headers: {
