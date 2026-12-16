@@ -1,6 +1,5 @@
 import { SLEEP_TIMER_PAGE } from './sleep-pages';
 import type { SettingDefinition } from '@macontrol/contracts';
-import { UNTIL_OPTIONS } from '../../constants/until-options';
 import { SLEEP_TIMER_OPTIONS } from './sleep-timer-options';
 import { SLEEP_SETTINGS_PAGE, SLEEP_TRACKING_PAGE } from './sleep-pages';
 
@@ -28,12 +27,11 @@ export const SLEEP_SETTINGS: SettingDefinition[] = [
     ],
   },
   {
-    type: 'select',
+    type: 'time',
     key: 'draft.until',
     label: 'Заснути о',
     default: '01:00',
     page: SLEEP_TIMER_PAGE,
-    options: UNTIL_OPTIONS,
   },
   // Стишує сервер (примітив volume воркера) і повертає гучність, коли таймер скінчився, скасований чи на паузі.
   {

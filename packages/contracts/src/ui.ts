@@ -203,6 +203,23 @@ export type UiControl =
       /** Як показати варіанти: `menu` — системне меню поверх поля (Mac: як `NSPopUpButton`); без поля — список Umbra. */
       presentation?: 'menu';
     }
+  | {
+      type: 'time';
+      /** Значення часу у форматі `HH:MM`; зі `setting` приходить зі стейту. */
+      value?: string;
+      disabled?: boolean;
+      hint?: string;
+      setting?: UiSettingTarget;
+      /** Дія отримує `params.value` = час `HH:MM`. */
+      action?: UiAction;
+      /** Підпис кнопки підтвердження поля (сервер, не клієнт): «Змінити». */
+      confirmLabel?: string;
+    }
+  /**
+   * Кілька кнопок-чипів в одному рядку (`+15 хв`, `+30 хв`…): підпис, іконку, `show` і вимкнений стан рядок тримає
+   * один раз. Кожен варіант викликає свою дію.
+   */
+  | { type: 'choice'; options: { id: string; label: string; action: UiAction }[]; disabled?: boolean; hint?: string }
   /** Повзунок: відпущений, викликає дію з `params.value` = число (гучність, яскравість). */
   | { type: 'slider'; value: number; min: number; max: number; step?: number; disabled?: boolean; action: UiAction }
   | { type: 'button'; button: UiButton };
@@ -222,6 +239,10 @@ export interface UiRow extends UiNodeBase {
   countdownTo?: string | null;
   /** Елемент праворуч замість value. */
   control?: UiControl;
+  /** Для контролу `time`: день кінця за годинником сервера; клієнт не рахує підпис сам. Значення з `bind`. */
+  valueDay?: 'today' | 'tomorrow' | null;
+  /** Для контролу `time`: хвилин до кінця. Значення з `bind`. */
+  valueIn?: number | null;
   /** Де показати очікування після кліку по контролу (default `control`). */
   pending?: UiPendingView;
   /** Порівняння з минулим періодом; опційне. */
@@ -490,8 +511,10 @@ export interface UiConfirm {
 export interface UiFormField {
   name: string;
   label: string;
-  kind: 'text' | 'password' | 'url' | 'select' | 'number' | 'duration' | 'action';
+  kind: 'text' | 'password' | 'url' | 'select' | 'time' | 'number' | 'duration' | 'action';
   value?: string;
+  /** Підпис кнопки підтвердження для `time` (сервер, не клієнт): «Обрати». */
+  confirmLabel?: string;
   /** Шлях у AppState, звідки взяти `value` (поточна назва): форма не несе даних, сторінка від них не залежить. */
   bind?: string;
   placeholder?: string;
@@ -809,7 +832,7 @@ export interface UiInput extends UiNodeBase {
   icon?: UiIcon;
   module: string;
   key: string;
-  kind: 'text' | 'number';
+  kind: 'text' | 'time' | 'number';
   /** Не шле сервер: клієнт читає значення зі стейту за адресою `module` / `key` (`settingStatePath`). */
   value?: string | number;
   placeholder?: string;
@@ -819,6 +842,8 @@ export interface UiInput extends UiNodeBase {
   step?: number;
   /** Одиниця праворуч від поля («МБ», «хв»). */
   unit?: string;
+  /** Підпис кнопки підтвердження для `time` (сервер, не клієнт): «Зберегти». */
+  confirmLabel?: string;
   disabled?: boolean;
 }
 

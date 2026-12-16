@@ -39,4 +39,5 @@ A row leaves once every column is done and installed.
 | Change | Web UI | Mac app | Telegram bot |
 |---|---|---|---|
 | LAN: every browser request is signed by the paired device key, pages are read plain, the server config decides what is encrypted (2026-12-15) | done | no meaning: the app talks to the server over the local socket | no meaning: the bot goes through Telegram, not LAN |
+| Add-time chips and the «До» time field on Awake / Sleeper session cards and the «Час» tab (2026-12-16) | done | waits: the Mac app has no `time` and `choice` controls and no `valueDay` / `valueIn` row props yet; its decoder must tolerate unknown controls first (Mac session) | no meaning: the bot keeps its own extend / endAt actions |
 | Narrow window: smaller crumbs that fold, tab rows and segmented controls that do not fit become a select, grids cannot outgrow the window (2026-12-16) | done | waits: `mac-structure` session | no meaning: the bot has no layout |

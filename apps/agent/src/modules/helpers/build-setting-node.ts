@@ -28,6 +28,7 @@ export function buildSettingNode(moduleId: string, definition: SettingDefinition
     ...(options.power && definition.power === 'both' ? { power: options.power } : {}),
   };
   if (definition.type === 'text') return { ...base, type: 'input', kind: 'text' };
+  if (definition.type === 'time') return { ...base, type: 'input', kind: 'time', confirmLabel: 'Зберегти' };
   if (definition.type === 'switch') return { ...base, type: 'switch' };
   // Кожен селект посилається на довідник AppState (owner, 2026-12-09): з даних — `definition.dict`, статичні
   // варіанти — `<модуль>.<ключ>` (їх публікує `ModulesService.dictsState`, один на всі варіанти ключа).

@@ -38,6 +38,8 @@ import { ChevronRight, CloudOff, ExternalLink, Inbox, Settings, X } from 'lucide
 import { CopyValue } from '@/ui-shim/CopyValue';
 import { DrillList } from '@/ui-shim/DrillList';
 import { Donut } from '@/ui-shim/Donut';
+import { TimeField } from '@/ui-shim/TimeField';
+import { savedCaption } from '@/ui-shim/time-caption';
 import { EmptyState } from '@/ui-shim/EmptyState';
 import { IconLink } from '@/ui-shim/IconLink';
 import { memo, useEffect, useState, useMemo, type MouseEvent } from 'react';
@@ -491,10 +493,12 @@ function TileNode({ node }: { node: UiRow }) {
  * Контрол праворуч у рядку. Значення — зі сторінки сервера (у demo — локальна зміна поверх фікстури); поки подія
  * летить, контрол заблокований, а кнопка стає лоадером. Нове значення приходить разом із перечитаною сторінкою.
  */
-function ControlView({ id, control, label }: { id: string; control: UiControl; label: string }) {
+function ControlView({ id, control, label, day, minutes }: { id: string; control: UiControl; label: string; day?: 'today' | 'tomorrow' | null; minutes?: number | null }) {
   switch (control.type) {
     case 'switch': return <SwitchControl id={id} control={control} label={label} />;
     case 'select': return <SelectControl id={id} control={control} label={label} />;
+    case 'time': return <TimeControl id={id} control={control} label={label} day={day} minutes={minutes} />;
+    case 'choice': return <ChoiceControl control={control} />;
     case 'slider': return <SliderControl control={control} label={label} />;
     case 'button': return <NodeButton button={control.button} size="sm" />;
   }
@@ -544,6 +548,48 @@ function SelectControl({ id, control, label }: { id: string; control: Extract<Ui
         void send({ type: 'action', action: { ...control.action, params: { ...control.action.params, value: next } } }, label);
       }}
     />
+  );
+}
+
+/**
+ * Час `HH:MM`: значення зі стейту (`setting`) або з вузла. Підтвердження: рядок сесії лише міняє чернетку, інше
+ * налаштування пишеться, дія отримує `params.value`. Рахунок часу — на сервері, клієнт показує лише підпис у полі.
+ */
+function TimeControl({ id, control, label, day, minutes }: { id: string; control: Extract<UiControl, { type: 'time' }>; label: string; day?: 'today' | 'tomorrow' | null; minutes?: number | null }) {
+  const runtime = useRuntime();
+  const { send, busy } = useBusySend();
+  const server = control.setting ? runtime.setting(control.setting.module, control.setting.key, control.value ?? '') : runtime.local(id, control.value ?? '');
+  const value = useSessionDraft(control.setting, server);
+  return (
+    <TimeField
+      value={String(value) || undefined}
+      disabled={control.disabled || busy}
+      hint={control.hint}
+      title={label}
+      confirmLabel={control.confirmLabel}
+      caption={savedCaption(day, minutes)}
+      onConfirm={(next) => {
+        if (isSessionTarget(control.setting)) return setSessionDraft(control.setting, next);
+        if (control.setting) return void send({ type: 'setting', change: { ...control.setting, value: next } }, label);
+        runtime.setLocal(id, next);
+        if (!control.action) return;
+        void send({ type: 'action', action: { ...control.action, params: { ...control.action.params, value: next } } }, label);
+      }}
+    />
+  );
+}
+
+/** Чипи в рядку (`+15 хв`…): клік шле дію варіанта; поки дія летить, усі вимкнені. */
+function ChoiceControl({ control }: { control: Extract<UiControl, { type: 'choice' }> }) {
+  const { send, busy } = useBusySend();
+  return (
+    <span className="u-choice" title={control.disabled ? control.hint : undefined}>
+      {control.options.map((option) => (
+        <Button key={option.id} size="sm" variant="default" disabled={control.disabled || busy} onClick={() => void send({ type: 'action', action: option.action }, option.label)}>
+          {option.label}
+        </Button>
+      ))}
+    </span>
   );
 }
 
@@ -619,7 +665,7 @@ function RowNode({ node }: { node: UiRow }) {
       </div>
       {node.control ? (
         <div className="u-row-control">
-          <ControlView id={node.id} control={node.control} label={node.label} />
+          <ControlView id={node.id} control={node.control} label={node.label} day={node.valueDay} minutes={node.valueIn} />
         </div>
       ) : node.value ? (
         <span className="u-row-value">{node.unit ? `${node.value} ${node.unit}` : node.value}</span>
@@ -717,6 +763,9 @@ function InputNode({ node }: { node: UiInput }) {
         {error || node.hint ? <span className="u-row-hint" data-error={error ? 'true' : undefined}>{error ?? node.hint}</span> : null}
       </div>
       <div className="u-row-control u-input-control">
+        {node.kind === 'time' ? (
+          <TimeField value={saved || undefined} disabled={node.disabled || busy} title={node.label} confirmLabel={node.confirmLabel} onConfirm={(next) => void send({ type: 'setting', change: { module: node.module, key: node.key, value: next } }, node.label)} />
+        ) : (
         <input
           id={id}
           className="u-input"
@@ -736,6 +785,7 @@ function InputNode({ node }: { node: UiInput }) {
             if (event.key === 'Escape') setDraft(null);
           }}
         />
+        )}
         {node.unit ? <span className="u-input-unit">{node.unit}</span> : null}
       </div>
     </div>

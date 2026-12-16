@@ -1,10 +1,9 @@
 import { SLEEP_TIMER_PAGE } from '../constants/sleep-pages';
 import { showWhen } from '@macontrol/contracts';
 import type { UiNode, UiNotice, UiPage } from '@macontrol/contracts';
-import { UNTIL_OPTIONS } from '../../constants/until-options';
 import { planTabsNode } from '../../helpers/plan-tabs-node';
 import { sessionSettingsSection } from '../../helpers/power-settings-block';
-import { type SessionCard, sessionButtons, sessionTimerNodes } from '../../helpers/session-card';
+import { type SessionCard, sessionButtons, sessionTimeRows, sessionTimerNodes } from '../../helpers/session-card';
 import type { ModuleContext } from '../../types/mac-module';
 import { SLEEP_POWER_KEYS } from '../constants/sleep-pages';
 import { SLEEP_TIMER_OPTIONS } from '../constants/sleep-timer-options';
@@ -20,9 +19,10 @@ export function buildTimerPage(ctx: ModuleContext): UiPage {
     planTabsNode(
       'sleep',
       { key: 'minutes', label: 'Тривалість', icon: { symbol: 'timer', tone: 'indigo' }, options: SLEEP_TIMER_OPTIONS, session: true },
-      { key: 'draft.until', icon: { symbol: 'clock', tone: 'indigo' }, label: 'Заснути о', options: UNTIL_OPTIONS },
+      { key: 'draft.until', icon: { symbol: 'clock', tone: 'indigo' }, label: 'Заснути о' },
     ),
     ...sessionTimerNodes(card),
+    ...sessionTimeRows(card),
   ];
   // Як у макеті: акордеон у картці таймера, над кнопками.
   children.push(sessionSettingsSection(ctx, 'sleep', SLEEP_POWER_KEYS, 'sleep'));

@@ -83,5 +83,6 @@ function sessionNode(module: string, definition: SettingDefinition, power: Power
 function valueLabel(definition: SettingDefinition, value: SettingValue): string {
   if (definition.type === 'switch') return value === true ? 'Так' : 'Ні';
   if (definition.type === 'text') return String(value);
+  if (definition.type === 'time') return String(value);
   return definition.options.find((option) => optionValue(definition, option) === value)?.label ?? encodeOptionValue(value);
 }

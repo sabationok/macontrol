@@ -1,5 +1,4 @@
 import type { SettingDefinition, UiOption } from '@macontrol/contracts';
-import { UNTIL_OPTIONS } from '../../constants/until-options';
 import { AWAKE_PAGE, AWAKE_SETTINGS_PAGE, AWAKE_TRACKING_PAGE } from './awake-pages';
 
 /** Тривалість сесії, хвилини. */
@@ -34,12 +33,11 @@ export const AWAKE_SETTINGS: SettingDefinition[] = [
     ],
   },
   {
-    type: 'select',
+    type: 'time',
     key: 'draft.until',
     label: 'Не спати до',
     default: '08:00',
     page: AWAKE_PAGE,
-    options: UNTIL_OPTIONS,
   },
   {
     type: 'switch',
