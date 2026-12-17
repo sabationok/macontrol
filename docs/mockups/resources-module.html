@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><title>Ресурси — макет</title>
+<style>
+:root{--bg:#000;--card:#161616;--line:#262626;--tx:#f2f2f2;--mut:#8a8a8a;--acc:#ff9f2e;--yel:#f5c542;--red:#ff5a4e;--grn:#4cd964;--new:#3d8bff;--mv:#a77bff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;width:2060px}
+.wrap{display:grid;grid-template-columns:190px 430px 430px 400px 1fr;gap:24px;padding:28px;align-items:start}
+.ttl{font-size:12px;color:var(--mut);margin:0 0 8px}
+h1{font-size:20px;margin:0 0 12px}h2{font-size:11px;letter-spacing:.12em;color:var(--mut);margin:20px 0 8px;text-transform:uppercase}
+.side{background:#0d0d0d;border-radius:12px;padding:12px}.side div{padding:8px 10px;border-radius:8px;color:#cfcfcf}.side .on{background:#262626;color:#fff}
+.card{background:var(--card);border-radius:12px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--line)}.row:first-child{border-top:0}
+.row .t{flex:1;min-width:0}.row .s{color:var(--mut);font-size:12px;margin-top:2px}.v{color:#ddd;font-variant-numeric:tabular-nums}
+.vals{display:flex;gap:14px;align-items:center}.vals .v{width:54px;text-align:right}.vals .v.dim{color:var(--mut)}
+.chev{color:var(--mut)}
+.seg{display:flex;background:#0b0b0b;border-radius:8px;padding:3px}.seg span{flex:1;text-align:center;padding:5px 10px;border-radius:6px;color:#bbb;font-size:13px}.seg .on{background:#2c2c2c;color:#fff}
+.seghead{padding:12px 16px 0}
+.tabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin-bottom:6px}.tabs span{padding:8px 0;color:var(--mut)}.tabs .on{color:#fff;border-bottom:2px solid var(--acc)}
+.bar{height:8px;border-radius:4px;background:#2a2a2a;overflow:hidden;width:150px}.bar i{display:block;height:100%}
+.badge{font-size:11px;padding:2px 8px;border-radius:20px;font-weight:600}
+.b-ok{background:#16301f;color:var(--grn)}.b-wa{background:#3a3110;color:var(--yel)}.b-re{background:#3a1512;color:var(--red)}.b-gr{background:#262626;color:#bbb}
+.new{font-size:10px;background:var(--new);color:#fff;border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:middle}
+.mvb{font-size:10px;background:var(--mv);color:#fff;border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:middle}
+.isnew{outline:2px solid var(--new);outline-offset:-2px;border-radius:10px}
+.ismv{outline:2px dashed var(--mv);outline-offset:-2px;border-radius:10px}
+.gone{opacity:.4;text-decoration:line-through}
+.note{color:var(--mut);font-size:12px;margin:8px 2px;line-height:1.5}
+.search{display:flex;gap:8px;margin-bottom:10px}.search .f{flex:1;background:#161616;border:1px solid var(--line);border-radius:8px;padding:7px 10px;color:var(--mut)}.search .x{background:#161616;border:1px solid var(--line);border-radius:8px;padding:7px 10px;color:#ddd}
+.colh{display:flex;padding:8px 16px;color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.08em}.colh .t{flex:1}.colh span.c{width:54px;text-align:right;margin-left:14px}.colh .on{color:#fff}
+.chart{height:120px;padding:12px 16px;position:relative}
+.chart svg{width:100%;height:100%}
+.panel{background:#0d0d0d;border-radius:12px;padding:14px 18px;line-height:1.55;margin-bottom:14px}.panel ul{margin:4px 0 8px;padding-left:18px}.panel b{color:#fff}
+.lg{display:flex;align-items:center;gap:8px;margin:4px 0}.lg i{display:inline-block;width:26px;height:14px;border-radius:4px}
+</style></head><body>
+<div class="wrap">
+
+<!-- 1. Sidebar -->
+<div>
+ <div class="ttl">Меню</div>
+ <div class="side">
+  <div>Awake</div><div>Sleeper</div><div>Мережі</div>
+  <div class="on ismv">Ресурси <span class="mvb">перейменовано</span></div>
+  <div>Дозволи</div><div>Налаштування</div>
+ </div>
+ <p class="note">Був «Памʼять». Модуль той самий, тепер він показує і памʼять, і процесор.</p>
+</div>
+
+<!-- 2. Overview -->
+<div>
+ <div class="ttl">Ресурси · Огляд</div>
+ <h1>Ресурси</h1>
+ <div class="tabs"><span class="on">Огляд</span><span class="isnew" style="padding:8px 6px">Програми</span><span>Історія</span><span>Налаштування</span></div>
+
+ <h2>Зараз</h2>
+ <div class="card">
+  <div class="seghead isnew"><div class="seg"><span class="on">Смужки</span><span>Графік</span></div></div>
+  <div class="row isnew"><div class="t">Процесор <span class="new">нове</span><div class="s">10 ядер · 6 продуктивних</div></div><span class="badge b-ok">спокійно</span><div class="bar"><i style="width:23%;background:var(--grn)"></i></div><span class="v">23%</span></div>
+  <div class="row"><div class="t">Памʼять<div class="s">19,8 з 24 ГБ</div></div><span class="badge b-wa">жовтий</span><div class="bar"><i style="width:82%;background:var(--yel)"></i></div><span class="v">82%</span></div>
+  <div class="row"><div class="t">Своп на диску<div class="s">8,2 з 9 ГБ</div></div><span class="badge b-re">росте</span><div class="bar"><i style="width:91%;background:var(--red)"></i></div><span class="v">91%</span></div>
+ </div>
+ <p class="note">«Смужки / Графік» — перемикач вигляду секції, на всю ширину, у самому верху. «Графік» показує ті самі три лінії за останню годину.</p>
+
+ <h2>Найбільше їдять</h2>
+ <div class="card">
+  <div class="seghead isnew"><div class="seg"><span class="on">Памʼять</span><span>Процесор</span></div></div>
+  <div class="row"><div class="t">Claude<div class="s">12 процесів</div></div><div class="vals"><span class="badge b-wa">росте</span><span class="v">21,3 ГБ</span><span class="v dim" style="color:#7fb0ff">34%</span></div></div>
+  <div class="row"><div class="t">Google Chrome<div class="s">42 процеси</div></div><div class="vals"><span class="v">3,1 ГБ</span><span class="v dim" style="color:#7fb0ff">8%</span></div></div>
+  <div class="row"><div class="t">node<div class="s">38 процесів · ~/.nvm/…/bin/node</div></div><div class="vals"><span class="v">2,4 ГБ</span><span class="v dim" style="color:#7fb0ff">12%</span></div></div>
+  <div class="row"><div class="t">WebStorm<div class="s">3 процеси</div></div><div class="vals"><span class="v">2,2 ГБ</span><span class="v dim" style="color:#7fb0ff">5%</span></div></div>
+  <div class="row isnew"><div class="t">Усі програми<div class="s">143 програми · система · решта</div></div><span class="chev">›</span></div>
+ </div>
+ <p class="note">Біля кожної програми два числа: памʼять і процесор. Сортування — тим, що вибрано вгорі секції. «Стабільно / росте» — бейдж біля числа, не текст. Шлях — коротко, обрізаний посередині.</p>
+</div>
+
+<!-- 3. Programs (task manager) -->
+<div>
+ <div class="ttl">Ресурси · Програми</div>
+ <h1>Ресурси</h1>
+ <div class="tabs"><span>Огляд</span><span class="on">Програми</span><span>Історія</span><span>Налаштування</span></div>
+ <div class="search isnew"><div class="f">Пошук програми</div><div class="x">Лише мої ▾</div></div>
+ <div class="card isnew">
+  <div class="colh"><span class="t">Програма</span><span class="c on">Памʼять ↓</span><span class="c">ЦП</span></div>
+  <div class="row"><div class="t">Claude<div class="s">12 процесів · 3 год</div></div><div class="vals"><span class="badge b-wa">росте</span><span class="v">21,3 ГБ</span><span class="v dim">34%</span><span class="chev">›</span></div></div>
+  <div class="row"><div class="t">Google Chrome<div class="s">42 процеси · 2 дні</div></div><div class="vals"><span class="v">3,1 ГБ</span><span class="v dim">8%</span><span class="chev">›</span></div></div>
+  <div class="row"><div class="t">node<div class="s">38 процесів</div></div><div class="vals"><span class="v">2,4 ГБ</span><span class="v dim">12%</span><span class="chev">›</span></div></div>
+  <div class="row"><div class="t">WebStorm<div class="s">3 процеси</div></div><div class="vals"><span class="v">2,2 ГБ</span><span class="v dim">5%</span><span class="chev">›</span></div></div>
+  <div class="row"><div class="t">Telegram<div class="s">1 процес</div></div><div class="vals"><span class="v">0,6 ГБ</span><span class="v dim">1%</span><span class="chev">›</span></div></div>
+  <div class="row"><div class="t" style="color:var(--mut)">… ще 136</div></div>
+  <div class="row"><div class="t">Система<div class="s">Привʼязана й стиснена памʼять, ядро</div></div><div class="vals"><span class="v">5,9 ГБ</span><span class="v dim">4%</span><span class="chev">›</span></div></div>
+ </div>
+ <p class="note">Як диспетчер задач: увесь список, пошук, фільтр, сортування натиском на заголовок колонки. Кожна програма відкриває свою сторінку. «Система» відкриває розбивку: привʼязана, стиснена, ядро. «Решта» зникає: на цій сторінці видно всі програми.</p>
+</div>
+
+<!-- 4. App page -->
+<div>
+ <div class="ttl">Ресурси · Програми › Claude</div>
+ <h1>Claude</h1>
+ <h2>Зараз</h2>
+ <div class="card">
+  <div class="row"><div class="t">Памʼять</div><span class="badge b-wa">росте</span><span class="v">21,3 ГБ</span></div>
+  <div class="row isnew"><div class="t">Процесор <span class="new">нове</span><div class="s">Середнє за хвилину</div></div><span class="v">34%</span></div>
+  <div class="row"><div class="t">Процеси</div><span class="v">12</span><span class="chev">›</span></div>
+  <div class="row"><div class="t">Працює</div><span class="v">3 год</span></div>
+ </div>
+ <h2>Статистика</h2>
+ <div class="card">
+  <div class="seghead isnew"><div class="seg"><span class="on">Памʼять</span><span>Процесор</span></div></div>
+  <div class="chart"><svg viewBox="0 0 360 100" preserveAspectRatio="none"><polyline fill="none" stroke="#ff9f2e" stroke-width="2" points="0,90 40,84 80,80 120,72 160,66 200,58 240,46 280,38 320,30 360,22"/></svg></div>
+ </div>
+ <p class="note">Сторінка програми та сама, що зараз, плюс рядок «Процесор» і перемикач графіка «Памʼять / Процесор».</p>
+</div>
+
+<!-- 5. Panel -->
+<div>
+ <div class="panel">
+  <b>Легенда</b>
+  <div class="lg"><i style="outline:2px solid var(--new);outline-offset:-2px"></i>нове</div>
+  <div class="lg"><i style="outline:2px dashed var(--mv);outline-offset:-2px"></i>перейменовано або переїжджає</div>
+  <div class="lg"><span class="gone">так</span>&nbsp;зникає</div>
+ </div>
+ <div class="panel">
+  <b>Правило.</b> Одна сторінка на тему «на що йдуть ресурси Мака»: те, що бачимо зараз, — Огляд; повний список — своя сторінка, бо кожен пункт має свою сторінку.
+ </div>
+ <div class="panel">
+  <b>Звідки процесор.</b> Воркер уже раз за прохід питає систему про кожен процес. Та сама відповідь містить і час на процесорі. Відсоток — різниця двох замірів, ділена на час між ними. Новий запит не потрібен, новий дозвіл теж.
+ </div>
+ <div class="panel">
+  <b>Вирішено раніше</b>
+  <ul><li>«Смужки / Графік» у «Зараз» — вирішено, ще не зроблено; тут на своєму місці.</li><li>Бейдж «росте», короткий шлях — правки, які вже в роботі.</li></ul>
+ </div>
+ <div class="panel">
+  <b>Не впевнений</b>
+  <ul>
+   <li>Внутрішній ідентифікатор модуля лишити «memory» чи міняти на «resources»? Зміна тягне перенос статистики. Пропоную лишити, міняється лише назва.</li>
+   <li>Процесор — середнє за хвилину, як зараз міряє воркер. Частіше — більше роботи воркера.</li>
+   <li>Попередження в Telegram про процесор (програма довго їсть понад N%) — зараз чи пізніше?</li>
+   <li>Фільтр «Лише мої» (без системних служб) — потрібен?</li>
+   <li>Цифри — заглушки.</li>
+  </ul>
+ </div>
+</div>
+
+</div></body></html>
