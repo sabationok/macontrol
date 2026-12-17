@@ -8,7 +8,7 @@ interface ViewSwitchProps {
   onChange: (value: string) => void;
   /** Пункт із крапкою-міткою. */
   marked?: string;
-  /** `panel`: перемикач на всю ширину, вміст кожного пункту — клітинки під лінією. `page`: перемикач по підписах, по центру. */
+  /** `panel`: перемикач на всю ширину на фоні сторінки (лише доріжка сегментів), вміст активного пункту — в картці під ним. `page`: перемикач по підписах, по центру. */
   layout: 'panel' | 'page';
   sticky?: boolean;
   /** Підпис зліва від перемикача (лише `page`): рядок фільтра. */
@@ -19,7 +19,7 @@ interface ViewSwitchProps {
 
 /**
  * @ui ViewSwitch
- * @spec Перемикач режимів сторінки і вміст активного пункту під ним, без власного тла (лише доріжка сегментів).
+ * @spec Перемикач режимів сторінки і вміст активного пункту під ним, без тла навколо перемикача (лише доріжка сегментів).
  * До п’яти пунктів — сегменти, більше — Select. Розкладки: `panel` (на всю ширину, клітинки після лінії) і `page` (по підписах, по центру).
  * @keywords tabs, view switch, segmented, select, перемикач
  */
@@ -39,21 +39,27 @@ export function ViewSwitch({ options, value, onChange, marked, layout, sticky, l
       createElement('div', { key: value, 'data-stagger': '', style: { display: 'contents' } }, children(value)),
     );
   }
+  // `panel`: доріжка сегментів на фоні сторінки (без картки, рамки й лінії), під нею — картка з активним пунктом.
+  // Усі пункти лежать в одній клітинці сітки (висота — найбільша), видно активний.
   return createElement(
     'div',
     { className: 'u-tabs-node' },
     createElement('div', { className: 'u-tabs-node-head', style: { position: sticky ? 'sticky' : undefined } }, control),
     createElement(
       'div',
-      { className: 'u-tabs-node-body' },
-      options.map((option) => {
-        const active = option.value === value;
-        return createElement(
-          'div',
-          { key: option.value, className: 'u-tabs-node-panel', 'data-active': active ? 'true' : undefined, inert: !active, 'aria-hidden': !active },
-          Children.toArray(children(option.value)).map((child, index) => createElement('div', { key: index, className: 'u-tabs-node-cell' }, child)),
-        );
-      }),
+      { className: 'u-panel u-tabs-node-card' },
+      createElement(
+        'div',
+        { className: 'u-tabs-node-body' },
+        options.map((option) => {
+          const active = option.value === value;
+          return createElement(
+            'div',
+            { key: option.value, className: 'u-tabs-node-panel', 'data-active': active ? 'true' : undefined, inert: !active, 'aria-hidden': !active },
+            Children.toArray(children(option.value)).map((child, index) => createElement('div', { key: index, className: 'u-tabs-node-cell' }, child)),
+          );
+        }),
+      ),
     ),
   );
 }

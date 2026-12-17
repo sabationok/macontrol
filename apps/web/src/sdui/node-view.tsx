@@ -1,4 +1,5 @@
 'use client';
+import { isOwnBlock, splitSectionBlocks } from './section-blocks';
 import { ViewSwitch } from '../ui-shim/ViewSwitch';
 import qrcode from 'qrcode-generator';
 import { isLinkHref, isShown, mergeItem, readStatePath, resolveNodeProps } from '@macontrol/contracts';
@@ -351,28 +352,20 @@ function useSectionLocked(node: UiSection): boolean {
   return useStateSelector((state) => (when ? readStatePath(state, when.path) !== undefined && isShown(state, when) : false));
 }
 
-/** Вузли-списки (`items`, `list`, `masterDetail`) — власний блок (ListLayout), без панелі секції. */
-const LIST_NODE_TYPES: ReadonlySet<string> = new Set(['items', 'list', 'masterDetail']);
-
-/** Секція складає блоки: список — окремий блок, суміжні решта діти ділять одну панель. */
+/** Секція складає блоки (`splitSectionBlocks`): список і перемикач — окремі блоки, суміжні решта діти ділять одну панель. */
 function SectionBlocks({ nodes }: { nodes: UiNode[] }) {
-  if (!nodes.some((child) => LIST_NODE_TYPES.has(child.type))) {
+  const blocks = splitSectionBlocks(nodes);
+  if (blocks.length === 1 && !isOwnBlock(blocks[0]![0]!)) {
     return (
       <div className="u-panel">
         <SectionChildren nodes={nodes} />
       </div>
     );
   }
-  const blocks: UiNode[][] = [];
-  for (const child of nodes) {
-    const last = blocks[blocks.length - 1];
-    if (last && !LIST_NODE_TYPES.has(child.type) && !LIST_NODE_TYPES.has(last[0]!.type)) last.push(child);
-    else blocks.push([child]);
-  }
   return (
     <div className="u-section-blocks">
       {blocks.map((block) =>
-        LIST_NODE_TYPES.has(block[0]!.type) ? (
+        isOwnBlock(block[0]!) ? (
           <NodeView key={block[0]!.id} node={block[0]!} />
         ) : (
           <div key={block[0]!.id} className="u-panel">
