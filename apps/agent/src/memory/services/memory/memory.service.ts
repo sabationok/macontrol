@@ -16,7 +16,7 @@ import { MEMORY_REPORT_INTERVAL_MS, StatGranularity, type MemoryFastReport, type
 import { MEMORY_DATA, memoryDataSource, type MemoryDataName, MEMORY_APP_REST_SERIES, MEMORY_APP_STAT_NS, MEMORY_APP_STATS_TTL_MS, MEMORY_EVENTS_KEEP_DAYS, MEMORY_EVENTS_SHOWN, MEMORY_GROUP_STAT_NS, MEMORY_MODULE, MEMORY_OTHERS_TITLE, MEMORY_QUIT_GRACE_SECONDS, MEMORY_ROW_STAT_NS, MEMORY_STALE_MS, MEMORY_TOTAL_SERIES, MEMORY_TOTAL_STAT_NS, MEMORY_TRACK_MIN_BYTES, MEMORY_TREND_WINDOW_MS, memoryGroupSeriesKey, memoryRowSeriesKey } from '../../constants/memory';
 import { MEMORY_NOTIFICATION, type MemoryNotificationType } from '../../constants/memory-notifications';
 import { MEMORY_ALERT_DISABLED, MEMORY_SETTING, MEMORY_SETTINGS } from '../../constants/memory-settings';
-import { memoryAppStats, memoryGroupStats, memoryTotalStats } from '../../helpers/memory-app-stats';
+import { memoryAppCpuStats, memoryAppStats, memoryGroupStats, memoryTotalStats } from '../../helpers/memory-app-stats';
 import { CreateMemoryEventDto } from '../../dto/create-memory-event.dto';
 import { appTrend, type AppPoint } from '../../helpers/app-trend';
 import { formatGb } from '../../helpers/format-gb';
@@ -70,6 +70,7 @@ export class MemoryService implements OnModuleInit, OnModuleDestroy {
   private _totalStats: { at: number; periods: UiChartPeriod[] } | null = null;
   private readonly _groupStats = new Map<string, { at: number; periods: UiChartPeriod[] }>();
   private readonly _appStats = new Map<string, { at: number; periods: UiChartPeriod[] }>();
+  private readonly _appCpuStats = new Map<string, { at: number; periods: UiChartPeriod[] }>();
   private readonly _rowTrends = new Map<string, { at: number; trend: MemoryRowTrend | null }>();
 
   constructor(
@@ -152,6 +153,15 @@ export class MemoryService implements OnModuleInit, OnModuleDestroy {
     if (cached && now - cached.at < MEMORY_APP_STATS_TTL_MS) return cached.periods;
     const periods = memoryAppStats(this._stats, key, new Date(now));
     this._appStats.set(key, { at: now, periods });
+    return periods;
+  }
+
+  /** Графік процесора програми за періоди; той самий TTL. */
+  appCpuStats(key: string, now = Date.now()): UiChartPeriod[] {
+    const cached = this._appCpuStats.get(key);
+    if (cached && now - cached.at < MEMORY_APP_STATS_TTL_MS) return cached.periods;
+    const periods = memoryAppCpuStats(this._stats, key, new Date(now));
+    this._appCpuStats.set(key, { at: now, periods });
     return periods;
   }
 
@@ -267,14 +277,19 @@ export class MemoryService implements OnModuleInit, OnModuleDestroy {
       if (at.getTime() - cached.at >= MEMORY_APP_STATS_TTL_MS) this._rowTrends.delete(key);
     }
     // Ті самі кеші графіків програм і груп: протухлі записи не копляться, поки список довгий.
-    for (const cache of [this._appStats, this._groupStats]) {
+    for (const cache of [this._appStats, this._appCpuStats, this._groupStats]) {
       for (const [key, cached] of cache) if (at.getTime() - cached.at >= MEMORY_APP_STATS_TTL_MS) cache.delete(key);
     }
     let restBytes = 0;
+    let restCpu: number | null = null;
     for (const app of sample.top) {
       // Дрібні програми не мають серій: їх сума — одна серія `rest`, щоб довгий список не роздував історію.
-      if (app.bytes >= MEMORY_TRACK_MIN_BYTES) this._stats.recordGaugeSample({ namespace: MEMORY_APP_STAT_NS, seriesKey: app.key, at, values: { bytes: app.bytes } });
-      else restBytes += app.bytes;
+      // Процесор пишемо полем `cpu` тієї ж серії, що й памʼять, лише коли воркер його прислав (повний скан).
+      if (app.bytes >= MEMORY_TRACK_MIN_BYTES) this._stats.recordGaugeSample({ namespace: MEMORY_APP_STAT_NS, seriesKey: app.key, at, values: { bytes: app.bytes, ...(app.cpu !== null ? { cpu: app.cpu } : {}) } });
+      else {
+        restBytes += app.bytes;
+        if (app.cpu !== null) restCpu = (restCpu ?? 0) + app.cpu;
+      }
       for (const group of app.groups) {
         if (group.title === MEMORY_OTHERS_TITLE) continue;
         this._stats.recordGaugeSample({ namespace: MEMORY_GROUP_STAT_NS, seriesKey: memoryGroupSeriesKey(app.key, group.key), at, values: { bytes: group.bytes } });
@@ -283,7 +298,7 @@ export class MemoryService implements OnModuleInit, OnModuleDestroy {
         }
       }
     }
-    if (restBytes > 0) this._stats.recordGaugeSample({ namespace: MEMORY_APP_STAT_NS, seriesKey: MEMORY_APP_REST_SERIES, at, values: { bytes: restBytes } });
+    if (restBytes > 0) this._stats.recordGaugeSample({ namespace: MEMORY_APP_STAT_NS, seriesKey: MEMORY_APP_REST_SERIES, at, values: { bytes: restBytes, ...(restCpu !== null ? { cpu: restCpu } : {}) } });
     this._evaluate(sample);
     this._setSample(sample);
   }

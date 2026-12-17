@@ -1,6 +1,7 @@
 import type { UiDataQuery, UiItemEntry } from '@macontrol/contracts';
 import { memoryAppBadge, memoryAppDetail, memoryBars, memoryCpuBar, memoryDonut, memoryEventItems, memoryGroupDetail, memoryNotice } from './memory-view';
 import type { MemoryRowTrendLookup } from './memory-group-view';
+import { formatCpu } from './format-cpu';
 import { formatGb } from './format-gb';
 import { memoryTopLive, type MemoryTopLive, type MemoryTopFilter } from './memory-top';
 import type { MemoryClosePolicy, MemoryView } from '../types/memory-view.types';
@@ -75,22 +76,24 @@ export function memoryOverviewParts({ view, close, filter, totalStats }: MemoryO
 }
 
 function summaryParts(detail: Record<string, unknown>): MemoryParts {
-  const tile = detail.tile as { bytes: string; processes: string; uptime: string };
+  const tile = detail.tile as { bytes: string; processes: string; uptime: string; cpu?: string };
   return {
     'tile.bytes': () => ({ value: tile.bytes }),
     'tile.processes': () => ({ value: tile.processes }),
     'tile.uptime': () => ({ value: tile.uptime }),
+    ...(tile.cpu !== undefined ? { 'tile.cpu': () => ({ value: tile.cpu }) } : {}),
   };
 }
 
 /** `memory.app` `{ key, part }`: плитки, графік, процеси групами списком і колом. Програми немає в замірі — `null`. */
-export function memoryAppParts(view: MemoryView, query: UiDataQuery, now: number, stats: (key: string, now: number) => unknown): MemoryParts | null {
+export function memoryAppParts(view: MemoryView, query: UiDataQuery, now: number, stats: (key: string, now: number) => unknown, cpuStats: (key: string, now: number) => unknown): MemoryParts | null {
   const app = view.sample?.top.find((candidate) => candidate.key === str(query.key));
   if (!app) return null;
   const detail = memoryAppDetail(app, view.sample?.totalBytes ?? 0, now);
   return {
     ...summaryParts(detail),
     stats: () => ({ periods: stats(app.key, now) }),
+    'stats.cpu': () => ({ periods: cpuStats(app.key, now) }),
     'groups.footer': () => ({ footer: detail.footer }),
     'groups.list': () => ({ items: detail.groups }),
     'groups.donut': () => ({ slices: detail.slices, center: detail.total, caption: detail.totalHint }),

@@ -8,6 +8,7 @@ import type { MemoryApp, MemoryPressure } from '../types/memory-sample.types';
 import type { MemoryView } from '../types/memory-view.types';
 import type { AppTrend } from './app-trend';
 import { dayTimeLabel } from './day-time-label';
+import { formatCpu } from './format-cpu';
 import { formatGb, formatGbOf, toGb } from './format-gb';
 import { PRESSURE_LABEL } from './pressure';
 import { pluralUk } from './plural-uk';
@@ -100,7 +101,7 @@ export function memoryAppDetail(app: MemoryApp, totalBytes: number, now: number)
     title: app.title,
     footer: app.title === 'node' ? 'node, bun і deno — за проєктом: папкою, з якої запущено процес.' : 'Процеси з однією назвою — разом.',
     // Плитки сторінки програми: число без одиниці (одиниця — у шапці плитки).
-    tile: memorySummaryTile(app.bytes, app.processes, memoryAppUptimeHours(app, now)),
+    tile: { ...memorySummaryTile(app.bytes, app.processes, memoryAppUptimeHours(app, now)), cpu: formatCpu(app.cpu) },
     total: formatGb(app.bytes),
     totalHint: `${app.processes} ${pluralUk(app.processes, PROCESS_FORMS)}`,
     groups: app.groups.map((group, index) => ({

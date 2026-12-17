@@ -1,6 +1,7 @@
 import { StatGranularity, type UiChartPeriod } from '@macontrol/contracts';
 import { chartPeriodView } from '../../stats/helpers/chart-period-view';
 import { gaugeChartPoints, statPeriodStart, type StatsService } from '../../stats';
+import { formatCpu } from './format-cpu';
 import { MEMORY_APP_STAT_NS, MEMORY_GROUP_STAT_NS, MEMORY_TOTAL_SERIES, MEMORY_TOTAL_STAT_NS, memoryGroupSeriesKey } from '../constants/memory';
 
 const GB = 1024 ** 3;
@@ -25,26 +26,40 @@ export function memoryAppStats(stats: StatsService, key: string, now = new Date(
   return memoryStats(stats, MEMORY_APP_STAT_NS, key, now);
 }
 
+/** Процесор програми: заміри `cpu` тієї ж серії, що й памʼять, % одного ядра; стрибок — на 25 п. п. вище за попередній. */
+export function memoryAppCpuStats(stats: StatsService, key: string, now = new Date()): UiChartPeriod[] {
+  return memoryStats(stats, MEMORY_APP_STAT_NS, key, now, { field: 'cpu', scale: 1, format: formatCpu, minJump: 25 });
+}
+
 export function memoryGroupStats(stats: StatsService, appKey: string, groupKey: string, now = new Date()): UiChartPeriod[] {
   return memoryStats(stats, MEMORY_GROUP_STAT_NS, memoryGroupSeriesKey(appKey, groupKey), now);
 }
 
 /** Уся памʼять Мака: заміри `used` серії `memory.total` за ті самі три періоди, ГБ. */
 export function memoryTotalStats(stats: StatsService, now = new Date()): UiChartPeriod[] {
-  return memoryStats(stats, MEMORY_TOTAL_STAT_NS, MEMORY_TOTAL_SERIES, now, 'used');
+  return memoryStats(stats, MEMORY_TOTAL_STAT_NS, MEMORY_TOTAL_SERIES, now, { field: 'used' });
 }
 
-function memoryStats(stats: StatsService, namespace: string, seriesKey: string, now: Date, field = 'bytes'): UiChartPeriod[] {
+interface MemoryStatsShape {
+  field?: string;
+  /** Множник заміру: байти → ГБ за замовчуванням. */
+  scale?: number;
+  format?: (value: number) => string;
+  minJump?: number;
+}
+
+function memoryStats(stats: StatsService, namespace: string, seriesKey: string, now: Date, shape: MemoryStatsShape = {}): UiChartPeriod[] {
+  const { field = 'bytes', scale = 1 / GB, format = formatGbValue, minJump = 1 } = shape;
   return PERIODS.map((period) => {
     const current = statPeriodStart(now, period.granularity);
     const bucket = period.granularity === StatGranularity.MINUTE ? MIN : period.granularity === StatGranularity.HOUR ? HOUR : DAY;
     const from = new Date(current.getTime() - period.span + bucket);
     const timeline = stats.timeline({ namespace, seriesKey, granularity: period.granularity, from, to: new Date(current.getTime() + bucket) });
-    const points = gaugeChartPoints(timeline, field, 1 / GB);
+    const points = gaugeChartPoints(timeline, field, scale);
     const view = chartPeriodView(points, {
       unit: period.unit,
-      format: formatGbValue,
-      spike: { ratio: 1.5, minJump: 1 },
+      format,
+      spike: { ratio: 1.5, minJump },
       per: period.per,
       averageLabel: 'Середнє',
       empty: 'За цей період ще немає замірів',

@@ -68,7 +68,7 @@ export class MemoryMacModule implements MacModule {
       name: MEMORY_DATA.app,
       scope: 'all',
       build: (query) => {
-        const parts = memoryAppParts(this._memory.view(), query, Date.now(), (key, now) => this._memory.appStats(key, now));
+        const parts = memoryAppParts(this._memory.view(), query, Date.now(), (key, now) => this._memory.appStats(key, now), (key, now) => this._memory.appCpuStats(key, now));
         return parts ? memoryPart(parts, query) : null;
       },
     },

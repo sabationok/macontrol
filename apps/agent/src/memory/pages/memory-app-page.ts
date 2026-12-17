@@ -9,7 +9,7 @@ export const MEMORY_APP_DICT = (key: string) => `app.${key}`;
 export const memoryData = (name: MemoryDataName, part: string): UiDataSpec => ({ source: memoryDataSource(name), query: { part } });
 
 /** Плитки й графік «Зараз» сторінки програми або групи: однакові, різниться лише джерело. */
-export function memorySummaryNodes(source: MemoryDataName, actions?: string): UiNode[] {
+export function memorySummaryNodes(source: MemoryDataName, actions?: string, withCpu = false): UiNode[] {
   return [
     {
       id: 'now',
@@ -20,6 +20,7 @@ export function memorySummaryNodes(source: MemoryDataName, actions?: string): Ui
       children: [
         { id: 'total', type: 'row', label: 'Займає', unit: 'ГБ', data: memoryData(source, 'tile.bytes') },
         { id: 'processes', type: 'row', label: 'Процеси', data: memoryData(source, 'tile.processes') },
+        ...(withCpu ? [{ id: 'cpu', type: 'row' as const, label: 'Процесор', data: memoryData(source, 'tile.cpu') }] : []),
         { id: 'uptime', type: 'row', label: 'Працює', unit: 'год', data: memoryData(source, 'tile.uptime') },
       ],
     },
@@ -35,6 +36,26 @@ export function memorySummaryNodes(source: MemoryDataName, actions?: string): Ui
       data: memoryData(source, 'stats'),
     },
   ];
+}
+
+/** Статистика програми: чистий клієнтський перемикач «Памʼять» | «Процесор» (без `setting`), два графіки з тими самими періодами. Перемикач — перший у блоці. */
+function memoryAppStatsSection(): UiNode {
+  return {
+    id: 'stats.section',
+    type: 'section',
+    title: 'Статистика',
+    children: [
+      {
+        id: 'stats.view',
+        type: 'tabs',
+        value: 'memory',
+        tabs: [
+          { id: 'memory', label: 'Памʼять', children: [{ id: 'stats', type: 'chart', title: 'Памʼять', unit: 'minute', points: [], format: 'number', tone: 'yellow', data: memoryData('app', 'stats') }] },
+          { id: 'cpu', label: 'Процесор', children: [{ id: 'stats.cpu', type: 'chart', title: 'Процесор', unit: 'minute', points: [], format: 'percent', tone: 'accent', data: memoryData('app', 'stats.cpu') }] },
+        ],
+      },
+    ],
+  };
 }
 
 /**
@@ -57,7 +78,8 @@ export function buildMemoryAppPage(): UiPage {
     filter: { key: '{key}' },
     bind: defineProps<UiPageInfo>({ title: 'memory.view.names.{key}.title' }),
     children: [
-      ...memorySummaryNodes(MEMORY_DATA.app, `${MEMORY_MODULE}.${MEMORY_APP_DICT('{key}')}`),
+      ...memorySummaryNodes(MEMORY_DATA.app, `${MEMORY_MODULE}.${MEMORY_APP_DICT('{key}')}`, true).filter((node) => node.id !== 'stats'),
+      memoryAppStatsSection(),
       {
         id: 'groups',
         type: 'section',
