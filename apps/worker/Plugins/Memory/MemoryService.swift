@@ -8,6 +8,14 @@ final class MemoryService {
     /// Для скількох перших програм (за памʼяттю) звіт містить процеси групами; решта — лише підсумок.
     private let groupedCount = 20
     private var watched: [String: [ProcessGroups.Member]] = [:]
+    /// Час процесора (нс) і момент заміру (uptime, нс) кожного pid з попереднього повного скану: з нього рахуємо `cpu`.
+    private var previousCpu: [pid_t: (ns: UInt64, at: UInt64)] = [:]
+    /// `ri_user_time` / `ri_system_time` — у тіках `mach_absolute_time`, не в наносекундах.
+    private static let timebase: mach_timebase_info_data_t = {
+        var info = mach_timebase_info_data_t()
+        mach_timebase_info(&info)
+        return info
+    }()
 
     func totals() -> [String: Any] {
         let pageSize = UInt64(vm_kernel_page_size)
@@ -81,6 +89,7 @@ final class MemoryService {
     private struct AppUsage {
         let owner: ProcessCatalog.Owner
         var bytes: UInt64
+        var cpu: Double?
         var members: [ProcessGroups.Member]
     }
 
@@ -94,13 +103,15 @@ final class MemoryService {
             return (key, members)
         })
         let summaries = apps.map { app in
-            [
+            var summary: [String: Any] = [
                 "title": app.owner.title,
                 "bundlePath": app.owner.bundlePath as Any? ?? NSNull(),
                 "path": appPath(app) as Any? ?? NSNull(),
                 "bytes": app.bytes,
                 "processes": app.members.count,
-            ] as [String: Any]
+            ]
+            if let cpu = app.cpu { summary["cpu"] = cpu }
+            return summary
         }
         let rows = zip(apps, summaries).enumerated().map { index, pair in
             var row = pair.1
@@ -127,24 +138,46 @@ final class MemoryService {
         }
     }
 
-    /// Програми за сумою памʼяті своїх процесів. Чужі процеси пропускаємо.
+    /// Програми за сумою памʼяті своїх процесів. Чужі процеси пропускаємо. Той самий виклик rusage дає і час
+    /// процесора: `cpu` — % одного ядра від попереднього повного скану (може бути більше 100); перший скан pid його не має.
     private func scan() -> [AppUsage] {
+        let now = DispatchTime.now().uptimeNanoseconds
+        var seen: [pid_t: (ns: UInt64, at: UInt64)] = [:]
         var byOwner: [ProcessCatalog.Owner: AppUsage] = [:]
         for pid in ProcessCatalog.pids() {
-            guard let bytes = footprint(pid), bytes > 0, let path = ProcessCatalog.executablePath(pid), let owner = ProcessCatalog.owner(ofPath: path) else { continue }
-            var usage = byOwner[owner] ?? AppUsage(owner: owner, bytes: 0, members: [])
-            usage.bytes += bytes
-            usage.members.append(ProcessGroups.Member(pid: pid, bytes: bytes, executable: path))
-            byOwner[owner] = usage
+            guard let usage = rusage(pid), usage.bytes > 0, let path = ProcessCatalog.executablePath(pid), let owner = ProcessCatalog.owner(ofPath: path) else { continue }
+            seen[pid] = (usage.cpuNs, now)
+            var cpu: Double?
+            if let before = previousCpu[pid], now > before.at, usage.cpuNs >= before.ns {
+                cpu = Double(usage.cpuNs - before.ns) / Double(now - before.at) * 100
+            }
+            var app = byOwner[owner] ?? AppUsage(owner: owner, bytes: 0, cpu: nil, members: [])
+            app.bytes += usage.bytes
+            if let cpu { app.cpu = (app.cpu ?? 0) + cpu }
+            app.members.append(ProcessGroups.Member(pid: pid, bytes: usage.bytes, executable: path, cpu: cpu))
+            byOwner[owner] = app
         }
-        return byOwner.values.sorted { $0.bytes > $1.bytes }
+        previousCpu = seen
+        return byOwner.values.map { app in
+            var app = app
+            app.cpu = app.cpu.map(Self.round1)
+            return app
+        }.sorted { $0.bytes > $1.bytes }
     }
 
-    private func footprint(_ pid: pid_t) -> UInt64? {
+    static func round1(_ value: Double) -> Double { (value * 10).rounded() / 10 }
+
+    private func rusage(_ pid: pid_t) -> (bytes: UInt64, cpuNs: UInt64)? {
         var info = rusage_info_v4()
         let result = withUnsafeMutablePointer(to: &info) {
             $0.withMemoryRebound(to: rusage_info_t?.self, capacity: 1) { proc_pid_rusage(pid, RUSAGE_INFO_V4, $0) }
         }
-        return result == 0 ? info.ri_phys_footprint : nil
+        guard result == 0 else { return nil }
+        let ticks = info.ri_user_time &+ info.ri_system_time
+        let tb = Self.timebase
+        let denom = UInt64(max(tb.denom, 1)), numer = UInt64(tb.numer)
+        return (info.ri_phys_footprint, (ticks / denom) * numer + (ticks % denom) * numer / denom)
     }
+
+    private func footprint(_ pid: pid_t) -> UInt64? { rusage(pid)?.bytes }
 }

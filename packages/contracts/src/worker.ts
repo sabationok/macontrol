@@ -431,6 +431,11 @@ export interface MemoryReportApp {
   bytes: number;
   processes: number;
   /**
+   * % одного ядра від попереднього повного скану, як у Моніторі активності (може бути більше 100). Немає на першому
+   * скані та у старих воркерів.
+   */
+  cpu?: number | null;
+  /**
    * Процеси програми групами, за спаданням `bytes`, не більше 8 і «Інші». node / bun / deno — за проєктом (робоча папка
    * → корінь репозиторію, «Без проєкту»), решта — за назвою виконуваного файлу. Старий воркер полів не шле.
    */
@@ -442,6 +447,11 @@ export interface MemoryReportGroup {
   title: string;
   bytes: number;
   processes: number;
+  /**
+   * % одного ядра від попереднього повного скану, як у Моніторі активності (може бути більше 100). Немає на першому
+   * скані та у старих воркерів.
+   */
+  cpu?: number | null;
   /** Найбільший процес групи: для node — скрипт («next», «nest»), для решти — назва файлу. */
   largest?: { title: string; bytes: number };
   /** Найбільші процеси групи (до 40), за спаданням `bytes`. Воркер до 0.9 не шле. */
@@ -460,6 +470,11 @@ export interface MemoryReportProcess {
   /** Папка відносно кореня проєкту (`apps/api`, `.`); лише для node / bun / deno у проєкті. */
   folder?: string;
   bytes: number;
+  /**
+   * % одного ядра від попереднього повного скану, як у Моніторі активності (може бути більше 100). Немає на першому
+   * скані та у старих воркерів.
+   */
+  cpu?: number | null;
   /** Unix-час старту, секунди. */
   startedAt?: number;
 }
@@ -541,16 +556,6 @@ export interface TrafficSocketSample {
 /** Як часто воркер шле `cpu`. Відсоток рахується між двома замірами, тож перший звіт — через цей проміжок. */
 export const CPU_REPORT_INTERVAL_MS = 10_000;
 
-/** Програма (усе з одного `.app`) або процес поза програмами за часом процесора. */
-export interface CpuReportApp {
-  title: string;
-  /** Шлях до зовнішнього `.app`; null — процес поза програмою. */
-  bundlePath: string | null;
-  /** % одного ядра за проміжок, як у Моніторі активності (може бути більше 100). */
-  cpu: number;
-  processes: number;
-}
-
 /** Частини MaControl, % одного ядра. Аппка — процеси Mac-аппки, крім сервера й воркера в її бандлі. */
 export interface CpuReportMacontrol {
   server: number;
@@ -564,6 +569,4 @@ export interface CpuReport {
   total: number;
   cores: number;
   macontrol: CpuReportMacontrol;
-  /** Найбільші за `cpu`, за спаданням, не більше 10. */
-  apps: CpuReportApp[];
 }

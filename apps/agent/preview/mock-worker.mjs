@@ -90,19 +90,34 @@ const TAIL_APPS = [
   ['fseventsd', '/System/Library/CoreServices/fseventsd', 6],
 ].map(([title, path, mb]) => ({ title, bundlePath: null, path, base: mb / 1024, processes: 1 }));
 
+/** % одного ядра програми: повільна хвиля навколо бази, як у Моніторі активності (може бути більше 100). */
+function appCpu(base, i, t) {
+  return Math.max(0, Math.round((base * 8 + 6 * Math.sin((t + i * 11) / 20)) * 10) / 10);
+}
+
 function memoryReport(t) {
   const sampledAt = new Date().toISOString();
   const apps = [...APPS, ...TAIL_APPS].map((app, i) => {
     const bytes = Math.round((app.base + (app.base > 0.2 ? 0.15 : 0.002) * Math.sin(t / (90 + i * 17))) * GB);
+    const cpu = appCpu(app.base, i, t);
+    const main = Math.round(cpu * 0.7 * 10) / 10;
     return {
       title: app.title,
       bundlePath: app.bundlePath,
       path: app.path,
       bytes,
       processes: app.processes,
+      cpu,
       ...(i >= APPS.length ? {} : { groups: [
-        { title: app.title, bytes: Math.round(bytes * 0.7), processes: Math.ceil(app.processes / 2), largest: { title: app.title, bytes: Math.round(bytes * 0.4) } },
-        { title: 'Helper', bytes: Math.round(bytes * 0.3), processes: Math.floor(app.processes / 2) },
+        {
+          title: app.title, bytes: Math.round(bytes * 0.7), processes: Math.ceil(app.processes / 2), cpu: main,
+          largest: { title: app.title, bytes: Math.round(bytes * 0.4) },
+          members: [{ name: app.title, args: '', bytes: Math.round(bytes * 0.4), cpu: main }],
+        },
+        {
+          title: 'Helper', bytes: Math.round(bytes * 0.3), processes: Math.floor(app.processes / 2), cpu: Math.round((cpu - main) * 10) / 10,
+          members: [{ name: `${app.title} Helper`, args: '', bytes: Math.round(bytes * 0.3), cpu: Math.round((cpu - main) * 10) / 10 }],
+        },
       ] }),
     };
   }).sort((a, b) => b.bytes - a.bytes);
@@ -140,8 +155,7 @@ function trafficReport() {
 }
 
 function cpuReport(t) {
-  const apps = APPS.map((app, i) => ({ title: app.title, bundlePath: app.bundlePath, cpu: Math.max(0, wobble(30 - i * 4, 12, t + i * 7, 60)), processes: app.processes }));
-  return { total: wobble(22, 8, t, 120), cores: 10, macontrol: { server: 2, worker: 1, app: 0 }, apps: apps.sort((a, b) => b.cpu - a.cpu) };
+  return { total: wobble(22, 8, t, 120), cores: 10, macontrol: { server: 2, worker: 1, app: 0 } };
 }
 
 const sendLeases = () => send({ type: 'guard.leases', data: { leases: leases.map((lease) => ({ ...lease })) } });

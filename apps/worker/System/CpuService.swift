@@ -1,13 +1,11 @@
 import Darwin
 import Foundation
 
-/// Процесор Mac для графіків (контракт `CpuReport`, рядок `cpu`): весь Mac, частини MaControl і найбільші програми.
+/// Процесор Mac для графіків (контракт `CpuReport`, рядок `cpu`): весь Mac і частини MaControl. Процесор програм —
+/// у звіті памʼяті (`MemoryService`).
 /// Час процесора — накопичений лічильник, тому відсоток рахується між двома замірами: перший виклик лише запамʼятовує
 /// базу й повертає nil. Викликати з однієї черги (`reportsQueue`): стан між замірами не захищений.
 enum CpuService {
-    /// Скільки програм у звіті.
-    static let topCount = 10
-
     private struct Sample {
         let at: Date
         let uptimeNs: UInt64
@@ -49,7 +47,6 @@ enum CpuService {
             "total": round1(macPercent(before.ticks, now.ticks)),
             "cores": ProcessInfo.processInfo.activeProcessorCount,
             "macontrol": macontrol(used),
-            "apps": topApps(used).map { ["title": $0.owner.title, "bundlePath": orNull($0.owner.bundlePath), "cpu": round1($0.cpu), "processes": $0.processes] },
         ]
     }
 
@@ -126,26 +123,6 @@ enum CpuService {
 
     /// Mac-аппка: `dev.vitalii.macontrol.app` і `.app.dev`.
     private static let appBundlePrefix = "dev.vitalii.macontrol.app"
-
-    // MARK: програми
-
-    private struct AppUsage {
-        let owner: ProcessCatalog.Owner
-        var cpu: Double
-        var processes: Int
-    }
-
-    private static func topApps(_ used: [pid_t: Double]) -> [AppUsage] {
-        var byOwner: [ProcessCatalog.Owner: AppUsage] = [:]
-        for (pid, cpu) in used {
-            guard let owner = ProcessCatalog.owner(of: pid) else { continue }
-            var usage = byOwner[owner] ?? AppUsage(owner: owner, cpu: 0, processes: 0)
-            usage.cpu += cpu
-            usage.processes += 1
-            byOwner[owner] = usage
-        }
-        return Array(byOwner.values.filter { $0.cpu >= 0.1 }.sorted { $0.cpu > $1.cpu }.prefix(topCount))
-    }
 
     private static func round1(_ value: Double) -> Double { (value * 10).rounded() / 10 }
 }
