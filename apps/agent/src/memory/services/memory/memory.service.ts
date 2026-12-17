@@ -38,7 +38,7 @@ const TOTAL_FIELDS = {
 const SOURCE_LABEL: Record<ModuleSource, string> = { mac: 'Mac', web: 'Web UI', telegram: 'Telegram' };
 
 /**
- * «Памʼять»: бере звіт воркера (`memory`: тиск, зайнято, своп, хто найбільше їсть), пише події в історію і
+ * «Ресурси» (памʼять і процесор): бере звіт воркера (`memory`: тиск, зайнято, своп, хто найбільше їсть), пише події в історію і
  * попереджає месенджери за налаштуваннями модуля. Сам нічого не закриває: лише кнопка «Закрити…» власника, яку
  * виконує воркер (`quitApp`).
  */
@@ -54,6 +54,8 @@ export class MemoryService implements OnModuleInit, OnModuleDestroy {
   /** Звіт застарів (воркер не працює чи ще не вміє `memory`): замір прибирається. */
   private _staleTimer: NodeJS.Timeout | null = null;
   private _sample: MemorySample | null = null;
+  /** Останній звіт процесора воркера: лише читається для рядка «Процесор» огляду, нічиєї гілки стейту не пише. */
+  private _cpu: MemoryView['cpu'] = null;
   /** Ключ програми → заміри за вікно тренду. `swap` — окремий ряд для свопу. */
   private readonly _points = new Map<string, AppPoint[]>();
   private readonly _swapPoints: AppPoint[] = [];
@@ -94,6 +96,10 @@ export class MemoryService implements OnModuleInit, OnModuleDestroy {
       if (isCompleteMemorySample(sample)) this._onReport(sample);
     }));
     this._subscription.add(this._worker.memoryFast$.subscribe((report) => this._onFastReport(report)));
+    this._subscription.add(this._worker.cpu$.subscribe(({ total, cores }) => {
+      this._cpu = { total, cores };
+      this._publishStale(MEMORY_DATA.overview);
+    }));
     this.configureTracking();
   }
 
@@ -125,7 +131,7 @@ export class MemoryService implements OnModuleInit, OnModuleDestroy {
   view(): MemoryView {
     const trends: MemoryView['trends'] = {};
     for (const app of this._sample?.top ?? []) trends[app.key] = appTrend(this._points.get(app.key) ?? []);
-    return { sample: this._sample, trends, warnedAt: this._warnedAt, swapTrend: appTrend(this._swapPoints), events: this._events };
+    return { sample: this._sample, trends, warnedAt: this._warnedAt, swapTrend: appTrend(this._swapPoints), events: this._events, cpu: this._cpu };
   }
 
   /** Програми з останнього заміру: з них сторінка будує вузли «Найбільше їдять». */
@@ -354,7 +360,7 @@ export class MemoryService implements OnModuleInit, OnModuleDestroy {
       if (app.self || app.bytes < bytes) continue;
       const sent = this._due(`app:${app.key}`, now) && this._send(MEMORY_NOTIFICATION.bigApp, `app:${app.key}`, now, {
         title: `🐘 ${app.title} їсть ${formatGb(app.bytes)}`,
-        body: `Більше за ${limit} ГБ. Закрити можна на сторінці «Памʼять».`,
+        body: `Більше за ${limit} ГБ. Закрити можна на сторінці «Ресурси».`,
         fields: { app: app.title, size: formatGb(app.bytes), processes: app.processes },
       });
       if (sent) this._record('bigApp', app, 'попередження надіслано', sample);

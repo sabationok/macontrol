@@ -1,6 +1,5 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import type { UiItemEntry } from '@macontrol/contracts';
 import { memoryTopLive } from '../src/memory/helpers/memory-top';
 import { memoryAppBadge } from '../src/memory/helpers/memory-view';
 import type { MemoryView } from '../src/memory/types/memory-view.types';
@@ -8,27 +7,28 @@ import type { MemoryApp } from '../src/memory/types/memory-sample.types';
 
 const MB = 1024 ** 2;
 const GB = 1024 ** 3;
-const app = (key: string, bytes: number, path: string | null): MemoryApp => ({ key, title: key, bytes, processes: 1, bundlePath: null, path, self: false, groups: [] });
+const app = (key: string, bytes: number, path: string | null, cpu: number | null = null): MemoryApp => ({ key, title: key, bytes, processes: 1, bundlePath: null, path, self: false, cpu, groups: [] });
 const close = { waitSeconds: 5, force: false };
 
-test('closing rows: rest = sum of the apps the filter hid, system = wired + compressed; path is subtitle', () => {
-  const top = [app('big', 2 * GB, '/Applications/Big.app'), app('small', 100 * MB, '/opt/a'), app('tiny', 50 * MB, null)];
+test('lists: memory top honours the minimum, apps list too, CPU top sorts by CPU; path is subtitle; system row', () => {
+  const top = [app('big', 2 * GB, '/Applications/Big.app', 5), app('small', 100 * MB, '/opt/a', 90), app('tiny', 50 * MB, null)];
   const live = memoryTopLive(top, () => ({}), close, { count: null, minBytes: GB }, { wiredBytes: 2 * GB, compressedBytes: GB });
-  const totals = live.totals as Record<'web' | 'mac', UiItemEntry[]>;
   for (const [scope, prefix] of [['web', 'memory-top'], ['mac', 'memory-app']] as const) {
-    const list = live[scope] as UiItemEntry[];
-    assert.deepEqual(list.map((item) => item.id), [`${prefix}-big`]);
-    assert.equal(list[0].subtitle, '/Applications/Big.app');
-    const [rest, system] = totals[scope];
-    assert.deepEqual([rest.id, system.id], [`${prefix}-rest`, `${prefix}-system`]);
-    assert.equal(rest.title, 'Решта · 2 програми');
-    assert.equal(rest.status?.label, formatted(150 * MB));
-    assert.equal(rest.open, 'memory.rest');
+    const memory = live.byMemory[scope];
+    assert.deepEqual(memory.map((item) => item.id), [`${prefix}-big`]);
+    assert.equal(memory[0].subtitle, '/Applications/Big.app');
+    assert.deepEqual(live.all[scope].map((item) => item.id), [`${prefix}-big`]);
+    assert.deepEqual(live.byCpu[scope].map((item) => item.id), [`${prefix}-small`, `${prefix}-big`, `${prefix}-tiny`]);
+    assert.equal(live.byCpu[scope][0].tags?.at(-1)?.label, '90%');
+    assert.equal(live.byCpu[scope][2].tags?.at(-1)?.label, '—');
+    const [system] = live.system[scope];
+    assert.equal(system.id, `${prefix}-system`);
     assert.equal(system.open, 'memory.system');
-    assert.deepEqual((live.rest as Record<'web' | 'mac', UiItemEntry[]>)[scope].map((item) => item.id), [`${prefix}-small`, `${prefix}-tiny`]);
     assert.equal(system.status?.label, formatted(3 * GB));
+    assert.equal(live.allRow[scope][0].open, 'memory.apps');
+    assert.equal(live.allRow[scope][0].subtitle, '3 програми');
   }
-  assert.equal('more' in live, false);
+  assert.deepEqual(live.byMemory.web[0].data, { bytes: 2 * GB, cpu: 5, processes: 1, uptime: 0 });
 });
 
 test('trend is a tag, comment is the process count only', () => {
@@ -40,10 +40,11 @@ test('trend is a tag, comment is the process count only', () => {
   assert.equal(memoryAppBadge(view, app('b', GB, null)).comment, undefined);
 });
 
-test('no rest row when nothing is hidden; no system row when wired or compressed is unknown', () => {
-  const live = memoryTopLive([app('a', GB, null)], () => ({}), close, { count: null, minBytes: 0 }, { wiredBytes: GB });
-  assert.deepEqual((live.web as UiItemEntry[]).map((item) => item.id), ['memory-top-a']);
-  assert.deepEqual((live.totals as Record<'web', UiItemEntry[]>).web, []);
+test('no system row when wired or compressed is unknown; count cuts the top lists', () => {
+  const live = memoryTopLive([app('a', GB, null), app('b', GB / 2, null)], () => ({}), close, { count: 1, minBytes: 0 }, { wiredBytes: GB });
+  assert.deepEqual(live.byMemory.web.map((item) => item.id), ['memory-top-a']);
+  assert.deepEqual(live.all.web.length, 2);
+  assert.deepEqual(live.system.web, []);
 });
 
 function formatted(bytes: number): string {

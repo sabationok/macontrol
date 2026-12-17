@@ -12,6 +12,8 @@ export interface MemoryView {
   /** Чи своп росте (за останні пів години). */
   swapTrend: AppTrend;
   events: MemoryEventEntity[];
+  /** Останній звіт процесора воркера (Mac разом): `total` — % усіх ядер, `cores` — їх число; null — звіту ще немає. Лише читається, ніхто з нього не пише. */
+  cpu: { total: number; cores: number } | null;
 }
 
 /** Як «Закрити…» закриває програму: мʼяко й чекати `waitSeconds`, потім примусово, якщо `force`. */
@@ -20,7 +22,7 @@ export interface MemoryClosePolicy {
   force: boolean;
 }
 
-/** Цифри всієї памʼяті для двох закривальних рядків списку програм; невідомі — `undefined`. */
+/** Цифри всієї памʼяті для рядка «Система» під списком програм; невідомі — `undefined`. */
 export interface MemoryTopTotals {
   wiredBytes?: number;
   compressedBytes?: number;

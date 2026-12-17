@@ -4,7 +4,7 @@ import { MEMORY_DATA, MEMORY_MODULE, MEMORY_PAGE, MEMORY_SYSTEM_PAGE, memoryData
 const overview = (part: string): UiDataSpec => ({ source: memoryDataSource(MEMORY_DATA.overview), query: { part } });
 
 /**
- * «Памʼять · Система»: привʼязана й стиснена памʼять. Це підсумки ядра: воркер не дає їх за процесами, тож розбивки немає;
+ * «Ресурси · Система»: привʼязана й стиснена памʼять. Це підсумки ядра: воркер не дає їх за процесами, тож розбивки немає;
  * лише `kernel_task`, якщо він є в замірі. Детальна, дані з `memory.overview`.
  */
 export function buildMemorySystemPage(): UiPage {

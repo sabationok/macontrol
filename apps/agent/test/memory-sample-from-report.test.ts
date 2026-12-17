@@ -63,3 +63,17 @@ test('path is carried; an older worker without it gives null', () => {
   assert.equal(sample.top[0].path, '/opt/homebrew/bin/node');
   assert.equal(sample.top[1].path, null);
 });
+
+test('cpu is carried per app and group; absent stays null; same-title apps sum null-safely', () => {
+  const sample = memorySampleFromReport({
+    ...legacy,
+    apps: [
+      { title: 'Chrome', bundlePath: null, bytes: 20, processes: 2, cpu: 30 },
+      { title: 'Chrome', bundlePath: null, bytes: 10, processes: 1, cpu: 12.5 },
+      { title: 'Old', bundlePath: null, bytes: 5, processes: 1 },
+    ],
+  }, received);
+  const chrome = sample.top.find((item) => item.title === 'Chrome');
+  assert.equal(chrome?.cpu, 42.5);
+  assert.equal(sample.top.find((item) => item.title === 'Old')?.cpu, null);
+});

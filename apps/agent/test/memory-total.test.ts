@@ -17,7 +17,7 @@ function setup(t: TestContext) {
   const writes: StatGaugeSample[] = [];
   const dependencies = [
     {}, { delete() {}, findMany: () => [] }, { get: () => undefined }, { publish() {} }, {},
-    { memoryFast$, memory$, configurePlugin() {} }, {},
+    { memoryFast$, memory$, cpu$: new Subject(), configurePlugin() {} }, {},
     { recordGaugeSample: (sample: StatGaugeSample) => writes.push(sample) },
   ] as unknown as ConstructorParameters<typeof MemoryService>;
   const service = new MemoryService(...dependencies);

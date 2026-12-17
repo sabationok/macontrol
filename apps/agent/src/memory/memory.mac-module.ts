@@ -13,14 +13,14 @@ import { MemoryService } from './services/memory';
 import { buildMemoryLayout } from './pages';
 
 /**
- * Модуль «Памʼять»: тиск на памʼять, своп, хто найбільше їсть, і коли про це попереджати. Сам нічого не закриває:
+ * Модуль «Ресурси» (id `memory`): тиск на памʼять, своп, процесор, хто найбільше їсть, і коли про це попереджати. Сам нічого не закриває:
  * лише кнопка «Закрити…» власника, яку виконує воркер.
  */
 @Injectable()
 export class MemoryMacModule implements MacModule {
   readonly id = MEMORY_MODULE;
-  readonly title = 'Памʼять';
-  readonly description = 'Тиск на памʼять, своп і програми, що їдять найбільше. Попереджає в месенджери і дає закрити програму.';
+  readonly title = 'Ресурси';
+  readonly description = 'Памʼять і процесор: тиск, своп і програми, що їдять найбільше. Попереджає в месенджери і дає закрити програму.';
   readonly icon = { symbol: 'memorychip', tone: 'yellow' } as const;
   readonly permissions: MacModule['permissions'] = [];
   readonly settings = MEMORY_SETTINGS;

@@ -1,6 +1,6 @@
 import { MEMORY_REPORT_INTERVAL_MS, pageRoute, pageId } from '@macontrol/contracts';
 
-/** Id модуля «Памʼять»: префікс налаштувань, namespace бота, джерело сповіщень. */
+/** Id модуля «Ресурси» (памʼять і процесор): префікс налаштувань, namespace бота, джерело сповіщень. */
 export const MEMORY_MODULE = 'memory';
 
 export const MEMORY_PAGE = 'memory';
@@ -12,13 +12,19 @@ export const MEMORY_APP_PARAMS = ['key'] as const;
 /** Шаблон сторінки групи процесів програми (проєкт node, назва процесу): параметри `key` і `group`. */
 export const MEMORY_GROUP_PAGE = pageId(MEMORY_MODULE, 'app', 'group');
 export const MEMORY_GROUP_PARAMS = ['key', 'group'] as const;
-/** Детальні сторінки закривальних рядків списку: «Решта» (програми, що сховав фільтр) і «Система». */
-export const MEMORY_REST_PAGE = pageId(MEMORY_MODULE, 'rest');
+/** Вкладка «Програми»: усі програми з памʼяттю й процесором. */
+export const MEMORY_APPS_PAGE = pageId(MEMORY_MODULE, 'apps');
+/** Детальна сторінка закривального рядка «Система» під списком програм. */
 export const MEMORY_SYSTEM_PAGE = pageId(MEMORY_MODULE, 'system');
 /** Адреса сторінки програми: `memory.app/<key>`. */
 export const memoryAppRoute = (key: string) => pageRoute(MEMORY_APP_PAGE, MEMORY_APP_PARAMS, { key });
 /** Адреса сторінки групи: `memory.app.group/<key>/<group>`. */
 export const memoryGroupRoute = (key: string, group: string) => pageRoute(MEMORY_GROUP_PAGE, MEMORY_GROUP_PARAMS, { key, group });
+
+/** Процесор Mac разом (% усіх ядер) від цього — «високий»: смужка жовтіє, підпис «високе». */
+export const MEMORY_CPU_HIGH_PERCENT = 80;
+/** Від цього — «критичний»: смужка червоніє. */
+export const MEMORY_CPU_ALERT_PERCENT = 95;
 
 /** Немає нового звіту воркера стільки часу — заміру немає, сторінка каже «немає даних». */
 export const MEMORY_STALE_MS = 3 * MEMORY_REPORT_INTERVAL_MS;

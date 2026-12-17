@@ -10,6 +10,8 @@ export interface MemoryApp {
   title: string;
   bytes: number;
   processes: number;
+  /** % одного ядра за останній скан (може бути більше 100); null — воркер цифри не прислав. */
+  cpu: number | null;
   /** Шлях до `.app` для закриття; null — процес поза програмою, закривати нічого. */
   bundlePath: string | null;
   /** Шлях програми: `.app`, а для процесу поза програмою — виконуваний файл найбільшого процесу; null — старий воркер. */
@@ -27,6 +29,8 @@ export interface MemoryGroup {
   title: string;
   bytes: number;
   processes: number;
+  /** % одного ядра за останній скан; null — немає. */
+  cpu: number | null;
   largest: { title: string; bytes: number } | null;
   /** Найбільші процеси групи; порожньо від воркера до 0.9. */
   members: MemoryProcess[];
@@ -38,6 +42,8 @@ export interface MemoryProcess {
   args: string;
   folder: string | null;
   bytes: number;
+  /** % одного ядра за останній скан; null — немає. */
+  cpu: number | null;
   /** Unix-час старту, секунди. */
   startedAt: number | null;
 }

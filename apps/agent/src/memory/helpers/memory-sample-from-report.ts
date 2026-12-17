@@ -18,6 +18,14 @@ function pathHash(app: MemoryReportApp): string {
   return createHash('sha1').update(app.path ?? app.bundlePath ?? app.title).digest('hex').slice(0, 6);
 }
 
+/** Сума процесора двох записів: немає в обох — немає (`undefined`), один відсутній — рахується як 0. */
+function sumCpu(a?: number | null, b?: number | null): number | undefined {
+  if (typeof a !== 'number' && typeof b !== 'number') return undefined;
+  return (typeof a === 'number' ? a : 0) + (typeof b === 'number' ? b : 0);
+}
+
+const cpuOf = (cpu?: number | null): number | null => (typeof cpu === 'number' && Number.isFinite(cpu) ? cpu : null);
+
 const GROUP_KEYS: Record<string, string> = { 'Без проєкту': 'no-project', 'Інші': 'others', 'MCP-сервери': 'mcp' };
 
 /** Ключ з назви: лише латиниця, цифри і `-`; інакше hex. */
@@ -37,8 +45,9 @@ function groupsOf(app: MemoryReportApp): MemoryGroup[] {
       title: group.title,
       bytes: group.bytes,
       processes: group.processes,
+      cpu: cpuOf(group.cpu),
       largest: group.largest ? { ...group.largest, title: memoryProcessName(group.largest.title) } : null,
-      members: (group.members ?? []).map((member) => ({ name: memoryProcessName(member.name), args: memoryProcessName(member.name) === member.name ? member.args : '', folder: member.folder ?? null, bytes: member.bytes, startedAt: member.startedAt ?? null })),
+      members: (group.members ?? []).map((member) => ({ name: memoryProcessName(member.name), args: memoryProcessName(member.name) === member.name ? member.args : '', folder: member.folder ?? null, bytes: member.bytes, cpu: cpuOf(member.cpu), startedAt: member.startedAt ?? null })),
     };
   });
 }
@@ -60,7 +69,8 @@ function mergeGroups(a: MemoryReportGroup[] = [], b: MemoryReportGroup[] = []): 
     }
     const largest = [prev.largest, group.largest].filter((item) => item !== undefined).sort((x, y) => y.bytes - x.bytes)[0];
     const members = prev.members || group.members ? [...(prev.members ?? []), ...(group.members ?? [])].sort((x, y) => y.bytes - x.bytes) : undefined;
-    byTitle.set(group.title, { title: group.title, bytes: prev.bytes + group.bytes, processes: prev.processes + group.processes, ...(largest ? { largest } : {}), ...(members ? { members } : {}) });
+    const cpu = sumCpu(prev.cpu, group.cpu);
+    byTitle.set(group.title, { title: group.title, bytes: prev.bytes + group.bytes, processes: prev.processes + group.processes, ...(cpu !== undefined ? { cpu } : {}), ...(largest ? { largest } : {}), ...(members ? { members } : {}) });
   }
   return [...byTitle.values()].sort((x, y) => y.bytes - x.bytes);
 }
@@ -77,12 +87,14 @@ function mergeByTitle(apps: MemoryReportApp[]): MemoryReportApp[] {
       byTitle.set(app.title, app);
       continue;
     }
+    const cpu = sumCpu(prev.cpu, app.cpu);
     byTitle.set(app.title, {
       title: app.title,
       bundlePath: prev.bundlePath ?? app.bundlePath,
       ...((prev.path ?? app.path) !== undefined ? { path: prev.path ?? app.path } : {}),
       bytes: prev.bytes + app.bytes,
       processes: prev.processes + app.processes,
+      ...(cpu !== undefined ? { cpu } : {}),
       ...(prev.groups || app.groups ? { groups: mergeGroups(prev.groups, app.groups) } : {}),
     });
   }
@@ -98,7 +110,7 @@ export function memorySampleFromReport(report: MemoryReport, at: Date): MemoryRe
     // Колізія слагів: суфікс — хеш шляху, а не місце в списку, тож ключ не залежить від рангу.
     if (seen.has(key)) key = `${key}-${pathHash(app)}`;
     seen.add(key);
-    top.push({ key, title: app.title, bytes: app.bytes, processes: app.processes, bundlePath: app.bundlePath, path: app.path ?? null, self: isSelf(app), groups: groupsOf(app) });
+    top.push({ key, title: app.title, bytes: app.bytes, processes: app.processes, cpu: cpuOf(app.cpu), bundlePath: app.bundlePath, path: app.path ?? null, self: isSelf(app), groups: groupsOf(app) });
   }
   const read = <K extends keyof MemoryReport>(key: K) => report.unavailable?.includes(key) ? undefined : report[key];
   const pressure = read('pressure');

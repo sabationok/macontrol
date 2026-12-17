@@ -1,7 +1,7 @@
 import type { UiPage } from '@macontrol/contracts';
 import { MEMORY_DATA, MEMORY_HISTORY_PAGE, MEMORY_MODULE, memoryDataSource } from '../constants/memory';
 
-/** «Памʼять · Історія»: підйоми тиску, попередження, закриті програми. Рядки — з джерела `memory.events`. */
+/** «Ресурси · Історія»: підйоми тиску, попередження, закриті програми. Рядки — з джерела `memory.events`. */
 export function buildMemoryHistoryPage(): UiPage {
   return {
     id: MEMORY_HISTORY_PAGE,

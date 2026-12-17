@@ -1,5 +1,5 @@
 import type { UiDonutSlice, UiList, UiStatusBadge, UiTag, UiTone } from '@macontrol/contracts';
-import { MEMORY_OTHERS_TITLE, MEMORY_TOP_COUNT, memoryAppRoute, memoryGroupRoute } from '../constants/memory';
+import { MEMORY_CPU_ALERT_PERCENT, MEMORY_CPU_HIGH_PERCENT, MEMORY_OTHERS_TITLE, MEMORY_TOP_COUNT, memoryAppRoute, memoryGroupRoute } from '../constants/memory';
 import { memoryGroupView, memorySummaryTile, memoryUptimeHours, type MemoryRowTrendLookup } from './memory-group-view';
 import { formatHhmm } from '../../common/format-hhmm';
 import type { MemoryEventEntity } from '../entities/memory-event.entity';
@@ -158,4 +158,21 @@ function eventItem(event: MemoryEventEntity): UiList['items'][number] {
 /** Найстаріший процес програми, години: «3,5»; невідомо — «—». */
 export function memoryAppUptimeHours(app: MemoryApp, now: number): number | null {
   return memoryUptimeHours(app.groups.flatMap((group) => group.members), now);
+}
+
+/**
+ * Рядок «Процесор» у «Зараз»: уся зайнятість Mac, % усіх ядер. Підпис — ядра й стан словом; тон за порогами
+ * `MEMORY_CPU_*`. Звіту процесора ще не було — `null` (рядок показує «немає даних»).
+ */
+export function memoryCpuBar(view: MemoryView): { value: number; max: number; valueLabel: string; hint: string; tone: UiTone } | null {
+  if (!view.cpu) return null;
+  const total = Math.min(100, Math.max(0, view.cpu.total));
+  const high = total >= MEMORY_CPU_HIGH_PERCENT;
+  return {
+    value: total,
+    max: 100,
+    valueLabel: `${Math.round(total)}%`,
+    hint: `${view.cpu.cores} ${pluralUk(view.cpu.cores, ['ядро', 'ядра', 'ядер'])} · ${high ? 'високе' : 'спокійно'}`,
+    tone: total >= MEMORY_CPU_ALERT_PERCENT ? 'red' : high ? 'orange' : 'green',
+  };
 }

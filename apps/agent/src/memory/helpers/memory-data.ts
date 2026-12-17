@@ -1,8 +1,8 @@
 import type { UiDataQuery, UiItemEntry } from '@macontrol/contracts';
-import { memoryAppBadge, memoryAppDetail, memoryBars, memoryDonut, memoryEventItems, memoryGroupDetail, memoryNotice } from './memory-view';
+import { memoryAppBadge, memoryAppDetail, memoryBars, memoryCpuBar, memoryDonut, memoryEventItems, memoryGroupDetail, memoryNotice } from './memory-view';
 import type { MemoryRowTrendLookup } from './memory-group-view';
 import { formatGb } from './format-gb';
-import { memoryTopLive } from './memory-top';
+import { memoryTopLive, type MemoryTopLive, type MemoryTopFilter } from './memory-top';
 import type { MemoryClosePolicy, MemoryView } from '../types/memory-view.types';
 
 /**
@@ -22,34 +22,27 @@ const str = (value: unknown): string => (typeof value === 'string' ? value : '')
 export interface MemoryOverviewContext {
   view: MemoryView;
   close: MemoryClosePolicy;
-  filter: { count: number | null; minBytes: number };
+  filter: MemoryTopFilter;
   /** Графік усієї памʼяті за періоди (`MemoryService.totalStats`); без нього частина `total.stats` — `null`. */
   totalStats?: () => unknown;
 }
 
-/** `memory.overview`: плашка, смужки, «Найбільше їдять» списком і колом. Заміру немає — смужки, список і коло `null`. */
+/** `memory.overview`: плашка, смужки (процесор, памʼять, своп), «Найбільше їдять» і «Програми», «Найбільше їдять» списком і колом. Заміру немає — смужки, список і коло `null`. */
 export function memoryOverviewParts({ view, close, filter, totalStats }: MemoryOverviewContext): MemoryParts {
   const bars = memoryBars(view);
-  const top = (all = false) => {
+  const top = (everything = false) => {
     if (!view.sample) return null;
     const badges = new Map(view.sample.top.map((app) => [app.key, memoryAppBadge(view, app)]));
-    return memoryTopLive(view.sample.top, (key) => badges.get(key) ?? {}, close, all ? { count: null, minBytes: 0 } : filter, view.sample);
+    return memoryTopLive(view.sample.top, (key) => badges.get(key) ?? {}, close, everything ? { count: null, minBytes: 0 } : filter, view.sample);
   };
-  const entries = (scope: 'web' | 'mac') => () => {
-    const live = top();
-    return live ? { items: live[scope] as UiItemEntry[] } : null;
-  };
-  const totalsEntries = (scope: 'web' | 'mac') => () => {
-    const live = top();
-    return live ? { items: (live.totals as Record<'web' | 'mac', UiItemEntry[]>)[scope] } : null;
-  };
-  const restEntries = (scope: 'web' | 'mac') => () => {
-    const live = top();
-    return live ? { items: (live.rest as Record<'web' | 'mac', UiItemEntry[]>)[scope] } : null;
+  /** Частина-список: кожен клієнт бере свої картки. */
+  const entries = (pick: (live: MemoryTopLive) => Record<'web' | 'mac', UiItemEntry[]>, scope: 'web' | 'mac', everything = false) => () => {
+    const live = top(everything);
+    return live ? { items: pick(live)[scope] } : null;
   };
   const kernelEntries = (scope: 'web' | 'mac') => () => {
     const live = top(true);
-    return live ? { items: (live[scope] as UiItemEntry[]).filter((entry) => entry.title === 'kernel_task') } : null;
+    return live ? { items: live.byMemory[scope].filter((entry) => entry.title === 'kernel_task') } : null;
   };
   return {
     notice: () => memoryNotice(view),
@@ -57,17 +50,22 @@ export function memoryOverviewParts({ view, close, filter, totalStats }: MemoryO
     swap: () => bars?.swap ?? null,
     compressed: () => bars?.compressed ?? null,
     'total.stats': () => (totalStats ? { periods: totalStats() } : null),
-    'top.web': entries('web'),
-    'top.mac': entries('mac'),
-    'top.totals.web': totalsEntries('web'),
-    'rest.web': restEntries('web'),
-    'rest.mac': restEntries('mac'),
+    cpu: () => memoryCpuBar(view),
+    'top.web': entries((live) => live.byMemory, 'web'),
+    'top.mac': entries((live) => live.byMemory, 'mac'),
+    'top.cpu.web': entries((live) => live.byCpu, 'web'),
+    'top.cpu.mac': entries((live) => live.byCpu, 'mac'),
+    'top.all.web': entries((live) => live.allRow, 'web'),
+    'top.all.mac': entries((live) => live.allRow, 'mac'),
+    'apps.web': entries((live) => live.all, 'web'),
+    'apps.mac': entries((live) => live.all, 'mac'),
+    'apps.system.web': entries((live) => live.system, 'web'),
+    'apps.system.mac': entries((live) => live.system, 'mac'),
     'system.wired': () => (view.sample?.wiredBytes !== undefined ? { value: formatGb(view.sample.wiredBytes) } : null),
     'system.compressed': () => (view.sample ? { value: formatGb(view.sample.compressedBytes) } : null),
     // kernel_task, якщо він є в замірі: єдина програма, що належить системі.
     'system.kernel.web': kernelEntries('web'),
     'system.kernel.mac': kernelEntries('mac'),
-    'top.totals.mac': totalsEntries('mac'),
     'top.donut': () => {
       if (!view.sample) return null;
       const donut = memoryDonut(view) as { slices: unknown[]; total: number; center: string; caption: string; free: string };
