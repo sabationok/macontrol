@@ -63,27 +63,47 @@ function wobble(base, spread, t, period) {
 }
 
 const APPS = [
-  { title: 'Google Chrome', bundlePath: '/Applications/Google Chrome.app', base: 2.9, processes: 41 },
-  { title: 'Claude', bundlePath: '/Applications/Claude.app', base: 2.4, processes: 30 },
-  { title: 'WebStorm', bundlePath: '/Applications/WebStorm.app', base: 2.1, processes: 6 },
-  { title: 'Slack', bundlePath: '/Applications/Slack.app', base: 0.9, processes: 9 },
-  { title: 'node', bundlePath: null, base: 0.7, processes: 12 },
-  { title: 'Telegram', bundlePath: '/Applications/Telegram.app', base: 0.4, processes: 3 },
+  { title: 'Google Chrome', bundlePath: '/Applications/Google Chrome.app', path: '/Applications/Google Chrome.app', base: 2.9, processes: 41 },
+  { title: 'Claude', bundlePath: '/Applications/Claude.app', path: '/Applications/Claude.app', base: 2.4, processes: 30 },
+  { title: 'WebStorm', bundlePath: '/Applications/WebStorm.app', path: '/Applications/WebStorm.app', base: 2.1, processes: 6 },
+  { title: 'Slack', bundlePath: '/Applications/Slack.app', path: '/Applications/Slack.app', base: 0.9, processes: 9 },
+  { title: 'node', bundlePath: null, path: '/opt/homebrew/bin/node', base: 0.7, processes: 12 },
+  { title: 'Telegram', bundlePath: '/Applications/Telegram.app', path: '/Applications/Telegram.app', base: 0.4, processes: 3 },
 ];
+
+/** Довгий хвіст дрібних програм без `.app` (5–80 МБ): показує довгий список і рядок «Решта». */
+const TAIL_APPS = [
+  ['claude', '~/Library/Application Support/Claude/claude-code/claude', 80],
+  ['postgres', '/opt/homebrew/bin/postgres', 72],
+  ['redis-server', '/opt/homebrew/bin/redis-server', 38],
+  ['mdworker_shared', '/System/Library/Frameworks/CoreServices.framework/Frameworks/Metadata.framework/Versions/A/Support/mdworker_shared', 64],
+  ['mds_stores', '/System/Library/Frameworks/CoreServices.framework/Frameworks/Metadata.framework/Versions/A/Support/mds_stores', 58],
+  ['cfprefsd', '/usr/sbin/cfprefsd', 24],
+  ['trustd', '/usr/libexec/trustd', 22],
+  ['sharingd', '/usr/libexec/sharingd', 31],
+  ['bluetoothd', '/usr/sbin/bluetoothd', 12],
+  ['rapportd', '/usr/libexec/rapportd', 18],
+  ['nsurlsessiond', '/usr/libexec/nsurlsessiond', 27],
+  ['tailscaled', '/opt/homebrew/bin/tailscaled', 46],
+  ['ollama', '/opt/homebrew/bin/ollama', 52],
+  ['pnpm', '/opt/homebrew/bin/pnpm', 9],
+  ['fseventsd', '/System/Library/CoreServices/fseventsd', 6],
+].map(([title, path, mb]) => ({ title, bundlePath: null, path, base: mb / 1024, processes: 1 }));
 
 function memoryReport(t) {
   const sampledAt = new Date().toISOString();
-  const apps = APPS.map((app, i) => {
-    const bytes = Math.round((app.base + 0.15 * Math.sin(t / (90 + i * 17))) * GB);
+  const apps = [...APPS, ...TAIL_APPS].map((app, i) => {
+    const bytes = Math.round((app.base + (app.base > 0.2 ? 0.15 : 0.002) * Math.sin(t / (90 + i * 17))) * GB);
     return {
       title: app.title,
       bundlePath: app.bundlePath,
+      path: app.path,
       bytes,
       processes: app.processes,
-      groups: [
+      ...(i >= APPS.length ? {} : { groups: [
         { title: app.title, bytes: Math.round(bytes * 0.7), processes: Math.ceil(app.processes / 2), largest: { title: app.title, bytes: Math.round(bytes * 0.4) } },
         { title: 'Helper', bytes: Math.round(bytes * 0.3), processes: Math.floor(app.processes / 2) },
-      ],
+      ] }),
     };
   }).sort((a, b) => b.bytes - a.bytes);
   const used = apps.reduce((sum, app) => sum + app.bytes, 0) + 6 * GB;

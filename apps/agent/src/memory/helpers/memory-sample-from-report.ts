@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { MemoryReport, MemoryReportApp, MemoryReportGroup, MemoryReportPressure } from '@macontrol/contracts';
 import { memoryProcessName } from './memory-group-view';
 import { MEMORY_SELF_TITLE } from '../constants/memory';
@@ -10,6 +11,11 @@ function appKey(app: MemoryReportApp): string {
   const source = app.bundlePath?.split('/').pop()?.replace(/\.app$/, '') ?? app.title;
   const key = source.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
   return key || `p-${Buffer.from(source).toString('hex').slice(0, 16)}`;
+}
+
+/** Шість hex-символів sha1 від шляху (інакше `.app`, інакше назви): суфікс ключа при колізії слагів. */
+function pathHash(app: MemoryReportApp): string {
+  return createHash('sha1').update(app.path ?? app.bundlePath ?? app.title).digest('hex').slice(0, 6);
 }
 
 const GROUP_KEYS: Record<string, string> = { 'Без проєкту': 'no-project', 'Інші': 'others', 'MCP-сервери': 'mcp' };
@@ -74,6 +80,7 @@ function mergeByTitle(apps: MemoryReportApp[]): MemoryReportApp[] {
     byTitle.set(app.title, {
       title: app.title,
       bundlePath: prev.bundlePath ?? app.bundlePath,
+      ...((prev.path ?? app.path) !== undefined ? { path: prev.path ?? app.path } : {}),
       bytes: prev.bytes + app.bytes,
       processes: prev.processes + app.processes,
       ...(prev.groups || app.groups ? { groups: mergeGroups(prev.groups, app.groups) } : {}),
@@ -88,9 +95,10 @@ export function memorySampleFromReport(report: MemoryReport, at: Date): MemoryRe
   const top: MemoryApp[] = [];
   for (const app of mergeByTitle(report.apps)) {
     let key = appKey(app);
-    while (seen.has(key)) key = `${key}-2`;
+    // Колізія слагів: суфікс — хеш шляху, а не місце в списку, тож ключ не залежить від рангу.
+    if (seen.has(key)) key = `${key}-${pathHash(app)}`;
     seen.add(key);
-    top.push({ key, title: app.title, bytes: app.bytes, processes: app.processes, bundlePath: app.bundlePath, self: isSelf(app), groups: groupsOf(app) });
+    top.push({ key, title: app.title, bytes: app.bytes, processes: app.processes, bundlePath: app.bundlePath, path: app.path ?? null, self: isSelf(app), groups: groupsOf(app) });
   }
   const read = <K extends keyof MemoryReport>(key: K) => report.unavailable?.includes(key) ? undefined : report[key];
   const pressure = read('pressure');

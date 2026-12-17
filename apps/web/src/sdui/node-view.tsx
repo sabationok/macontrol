@@ -1,5 +1,5 @@
 'use client';
-import { TabsHeader } from '../ui-shim/Segmented';
+import { ViewSwitch } from '../ui-shim/ViewSwitch';
 import qrcode from 'qrcode-generator';
 import { isLinkHref, isShown, mergeItem, readStatePath, resolveNodeProps } from '@macontrol/contracts';
 import type {
@@ -38,6 +38,7 @@ import { ChevronRight, CloudOff, ExternalLink, Inbox, Settings, X } from 'lucide
 import { CopyValue } from '@/ui-shim/CopyValue';
 import { DrillList } from '@/ui-shim/DrillList';
 import { Donut } from '@/ui-shim/Donut';
+import { MiddleTruncate } from '@/ui-shim/MiddleTruncate';
 import { TimeField, DurationWheelModal } from '@/ui-shim/TimeField';
 import { EmptyState } from '@/ui-shim/EmptyState';
 import { IconLink } from '@/ui-shim/IconLink';
@@ -1037,37 +1038,21 @@ function TabsNode({ node, page, periodPageId }: { node: UiTabs; page?: boolean; 
     if (!node.setting || runtime.mode === 'readonly') return;
     void send({ type: 'setting', change: { ...node.setting, value: next } }).then(() => setChosen(null));
   };
-  const header = (
-    <TabsHeader page={page} sticky={node.sticky} label={node.label} value={active?.id ?? ''} options={node.tabs.map((tab) => ({ value: tab.id, label: tab.label }))} marked={node.marked} onChange={onChange} />
-  );
-  if (page) {
-    return (
-      <>
-        {header}
-        {/* Ключ на табі: при перемиканні вміст заходить анімацією ліби (`data-stagger`); `contents` лишає сітку сторінки. */}
-        <div key={active?.id} data-stagger="" style={{ display: 'contents' }}>
-          <PageNodes nodes={active?.children ?? []} />
-        </div>
-      </>
-    );
-  }
   return (
-    <div className="u-tabs-node">
-      {header}
-      {/* Усі панелі в одній клітинці сітки, видно лише активну: висота — найбільша з панелей, тож перемикач режиму
-          не зсуває нічого нижче, і вміст не заходить анімацією (вона розмиває текст). */}
-      <div className="u-tabs-node-body">
-        {node.tabs.map((tab) => (
-          <div key={tab.id} className="u-tabs-node-panel" data-active={tab.id === active?.id ? 'true' : undefined} inert={tab.id !== active?.id} aria-hidden={tab.id !== active?.id}>
-            {tab.children.map((child) => (
-              <div key={child.id} className="u-tabs-node-cell">
-                <NodeView node={child} />
-              </div>
-            ))}
-          </div>
-        ))}
-      </div>
-    </div>
+    <ViewSwitch
+      layout={page ? 'page' : 'panel'}
+      sticky={node.sticky}
+      label={node.label}
+      value={active?.id ?? ''}
+      options={node.tabs.map((tab) => ({ value: tab.id, label: tab.label }))}
+      marked={node.marked}
+      onChange={onChange}
+    >
+      {(id) => {
+        const children = node.tabs.find((tab) => tab.id === id)?.children ?? [];
+        return page ? <PageNodes nodes={children} /> : children.map((child) => <NodeView key={child.id} node={child} />);
+      }}
+    </ViewSwitch>
   );
 }
 
@@ -1474,6 +1459,7 @@ function ItemCard({ node, busy: cardBusy }: { node: UiItem; busy?: boolean }) {
         ) : null}
         {open ? <ChevronRight className="u-item-chevron" aria-hidden /> : null}
       </div>
+      {node.subtitle ? <MiddleTruncate text={node.subtitle} className="u-item-subtitle" /> : null}
       {node.tags?.length ? (
         <div className="u-item-tags">
           {node.tags.map((tag) => (

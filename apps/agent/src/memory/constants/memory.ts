@@ -12,6 +12,9 @@ export const MEMORY_APP_PARAMS = ['key'] as const;
 /** Шаблон сторінки групи процесів програми (проєкт node, назва процесу): параметри `key` і `group`. */
 export const MEMORY_GROUP_PAGE = pageId(MEMORY_MODULE, 'app', 'group');
 export const MEMORY_GROUP_PARAMS = ['key', 'group'] as const;
+/** Детальні сторінки закривальних рядків списку: «Решта» (програми, що сховав фільтр) і «Система». */
+export const MEMORY_REST_PAGE = pageId(MEMORY_MODULE, 'rest');
+export const MEMORY_SYSTEM_PAGE = pageId(MEMORY_MODULE, 'system');
 /** Адреса сторінки програми: `memory.app/<key>`. */
 export const memoryAppRoute = (key: string) => pageRoute(MEMORY_APP_PAGE, MEMORY_APP_PARAMS, { key });
 /** Адреса сторінки групи: `memory.app.group/<key>/<group>`. */
@@ -25,6 +28,10 @@ export const MEMORY_TOTAL_STAT_NS = 'memory.total';
 export const MEMORY_TOTAL_SERIES = 'mac';
 /** Namespace статистики програм: заміри розміру (`recordGaugeSample`), серія — ключ програми. */
 export const MEMORY_APP_STAT_NS = 'memory.apps';
+/** Програми менші за це не мають своєї серії історії: їх сума — одна серія `rest`. */
+export const MEMORY_TRACK_MIN_BYTES = 10 * 1024 * 1024;
+/** Серія в `MEMORY_APP_STAT_NS`: сума програм менших за `MEMORY_TRACK_MIN_BYTES`. */
+export const MEMORY_APP_REST_SERIES = 'rest';
 export const MEMORY_GROUP_STAT_NS = 'memory.groups';
 export const memoryGroupSeriesKey = (appKey: string, groupKey: string) => `${appKey}/${groupKey}`;
 export const MEMORY_ROW_STAT_NS = 'memory.rows';

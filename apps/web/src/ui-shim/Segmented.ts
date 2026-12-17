@@ -31,20 +31,3 @@ export function Segmented(props: SegmentedProps) {
   const { ref, asSelect } = useFitSwitch<HTMLDivElement>(contentOverflows, key);
   return createElement('div', { className: 'u-switch-fit', ref }, switchElement(props, asSelect));
 }
-
-/** Заголовок перемикача лишається на тому самому місці і для довгого списку. */
-export function TabsHeader({ page, sticky, label, ...props }: SegmentedProps & { page?: boolean; sticky?: boolean; label?: string }) {
-  const control = createElement(Segmented, { ...props, width: page ? undefined : 'fill' });
-  // З підписом плашка сторінки — рядок фільтра: підпис зліва, вкладки справа.
-  if (page && label) {
-    return createElement(
-      'div',
-      { className: 'u-page-tabs u-filter-row', 'data-sticky': sticky ? 'true' : undefined },
-      createElement('span', { className: 'u-filter-label' }, label),
-      control,
-    );
-  }
-  return page
-    ? createElement('div', { className: 'u-page-tabs', 'data-sticky': sticky ? 'true' : undefined }, control)
-    : createElement('div', { className: 'u-tabs-node-head', style: { position: sticky ? 'sticky' : undefined } }, control);
-}

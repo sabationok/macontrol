@@ -615,6 +615,8 @@ export interface UiItem extends Omit<UiNodeBase, 'data'> {
   type: 'item';
   title: string;
   icon?: UiIcon;
+  /** Один дрібний сірий рядок під заголовком, обрізаний посередині «…»; повний текст — у підказці. Напр. шлях програми. */
+  subtitle?: string;
   status?: UiStatusBadge;
   tags?: UiTag[];
   /** Значення лише для читання (адреса, ID) під заголовком з кнопкою «Копіювати». */

@@ -6,6 +6,7 @@ public struct Item<Tags: View, Trailing: View>: View {
     private let title: String
     private let symbol: String?
     private let tone: Tone?
+    private let subtitle: String?
     private let copy: String?
     private let copyCaption: String?
     private let comment: String?
@@ -13,12 +14,13 @@ public struct Item<Tags: View, Trailing: View>: View {
     private let trailing: Trailing
     @Environment(\.umbra) private var theme
 
-    public init(_ title: String, symbol: String? = nil, tone: Tone? = nil, copy: String? = nil,
+    public init(_ title: String, symbol: String? = nil, tone: Tone? = nil, subtitle: String? = nil, copy: String? = nil,
                 copyCaption: String? = nil, comment: String? = nil,
                 @ViewBuilder tags: () -> Tags, @ViewBuilder trailing: () -> Trailing) {
         self.title = title
         self.symbol = symbol
         self.tone = tone
+        self.subtitle = subtitle
         self.copy = copy
         self.copyCaption = copyCaption
         self.comment = comment
@@ -34,6 +36,10 @@ public struct Item<Tags: View, Trailing: View>: View {
                 Text(title).font(.system(size: 13, weight: .semibold)).foregroundStyle(p.fg)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 trailing
+            }
+            if let subtitle {
+                Text(subtitle).font(Font.xs).foregroundStyle(p.fg3).lineLimit(1).truncationMode(.middle).help(subtitle)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
             if Tags.self != EmptyView.self {
                 HStack(spacing: 6) { tags }

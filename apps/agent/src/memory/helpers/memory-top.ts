@@ -1,8 +1,9 @@
 import type { UiItemEntry, UiMenuItem } from '@macontrol/contracts';
-import { MEMORY_MODULE, memoryAppRoute } from '../constants/memory';
+import { MEMORY_MODULE, MEMORY_REST_PAGE, MEMORY_SYSTEM_PAGE, memoryAppRoute } from '../constants/memory';
 import type { MemoryApp } from '../types/memory-sample.types';
-import type { MemoryClosePolicy } from '../types/memory-view.types';
+import type { MemoryClosePolicy, MemoryTopTotals } from '../types/memory-view.types';
 import { memoryAppUptimeHours } from './memory-view';
+import { formatGb } from './format-gb';
 import { pluralUk } from './plural-uk';
 
 /**
@@ -14,19 +15,37 @@ export function memoryTopLive(
   badges: (key: string) => AppBadge,
   close: MemoryClosePolicy,
   filter: { count: number | null; minBytes: number },
+  totals: MemoryTopTotals,
 ): Record<string, unknown> {
   const shown = top.filter((app) => app.bytes >= filter.minBytes).slice(0, filter.count ?? undefined);
-  const hidden = top.length - shown.length;
+  const shownKeys = new Set(shown.map((app) => app.key));
+  const hidden = top.filter((app) => !shownKeys.has(app.key));
   const now = Date.now();
   return {
     web: shown.map((app) => appEntry(app, 'web', badges(app.key), close, now)),
     mac: shown.map((app) => appEntry(app, 'mac', badges(app.key), close, now)),
-    more: hidden > 0 ? `ще ${hidden} ${pluralUk(hidden, ['програма', 'програми', 'програм'])} сховано фільтром` : null,
+    // Закривальні рядки — окремо від списку, що сортується й шукається: інакше вони змішались би з програмами.
+    // Програми, що сховав фільтр: ті самі картки, що й у списку, для сторінки «Решта».
+    rest: { web: hidden.map((app) => appEntry(app, 'web', badges(app.key), close, now)), mac: hidden.map((app) => appEntry(app, 'mac', badges(app.key), close, now)) },
+    totals: { web: closingRows('memory-top', hidden, totals), mac: closingRows('memory-app', hidden, totals) },
   };
 }
 
+/** Два закривальні рядки: програми, що сховав фільтр (лише якщо є), і система (привʼязана + стиснена); обидва відкривають свою сторінку, дій немає. */
+function closingRows(prefix: string, hidden: MemoryApp[], { wiredBytes, compressedBytes }: MemoryTopTotals): UiItemEntry[] {
+  const rows: UiItemEntry[] = [];
+  if (hidden.length > 0) {
+    const bytes = hidden.reduce((sum, app) => sum + app.bytes, 0);
+    rows.push({ id: `${prefix}-rest`, title: `Решта · ${hidden.length} ${pluralUk(hidden.length, ['програма', 'програми', 'програм'])}`, open: MEMORY_REST_PAGE, status: { label: formatGb(bytes), tone: 'gray' } });
+  }
+  if (wiredBytes !== undefined && compressedBytes !== undefined) {
+    rows.push({ id: `${prefix}-system`, title: 'Система', open: MEMORY_SYSTEM_PAGE, status: { label: formatGb(wiredBytes + compressedBytes), tone: 'gray' } });
+  }
+  return rows;
+}
+
 /** Розмір і тренд програми на картці. */
-type AppBadge = Pick<UiItemEntry, 'status' | 'comment'>;
+type AppBadge = Pick<UiItemEntry, 'status' | 'comment' | 'tags'>;
 
 /** Програма зі списку: розмір і тренд; «Закрити…» з підтвердженням, крім MaControl. */
 function appEntry(app: MemoryApp, scope: 'web' | 'mac', badge: AppBadge, close: MemoryClosePolicy, now: number): UiItemEntry {
@@ -37,8 +56,10 @@ function appEntry(app: MemoryApp, scope: 'web' | 'mac', badge: AppBadge, close: 
     // Лише розмір і тренд: решта живих даних програми належить її сторінці, не картці.
     ...(badge.status ? { status: badge.status } : {}),
     ...(badge.comment ? { comment: badge.comment } : {}),
+    ...(badge.tags ? { tags: badge.tags } : {}),
     // Сирий розмір для порядку списку на клієнті; закриття — очікування на всій картці.
     ...(scope === 'web' ? { data: { bytes: app.bytes, processes: app.processes, uptime: memoryAppUptimeHours(app, now) ?? 0 }, pending: 'row' as const } : {}),
+    ...(app.path ? { subtitle: app.path } : {}),
     open: memoryAppRoute(app.key),
     ...(closable ? { actions: [memoryCloseAction(app, close)] } : {}),
   };

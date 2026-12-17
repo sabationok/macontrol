@@ -1,4 +1,4 @@
-import type { UiDonutSlice, UiList, UiStatusBadge, UiTone } from '@macontrol/contracts';
+import type { UiDonutSlice, UiList, UiStatusBadge, UiTag, UiTone } from '@macontrol/contracts';
 import { MEMORY_OTHERS_TITLE, MEMORY_TOP_COUNT, memoryAppRoute, memoryGroupRoute } from '../constants/memory';
 import { memoryGroupView, memorySummaryTile, memoryUptimeHours, type MemoryRowTrendLookup } from './memory-group-view';
 import { formatHhmm } from '../../common/format-hhmm';
@@ -52,11 +52,13 @@ export function memoryBars(view: MemoryView): { used: Record<string, unknown>; s
   };
 }
 
-/** Розмір і тренд програми на картці списку: бейдж і підпис. */
-export function memoryAppBadge(view: MemoryView, item: MemoryApp): { status: UiStatusBadge; comment: string } {
-  const trend = TREND_LABEL[view.trends[item.key] ?? 'flat'];
-  const comment = item.self ? 'сервер і воркер' : item.processes > 1 ? `${item.processes} ${pluralUk(item.processes, PROCESS_FORMS)} разом · ${trend}` : trend;
-  return { status: { label: formatGb(item.bytes), tone: !item.self && toGb(item.bytes) >= BIG_APP_GB ? 'red' : 'gray' }, comment };
+/** Розмір, тренд і число процесів програми на картці списку: бейдж, тег і підпис. */
+export function memoryAppBadge(view: MemoryView, item: MemoryApp): { status: UiStatusBadge; comment?: string; tags: UiTag[] } {
+  const trend = view.trends[item.key] ?? 'flat';
+  const comment = item.self ? 'сервер і воркер' : item.processes > 1 ? `${item.processes} ${pluralUk(item.processes, PROCESS_FORMS)}` : undefined;
+  // Тренд — тег, не текст: росте — помаранчевий, решта сірий.
+  const tags: UiTag[] = [{ label: TREND_LABEL[trend], tone: trend === 'up' ? 'orange' : 'gray' }];
+  return { status: { label: formatGb(item.bytes), tone: !item.self && toGb(item.bytes) >= BIG_APP_GB ? 'red' : 'gray' }, ...(comment ? { comment } : {}), tags };
 }
 
 /** Рядки «Історії»: події за 30 днів, найновіші першими. */

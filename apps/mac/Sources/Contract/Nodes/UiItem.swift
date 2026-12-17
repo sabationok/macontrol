@@ -10,6 +10,7 @@ struct UiItem: Decodable, Hashable {
     var id: String
     var title: String
     var icon: UiIcon?
+    var subtitle: String?
     var status: UiStatusBadge?
     var tags: [UiTag]?
     var copy: Copy?
@@ -27,7 +28,7 @@ struct UiItem: Decodable, Hashable {
     var gear: UiMenuItem?
 
     private enum CodingKeys: String, CodingKey {
-        case id, title, icon, status, tags, copy, comment, meter, control, actions, data, open, tools, gear
+        case id, title, icon, subtitle, status, tags, copy, comment, meter, control, actions, data, open, tools, gear
     }
 
     init(from decoder: Decoder) throws {
@@ -35,6 +36,7 @@ struct UiItem: Decodable, Hashable {
         id = try c.decode(String.self, forKey: .id)
         title = try c.decode(String.self, forKey: .title)
         icon = try c.decodeIfPresent(UiIcon.self, forKey: .icon)
+        subtitle = try c.decodeIfPresent(String.self, forKey: .subtitle)
         status = try c.decodeIfPresent(UiStatusBadge.self, forKey: .status)
         tags = try c.decodeIfPresent([UiTag].self, forKey: .tags)
         copy = try c.decodeIfPresent(Copy.self, forKey: .copy)

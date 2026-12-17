@@ -19,3 +19,9 @@ export interface MemoryClosePolicy {
   waitSeconds: number;
   force: boolean;
 }
+
+/** Цифри всієї памʼяті для двох закривальних рядків списку програм; невідомі — `undefined`. */
+export interface MemoryTopTotals {
+  wiredBytes?: number;
+  compressedBytes?: number;
+}

@@ -34,6 +34,15 @@ a.u-icon-btn { text-decoration: none; }
 .u-page-tabs.u-filter-row { align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px; }
 .u-filter-label { color: var(--fg-2); font-size: var(--fs-sm); flex: none; }
 .u-page-tabs.u-filter-row > .u-switch-fit { justify-content: flex-end; flex: 0 1 auto; width: auto; }
+/* ViewSwitch, розкладка panel: перемикач на всю ширину, з відступом як у рядка; без тла. */
+.u-tabs-node-head { padding: 8px 14px; top: 0; z-index: 2; }
+.u-tabs-node-head > .u-switch-fit { width: 100%; justify-content: center; }
 /* Сітка без явної колонки росте від найширшого вмісту (min-content). Колонка завжди minmax(0, 1fr): вміст стискається. */
 .u-tabs-node-body, .u-section-blocks, .u-md { grid-template-columns: minmax(0, 1fr); }
 .u-md-row { grid-template-columns: minmax(0, 1fr) auto; }
+
+/* MiddleTruncate: один рядок, середина «…»; початок стискається, хвіст завжди видно. */
+.u-mid { display: flex; min-width: 0; white-space: nowrap; }
+.u-mid-start { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.u-mid-end { flex: 0 0 auto; }
+.u-item-subtitle { font-size: 12px; color: var(--fg-3, var(--fg)); opacity: 0.7; margin-top: -4px; }

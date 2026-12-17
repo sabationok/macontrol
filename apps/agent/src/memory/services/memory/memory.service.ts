@@ -13,7 +13,7 @@ import { ModuleNotifyEvent } from '../../../common/events/module-notify.event';
 import { TelegramNoticeDedupeService } from '../../../telegram/notifications';
 import { gaugeChartPoints, statGaugeAverage, statPeriodStart, StatsService } from '../../../stats';
 import { MEMORY_REPORT_INTERVAL_MS, StatGranularity, type MemoryFastReport, type MemoryPlan, type MemoryReportPressure, type SettingValue, type UiChartPeriod } from '@macontrol/contracts';
-import { MEMORY_DATA, memoryDataSource, type MemoryDataName, MEMORY_APP_STAT_NS, MEMORY_APP_STATS_TTL_MS, MEMORY_EVENTS_KEEP_DAYS, MEMORY_EVENTS_SHOWN, MEMORY_GROUP_STAT_NS, MEMORY_MODULE, MEMORY_OTHERS_TITLE, MEMORY_QUIT_GRACE_SECONDS, MEMORY_ROW_STAT_NS, MEMORY_STALE_MS, MEMORY_TOTAL_SERIES, MEMORY_TOTAL_STAT_NS, MEMORY_TREND_WINDOW_MS, memoryGroupSeriesKey, memoryRowSeriesKey } from '../../constants/memory';
+import { MEMORY_DATA, memoryDataSource, type MemoryDataName, MEMORY_APP_REST_SERIES, MEMORY_APP_STAT_NS, MEMORY_APP_STATS_TTL_MS, MEMORY_EVENTS_KEEP_DAYS, MEMORY_EVENTS_SHOWN, MEMORY_GROUP_STAT_NS, MEMORY_MODULE, MEMORY_OTHERS_TITLE, MEMORY_QUIT_GRACE_SECONDS, MEMORY_ROW_STAT_NS, MEMORY_STALE_MS, MEMORY_TOTAL_SERIES, MEMORY_TOTAL_STAT_NS, MEMORY_TRACK_MIN_BYTES, MEMORY_TREND_WINDOW_MS, memoryGroupSeriesKey, memoryRowSeriesKey } from '../../constants/memory';
 import { MEMORY_NOTIFICATION, type MemoryNotificationType } from '../../constants/memory-notifications';
 import { MEMORY_ALERT_DISABLED, MEMORY_SETTING, MEMORY_SETTINGS } from '../../constants/memory-settings';
 import { memoryAppStats, memoryGroupStats } from '../../helpers/memory-app-stats';
@@ -251,8 +251,15 @@ export class MemoryService implements OnModuleInit, OnModuleDestroy {
     for (const [key, cached] of this._rowTrends) {
       if (at.getTime() - cached.at >= MEMORY_APP_STATS_TTL_MS) this._rowTrends.delete(key);
     }
+    // Ті самі кеші графіків програм і груп: протухлі записи не копляться, поки список довгий.
+    for (const cache of [this._appStats, this._groupStats]) {
+      for (const [key, cached] of cache) if (at.getTime() - cached.at >= MEMORY_APP_STATS_TTL_MS) cache.delete(key);
+    }
+    let restBytes = 0;
     for (const app of sample.top) {
-      this._stats.recordGaugeSample({ namespace: MEMORY_APP_STAT_NS, seriesKey: app.key, at, values: { bytes: app.bytes } });
+      // Дрібні програми не мають серій: їх сума — одна серія `rest`, щоб довгий список не роздував історію.
+      if (app.bytes >= MEMORY_TRACK_MIN_BYTES) this._stats.recordGaugeSample({ namespace: MEMORY_APP_STAT_NS, seriesKey: app.key, at, values: { bytes: app.bytes } });
+      else restBytes += app.bytes;
       for (const group of app.groups) {
         if (group.title === MEMORY_OTHERS_TITLE) continue;
         this._stats.recordGaugeSample({ namespace: MEMORY_GROUP_STAT_NS, seriesKey: memoryGroupSeriesKey(app.key, group.key), at, values: { bytes: group.bytes } });
@@ -261,6 +268,7 @@ export class MemoryService implements OnModuleInit, OnModuleDestroy {
         }
       }
     }
+    if (restBytes > 0) this._stats.recordGaugeSample({ namespace: MEMORY_APP_STAT_NS, seriesKey: MEMORY_APP_REST_SERIES, at, values: { bytes: restBytes } });
     this._evaluate(sample);
     this._setSample(sample);
   }

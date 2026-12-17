@@ -422,7 +422,12 @@ export interface MemoryReportApp {
   title: string;
   /** Шлях до зовнішнього `.app`; null — процес поза програмою. */
   bundlePath: string | null;
-  /** Сума RSS усіх процесів, байти. */
+  /**
+   * Шлях програми: `.app`, а для процесу поза програмою — виконуваний файл його найбільшого процесу. Старий воркер
+   * поля не шле; null — шлях не знайдено.
+   */
+  path?: string | null;
+  /** Сума `phys_footprint` усіх процесів, байти. */
   bytes: number;
   processes: number;
   /**
@@ -491,7 +496,7 @@ export interface MemoryFastReport {
 export interface MemoryReport extends MemoryFastReport {
   /** Snapshot of the five largest apps when the server requested a spike sample. */
   spike?: { id: string; apps: MemoryReportApp[] };
-  /** Найбільші за `bytes`, за спаданням, не більше 10. */
+  /** Усі програми, за спаданням `bytes`; процеси групами (`groups`) — лише для перших 20. */
   apps: MemoryReportApp[];
 }
 

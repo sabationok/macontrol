@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// `TabsNode`: a mode switch inside a page. In a panel: centred, 12 pt padding, the active tab's children
-/// each after a hairline. On the page: `.u-page-tabs` over the tab's `PageNodes`.
+/// `TabsNode`: maps the `tabs` node to `ViewSwitch` (panel or page layout) and keeps the selection, the setting, the period memory
+/// and the pending skeleton.
 struct TabsNode: View {
     let tabs: [UiTab]
     let setting: UiSettingRef?
@@ -45,30 +45,22 @@ struct TabsNode: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.0 / 60) { if value == next { built = next } }
     }
 
-    private var segmented: some View {
-        ChoiceSwitch(selection: Binding(get: { tabs.contains { $0.id == value } ? value : tabs.first?.id ?? "" },
-                                        set: select),
-                     options: tabs.map { Option($0.id, $0.label) }, marked: marked)
-    }
-
     var body: some View {
-        if page {
-            VStack(alignment: .leading, spacing: 18) {
-                segmented
+        ViewSwitch(layout: page ? .page : .panel,
+                   selection: Binding(get: { tabs.contains { $0.id == value } ? value : tabs.first?.id ?? "" }, set: select),
+                   options: tabs.map { Option($0.id, $0.label) }, marked: marked) {
+            if page {
                 PageNodes(nodes: active?.children ?? [], send: send)
                     .environment(\.sduiSkeleton, pending)
                     .transaction { $0.animation = nil }
-            }
-            .onReceive(NotificationCenter.default.publisher(for: PerfProbe.tabSwitch)) { note in
-                if let next = note.object as? String, tabs.contains(where: { $0.id == next }) { show(next) }
-            }
-        } else {
-            Divided {
-                segmented.padding(12)
+            } else {
                 ForEach(active?.children ?? []) { NodeView(node: $0, send: send) }
                     .environment(\.sduiSkeleton, pending)
                     .transaction { $0.animation = nil }
             }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: PerfProbe.tabSwitch)) { note in
+            if let next = note.object as? String, tabs.contains(where: { $0.id == next }) { show(next) }
         }
     }
 }

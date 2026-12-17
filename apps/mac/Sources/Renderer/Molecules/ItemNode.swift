@@ -12,7 +12,7 @@ struct ItemNode: View {
 
     var body: some View {
         let page = node.open.flatMap { opener.can($0) ? $0 : nil }
-        let row = Item(node.title, symbol: node.icon?.symbol, tone: node.icon?.tone.umbra, copy: node.copy?.value,
+        let row = Item(node.title, symbol: node.icon?.symbol, tone: node.icon?.tone.umbra, subtitle: node.subtitle, copy: node.copy?.value,
                   copyCaption: node.copy?.label, comment: node.comment) {
             ForEach(Array((node.tags ?? []).enumerated()), id: \.offset) { Chip($0.element.label, tone: $0.element.tone?.umbra) }
         } trailing: {

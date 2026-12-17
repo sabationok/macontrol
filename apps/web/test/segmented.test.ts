@@ -2,7 +2,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { ButtonGroup, Select } from '@sabationok/umbra-ui';
 import { renderToStaticMarkup } from 'react-dom/server';
-import { switchElement, TabsHeader } from '../src/ui-shim/Segmented.ts';
+import { createElement } from 'react';
+import { switchElement } from '../src/ui-shim/Segmented.ts';
+import { ViewSwitch } from '../src/ui-shim/ViewSwitch.ts';
 
 const options = Array.from({ length: 6 }, (_, index) => ({ value: String(index), label: 'Item ' + index }));
 
@@ -33,16 +35,18 @@ test('five options that do not fit the width become the select too', () => {
 });
 
 for (const count of [5, 6]) {
-  test(`page and block headers keep their placement with ${count} options`, () => {
-    const props = { options: options.slice(0, count), value: '2', sticky: true, onChange() {} };
-    const page = renderToStaticMarkup(TabsHeader({ ...props, page: true }));
-    assert.match(page, /^<div class="u-page-tabs" data-sticky="true">/);
+  test(`page and panel layouts keep their placement with ${count} options`, () => {
+    const props = { options: options.slice(0, count), value: '2', sticky: true, onChange() {}, children: (id: string) => 'body ' + id };
+    const page = renderToStaticMarkup(createElement(ViewSwitch, { ...props, layout: 'page' }));
+    assert.match(page, /<div class="u-page-tabs" data-sticky="true">/);
+    assert.match(page, /body 2/);
     assert.doesNotMatch(page, /u-panel/);
-    const block = renderToStaticMarkup(TabsHeader(props));
-    assert.match(block, /^<div class="u-tabs-node-head" style="position:sticky">/);
-    assert.doesNotMatch(block, /u-panel/);
+    const panel = renderToStaticMarkup(createElement(ViewSwitch, { ...props, layout: 'panel' }));
+    assert.match(panel, /<div class="u-tabs-node-head" style="position:sticky">/);
+    assert.match(panel, /body 2/);
+    assert.doesNotMatch(panel, /u-panel/);
     if (count === 5) {
-      assert.match(block, /data-width="fill"/);
+      assert.match(panel, /data-width="fill"/);
       assert.doesNotMatch(page, /data-width="fill"/);
     }
   });

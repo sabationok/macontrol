@@ -77,7 +77,7 @@ export function buildMemoryPage(ctx: ModulePagesContext): UiPage {
         type: 'section',
         title: 'Найбільше їдять',
         // Фільтр окремим блоком над списком: що показано і скільки сховано видно одразу.
-        children: [ctx.settingNode(MEMORY_SETTING.topCount), ctx.settingNode(MEMORY_SETTING.topMin), topMore()],
+        children: [ctx.settingNode(MEMORY_SETTING.topCount), ctx.settingNode(MEMORY_SETTING.topMin)],
       },
       {
         id: 'top.items',
@@ -92,17 +92,6 @@ export function buildMemoryPage(ctx: ModulePagesContext): UiPage {
 /** Дані частини огляду: одне джерело, частину обирає запит. */
 const overview = (part: string): UiDataSpec => ({ source: memoryDataSource('overview'), query: { part } });
 
-/** «ще N сховано фільтром» під фільтром; без схованих рядка немає. */
-function topMore(): UiNode {
-  return {
-    id: 'top.more',
-    type: 'row',
-    label: '',
-    // Джерело дає `null`, коли нічого не сховано: вузол без значення не малюється.
-    data: overview('top.more'),
-  };
-}
-
 /** Обидва клієнти перемикають список і коло. Дані карток залежать від клієнта. */
 function topNodes(): UiNode[] {
   return [
@@ -110,7 +99,7 @@ function topNodes(): UiNode[] {
       id: 'top.view',
       type: 'tabs',
       tabs: [
-        { id: 'list', label: 'Список', children: [topItems('web'), topItems('mac')] },
+        { id: 'list', label: 'Список', children: [topItems('web'), topTotals('web'), topItems('mac'), topTotals('mac')] },
         {
           id: 'donut',
           label: 'Коло',
@@ -130,7 +119,7 @@ function topNodes(): UiNode[] {
 }
 
 /** Порядок списку обирає клієнт: фільтр (скільки і від якого розміру) рахує сервер. */
-const TOP_SORTING: UiSorting = {
+export const TOP_SORTING: UiSorting = {
   multi: true,
   fields: [
     { label: 'Розмір', by: 'data.bytes', order: 'desc' },
@@ -150,5 +139,16 @@ function topItems(scope: 'web' | 'mac'): UiItems {
     missing: { text: 'Ще немає заміру памʼяті: воркер пришле його за кілька секунд' },
     ...(scope === 'web' ? { sorting: TOP_SORTING, search: { by: ['title'], placeholder: 'Програма' } } : {}),
     data: overview(`top.${scope}`),
+  };
+}
+
+/** «Решта» і «Система» під списком: без сортування, пошуку й тексту порожнього списку. */
+function topTotals(scope: 'web' | 'mac'): UiItems {
+  return {
+    id: scope === 'web' ? 'top.totals' : 'top.totals.mac',
+    type: 'items',
+    scope,
+    items: [],
+    data: overview(`top.totals.${scope}`),
   };
 }

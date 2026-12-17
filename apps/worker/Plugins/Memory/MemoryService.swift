@@ -5,8 +5,8 @@ import Foundation
 /// вирішує сервер. Цифри — як у Моніторі активності: «Використано» = програми + привʼязана + стиснена,
 /// памʼять програми — сума `phys_footprint` її процесів.
 final class MemoryService {
-    /// Скільки програм у звіті.
-    private let topCount = 10
+    /// Для скількох перших програм (за памʼяттю) звіт містить процеси групами; решта — лише підсумок.
+    private let groupedCount = 20
     private var watched: [String: [ProcessGroups.Member]] = [:]
 
     func totals() -> [String: Any] {
@@ -93,23 +93,28 @@ final class MemoryService {
             }.flatMap(\.members)
             return (key, members)
         })
-        let top = apps.prefix(topCount)
-        let summaries = top.map { app in
+        let summaries = apps.map { app in
             [
                 "title": app.owner.title,
                 "bundlePath": app.owner.bundlePath as Any? ?? NSNull(),
+                "path": appPath(app) as Any? ?? NSNull(),
                 "bytes": app.bytes,
                 "processes": app.members.count,
             ] as [String: Any]
         }
-        let rows = zip(top, summaries).map { app, summary in
-            var row = summary
-            row["groups"] = ProcessGroups.groups(app.members)
+        let rows = zip(apps, summaries).enumerated().map { index, pair in
+            var row = pair.1
+            if index < groupedCount { row["groups"] = ProcessGroups.groups(pair.0.members) }
             return row
         }
         var report: [String: Any] = ["apps": rows]
         if let spike { report["spike"] = ["id": spike, "apps": Array(summaries.prefix(5))] }
         return report
+    }
+
+    /// Шлях програми: `.app`, а без нього — виконуваний файл її найбільшого процесу.
+    private func appPath(_ app: AppUsage) -> String? {
+        app.owner.bundlePath ?? app.members.max { $0.bytes < $1.bytes }?.executable
     }
 
     /// The full scan discovers PIDs. Fast samples only revisit the watched PIDs.
