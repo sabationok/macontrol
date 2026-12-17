@@ -217,7 +217,7 @@ Full audit: scratchpad report `vorssaint-memory-audit.md` (session-local); the o
 |---|---|---|---|---|
 | G4 | App key gets a `-2` suffix by rank, so an app's series can switch key when ranks change | key from bundle id or path hash, title only for display | server | S |
 | G1 | Chart gaps drawn as zero | `gap: true` points, line breaks, «немає даних» in the tooltip (piece 4) | contract, server, web, Mac | M |
-| G2 | No whole-Mac chart on the page | view switch «Смужки / Графік» in «Зараз» over `memory.total` (piece 5) | server, web, Mac | M |
+| G2 | No whole-Mac chart on the page | view switch «Смужки / Графік» in «Зараз» over `memory.total` (piece 5) | server, web, Mac | M — done 2026-12-17 (server + web; Mac build waits) |
 | G3 | Worker sends only the top ten apps, the rest has no history | all apps above a size floor plus an aggregated tail | worker, contract, server | M |
 | G5 | Swap alert is a percent of a moving total | absolute swap used and growth per window, swapout rate | server, settings | M |
 | G7 | Attention mode reacts to pressure only | spike on fast totals switches it earlier | server | S |

@@ -63,7 +63,7 @@ export class MemoryMacModule implements MacModule {
 
   /** Цифри, графіки й списки не стейт: сторінки просять їх за запитом (`GET api/ui/data/memory.<name>`). */
   readonly data: ModuleDataSource[] = [
-    { name: MEMORY_DATA.overview, scope: 'all', build: (query) => memoryPart(memoryOverviewParts({ view: this._memory.view(), close: this._memory.closePolicy(), filter: this._memory.topFilter() }), query) },
+    { name: MEMORY_DATA.overview, scope: 'all', build: (query) => memoryPart(memoryOverviewParts({ view: this._memory.view(), close: this._memory.closePolicy(), filter: this._memory.topFilter(), totalStats: () => this._memory.totalStats() }), query) },
     {
       name: MEMORY_DATA.app,
       scope: 'all',

@@ -23,10 +23,12 @@ export interface MemoryOverviewContext {
   view: MemoryView;
   close: MemoryClosePolicy;
   filter: { count: number | null; minBytes: number };
+  /** Графік усієї памʼяті за періоди (`MemoryService.totalStats`); без нього частина `total.stats` — `null`. */
+  totalStats?: () => unknown;
 }
 
 /** `memory.overview`: плашка, смужки, «Найбільше їдять» списком і колом. Заміру немає — смужки, список і коло `null`. */
-export function memoryOverviewParts({ view, close, filter }: MemoryOverviewContext): MemoryParts {
+export function memoryOverviewParts({ view, close, filter, totalStats }: MemoryOverviewContext): MemoryParts {
   const bars = memoryBars(view);
   const top = (all = false) => {
     if (!view.sample) return null;
@@ -54,6 +56,7 @@ export function memoryOverviewParts({ view, close, filter }: MemoryOverviewConte
     used: () => bars?.used ?? null,
     swap: () => bars?.swap ?? null,
     compressed: () => bars?.compressed ?? null,
+    'total.stats': () => (totalStats ? { periods: totalStats() } : null),
     'top.web': entries('web'),
     'top.mac': entries('mac'),
     'top.totals.web': totalsEntries('web'),

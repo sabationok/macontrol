@@ -55,3 +55,10 @@ test('memory.overview is served by the data route, one part per node', async () 
   const items = (top.body as { data: { value: { items: Array<{ title: string }> } } }).data.value.items;
   assert.equal(items[0].title, 'Claude');
 });
+
+test('memory.overview total.stats gives periods from the total chart source', () => {
+  const periods = [{ id: 'hour', label: 'Година' }];
+  const memory = new MemoryMacModule({ ...fakeMemory, totalStats: () => periods } as unknown as MemoryService);
+  const source = memory.data.find((item) => item.name === 'overview');
+  assert.deepEqual(source?.build({ part: 'total.stats' }), { periods });
+});
