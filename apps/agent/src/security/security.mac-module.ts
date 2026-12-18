@@ -7,6 +7,7 @@ import { ConnectionsRegistry } from '../connections';
 import type { MacModule, ModuleDictionaries } from '../modules/types/mac-module';
 import { SECURITY_MODULE } from './constants/security';
 import { buildChannelPages, buildSecurityPage } from './pages/security-page';
+import { SecurityLevelService } from './services/security-level.service';
 import { SecurityPolicyService } from './services/security-policy.service';
 
 /** Модуль «Безпека»: що з якого каналу дозволено. Сторінка й зміни — лише на Mac. */
@@ -21,11 +22,12 @@ export class SecurityMacModule implements MacModule {
 
   constructor(
     private readonly _policy: SecurityPolicyService,
+    private readonly _level: SecurityLevelService,
     private readonly _connections: ConnectionsRegistry,
   ) {}
 
   pages(): UiPage[] {
-    return [buildSecurityPage(this._policy), ...buildChannelPages(this._policy)];
+    return [buildSecurityPage(this._policy, { value: this._level.level().value, defaultLabel: this._level.defaultLevel().label }), ...buildChannelPages(this._policy)];
   }
 
   /** Довідники з'єднань (`security.connection.type`, `security.connection.provider`): типи (підписи з contracts) і зареєстровані провайдери (з реєстру); сервер шле їх клієнтам. */

@@ -6,6 +6,7 @@ import { describeUserAgent } from '../devices/helpers/describe-user-agent';
 import { DevicesBridgeService } from '../devices/services/devices-bridge.service';
 import { PairingService } from '../devices/services/pairing.service';
 import { AppSecretsService } from '../secrets';
+import { SecurityLevelService } from '../security';
 import { OwnerProofService } from '../owner-proof';
 import { map, merge } from 'rxjs';
 import { jwtRowState, passwordRowState } from './helpers/secret-row';
@@ -57,11 +58,12 @@ export class WebUiMacModule implements MacModule {
     private readonly _entryLogin: EntryLoginSettingsService,
     private readonly _connections: ConnectionsRegistry,
     private readonly _profiles: LinkedProfilesService,
+    private readonly _level: SecurityLevelService,
   ) {}
 
   /** Адреси або їхні версії змінилися (LAN, Tailscale, запис деплою): `webui.view.addresses` і меню Dock. */
   get liveChanged$() {
-    return merge(this._addresses.changed$, this._entryLogin.changed$, this._owner.changed$, this._secrets.changed$).pipe(map(() => undefined));
+    return merge(this._addresses.changed$, this._entryLogin.changed$, this._owner.changed$, this._secrets.changed$, this._level.changed$).pipe(map(() => undefined));
   }
 
   pages(ctx: ModuleContext): UiPage[] {
@@ -85,7 +87,7 @@ export class WebUiMacModule implements MacModule {
       sessions: sessionsView(this._sessionRows(), (key) => this._connections.label(key)),
       ...overviewView(this._addresses.list(), this._entryLogin, this._connections),
       // Пароль і ключ JWT: рядок «Пароль і ключі» тягне стан звідси (статус, чіп, час, пункт дії).
-      password: passwordRowState(this._secretInput('dashboardPassword', this._password.isSet, 'MACONTROL_DASHBOARD_PASSWORD'), this._config.passwordMinLength),
+      password: passwordRowState(this._secretInput('dashboardPassword', this._password.isSet, 'MACONTROL_DASHBOARD_PASSWORD'), this._level.passwordMinLength()),
       jwtKey: jwtRowState(this._secretInput('jwtKey', !!this._secrets.get('jwtKey'), 'MACONTROL_JWT_KEY')),
       ...devicesView(this._devicesBridge.snapshot(), (adapter, externalId) => this._profileName(adapter, externalId)),
       device: deviceViews(this._devicesBridge.snapshot().devices, (adapter, externalId) => this._profileName(adapter, externalId), (context) => this._entryLogin.effective(context)),

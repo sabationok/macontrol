@@ -4,7 +4,7 @@ export const APP_SECRET_KEYS = {
   workspaceToken: ['WEBHOOXY_WORKSPACE_TOKEN'],
   /** Ключ JWT аппки (HS256): квитки viewer-ів relay тощо. Спільний з Web UI. */
   jwtKey: ['MACONTROL_JWT_KEY', 'WEBHOOXY_JWT_TICKET_KEY'],
-  /** Пароль входу у Web UI (через Tailscale), мінімальна довжина залежить від stage (`passwordMinLength` у конфігу агента). Перевіряє лише агент. */
+  /** Пароль входу у Web UI (через Tailscale), мінімальна довжина залежить від рівня безпеки (`security.level`, типовий за stage). Перевіряє лише агент. */
   dashboardPassword: ['MACONTROL_DASHBOARD_PASSWORD'],
   // TODO(cleanup): агент публікує для Vercel через сховище сайту (web-store); прямий Upstash більше не читається.
   // Прибрати разом із формою «Remote KV Store» після рішення власника.

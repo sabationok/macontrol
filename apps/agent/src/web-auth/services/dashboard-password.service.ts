@@ -1,9 +1,9 @@
-import { HttpStatus, Inject, Injectable } from '@nestjs/common';
+import { HttpStatus, Injectable } from '@nestjs/common';
 import { Subject } from 'rxjs';
 import { createCredential, decodeBase64Url, deriveKeyPair, derivePasswordRoot, type PasswordCredential } from 'auth-by-sign';
 import { API_ERROR_CODES, AppException } from '../../common/app-exception';
-import { AGENT_CONFIG, type AgentConfig } from '../../config/agent-config';
 import { AppSecretsService } from '../../secrets';
+import { SecurityLevelService } from '../../security';
 import { LOGIN_MAX_FAILURES, LOGIN_WINDOW_MS } from '../constants/web-auth';
 import { decodeOwnerCredential, encodeOwnerCredential, isLegacyPasswordHash } from '../helpers/owner-credential';
 import { LoginFailuresRepository } from '../repositories/login-failures.repository';
@@ -25,19 +25,21 @@ export class DashboardPasswordService {
   constructor(
     private readonly _secrets: AppSecretsService,
     private readonly _failures: LoginFailuresRepository,
-    @Inject(AGENT_CONFIG) private readonly _config: AgentConfig,
+    private readonly _level: SecurityLevelService,
   ) {}
 
   get isSet(): boolean {
     const stored = this._stored;
     if (!stored) return false;
     if (decodeOwnerCredential(stored)) return true;
-    return !isLegacyPasswordHash(stored) && stored.length >= this._config.passwordMinLength;
+    // Довжину не міряємо: рівень безпеки діє лише на новий пароль, а задані раніше лишаються чинними.
+    return !isLegacyPasswordHash(stored);
   }
 
   /** Новий пароль з Mac (Touch ID уже підтверджено): на диск іде credential, ліміти спроб скидаються. */
   async set(password: string): Promise<void> {
-    if (password.length < this._config.passwordMinLength) throw new Error(`Пароль — щонайменше ${this._config.passwordMinLength} символів`);
+    const minLength = this._level.passwordMinLength();
+    if (password.length < minLength) throw new Error(`Пароль — щонайменше ${minLength} символів`);
     const credential = await createCredential(password);
     this._secrets.save(new Map([['dashboardPassword', encodeOwnerCredential(credential)]]));
     // Усі записи: будь-який ISO-час більший за порожній рядок.

@@ -78,7 +78,7 @@ function routeRegistry() {
     [PermissionsMacModule, stub(PermissionsMacModule, config, undefined, moduleRef)],
     [ProximityMacModule, stub(ProximityMacModule, { deviceOptions: emptyList })],
     [RelayMacModule, stub(RelayMacModule, config, undefined, botCharts, { findActive: () => null }, { eventPoints: emptyList })],
-    [SecurityMacModule, stub(SecurityMacModule, { resolve: () => ({ value: 'allow', from: 'root' }), ownCount: () => 0, own: () => null }, connections)],
+    [SecurityMacModule, stub(SecurityMacModule, { resolve: () => ({ value: 'allow', from: 'root' }), ownCount: () => 0, own: () => null }, { level: () => ({ value: 'low' }), defaultLevel: () => ({ label: 'Низький' }) }, connections)],
     [TelegramMacModule, stub(TelegramMacModule, router, botCharts, undefined, { settings: emptyList, sources: emptyList }, stats, { list: emptyList }, { configuredOwnerId: null })],
     [TrafficMacModule, stub(TrafficMacModule, { points: emptyList }, { list: emptyList }, { list: emptyList }, { get: () => undefined })],
     [WebUiMacModule, stub(
@@ -94,6 +94,8 @@ function routeRegistry() {
       undefined,
       undefined,
       connections,
+      undefined,
+      { passwordMinLength: () => 4 },
     )],
   ]);
   const providers = Reflect.getMetadata(MODULE_METADATA.PROVIDERS, ModulesModule);

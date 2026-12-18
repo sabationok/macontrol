@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
+import type { SecurityLevel } from '../security/types/security-level.types';
 import { QR_SERVICE_URL } from '../vendor/ts-qr-lib/url';
 
 /**
@@ -13,17 +14,17 @@ export type Stage = 'dev' | 'production' | 'preview';
  * Залежності кожного stage: агент ходить лише в сервіси свого stage. Сервіс QR (`qrServiceUrl`) — один публічний
  * деплой для всіх stage (ts-qr-lib `QR_SERVICE_URL`), без стану; прев'ю бере адресу dev.
  */
-const STAGE_DEPS: Record<Stage, { webhooxyUrl: string | null; envifyUrl: string | null; webUrl: string | null; qrServiceUrl: string; passwordMinLength: number }> = {
+const STAGE_DEPS: Record<Stage, { webhooxyUrl: string | null; envifyUrl: string | null; webUrl: string | null; qrServiceUrl: string; securityLevel: SecurityLevel }> = {
   dev: {
     webhooxyUrl: 'https://webhooks-proxy-dev.up.railway.app',
     envifyUrl: 'https://envify-manager.vercel.app',
     // TODO(cleanup): after 2027-01-13 dev may point back to Vercel by MACONTROL_WEB_URL
     webUrl: 'http://macontrol-web-dev.localhost:3173',
     qrServiceUrl: QR_SERVICE_URL.dev,
-    passwordMinLength: 4,
+    securityLevel: 'low',
   },
-  production: { webhooxyUrl: null, envifyUrl: null, webUrl: null, qrServiceUrl: QR_SERVICE_URL.production, passwordMinLength: 12 },
-  preview: { webhooxyUrl: null, envifyUrl: null, webUrl: 'http://macontrol-web-preview.localhost:3173', qrServiceUrl: QR_SERVICE_URL.dev, passwordMinLength: 4 },
+  production: { webhooxyUrl: null, envifyUrl: null, webUrl: null, qrServiceUrl: QR_SERVICE_URL.production, securityLevel: 'high' },
+  preview: { webhooxyUrl: null, envifyUrl: null, webUrl: 'http://macontrol-web-preview.localhost:3173', qrServiceUrl: QR_SERVICE_URL.dev, securityLevel: 'low' },
 };
 
 function readStage(value: string | undefined): Stage {
@@ -53,7 +54,8 @@ export interface AgentConfig {
    * Мінімальна довжина пароля Web UI і його сховища (owner, 2026-12-18): dev і preview — 4, production — 12.
    * Правило живе лише тут; клієнти отримують його як `minLength` у формі.
    */
-  passwordMinLength: number;
+  /** Рівень безпеки за замовчуванням для stage; збережений вибір з «Безпеки» його перекриває. */
+  securityLevel: SecurityLevel;
   /** Префікс сервера у тому сховищі (`MACONTROL_WEB_STORE_PREFIX`), за замовчуванням `macontrol-<stage>`. */
   webStorePrefix: string;
   port: number;
@@ -154,7 +156,7 @@ export function readAgentConfig(rawEnv: NodeJS.ProcessEnv = process.env): AgentC
     envifyUrl: env.ENVIFY_URL || STAGE_DEPS[stage].envifyUrl,
     webUrl: env.MACONTROL_WEB_URL || STAGE_DEPS[stage].webUrl,
     qrServiceUrl: env.QR_SERVICE_URL || STAGE_DEPS[stage].qrServiceUrl,
-    passwordMinLength: STAGE_DEPS[stage].passwordMinLength,
+    securityLevel: STAGE_DEPS[stage].securityLevel,
     webStorePrefix: env.MACONTROL_WEB_STORE_PREFIX || `macontrol-${stage}`,
     port: Number(env.MACONTROL_AGENT_PORT ?? 47800),
     httpPort: Number(env.MACONTROL_AGENT_HTTP_PORT ?? Number(env.MACONTROL_AGENT_PORT ?? 47800) + 1),

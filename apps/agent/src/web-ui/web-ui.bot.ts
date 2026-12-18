@@ -7,7 +7,7 @@ import { PairingService } from '../devices/services/pairing.service';
 import { MACONTROL_BOT } from '../modules/constants/macontrol-bot';
 import type { ModuleSource } from '../modules/types/module-source';
 import { AppSecretsService } from '../secrets';
-import { AGENT_CONFIG, type AgentConfig } from '../config/agent-config';
+import { SecurityLevelService } from '../security';
 import { DashboardPasswordService, EntryLoginSettingsService, WebSessionsService, type LoginStrategy, type NewDevicesMode } from '../web-auth';
 import { ENTRY_POINTS, type EntryPoint, type WebConnectionKey } from '@macontrol/contracts';
 import { WebStoreService } from '../web-store';
@@ -44,7 +44,7 @@ export class WebUiBot {
     private readonly _devices: DevicesBridgeService,
     private readonly _client: TelegramClientService,
     private readonly _entryLogin: EntryLoginSettingsService,
-    @Inject(AGENT_CONFIG) private readonly _config: AgentConfig,
+    private readonly _level: SecurityLevelService,
   ) {}
 
   @BotScreen()
@@ -179,7 +179,7 @@ export class WebUiBot {
 
   /**
    * Пароль Web UI з форми на «Вході»: у secrets.env на цьому Mac іде лише публічний ключ входу підписом, пароль нікуди.
-   * Лише з Mac; мінімальна довжина — `passwordMinLength` stage (dev 4, production 12).
+   * Лише з Mac; мінімальна довжина залежить від рівня безпеки (`SecurityLevelService`).
    */
   @BotAction('setPassword', { touchId: 'змінити пароль Web UI' })
   async setPassword(
@@ -188,7 +188,8 @@ export class WebUiBot {
     @BotSource() source: ModuleSource,
   ) {
     if (source !== 'mac') throw new Error('Змінити можна лише в аппці на Mac');
-    if (typeof password !== 'string' || password.length < this._config.passwordMinLength) throw new Error(`Пароль — щонайменше ${this._config.passwordMinLength} символів`);
+    const minLength = this._level.passwordMinLength();
+    if (typeof password !== 'string' || password.length < minLength) throw new Error(`Пароль — щонайменше ${minLength} символів`);
     if (password !== repeat) throw new Error('Паролі не збігаються');
     await this._password.set(password);
   }
