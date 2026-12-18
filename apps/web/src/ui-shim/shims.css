@@ -1,5 +1,9 @@
 /* Shim-стилі (ui-shim): зникнуть, коли їх дасть umbra-ui. */
 
+/* Segmented: без доріжки навколо груп перемикачів, лише підсвітка вибраного пункту.
+   TEMP umbra-ui shim — target: @sabationok/umbra-ui `.u-seg` (background: var(--seg-track)); remove when the lib drops the track. */
+.u-seg { background: transparent; }
+
 /* ClampText: два рядки, далі «…»; «Більше…» / «Менше» розкриває на місці. */
 .u-clamp-block { display: grid; gap: 4px; min-width: 0; }
 .u-clamp:not([data-open]) { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }

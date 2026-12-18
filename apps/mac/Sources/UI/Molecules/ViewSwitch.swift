@@ -2,7 +2,7 @@
 import SwiftUI
 
 /// @ui ViewSwitch — a mode switch and the content of the active option under it; nothing is drawn around the switch.
-/// @spec Segmented control up to five options, a Select above that. `panel`: the switch takes the full width on the page background (the segment track is its only background),
+/// @spec Segmented control up to five options, a Select above that. `panel`: the switch takes the full width on the page background (no background around it: only the selected segment's thumb),
 /// 8 pt under it a `Panel` card holds the active content, each child after a hairline. `page`: the switch fits its labels and sits centred, 18 pt gap, content leading-aligned.
 /// @keywords tabs, view switch, segmented, select, перемикач
 struct ViewSwitch<Value: Hashable, Content: View>: View {
@@ -24,7 +24,7 @@ struct ViewSwitch<Value: Hashable, Content: View>: View {
                 content()
             }
         case .panel:
-            // The track sits on the page background: no card, frame, divider or padding around it. The card is only the content.
+            // No background around the switch, only the selected segment: no card, frame, divider or padding around it. The card is only the content.
             VStack(alignment: .leading, spacing: 8) {
                 StretchedSegmented(selection: $selection, options: options, marked: marked)
                     .frame(maxWidth: .infinity)
