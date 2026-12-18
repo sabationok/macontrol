@@ -74,6 +74,7 @@ export function buildTrafficPage(ctx: ModuleContext, traffic: TrafficService): U
         format: 'bytes',
         period: 'today',
         tones: { Прийнято: 'green', Віддано: 'accent' },
+        mirror: { below: ['Віддано'] },
         points: (window) => traffic.points(window),
       }),
       {

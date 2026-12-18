@@ -22,6 +22,7 @@ struct ChartNode: View, Equatable {
               tones: (node.tones ?? [:]).mapValues(\.umbra),
               limit: node.limit,
               average: (period?.average ?? (period == nil ? node.average : nil)).map { ($0.value, $0.label) },
+              below: Set(node.mirror?.below ?? []),
               metrics: (period?.metrics ?? (period == nil ? node.metrics : nil) ?? []).map { ChartMetric($0.label, $0.value) },
               insights: (period?.insights ?? (period == nil ? node.insights : nil) ?? []).map {
                   ChartInsight(id: $0.id, title: $0.title, text: $0.text, tone: $0.tone?.umbra ?? .red)

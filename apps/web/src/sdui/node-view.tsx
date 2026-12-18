@@ -39,6 +39,7 @@ import { ChevronRight, CloudOff, ExternalLink, Inbox, Settings, X } from 'lucide
 import { CopyValue } from '@/ui-shim/CopyValue';
 import { DrillList } from '@/ui-shim/DrillList';
 import { Donut } from '@/ui-shim/Donut';
+import { MirrorChartBlock } from '@/ui-shim/MirrorChart';
 import { MiddleTruncate } from '@/ui-shim/MiddleTruncate';
 import { TimeField, DurationWheelModal } from '@/ui-shim/TimeField';
 import { EmptyState } from '@/ui-shim/EmptyState';
@@ -1188,6 +1189,21 @@ function ChartNode({ node }: { node: UiChart }) {
   const units = new Map<string, UiChart['unit']>(periods.length ? periods.map((p) => [p.id, p.unit]) : []);
   const series = [...new Set(views.flatMap((v) => v.points.map((p) => p.series ?? '')))].filter(Boolean);
   const colors = Object.fromEntries(series.map((s, i) => [s, toneVar(node.tones?.[s] ?? SERIES_FALLBACK[i % SERIES_FALLBACK.length])]));
+  if (node.mirror) {
+    return (
+      <MirrorChartBlock
+        title={node.title}
+        views={views}
+        view={node.period}
+        below={node.mirror.below}
+        color={toneVar(node.tone ?? 'accent')}
+        colors={colors}
+        limit={node.limit}
+        formatValue={(value) => formatValue(value, node.format)}
+        formatBucket={(start, view) => formatBucket(start, units.get(view.id) ?? node.unit)}
+      />
+    );
+  }
   return (
     <ChartBlock
       title={node.title}

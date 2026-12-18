@@ -53,13 +53,16 @@ struct UiChart: Decodable, Hashable {
     var format: Format?
     var limit: Double?
     var average: Average?
+    /// Двосторонній графік: серії з `below` малюються вниз від нуля, решта вгору.
+    struct Mirror: Decodable, Hashable { var below: [String] }
+    var mirror: Mirror?
     var metrics: [Metric]?
     var insights: [Insight]?
     var periods: [Period]?
     /// Період, вибраний спершу; без нього — перший.
     var period: String?
 
-    private enum Keys: String, CodingKey { case id, title, unit, points, tone, tones, format, limit, average, metrics, insights, periods, period }
+    private enum Keys: String, CodingKey { case id, title, unit, points, tone, tones, format, limit, average, mirror, metrics, insights, periods, period }
 
     /// Lenient for the newer fields and for points bound to a state path that is null: a chart never blanks the page.
     init(from decoder: Decoder) throws {
@@ -73,6 +76,7 @@ struct UiChart: Decodable, Hashable {
         format = (try? c.decodeIfPresent(Format.self, forKey: .format)) ?? nil
         limit = (try? c.decodeIfPresent(Double.self, forKey: .limit)) ?? nil
         average = (try? c.decodeIfPresent(Average.self, forKey: .average)) ?? nil
+        mirror = (try? c.decodeIfPresent(Mirror.self, forKey: .mirror)) ?? nil
         metrics = (try? c.decodeIfPresent([Metric].self, forKey: .metrics)) ?? nil
         insights = (try? c.decodeIfPresent([Insight].self, forKey: .insights)) ?? nil
         periods = ((try? c.decodeIfPresent([Lossy<Period>].self, forKey: .periods)) ?? nil)?.compactMap(\.value)

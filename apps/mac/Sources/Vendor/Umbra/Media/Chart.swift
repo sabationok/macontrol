@@ -53,6 +53,8 @@ public struct Chart: View {
     private let tone: Tone
     private let limit: Double?
     private let average: (value: Double, label: String)?
+    /// Series drawn below the zero line (mirror chart, TEMP shim for the lib batch); empty — the usual stacked chart.
+    private let below: Set<String>
     private let metrics: [ChartMetric]
     private let insights: [ChartInsight]
     private let empty: String?
@@ -66,7 +68,7 @@ public struct Chart: View {
     private static let fallback: [Tone] = [.accent, .indigo, .green, .yellow, .red]
 
     public init(_ title: String, points: [ChartPoint], tone: Tone = .accent, tones: [String: Tone] = [:],
-                limit: Double? = nil, average: (value: Double, label: String)? = nil, metrics: [ChartMetric] = [],
+                limit: Double? = nil, average: (value: Double, label: String)? = nil, below: Set<String> = [], metrics: [ChartMetric] = [],
                 insights: [ChartInsight] = [], empty: String? = nil,
                 periods: [Option<String>] = [], period: Binding<String>? = nil,
                 bucketLabel: @escaping (Date) -> String,
@@ -77,6 +79,7 @@ public struct Chart: View {
         self.tones = tones
         self.limit = limit
         self.average = average
+        self.below = below
         self.metrics = metrics
         self.insights = insights
         self.empty = empty
@@ -105,6 +108,26 @@ public struct Chart: View {
         return sums
     }
 
+    private var mirrored: Bool { !below.isEmpty }
+
+    /// «Прийнято … · Віддано …»: the upper series first, then the lower ones, each with its value in the bucket.
+    private func mirrorPick(_ start: Date, _ series: [String]) -> String {
+        let ordered = series.filter { !below.contains($0) } + series.filter { below.contains($0) }
+        return ordered.map { name in
+            let sum = points.filter { $0.start == start && $0.series == name }.reduce(0) { $0 + $1.value }
+            return "\(name) \(valueLabel(sum))"
+        }.joined(separator: " · ")
+    }
+
+    /// Mirror scales: the upper half by the max of its stacks (and limit / average), the lower half by its own max.
+    private var mirrorTops: (up: Double, down: Double) {
+        var up: [Date: Double] = [:], down: [Date: Double] = [:]
+        for point in points {
+            if below.contains(point.series) { down[point.start, default: 0] += point.value } else { up[point.start, default: 0] += point.value }
+        }
+        return (max(1, limit ?? 0, average?.value ?? 0, up.values.max() ?? 0), max(1, down.values.max() ?? 0))
+    }
+
     public var body: some View {
         let p = theme.palette
         let starts = starts
@@ -112,11 +135,11 @@ public struct Chart: View {
         // One pass over the points (was a filter per bucket); series once, not per bar.
         let totals = Self.totals(points, index, starts.count)
         let marked = Set(points.filter(\.mark).compactMap { index[$0.start] })
-        let top = max(1, limit ?? 0, average?.value ?? 0, totals.max() ?? 0) * 1.04
+        let top = mirrored ? mirrorTops.up * 1.04 : max(1, limit ?? 0, average?.value ?? 0, totals.max() ?? 0) * 1.04
         let shown = hover ?? (starts.isEmpty ? nil : starts.count - 1)
         let series = series
         let switchable = periods.count > 1 && period != nil
-        let pick = shown.map { "\(bucketLabel(starts[$0])) · \(valueLabel(totals[$0]))" }
+        let pick = shown.map { mirrored ? "\(bucketLabel(starts[$0])) · \(mirrorPick(starts[$0], series))" : "\(bucketLabel(starts[$0])) · \(valueLabel(totals[$0]))" }
 
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: switchable ? .center : .firstTextBaseline, spacing: 10) {
@@ -188,33 +211,47 @@ public struct Chart: View {
 
     private func bars(_ p: Palette, starts: [Date], index: [Date: Int], marked: Set<Int>, top: Double,
                       series: [String]) -> some View {
-        Charts.Chart {
-            ForEach([0.25, 0.5, 0.75], id: \.self) { f in
-                RuleMark(y: .value("grid", top * f))
-                    .lineStyle(StrokeStyle(lineWidth: 0.5))
-                    .foregroundStyle(p.line)
+        // Mirror: one normalized axis -1.04…1.04, up values by the upper scale, down values (negative) by their own.
+        let tops = mirrorTops
+        let down = tops.down * 1.04
+        let norm: (Double) -> Double = { $0 / top }
+        return Charts.Chart {
+            if mirrored {
+                ForEach([0.25, 0.75], id: \.self) { f in
+                    RuleMark(y: .value("grid", f)).lineStyle(StrokeStyle(lineWidth: 0.5)).foregroundStyle(p.line)
+                    RuleMark(y: .value("grid", -f)).lineStyle(StrokeStyle(lineWidth: 0.5)).foregroundStyle(p.line)
+                }
+                RuleMark(y: .value("zero", 0)).lineStyle(StrokeStyle(lineWidth: 1)).foregroundStyle(p.line)
+            } else {
+                ForEach([0.25, 0.5, 0.75], id: \.self) { f in
+                    RuleMark(y: .value("grid", top * f))
+                        .lineStyle(StrokeStyle(lineWidth: 0.5))
+                        .foregroundStyle(p.line)
+                }
             }
             ForEach(points, id: \.self) { point in
                 let i = index[point.start] ?? 0
                 let fill = marked.contains(i) && series.count == 1 ? Tone.red : toneOf(point.series, in: series)
-                BarMark(x: .value("bucket", String(i)), y: .value("value", point.value), width: .ratio(0.62))
+                let isDown = mirrored && below.contains(point.series)
+                let y = !mirrored ? point.value : (isDown ? -point.value / down : point.value / top)
+                BarMark(x: .value("bucket", String(i)), y: .value("value", y), width: .ratio(0.62))
                     .foregroundStyle(fill.color(p))
                     .cornerRadius(1.5)
                     .opacity(hover == nil || hover == i ? 1 : 0.45)
             }
             if let average {
-                RuleMark(y: .value("average", average.value))
+                RuleMark(y: .value("average", mirrored ? norm(average.value) : average.value))
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [4, 3]))
                     .foregroundStyle(p.fg3)
             }
             if let limit {
-                RuleMark(y: .value("limit", limit))
+                RuleMark(y: .value("limit", mirrored ? norm(limit) : limit))
                     .lineStyle(StrokeStyle(lineWidth: 1, dash: [3, 3]))
                     .foregroundStyle(p.danger)
             }
         }
         .chartXScale(domain: starts.indices.map(String.init))
-        .chartYScale(domain: 0...top)
+        .chartYScale(domain: mirrored ? -1.04...1.04 : 0...top)
         .chartXAxis(.hidden)
         .chartYAxis(.hidden)
         .chartLegend(.hidden)
