@@ -113,14 +113,19 @@ function readOnly(node: UiNodeProps): UiNodeProps {
     case 'input':
       return { ...node, disabled: true };
     case 'buttons':
-      return { ...node, buttons: node.buttons.map((button) => ({ ...button, disabled: true })) };
+      // Кнопка переходу (`open`) лише відкриває сторінку застосунку, тож лишається увімкненою.
+      return { ...node, buttons: node.buttons.map((button) => (button.open === undefined ? { ...button, disabled: true } : button)) };
     default:
       return node;
   }
 }
 
 function disableControl(control: UiControl): UiControl {
-  if (control.type === 'button') return { ...control, button: { ...control.button, disabled: true } };
+  if (control.type === 'button') {
+    // Кнопка переходу (`open`) лише відкриває сторінку застосунку, тож лишається увімкненою.
+    if (control.button.open !== undefined) return control;
+    return { ...control, button: { ...control.button, disabled: true } };
+  }
   return { ...control, disabled: true };
 }
 
