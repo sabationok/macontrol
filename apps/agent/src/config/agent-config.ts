@@ -13,16 +13,17 @@ export type Stage = 'dev' | 'production' | 'preview';
  * Залежності кожного stage: агент ходить лише в сервіси свого stage. Сервіс QR (`qrServiceUrl`) — один публічний
  * деплой для всіх stage (ts-qr-lib `QR_SERVICE_URL`), без стану; прев'ю бере адресу dev.
  */
-const STAGE_DEPS: Record<Stage, { webhooxyUrl: string | null; envifyUrl: string | null; webUrl: string | null; qrServiceUrl: string }> = {
+const STAGE_DEPS: Record<Stage, { webhooxyUrl: string | null; envifyUrl: string | null; webUrl: string | null; qrServiceUrl: string; passwordMinLength: number }> = {
   dev: {
     webhooxyUrl: 'https://webhooks-proxy-dev.up.railway.app',
     envifyUrl: 'https://envify-manager.vercel.app',
     // TODO(cleanup): after 2027-01-13 dev may point back to Vercel by MACONTROL_WEB_URL
     webUrl: 'http://macontrol-web-dev.localhost:3173',
     qrServiceUrl: QR_SERVICE_URL.dev,
+    passwordMinLength: 4,
   },
-  production: { webhooxyUrl: null, envifyUrl: null, webUrl: null, qrServiceUrl: QR_SERVICE_URL.production },
-  preview: { webhooxyUrl: null, envifyUrl: null, webUrl: 'http://macontrol-web-preview.localhost:3173', qrServiceUrl: QR_SERVICE_URL.dev },
+  production: { webhooxyUrl: null, envifyUrl: null, webUrl: null, qrServiceUrl: QR_SERVICE_URL.production, passwordMinLength: 12 },
+  preview: { webhooxyUrl: null, envifyUrl: null, webUrl: 'http://macontrol-web-preview.localhost:3173', qrServiceUrl: QR_SERVICE_URL.dev, passwordMinLength: 4 },
 };
 
 function readStage(value: string | undefined): Stage {
@@ -48,6 +49,11 @@ export interface AgentConfig {
   webUrl: string | null;
   /** Сервіс картинок QR (`QR_SERVICE_URL`, за замовчуванням зі `STAGE_DEPS`): клієнти отримують готову адресу `<img>`. */
   qrServiceUrl: string;
+  /**
+   * Мінімальна довжина пароля Web UI і його сховища (owner, 2026-12-18): dev і preview — 4, production — 12.
+   * Правило живе лише тут; клієнти отримують його як `minLength` у формі.
+   */
+  passwordMinLength: number;
   /** Префікс сервера у тому сховищі (`MACONTROL_WEB_STORE_PREFIX`), за замовчуванням `macontrol-<stage>`. */
   webStorePrefix: string;
   port: number;
@@ -148,6 +154,7 @@ export function readAgentConfig(rawEnv: NodeJS.ProcessEnv = process.env): AgentC
     envifyUrl: env.ENVIFY_URL || STAGE_DEPS[stage].envifyUrl,
     webUrl: env.MACONTROL_WEB_URL || STAGE_DEPS[stage].webUrl,
     qrServiceUrl: env.QR_SERVICE_URL || STAGE_DEPS[stage].qrServiceUrl,
+    passwordMinLength: STAGE_DEPS[stage].passwordMinLength,
     webStorePrefix: env.MACONTROL_WEB_STORE_PREFIX || `macontrol-${stage}`,
     port: Number(env.MACONTROL_AGENT_PORT ?? 47800),
     httpPort: Number(env.MACONTROL_AGENT_HTTP_PORT ?? Number(env.MACONTROL_AGENT_PORT ?? 47800) + 1),

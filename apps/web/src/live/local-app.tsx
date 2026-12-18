@@ -62,7 +62,7 @@ function loopbackTarget(onSignedIn: () => void): LoginTarget {
     },
     idle: false,
     home: '/app',
-    footer: 'Пароль Web UI задається на Mac у «Ключах аппки», щонайменше 12 символів.',
+    footer: 'Пароль Web UI задається на Mac у «Ключах аппки».',
   };
 }
 

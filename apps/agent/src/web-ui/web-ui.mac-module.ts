@@ -85,7 +85,7 @@ export class WebUiMacModule implements MacModule {
       sessions: sessionsView(this._sessionRows(), (key) => this._connections.label(key)),
       ...overviewView(this._addresses.list(), this._entryLogin, this._connections),
       // Пароль і ключ JWT: рядок «Пароль і ключі» тягне стан звідси (статус, чіп, час, пункт дії).
-      password: passwordRowState(this._secretInput('dashboardPassword', this._password.isSet, 'MACONTROL_DASHBOARD_PASSWORD')),
+      password: passwordRowState(this._secretInput('dashboardPassword', this._password.isSet, 'MACONTROL_DASHBOARD_PASSWORD'), this._config.passwordMinLength),
       jwtKey: jwtRowState(this._secretInput('jwtKey', !!this._secrets.get('jwtKey'), 'MACONTROL_JWT_KEY')),
       ...devicesView(this._devicesBridge.snapshot(), (adapter, externalId) => this._profileName(adapter, externalId)),
       device: deviceViews(this._devicesBridge.snapshot().devices, (adapter, externalId) => this._profileName(adapter, externalId), (context) => this._entryLogin.effective(context)),

@@ -1,7 +1,6 @@
 import type { SecretSource, UiMenuItem, UiStatusBadge, UiTag } from '@macontrol/contracts';
 import type { SecretTimes } from '../../secrets/services/app-secrets';
 import { menuItem } from '../../modules/helpers/menu-item';
-import { MIN_PASSWORD_LENGTH } from '../../web-auth';
 import { MAC_ONLY_HINT } from '../constants/web-ui';
 import { formatWhen } from './format-when';
 import { webUiAction } from './web-ui-action';
@@ -43,12 +42,12 @@ export function secretEditAction(id: string, action: string, form: NonNullable<U
 }
 
 /** Рядок «Пароль Web UI»: стан, чіп джерела і пояснення (з часом зміни); правило довжини — в формі. */
-export function passwordRowState(input: SecretRowInput): SecretRowState {
+export function passwordRowState(input: SecretRowInput, passwordMinLength: number): SecretRowState {
   return secretRowState(input, {
     status: input.configured ? { label: 'Задано', tone: 'green' } : { label: 'Не задано', tone: 'red' },
     hint: 'Пароль питають при вході через Tailscale. Значення зберігаються лише на Mac і ніколи не показуються.',
     fromEnvHint: 'Пароль прийшов з конфігу; форма його не перебиває.',
-    action: { id: 'webui-password-edit', name: 'setPassword', form: passwordForm() },
+    action: { id: 'webui-password-edit', name: 'setPassword', form: passwordForm(passwordMinLength) },
   });
 }
 
@@ -79,12 +78,12 @@ function secretRowState(
   };
 }
 
-function passwordForm(): NonNullable<UiMenuItem['form']> {
+function passwordForm(passwordMinLength: number): NonNullable<UiMenuItem['form']> {
   return {
     title: 'Пароль Web UI',
     submit: 'Зберегти',
     fields: [
-      { name: 'password', label: 'Новий пароль', kind: 'password', required: true, minLength: MIN_PASSWORD_LENGTH },
+      { name: 'password', label: 'Новий пароль', kind: 'password', required: true, minLength: passwordMinLength },
       { name: 'repeat', label: 'Повторіть пароль', kind: 'password', required: true, sameAs: 'password' },
     ],
   };

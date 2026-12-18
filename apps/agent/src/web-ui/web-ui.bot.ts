@@ -1,4 +1,4 @@
-import { HttpStatus } from '@nestjs/common';
+import { HttpStatus, Inject } from '@nestjs/common';
 import { ConnectionsRegistry } from '../connections';
 import { Bot, BotAction, BotParams, BotScreen, BotSource, BotVia, type BotMenu, type BotParamValue, type BotViaInfo } from '../bot';
 import { API_ERROR_CODES, AppException } from '../common/app-exception';
@@ -7,9 +7,11 @@ import { PairingService } from '../devices/services/pairing.service';
 import { MACONTROL_BOT } from '../modules/constants/macontrol-bot';
 import type { ModuleSource } from '../modules/types/module-source';
 import { AppSecretsService } from '../secrets';
-import { MIN_PASSWORD_LENGTH, DashboardPasswordService, EntryLoginSettingsService, WebSessionsService, type LoginStrategy, type NewDevicesMode } from '../web-auth';
+import { AGENT_CONFIG, type AgentConfig } from '../config/agent-config';
+import { DashboardPasswordService, EntryLoginSettingsService, WebSessionsService, type LoginStrategy, type NewDevicesMode } from '../web-auth';
 import { ENTRY_POINTS, type EntryPoint, type WebConnectionKey } from '@macontrol/contracts';
 import { WebStoreService } from '../web-store';
+import { WEB_STORE_MIN_PASSWORD } from '../web-store/constants/web-store';
 import { WEB_UI_MODULE } from './constants/web-ui';
 import { formatWhen } from './helpers/format-when';
 import { webUiPinLinks } from './helpers/web-ui-pin-links';
@@ -42,6 +44,7 @@ export class WebUiBot {
     private readonly _devices: DevicesBridgeService,
     private readonly _client: TelegramClientService,
     private readonly _entryLogin: EntryLoginSettingsService,
+    @Inject(AGENT_CONFIG) private readonly _config: AgentConfig,
   ) {}
 
   @BotScreen()
@@ -176,7 +179,7 @@ export class WebUiBot {
 
   /**
    * Пароль Web UI з форми на «Вході»: у secrets.env на цьому Mac іде лише публічний ключ входу підписом, пароль нікуди.
-   * Лише з Mac, щонайменше 12 символів.
+   * Лише з Mac; мінімальна довжина — `passwordMinLength` stage (dev 4, production 12).
    */
   @BotAction('setPassword', { touchId: 'змінити пароль Web UI' })
   async setPassword(
@@ -185,7 +188,7 @@ export class WebUiBot {
     @BotSource() source: ModuleSource,
   ) {
     if (source !== 'mac') throw new Error('Змінити можна лише в аппці на Mac');
-    if (typeof password !== 'string' || password.length < MIN_PASSWORD_LENGTH) throw new Error(`Пароль — щонайменше ${MIN_PASSWORD_LENGTH} символів`);
+    if (typeof password !== 'string' || password.length < this._config.passwordMinLength) throw new Error(`Пароль — щонайменше ${this._config.passwordMinLength} символів`);
     if (password !== repeat) throw new Error('Паролі не збігаються');
     await this._password.set(password);
   }
@@ -201,7 +204,7 @@ export class WebUiBot {
     @BotSource() source: ModuleSource,
   ) {
     if (source !== 'mac') throw new Error('Змінити можна лише в аппці на Mac');
-    if (typeof password !== 'string' || password.length < MIN_PASSWORD_LENGTH) throw new Error(`Пароль — щонайменше ${MIN_PASSWORD_LENGTH} символів`);
+    if (typeof password !== 'string' || password.length < WEB_STORE_MIN_PASSWORD) throw new Error(`Пароль — щонайменше ${WEB_STORE_MIN_PASSWORD} символів`);
     if (password !== repeat) throw new Error('Паролі не збігаються');
     await this._webStore.setPassword(password);
   }

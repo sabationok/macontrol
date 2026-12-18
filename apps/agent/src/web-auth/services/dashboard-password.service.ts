@@ -1,9 +1,10 @@
-import { HttpStatus, Injectable } from '@nestjs/common';
+import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import { Subject } from 'rxjs';
 import { createCredential, decodeBase64Url, deriveKeyPair, derivePasswordRoot, type PasswordCredential } from 'auth-by-sign';
 import { API_ERROR_CODES, AppException } from '../../common/app-exception';
+import { AGENT_CONFIG, type AgentConfig } from '../../config/agent-config';
 import { AppSecretsService } from '../../secrets';
-import { LOGIN_MAX_FAILURES, LOGIN_WINDOW_MS, MIN_PASSWORD_LENGTH } from '../constants/web-auth';
+import { LOGIN_MAX_FAILURES, LOGIN_WINDOW_MS } from '../constants/web-auth';
 import { decodeOwnerCredential, encodeOwnerCredential, isLegacyPasswordHash } from '../helpers/owner-credential';
 import { LoginFailuresRepository } from '../repositories/login-failures.repository';
 import type { PasswordEvent } from '../types/password-event.types';
@@ -24,18 +25,19 @@ export class DashboardPasswordService {
   constructor(
     private readonly _secrets: AppSecretsService,
     private readonly _failures: LoginFailuresRepository,
+    @Inject(AGENT_CONFIG) private readonly _config: AgentConfig,
   ) {}
 
   get isSet(): boolean {
     const stored = this._stored;
     if (!stored) return false;
     if (decodeOwnerCredential(stored)) return true;
-    return !isLegacyPasswordHash(stored) && stored.length >= MIN_PASSWORD_LENGTH;
+    return !isLegacyPasswordHash(stored) && stored.length >= this._config.passwordMinLength;
   }
 
   /** Новий пароль з Mac (Touch ID уже підтверджено): на диск іде credential, ліміти спроб скидаються. */
   async set(password: string): Promise<void> {
-    if (password.length < MIN_PASSWORD_LENGTH) throw new Error(`Пароль — щонайменше ${MIN_PASSWORD_LENGTH} символів`);
+    if (password.length < this._config.passwordMinLength) throw new Error(`Пароль — щонайменше ${this._config.passwordMinLength} символів`);
     const credential = await createCredential(password);
     this._secrets.save(new Map([['dashboardPassword', encodeOwnerCredential(credential)]]));
     // Усі записи: будь-який ISO-час більший за порожній рядок.

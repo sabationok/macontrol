@@ -1,10 +1,10 @@
-import { MIN_PASSWORD_LENGTH } from '../../web-auth';
 import type { SecretSource, UiNode, UiPage } from '@macontrol/contracts';
 import { menuItem } from '../../modules/helpers/menu-item';
 import { MAC_ONLY_HINT, WEB_UI_MODULE, WEB_UI_NETWORKS_PAGE } from '../constants/web-ui';
 import { webUiAction } from '../helpers/web-ui-action';
 import { formatClock } from '../../mac-sessions/helpers/format-clock';
 import type { WebStoreState } from '../../web-store';
+import { WEB_STORE_MIN_PASSWORD } from '../../web-store/constants/web-store';
 import type { WebUiRemoteStore, WebUiSnapshot } from '../types/web-ui-snapshot.types';
 
 /**
@@ -107,7 +107,7 @@ function webStoreSection(store: WebStoreState): UiNode {
         title: 'Пароль префікса',
         submit: 'Зберегти',
         fields: [
-          { name: 'password', label: 'Новий пароль', kind: 'password', required: true, minLength: MIN_PASSWORD_LENGTH },
+          { name: 'password', label: 'Новий пароль', kind: 'password', required: true, minLength: WEB_STORE_MIN_PASSWORD },
           { name: 'repeat', label: 'Ще раз', kind: 'password', required: true },
         ],
       },

@@ -57,7 +57,7 @@ const AGENT_TARGET: LoginTarget = {
   },
   idle: true,
   home: '/app',
-  footer: 'Пароль задається на Mac у «Ключах аппки», щонайменше 12 символів.',
+  footer: 'Пароль задається на Mac у «Ключах аппки».',
 };
 
 const IDLE_OPTIONS = WEB_SESSION_IDLE_OPTIONS.map((minutes) => ({ value: String(minutes), label: `Вийти після ${minutes} хв` }));
