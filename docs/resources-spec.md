@@ -63,7 +63,7 @@ Mockup: `docs/mockups/resources-split.png` (second round, waits for the owner's 
 - «Стиснуто» leaves the overview for the memory resource page.
 - «Найбільше їдять» stays as it is.
 
-**Resource page** `memory.resource/<kind>`, `kind` ∈ `cpu` | `memory` | `swap`. One template (like `memory.app/<key>`),
+**Resource page**: one builder `buildMemoryResourcePage(kind)`, `kind` ∈ `cpu` | `memory` | `swap`, three page ids `memory.resource.<kind>` (built 2026-12-18; not a route-param template, the pages differ in structure),
 `detail: true`, parent `memory`, title Процесор / Памʼять / Своп.
 - Section «Зараз»: the same progress row as the overview (no accordion). Memory adds «Стиснуто».
 - Section «Статистика»: the chart of that resource with `average`.
@@ -86,3 +86,7 @@ Mockup: `docs/mockups/resources-split.png` (second round, waits for the owner's 
 1. Contract + server + web renderer (`apps/web/src/sdui`, lib shim if the lib lacks the accordion row), tests.
 2. Mac renderer (`apps/mac`) for both contract additions, `BIN_ONLY=1` compile.
 3. Changeset, sync row; `pnpm agent:dev:web`.
+
+Owner's yes on the mockup, 2026-12-18, with one remark: the period switch of a chart (Година / День / Тиждень) is
+small, step `xs`, at the right of the chart head; never a big control inside the chart. Applies to every chart with
+periods, on web and Mac. The lib change (umbra-ui `ChartBlock`, Umbra `Chart.swift`) goes as a TEMP shim first.
