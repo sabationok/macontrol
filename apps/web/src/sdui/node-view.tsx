@@ -65,6 +65,8 @@ import { EventScope, PendingProvider, useBusySend, useEventScope, useRowPending 
 import { isSessionTarget, resetSessionDraft, setSessionDraft, snapshotSessionDraft, useSessionDraft, useSessionDraftChanged } from './session-draft';
 import { useTimerModel, type TimerModel } from './timer-model';
 import { errorText, useRuntime } from './runtime';
+import { DataFilter, useDataAvailable, useDataNode } from './node-data-context';
+import type { DataQuery, DataSpec } from './node-data';
 import { useFreshIndex, useStateSelector } from './app-state-store';
 import { useTimerPrefs } from '@/shell/timer-prefs';
 import { navigate } from '@/shell/route';
@@ -105,7 +107,7 @@ function clockSpan(s: number): string {
  * Вузол за типом. `memo`: дерево сторінки після патча стейту лишає обʼєкти незмінених рядків тими самими
  * (`usePageNodes`), тож перемальовуються лише рядки, чиє значення змінилось.
  */
-export const NodeView = memo(function NodeView({ node }: { node: UiNode }) {
+const NodeSwitch = memo(function NodeSwitch({ node }: { node: UiNode }) {
   switch (node.type) {
     case 'section': return <SectionNode node={node} />;
     case 'row': return <RowNode node={node} />;
@@ -133,6 +135,27 @@ export const NodeView = memo(function NodeView({ node }: { node: UiNode }) {
     default: return <UnknownNode node={node} />;
   }
 });
+
+/**
+ * Вузол зі своїм джерелом даних (`node.data`): значення поверх пропів, `null` — не малюється; поки значення немає —
+ * вузол як прийшов. У хостованому вебі даних немає: заглушка. `filter` секції чи сторінки йде в запит вузлів усередині.
+ */
+export const NodeView = memo(function NodeView({ node }: { node: UiNode }) {
+  const filter = (node as { filter?: DataQuery }).filter;
+  const body = node.data ? <DataNode node={node as UiNode & { data: DataSpec }} /> : <NodeSwitch node={node} />;
+  return filter ? <DataFilter filter={filter}>{body}</DataFilter> : body;
+});
+
+function DataNode({ node }: { node: UiNode & { data: DataSpec } }) {
+  const available = useDataAvailable();
+  if (!available) return <p className="u-section-foot" style={{ padding: '12px 14px' }}>Дані — лише на Mac</p>;
+  return <FetchedNode node={node} />;
+}
+
+function FetchedNode({ node }: { node: UiNode & { data: DataSpec } }) {
+  const merged = useDataNode(node);
+  return merged ? <NodeSwitch node={merged} /> : null;
+}
 
 /* ---------- debug: json, masterDetail, unknown ---------- */
 

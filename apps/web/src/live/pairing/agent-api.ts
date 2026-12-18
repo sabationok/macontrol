@@ -22,6 +22,12 @@ export async function callAgent<T>(path: string, init: RequestInit = {}, base = 
   return parse<T>(await request(path, init, base));
 }
 
+/** POST без тіла відповіді (`204`): не 2xx — виняток зі статусом. */
+export async function callAgentNoContent(path: string, body: unknown, base = ''): Promise<void> {
+  const res = await request(path, { method: 'POST', body: JSON.stringify(body) }, base);
+  if (!res.ok) throw Object.assign(new Error(res.statusText || 'Сервер недоступний'), { status: res.status }) as AgentError;
+}
+
 /**
  * GET з `If-None-Match`: `null` — `304`, у клієнта вже та сама версія; інакше дані і новий ETag. Тег ставимо самі,
  * щоб `304` дійшов до коду, а не підмінився кешем браузера: так незмінна сторінка не перемальовується.

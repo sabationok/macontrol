@@ -4,6 +4,8 @@ import { DatabaseZap, Menu, Power, X } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { labelOf as labelOfPages, navOf, titleModeOf, sidebarOf, sidebarPages, type SidebarNode } from './nav/nav-of';
 import { PageNodes } from '@/sdui/node-view';
+import { DataFilter } from '@/sdui/node-data-context';
+import type { DataQuery } from '@/sdui/node-data';
 import type { PageStore } from '@/sdui/page-layout';
 import { useAppStateStore, useStateSelector } from '@/sdui/app-state-store';
 import { instantiateInfo, instantiatePage, pageRoute, parseRoute, resolveNodeProps } from '@macontrol/contracts';
@@ -174,7 +176,7 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
         <div className="s-content u-vt-page" data-stagger key={current}>
           <ClientPageContent pageId={page?.id} />
           <DebugSourcesProvider value={debugSources}>
-            {layout === undefined && !isClientPage(page?.id) ? <Skeleton label="Завантаження сторінки" /> : <PageNodes nodes={nodes} pageId={page?.id} />}
+            {layout === undefined && !isClientPage(page?.id) ? <Skeleton label="Завантаження сторінки" /> : <DataFilter filter={(layout?.nodes[layout.root]?.node as { filter?: DataQuery } | undefined)?.filter}><PageNodes nodes={nodes} pageId={page?.id} /></DataFilter>}
           </DebugSourcesProvider>
           {(layout || isClientPage(pageId)) && banners?.filter((item) => item.page === pageId).map((item) => (
             <Notice key={item.id} tone={item.tone} icon={item.icon} text={item.text} />

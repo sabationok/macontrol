@@ -17,6 +17,7 @@ import { localSource, type UiSource } from './sources';
 import { setDebugSender, syncDebugRecording } from './debug-reporter';
 import { isTailnetHost } from './tailnet-host';
 import { useLiveState } from './use-live-state';
+import { DataSourcesProvider, useDataSources } from '@/sdui/node-data-context';
 import { useUiLayout } from './use-ui-layout';
 import { SessionGate } from './web-auth/session-gate';
 import { LoginFormPage, type LoginTarget } from './web-auth/login-form-page';
@@ -223,6 +224,7 @@ function LocalUi({ source, onLeave, leaveLabel, onForget }: { source: UiSource; 
   // Стейт іде живим каналом окремо від сторінок: старт і стоп сесії міняють його, а не layout. Той самий канал
   // каже, коли сторінка змінилась; опитування немає.
   const state = useLiveState(source);
+  const dataSources = useDataSources(source, state);
   const { shell, pages, error, disconnected, unauthorized, loaded, send, stale, reload, viewOnly } = useUiLayout(source, state);
   useDebugReporter(source, state);
   const leave = (
@@ -260,9 +262,11 @@ function LocalUi({ source, onLeave, leaveLabel, onForget }: { source: UiSource; 
 
   return (
     <AppStateProvider value={state}>
-      <ServerRuntimeProvider mode="live" send={send} notifyError={viewOnlyNotice}>
-        {body}
-      </ServerRuntimeProvider>
+      <DataSourcesProvider value={dataSources}>
+        <ServerRuntimeProvider mode="live" send={send} notifyError={viewOnlyNotice}>
+          {body}
+        </ServerRuntimeProvider>
+      </DataSourcesProvider>
     </AppStateProvider>
   );
 }
