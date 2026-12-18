@@ -63,7 +63,8 @@ export function memoryResourceRow(kind: MemoryResourceKind, expand?: UiProgress[
     type: 'progress',
     label: spec.title,
     icon: spec.icon,
-    ...(spec.hint ? { hint: spec.hint } : {}),
+    // Пояснення видно лише в розгорнутому акордеоні (на огляді); на сторінці ресурсу — під смужкою.
+    ...(spec.hint && !expand ? { hint: spec.hint } : {}),
     value: 0,
     max: spec.max,
     tone: 'green',
@@ -83,7 +84,9 @@ export function memoryResourceChart(kind: MemoryResourceKind): UiChart {
 
 /** Тіло смужки-акордеона на огляді: графік і «Деталі» праворуч, що відкриває сторінку ресурсу. */
 export function memoryResourceExpand(kind: MemoryResourceKind): NonNullable<UiProgress['expand']> {
+  const spec = MEMORY_RESOURCE[kind];
   const children: UiNode[] = [
+    ...(spec.hint ? [{ id: `${kind}.hint`, type: 'text' as const, text: spec.hint, tone: 'gray' as const }] : []),
     memoryResourceChart(kind),
     { id: `${kind}.details`, type: 'buttons', buttons: [{ id: 'details', label: 'Деталі', variant: 'plain', open: memoryResourceRoute(kind) }] },
   ];

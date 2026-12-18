@@ -24,8 +24,9 @@ test('overview: three accordion rows, no view tabs, no «Стиснуто»; eac
     const row = find(page.children, kind === 'memory' ? 'used' : kind);
     assert.equal(row?.type, 'progress');
     const expand = (row as { expand?: { children: UiNode[] } }).expand;
-    assert.equal(expand?.children[0].type, 'chart');
-    const buttons = expand?.children[1] as { buttons: Array<{ open?: string }> };
+    const hasHint = kind === 'swap';
+    assert.equal(expand?.children[hasHint ? 1 : 0].type, 'chart');
+    const buttons = expand?.children[hasHint ? 2 : 1] as { buttons: Array<{ open?: string }> };
     assert.equal(buttons.buttons[0].open, memoryResourceRoute(kind));
   }
 });
