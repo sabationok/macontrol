@@ -49,3 +49,40 @@ CPU time, top ten apps every 10 s). The server reads only `total` and `macontrol
 3. App page: «Процесор» row and the chart switch, with the per-app CPU gauge.
 4. Changeset (Ukrainian), a row in `docs/platform-sync.md`, web check on the static web (`pnpm agent:dev:web`).
    The Mac app renders the same nodes; its build waits for the owner's yes.
+
+## Resource rows as accordions, one resource page template (owner, 2026-12-18)
+
+Owner: «Зараз» mixed system charts and bars into one block; he wants CPU and swap statistics, and the bars to be
+accordions that open a chart with a «Деталі» link to the resource's own page, one template page for all resources.
+Mockup: `docs/mockups/resources-split.png` (second round, waits for the owner's yes).
+
+**Overview «Зараз»**
+- The «Смужки / Графік» switch (`now.view` tabs) goes. Three progress rows stay: Процесор, Памʼять (was «Зайнято»),
+  Своп (was «Своп на диску»). Each is an accordion: folded by default; open shows the resource's chart (Година /
+  День / Тиждень) and a right-aligned button «Деталі» that opens the resource page.
+- «Стиснуто» leaves the overview for the memory resource page.
+- «Найбільше їдять» stays as it is.
+
+**Resource page** `memory.resource/<kind>`, `kind` ∈ `cpu` | `memory` | `swap`. One template (like `memory.app/<key>`),
+`detail: true`, parent `memory`, title Процесор / Памʼять / Своп.
+- Section «Зараз»: the same progress row as the overview (no accordion). Memory adds «Стиснуто».
+- Section «Статистика»: the chart of that resource with `average`.
+- CPU adds «Найбільше їдять» (the overview's top list, same data part).
+
+**Data**
+- Memory: `memory.total` series field `used` (exists). Swap: field `swap.used` of the same series (already recorded,
+  never shown). CPU: new gauge field `cpu` (total %) in the same series, written on every worker CPU report
+  (`cpu$`) by the memory module. History starts with the update; older periods show no data.
+- Data parts of `memory.overview`: `cpu.stats`, `total.stats` (exists), `swap.stats`; each cached with the same TTL
+  as `totalStats`.
+
+**Contract (new, generic, both clients)**
+- `UiProgress.expand?: { expanded?: boolean; children: UiNode[] }`: the row is the accordion head (chevron at the
+  start), `children` render under it. Open or folded is the renderer's view state; `expanded` only the start value.
+- `UiOpenButton` in the `UiButton` union: `{ open: string }`, opens an app page by its route, same meaning as
+  `UiItems.open`; nothing is sent to the server. Drawn as a plain button.
+
+**Pieces**
+1. Contract + server + web renderer (`apps/web/src/sdui`, lib shim if the lib lacks the accordion row), tests.
+2. Mac renderer (`apps/mac`) for both contract additions, `BIN_ONLY=1` compile.
+3. Changeset, sync row; `pnpm agent:dev:web`.
