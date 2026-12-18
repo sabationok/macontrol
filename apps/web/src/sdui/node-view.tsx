@@ -470,17 +470,29 @@ function SectionBody({ node, error }: { node: UiSection; error: string | null })
         return <SectionModal node={node} inner={inner} snapshot={snapshot} onCancel={cancel} onDone={close} />;
       });
     };
+    // Один звичайний рядок, як решта на сторінці: назва, підказка (замок, інакше підпис) під нею, праворуч мітка, дії й «Відкрити».
+    const sub = hint ?? node.footer;
     return (
       <section className="u-section">
-        <div className="u-section-head">
-          <h3>{node.title}</h3>
-          {trailing}
-          <Button size="sm" onClick={open}>
-            {node.modal.open}
-          </Button>
+        <div className="u-panel">
+          <div className="u-row">
+            <div className="u-row-text">
+              <span className="u-row-label">{node.title}</span>
+              {sub ? <span className="u-row-hint">{sub}</span> : null}
+            </div>
+            <div className="u-row-control">
+              {trailing}
+              <Button size="sm" onClick={open}>
+                {node.modal.open}
+              </Button>
+            </div>
+          </div>
         </div>
-        {hint ? <SectionHint>{hint}</SectionHint> : null}
-        {foot}
+        {error ? (
+          <p className="u-section-foot" data-error="true" role="alert">
+            {error}
+          </p>
+        ) : null}
       </section>
     );
   }

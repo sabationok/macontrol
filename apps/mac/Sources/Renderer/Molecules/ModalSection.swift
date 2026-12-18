@@ -1,7 +1,7 @@
 import SwiftUI
 
-/// `SectionBody` with `modal`: the head (title, badge, actions) and a button `open`; the content opens in a sheet over
-/// the window, with «Готово». `locked` shows its hint under the head and greys the content in the sheet.
+/// `SectionBody` with `modal`: one ordinary row in a Panel (title, the locked hint or footer under it, badge, actions and
+/// a button `open` at the end); the content opens in a sheet over the window, with «Готово». `locked` greys it there.
 struct ModalSection: View {
     let node: UiSection
     let open: String
@@ -27,17 +27,20 @@ struct ModalSection: View {
     }
 
     var body: some View {
-        Section(node.title, footer: node.footer) {
-            if let hint = node.locked?.hint { Note(hint) }
-        } trailing: {
-            HStack(spacing: 8) {
-                if let s = node.status { Badge(s.label, tone: s.tone.umbra) }
-                if let actions = node.actions, !actions.isEmpty { SectionActions(actions: actions, send: send) }
-                Button(open) {
-                    opened = SessionDraft.shared.snapshot()
-                    shown = true
+        // One ordinary row: title, the locked hint (else the footer) under it, then badge, actions and the open button.
+        Section(nil, footer: nil) {
+            Panel {
+                Row(node.title ?? open, hint: node.locked?.hint ?? node.footer) {
+                    HStack(spacing: 8) {
+                        if let s = node.status { Badge(s.label, tone: s.tone.umbra) }
+                        if let actions = node.actions, !actions.isEmpty { SectionActions(actions: actions, send: send) }
+                        Button(open) {
+                            opened = SessionDraft.shared.snapshot()
+                            shown = true
+                        }
+                        .buttonStyle(.umbra(size: .small))
+                    }
                 }
-                .buttonStyle(.umbra(size: .small))
             }
         }
         .sheet(isPresented: $shown) {
