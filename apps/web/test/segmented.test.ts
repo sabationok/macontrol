@@ -45,10 +45,9 @@ for (const count of [5, 6]) {
     const panel = renderToStaticMarkup(createElement(ViewSwitch, { ...props, layout: 'panel' }));
     assert.match(panel, /<div class="u-tabs-node-head" style="position:sticky">/);
     assert.match(panel, /body 2/);
-    // Перемикач — на фоні сторінки: картка (`u-panel`) йде після нього і містить лише вміст пунктів.
-    const head = panel.slice(0, panel.indexOf('u-panel'));
-    assert.ok(head.includes('u-tabs-node-head'));
-    assert.doesNotMatch(panel.slice(panel.indexOf('u-panel')), /u-tabs-node-head/);
+    // Перемикач — перший рядок картки (`u-panel`), вміст пунктів іде після нього.
+    const card = panel.slice(panel.indexOf('u-panel'));
+    assert.ok(card.indexOf('u-tabs-node-head') > 0 && card.indexOf('u-tabs-node-head') < card.indexOf('u-tabs-node-body'));
     if (count === 5) {
       assert.match(panel, /data-width="fill"/);
       assert.doesNotMatch(page, /data-width="fill"/);

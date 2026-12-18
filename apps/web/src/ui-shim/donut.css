@@ -26,7 +26,7 @@ button.u-donut-row:hover{background:var(--surface-2)}
 .u-item[data-open]:hover{background:color-mix(in srgb,var(--surface-2) 60%,transparent)}
 .u-item-chevron{width:14px;height:14px;color:var(--fg-3);flex:none}
 /* Вкладки в секції (UiTabs): перемикач на всю ширину рядка, з відступом як у рядка. TODO(cleanup): move to umbra-ui. */
-.u-tabs-node-card{overflow:hidden}
+.u-tabs-node-card{overflow:clip}
 .u-tabs-node-body{display:grid}
 .u-tabs-node-panel{grid-area:1/1;visibility:hidden}
 .u-tabs-node-panel[data-active=true]{visibility:visible}

@@ -8,7 +8,7 @@ interface ViewSwitchProps {
   onChange: (value: string) => void;
   /** Пункт із крапкою-міткою. */
   marked?: string;
-  /** `panel`: перемикач на всю ширину на фоні сторінки (без тла навколо перемикача, лише підсвітка вибраного пункту), вміст активного пункту — в картці під ним. `page`: перемикач по підписах, по центру. */
+  /** `panel`: перемикач на всю ширину — перший рядок картки (без тла навколо перемикача, лише підсвітка вибраного пункту), вміст активного пункту — в тій самій картці під ним. `page`: перемикач по підписах, по центру. */
   layout: 'panel' | 'page';
   sticky?: boolean;
   /** Підпис зліва від перемикача (лише `page`): рядок фільтра. */
@@ -19,7 +19,7 @@ interface ViewSwitchProps {
 
 /**
  * @ui ViewSwitch
- * @spec Перемикач режимів сторінки і вміст активного пункту під ним, без тла навколо перемикача (лише підсвітка вибраного пункту).
+ * @spec Перемикач режимів сторінки і вміст активного пункту під ним, без тла навколо перемикача (лише підсвітка вибраного пункту). У `panel` перемикач — перший рядок картки секції (лінія під ним), не окремий блок.
  * До п’яти пунктів — сегменти, більше — Select. Розкладки: `panel` (на всю ширину, клітинки після лінії) і `page` (по підписах, по центру).
  * @keywords tabs, view switch, segmented, select, перемикач
  */
@@ -39,15 +39,15 @@ export function ViewSwitch({ options, value, onChange, marked, layout, sticky, l
       createElement('div', { key: value, 'data-stagger': '', style: { display: 'contents' } }, children(value)),
     );
   }
-  // `panel`: доріжка сегментів на фоні сторінки (без картки, рамки й лінії), під нею — картка з активним пунктом.
+  // `panel`: перемикач — перший рядок картки (з лінією під ним), під ним вміст активного пункту.
   // Усі пункти лежать в одній клітинці сітки (висота — найбільша), видно активний.
   return createElement(
     'div',
     { className: 'u-tabs-node' },
-    createElement('div', { className: 'u-tabs-node-head', style: { position: sticky ? 'sticky' : undefined } }, control),
     createElement(
       'div',
       { className: 'u-panel u-tabs-node-card' },
+      createElement('div', { className: 'u-tabs-node-head', style: { position: sticky ? 'sticky' : undefined } }, control),
       createElement(
         'div',
         { className: 'u-tabs-node-body' },
