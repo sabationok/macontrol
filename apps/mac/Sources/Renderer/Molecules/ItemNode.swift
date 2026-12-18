@@ -2,7 +2,7 @@ import SwiftUI
 
 /* ---------- item ---------- */
 
-/// `.u-item`: head (icon, title, badge, control, one action or the menu), tags, `CopyValue`, comment.
+/// `.u-item`: head (icon, title, badge, badges side by side, control, one action or the menu), tags, `CopyValue`, comment.
 /// `open`: a chevron at the end and a click on the card opens that page, when this client has it.
 struct ItemNode: View {
     let node: UiItem
@@ -17,6 +17,7 @@ struct ItemNode: View {
             ForEach(Array((node.tags ?? []).enumerated()), id: \.offset) { Chip($0.element.label, tone: $0.element.tone?.umbra) }
         } trailing: {
             if let s = node.status { Badge(s.label, tone: s.tone.umbra) }
+            if let badges = node.badges, !badges.isEmpty { ItemBadges(badges.map { ($0.label, $0.tone.umbra) }) }
             if let control = node.control { ControlView(id: node.id, control: control, label: node.title, send: send) }
             ForEach(node.tools ?? []) { ItemToolButton(tool: $0) }
             if let gear = node.gear {

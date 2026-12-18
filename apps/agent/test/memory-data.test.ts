@@ -33,13 +33,13 @@ const fakeMemory = {
   rowTrend: () => null,
 } as unknown as MemoryService;
 
-test('memory view keeps names only: no app, top or numbers in state', () => {
+test('memory view keeps names and CPU flags only: no app, top or numbers in state', () => {
   const memory = new MemoryMacModule(fakeMemory);
   const view = memory.view();
-  assert.deepEqual(Object.keys(view), ['names']);
+  assert.deepEqual(Object.keys(view), ['names', 'cpu']);
   assert.equal(view.app, undefined);
   assert.equal(view.top, undefined);
-  assert.deepEqual(memory.live(), { pressure: 'normal' });
+  assert.deepEqual(memory.live(), { pressure: 'normal', cpu: 'yes' });
 });
 
 test('memory.overview is served by the data route, one part per node', async () => {
@@ -79,9 +79,9 @@ test('memory.overview cpu part carries total % of all cores and the core count',
 
 test('memory.overview: CPU top, all-apps drill row, apps list and system row; no rest or totals parts', () => {
   const source = new MemoryMacModule(fakeMemory).data.find((item) => item.name === 'overview');
-  const items = (part: string) => (source?.build({ part }) as { items: Array<{ id: string; title: string; open?: string; tags?: Array<{ label: string }>; data?: { cpu: number } }> }).items;
-  assert.deepEqual(items('top.cpu.web').map((item) => item.title), ['Claude']);
-  assert.equal(items('top.web')[0].tags?.at(-1)?.label, '42%');
+  const items = (part: string) => (source?.build({ part }) as { items: Array<{ id: string; title: string; open?: string; badges?: Array<{ label: string }>; data?: { cpu: number } }> }).items;
+  assert.equal(source?.build({ part: 'top.cpu.web' }), null);
+  assert.equal(items('top.web')[0].badges?.at(-1)?.label, '42%');
   assert.equal(items('top.web')[0].data?.cpu, 42.4);
   assert.equal(items('top.all.web')[0].open, 'memory.apps');
   assert.deepEqual(items('apps.web').map((item) => item.title), ['Claude']);
@@ -89,11 +89,11 @@ test('memory.overview: CPU top, all-apps drill row, apps list and system row; no
   for (const gone of ['rest.web', 'rest.mac', 'top.totals.web', 'top.totals.mac']) assert.equal(source?.build({ part: gone }), null);
 });
 
-test('memory.app: CPU row from the app and a separate CPU chart part; «—» without a number', () => {
+test('memory.app: CPU row from the app and a separate CPU chart part; no row value without a number', () => {
   const source = new MemoryMacModule(fakeMemory).data.find((item) => item.name === 'app');
   assert.deepEqual(source?.build({ key: 'claude', part: 'tile.cpu' }), { value: '42%' });
   assert.deepEqual(source?.build({ key: 'claude', part: 'stats.cpu' }), { periods: [{ id: 'hour', label: 'Година' }] });
   const noCpu = { ...app, cpu: null };
   const memory = new MemoryMacModule({ ...fakeMemory, view: () => ({ ...fakeMemory.view(), sample: { ...sample, top: [noCpu] } }) } as unknown as MemoryService);
-  assert.deepEqual(memory.data.find((item) => item.name === 'app')?.build({ key: 'claude', part: 'tile.cpu' }), { value: '—' });
+  assert.deepEqual(memory.data.find((item) => item.name === 'app')?.build({ key: 'claude', part: 'tile.cpu' }), null);
 });

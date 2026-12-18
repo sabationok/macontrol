@@ -28,7 +28,7 @@ export function memoryAppStats(stats: StatsService, key: string, now = new Date(
 
 /** Процесор програми: заміри `cpu` тієї ж серії, що й памʼять, % одного ядра; стрибок — на 25 п. п. вище за попередній. */
 export function memoryAppCpuStats(stats: StatsService, key: string, now = new Date()): UiChartPeriod[] {
-  return memoryStats(stats, MEMORY_APP_STAT_NS, key, now, { field: 'cpu', scale: 1, format: formatCpu, minJump: 25 });
+  return memoryStats(stats, MEMORY_APP_STAT_NS, key, now, { field: 'cpu', scale: 1, format: (value: number) => formatCpu(value) ?? '', minJump: 25 });
 }
 
 export function memoryGroupStats(stats: StatsService, appKey: string, groupKey: string, now = new Date()): UiChartPeriod[] {

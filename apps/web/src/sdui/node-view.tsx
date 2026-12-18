@@ -43,6 +43,7 @@ import { MiddleTruncate } from '@/ui-shim/MiddleTruncate';
 import { TimeField, DurationWheelModal } from '@/ui-shim/TimeField';
 import { EmptyState } from '@/ui-shim/EmptyState';
 import { IconLink } from '@/ui-shim/IconLink';
+import { ItemBadges } from '@/ui-shim/ItemBadges';
 import { memo, useEffect, useState, useMemo, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Notice } from '@/ui-shim/Notice';
@@ -1434,6 +1435,7 @@ function ItemCard({ node, busy: cardBusy }: { node: UiItem; busy?: boolean }) {
         <span className="u-item-title">{node.title}</span>
         {cardBusy ? <Spinner label={node.title} /> : null}
         {node.status ? <Badge {...node.status} /> : null}
+        {node.badges?.length ? <ItemBadges badges={node.badges} /> : null}
         {node.control ? <ControlView id={node.id} control={node.control} label={node.title} /> : null}
         {linkTools.length || node.gear || actions.length ? (
           <div className="u-item-actions">

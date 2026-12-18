@@ -12,6 +12,8 @@ struct UiItem: Decodable, Hashable {
     var icon: UiIcon?
     var subtitle: String?
     var status: UiStatusBadge?
+    /// Компактні значки праворуч поруч, у порядку масиву, після `status`.
+    var badges: [UiStatusBadge]?
     var tags: [UiTag]?
     var copy: Copy?
     var comment: String?
@@ -28,7 +30,7 @@ struct UiItem: Decodable, Hashable {
     var gear: UiMenuItem?
 
     private enum CodingKeys: String, CodingKey {
-        case id, title, icon, subtitle, status, tags, copy, comment, meter, control, actions, data, open, tools, gear
+        case id, title, icon, subtitle, status, badges, tags, copy, comment, meter, control, actions, data, open, tools, gear
     }
 
     init(from decoder: Decoder) throws {
@@ -38,6 +40,7 @@ struct UiItem: Decodable, Hashable {
         icon = try c.decodeIfPresent(UiIcon.self, forKey: .icon)
         subtitle = try c.decodeIfPresent(String.self, forKey: .subtitle)
         status = try c.decodeIfPresent(UiStatusBadge.self, forKey: .status)
+        badges = try? c.decodeIfPresent([UiStatusBadge].self, forKey: .badges)
         tags = try c.decodeIfPresent([UiTag].self, forKey: .tags)
         copy = try c.decodeIfPresent(Copy.self, forKey: .copy)
         comment = try c.decodeIfPresent(String.self, forKey: .comment)

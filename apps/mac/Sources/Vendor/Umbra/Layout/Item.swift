@@ -53,3 +53,18 @@ public struct Item<Tags: View, Trailing: View>: View {
         .padding(14)
     }
 }
+
+/// Item badges: compact `Badge`s side by side in the head's trailing part, equal-width digits.
+public struct ItemBadges: View {
+    private let badges: [(label: String, tone: Tone)]
+
+    public init(_ badges: [(label: String, tone: Tone)]) { self.badges = badges }
+
+    public var body: some View {
+        HStack(spacing: 6) {
+            ForEach(Array(badges.enumerated()), id: \.offset) { Badge($0.element.label, tone: $0.element.tone) }
+        }
+        .monospacedDigit()
+        .fixedSize()
+    }
+}

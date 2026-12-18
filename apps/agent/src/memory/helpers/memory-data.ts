@@ -1,7 +1,7 @@
 import type { UiDataQuery, UiItemEntry } from '@macontrol/contracts';
+import { formatCpu } from './format-cpu';
 import { memoryAppBadge, memoryAppDetail, memoryBars, memoryCpuBar, memoryDonut, memoryEventItems, memoryGroupDetail, memoryNotice } from './memory-view';
 import type { MemoryRowTrendLookup } from './memory-group-view';
-import { formatCpu } from './format-cpu';
 import { formatGb } from './format-gb';
 import { memoryTopLive, type MemoryTopLive, type MemoryTopFilter } from './memory-top';
 import type { MemoryClosePolicy, MemoryView } from '../types/memory-view.types';
@@ -54,8 +54,6 @@ export function memoryOverviewParts({ view, close, filter, totalStats }: MemoryO
     cpu: () => memoryCpuBar(view),
     'top.web': entries((live) => live.byMemory, 'web'),
     'top.mac': entries((live) => live.byMemory, 'mac'),
-    'top.cpu.web': entries((live) => live.byCpu, 'web'),
-    'top.cpu.mac': entries((live) => live.byCpu, 'mac'),
     'top.all.web': entries((live) => live.allRow, 'web'),
     'top.all.mac': entries((live) => live.allRow, 'mac'),
     'apps.web': entries((live) => live.all, 'web'),
@@ -131,4 +129,9 @@ export function memoryEventsValue(view: MemoryView): { items: unknown[] } {
 /** Назви програм і їхніх груп для заголовка сторінки-шаблону (`memory.view.names`): рядки, не числа. */
 export function memoryNames(view: MemoryView): Record<string, { title: string; groups: Record<string, string> }> {
   return Object.fromEntries((view.sample?.top ?? []).map((app) => [app.key, { title: app.title, groups: Object.fromEntries(app.groups.map((group) => [group.key, group.title])) }]));
+}
+
+/** Чи є показ процесора програми за ключем (`memory.view.cpu`): за ним `show` рядка «Процесор» сторінки програми. */
+export function memoryCpuFlags(view: MemoryView): Record<string, 'yes' | 'none'> {
+  return Object.fromEntries((view.sample?.top ?? []).map((app) => [app.key, formatCpu(app.cpu) ? 'yes' : 'none']));
 }

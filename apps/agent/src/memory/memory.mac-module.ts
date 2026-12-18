@@ -5,7 +5,7 @@ import { MEMORY_DATA, MEMORY_MODULE } from './constants/memory';
 import { MEMORY_NOTIFICATIONS } from './constants/memory-notifications';
 import { MEMORY_SETTING, MEMORY_SETTINGS } from './constants/memory-settings';
 import { formatGb } from './helpers/format-gb';
-import { memoryAppParts, memoryEventsValue, memoryGroupParts, memoryNames, memoryOverviewParts, memoryPart } from './helpers/memory-data';
+import { memoryAppParts, memoryEventsValue, memoryGroupParts, memoryCpuFlags, memoryNames, memoryOverviewParts, memoryPart } from './helpers/memory-data';
 import { memoryRaw } from './helpers/memory-view';
 import { MEMORY_APP_DICT } from './pages/memory-app-page';
 import { memoryCloseAction } from './helpers/memory-top';
@@ -58,7 +58,8 @@ export class MemoryMacModule implements MacModule {
 
   /** `memory.view`: лише назви програм і груп для заголовків сторінок-шаблонів; чисел тут немає. */
   view(): Record<string, unknown> {
-    return { names: memoryNames(this._memory.view()) };
+    const view = this._memory.view();
+    return { names: memoryNames(view), cpu: memoryCpuFlags(view) };
   }
 
   /** Цифри, графіки й списки не стейт: сторінки просять їх за запитом (`GET api/ui/data/memory.<name>`). */

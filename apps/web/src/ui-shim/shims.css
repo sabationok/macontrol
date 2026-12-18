@@ -23,6 +23,7 @@
 .u-check { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; cursor: pointer; }
 
 a.u-icon-btn { text-decoration: none; }
+.u-item-badges { display: flex; align-items: center; gap: 6px; flex: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .u-item-actions { display: flex; align-items: center; gap: 2px; flex: none; margin-left: auto; }
 
 /* Перемикач міряє власну ширину (useFitSwitch): вузол не росте від вмісту й не виходить за вікно. */

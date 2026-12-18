@@ -20,7 +20,7 @@ export function memorySummaryNodes(source: MemoryDataName, actions?: string, wit
       children: [
         { id: 'total', type: 'row', label: 'Займає', unit: 'ГБ', data: memoryData(source, 'tile.bytes') },
         { id: 'processes', type: 'row', label: 'Процеси', data: memoryData(source, 'tile.processes') },
-        ...(withCpu ? [{ id: 'cpu', type: 'row' as const, label: 'Процесор', data: memoryData(source, 'tile.cpu') }] : []),
+        ...(withCpu ? [{ id: 'cpu', type: 'row' as const, label: 'Процесор', show: { path: 'memory.view.cpu.{key}', when: ['yes'] }, data: memoryData(source, 'tile.cpu') }] : []),
         { id: 'uptime', type: 'row', label: 'Працює', unit: 'год', data: memoryData(source, 'tile.uptime') },
       ],
     },

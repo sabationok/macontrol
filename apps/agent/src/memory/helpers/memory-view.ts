@@ -1,4 +1,4 @@
-import type { UiDonutSlice, UiList, UiStatusBadge, UiTag, UiTone } from '@macontrol/contracts';
+import type { UiDonutSlice, UiList, UiStatusBadge, UiTone } from '@macontrol/contracts';
 import { MEMORY_CPU_ALERT_PERCENT, MEMORY_CPU_HIGH_PERCENT, MEMORY_OTHERS_TITLE, MEMORY_TOP_COUNT, memoryAppRoute, memoryGroupRoute } from '../constants/memory';
 import { memoryGroupView, memorySummaryTile, memoryUptimeHours, type MemoryRowTrendLookup } from './memory-group-view';
 import { formatHhmm } from '../../common/format-hhmm';
@@ -13,7 +13,6 @@ import { formatGb, formatGbOf, toGb } from './format-gb';
 import { PRESSURE_LABEL } from './pressure';
 import { pluralUk } from './plural-uk';
 
-const TREND_LABEL: Record<AppTrend, string> = { up: 'росте', down: 'меншає', flat: 'стабільно' };
 const PROCESS_FORMS = ['процес', 'процеси', 'процесів'] as const;
 /** Програма від стількох ГБ — червоний бейдж. */
 const BIG_APP_GB = 8;
@@ -22,8 +21,8 @@ const SLICE_TONES: UiTone[] = ['accent', 'indigo', 'green', 'yellow', 'orange'];
 const KIND_LABEL: Record<Exclude<MemoryEventKind, 'pressure'>, string> = { bigApp: 'велика програма', swapFull: 'своп', closed: 'закрито' };
 
 /** `memory.live`: сирий тиск — за ним `show` плашки й рядків. `none` — заміру ще немає. */
-export function memoryRaw({ sample }: MemoryView): { pressure: MemoryPressure | 'none' } {
-  return { pressure: sample?.pressure ?? 'none' };
+export function memoryRaw({ sample, cpu }: MemoryView): { pressure: MemoryPressure | 'none'; cpu: 'yes' | 'none' } {
+  return { pressure: sample?.pressure ?? 'none', cpu: cpu ? 'yes' : 'none' };
 }
 
 /** Плашка тиску (`memory.overview`, частина `notice`): рівень, найбільша програма, своп, час попередження. */
@@ -53,13 +52,14 @@ export function memoryBars(view: MemoryView): { used: Record<string, unknown>; s
   };
 }
 
-/** Розмір, тренд і число процесів програми на картці списку: бейдж, тег і підпис. */
-export function memoryAppBadge(view: MemoryView, item: MemoryApp): { status: UiStatusBadge; comment?: string; tags: UiTag[] } {
-  const trend = view.trends[item.key] ?? 'flat';
+/** Памʼять і процес програми на картці списку: значок памʼяті (росте — помаранчевий з «↑»; велика — червоний), значок процесора лише з показом, підпис з числом процесів. */
+export function memoryAppBadge(view: MemoryView, item: MemoryApp): { badges: UiStatusBadge[]; comment?: string } {
+  const grows = (view.trends[item.key] ?? 'flat') === 'up';
   const comment = item.self ? 'сервер і воркер' : item.processes > 1 ? `${item.processes} ${pluralUk(item.processes, PROCESS_FORMS)}` : undefined;
-  // Тренд — тег, не текст: росте — помаранчевий, решта сірий.
-  const tags: UiTag[] = [{ label: TREND_LABEL[trend], tone: trend === 'up' ? 'orange' : 'gray' }];
-  return { status: { label: formatGb(item.bytes), tone: !item.self && toGb(item.bytes) >= BIG_APP_GB ? 'red' : 'gray' }, ...(comment ? { comment } : {}), tags };
+  const big = !item.self && toGb(item.bytes) >= BIG_APP_GB;
+  const memory: UiStatusBadge = { label: `${grows ? '↑ ' : ''}${formatGb(item.bytes)}`, tone: big ? 'red' : grows ? 'orange' : 'gray' };
+  const cpu = formatCpu(item.cpu);
+  return { badges: cpu ? [memory, { label: cpu, tone: 'accent' }] : [memory], ...(comment ? { comment } : {}) };
 }
 
 /** Рядки «Історії»: події за 30 днів, найновіші першими. */
@@ -101,7 +101,7 @@ export function memoryAppDetail(app: MemoryApp, totalBytes: number, now: number)
     title: app.title,
     footer: app.title === 'node' ? 'node, bun і deno — за проєктом: папкою, з якої запущено процес.' : 'Процеси з однією назвою — разом.',
     // Плитки сторінки програми: число без одиниці (одиниця — у шапці плитки).
-    tile: { ...memorySummaryTile(app.bytes, app.processes, memoryAppUptimeHours(app, now)), cpu: formatCpu(app.cpu) },
+    tile: { ...memorySummaryTile(app.bytes, app.processes, memoryAppUptimeHours(app, now)), cpu: formatCpu(app.cpu) ?? undefined },
     total: formatGb(app.bytes),
     totalHint: `${app.processes} ${pluralUk(app.processes, PROCESS_FORMS)}`,
     groups: app.groups.map((group, index) => ({

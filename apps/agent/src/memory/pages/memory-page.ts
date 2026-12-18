@@ -56,7 +56,8 @@ export function buildMemoryPage(ctx: ModulePagesContext): UiPage {
                     tone: 'green',
                     warnAt: MEMORY_CPU_HIGH_PERCENT,
                     alertAt: MEMORY_CPU_ALERT_PERCENT,
-                    // Процесор не залежить від тиску памʼяті: рядок живе, поки є звіт процесора.
+                    // Процесор не залежить від тиску памʼяті: рядок видно, поки є звіт процесора; без нього рядка немає (не прочерк).
+                    show: showWhen('memory.live.cpu', 'yes'),
                     data: overview('cpu'),
                   },
                   {
@@ -147,23 +148,8 @@ function topNodes(): UiNode[] {
           id: 'list',
           label: 'Список',
           children: [
-            {
-              // Вкладки всередині вкладки не можна, тож перемикач порядку живе у власній секції.
-              id: 'top.sort.section',
-              type: 'section',
-              children: [
-                {
-                  // Чистий перемикач порядку на клієнті («Памʼять / Процесор»): без `setting`, сервер його вибору не знає.
-                  id: 'top.sort',
-                  type: 'tabs',
-                  value: 'memory',
-                  tabs: [
-                    { id: 'memory', label: 'Памʼять', children: [topItems('web', 'memory'), topItems('mac', 'memory')] },
-                    { id: 'cpu', label: 'Процесор', children: [topItems('web', 'cpu'), topItems('mac', 'cpu')] },
-                  ],
-                },
-              ],
-            },
+            topItems('web'),
+            topItems('mac'),
             allItems('web'),
             allItems('mac'),
           ],
@@ -198,21 +184,17 @@ export const TOP_SORTING: UiSorting = {
   ],
 };
 
-/** Початковий порядок вкладки «Процесор»: за процесором, далі за розміром. */
-export const TOP_SORTING_BY_CPU: UiSorting = { ...TOP_SORTING, initial: [{ by: 'data.cpu', order: 'desc' }] };
-
-/** Список програм: `by` — яким топом він наповнений (за памʼяттю чи за процесором). */
-export function topItems(scope: 'web' | 'mac', by: 'memory' | 'cpu', idPrefix = 'top.list', part = 'top'): UiItems {
-  const infix = by === 'cpu' ? '.cpu' : '';
+/** Список програм «Найбільше їдять»: наповнений топом за памʼяттю, порядок обирає клієнт (`TOP_SORTING`). */
+export function topItems(scope: 'web' | 'mac', idPrefix = 'top.list', part = 'top'): UiItems {
   return {
-    id: scope === 'web' ? `${idPrefix}${infix}` : `${idPrefix}${infix}.mac`,
+    id: scope === 'web' ? idPrefix : `${idPrefix}.mac`,
     type: 'items',
     scope,
     items: [],
     empty: 'Немає даних',
     missing: { text: 'Ще немає заміру памʼяті: воркер пришле його за кілька секунд' },
-    ...(scope === 'web' ? { sorting: by === 'cpu' ? TOP_SORTING_BY_CPU : TOP_SORTING, search: { by: ['title'], placeholder: 'Програма' } } : {}),
-    data: overview(`${part}${infix}.${scope}`),
+    ...(scope === 'web' ? { sorting: TOP_SORTING, search: { by: ['title'], placeholder: 'Програма' } } : {}),
+    data: overview(`${part}.${scope}`),
   };
 }
 
