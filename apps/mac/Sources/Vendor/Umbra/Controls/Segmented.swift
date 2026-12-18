@@ -25,10 +25,14 @@ public struct Segmented<Value: Hashable>: View {
     private let options: [Option<Value>]
     /// The segment that matters (the current power source): a small dot after its label, the label stays plain.
     private let marked: Value?
+    /// TEMP Umbra shim — target: Umbra Segmented `size: .xs` (owner 2026-12-18: a chart's period switch is small).
+    /// TODO(cleanup): replace by the lib's `size` when it ships.
+    private let compact: Bool
     @Environment(\.umbra) private var theme
     @State private var hovered: Value?
 
-    public init(selection: Binding<Value>, options: [Option<Value>], marked: Value? = nil) {
+    public init(selection: Binding<Value>, options: [Option<Value>], marked: Value? = nil, compact: Bool = false) {
+        self.compact = compact
         _selection = selection
         self.options = options
         self.marked = marked
@@ -48,14 +52,14 @@ public struct Segmented<Value: Hashable>: View {
                             Circle().fill(p.accent).frame(width: 5, height: 5).accessibilityHidden(true)
                         }
                     }
-                        .font(.system(size: 12, weight: .medium))
+                        .font(.system(size: compact ? 10 : 12, weight: .medium))
                         .monospacedDigit()
                         .lineLimit(1)
                         .fixedSize()
                         .foregroundStyle(selected || hovered == option.value ? p.fg : p.fg2)
                         .opacity(option.disabled ? 0.45 : 1)
-                        .padding(.horizontal, 14)
-                        .frame(height: 28)
+                        .padding(.horizontal, compact ? 7 : 14)
+                        .frame(height: compact ? 18 : 28)
                         .contentShape(Rectangle())
                         .transaction { $0.animation = nil }
                 }

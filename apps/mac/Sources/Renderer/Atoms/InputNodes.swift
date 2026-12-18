@@ -54,8 +54,21 @@ struct InputNode: View {
 /// `ProgressNode`: «used of the limit». Past `alertAt` the bar is red, past `warnAt` yellow, otherwise the node's tone.
 struct ProgressNode: View {
     let node: UiProgress
+    var send: SendEvent = { _ in }
 
     var body: some View {
+        if let expand = node.expand {
+            AccordionRow(expanded: expand.expanded ?? false) {
+                meter
+            } content: {
+                ForEach(expand.children) { NodeView(node: $0, send: send) }
+            }
+        } else {
+            meter
+        }
+    }
+
+    @ViewBuilder private var meter: some View {
         let share = node.max > 0 ? Swift.min(Swift.max(node.value / node.max, 0), 1) : 0
         let tone: UiTone = if let alert = node.alertAt, share >= alert { .red }
             else if let warn = node.warnAt, share >= warn { .yellow }

@@ -38,7 +38,7 @@ struct NodeView: View {
         case .separator(_, let word): Separator(word)
         case .qr(_, let value, let imageUrl, _): QrNode(value: value, imageUrl: imageUrl)
         case .input(let i): InputNode(node: i, send: send)
-        case .progress(let p): ProgressNode(node: p)
+        case .progress(let p): ProgressNode(node: p, send: send)
         case .json(let j): JsonNode(node: j)
         case .masterDetail(let m): MasterDetailNode(node: m)
         case .picker(let p): PickerNode(node: p, send: send)

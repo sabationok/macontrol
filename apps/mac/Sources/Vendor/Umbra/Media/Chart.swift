@@ -147,7 +147,7 @@ public struct Chart: View {
                 Spacer(minLength: 0)
                 if switchable, let period {
                     Segmented(selection: Binding(get: { period.wrappedValue }, set: { hover = nil; period.wrappedValue = $0 }),
-                              options: periods)
+                              options: periods, compact: true) // TEMP Umbra shim: xs period switch
                         .fixedSize()
                 } else {
                     Text(pick ?? valueLabel(totals.reduce(0, +)))

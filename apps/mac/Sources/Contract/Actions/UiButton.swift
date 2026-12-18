@@ -1,6 +1,6 @@
 import Foundation
 
-/// Кнопка: шле `action`, відкриває посилання `href` (`UiLinkButton`) або сторінку `window` окремим вікном.
+/// Кнопка: шле `action`, відкриває посилання `href` (`UiLinkButton`), сторінку `window` окремим вікном або сторінку застосунку за маршрутом `open`.
 struct UiButton: Codable, Hashable, Identifiable {
     enum Variant: String, Codable { case filled, plain, destructive }
     var id: String
@@ -10,6 +10,8 @@ struct UiButton: Codable, Hashable, Identifiable {
     var href: String?
     /// Вікно зі сторінок індексу (`UiPageInfo.window`): аппка відкриває його і нічого не шле.
     var window: UiWindowRef?
+    /// Route of an app page (`UiItems.open`): the client opens it and sends nothing; only when this client has the page.
+    var open: String?
     var variant: Variant?
     var disabled: Bool?
     var confirm: String?
