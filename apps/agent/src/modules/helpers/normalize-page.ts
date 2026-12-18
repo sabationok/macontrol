@@ -52,6 +52,10 @@ export function normalizePage(page: UiPage, onNode?: OnPageNode): UiPageLayout {
           row.children.push(tabId);
           walk(tab.children, add(tabId, id, { type: 'tab', value: tab.id, label: tab.label, ...(tab.bind ? { bind: tab.bind } : {}) }));
         }
+      } else if (node.type === 'progress' && node.expand) {
+        const { id: _id, expand, ...props } = node;
+        const row = add(id, parent.id, { ...props, expand: { ...(expand.expanded !== undefined ? { expanded: expand.expanded } : {}) } });
+        walk(expand.children, row);
       } else {
         const { id: _id, ...props } = node;
         add(id, parent.id, props as UiNodeProps);

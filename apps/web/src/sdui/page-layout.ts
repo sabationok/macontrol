@@ -50,6 +50,8 @@ export function layoutNodes(layout: UiPageLayout, state?: unknown): UiNode[] {
           }),
         };
       }
+      case 'progress':
+        return { ...node, id: row.id, ...(node.expand ? { expand: { ...node.expand, children: inflate(row) } } : {}) } as UiNode;
       default:
         return { ...node, id: row.id } as UiNode;
     }

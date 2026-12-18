@@ -2,7 +2,7 @@ import type { UiNode, UiPage } from '@macontrol/contracts';
 
 /** Перевіряємо повне дерево до фільтрації за scope. */
 export function assertTabsPlacement(page: Pick<UiPage, 'id' | 'children'>): void {
-  function walk(nodes: UiNode[], parent: 'page' | 'section' | 'tab' | 'drillItem'): void {
+  function walk(nodes: UiNode[], parent: 'page' | 'section' | 'tab' | 'drillItem' | 'expand'): void {
     for (const [index, node] of nodes.entries()) {
       if (node.type === 'tabs') {
         if (index !== 0 || (parent !== 'page' && parent !== 'section')) {
@@ -13,6 +13,8 @@ export function assertTabsPlacement(page: Pick<UiPage, 'id' | 'children'>): void
         walk(node.children, 'section');
       } else if (node.type === 'drillList') {
         for (const item of node.items) walk(item.children, 'drillItem');
+      } else if (node.type === 'progress' && node.expand) {
+        walk(node.expand.children, 'expand');
       }
     }
   }

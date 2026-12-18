@@ -64,6 +64,15 @@ test('memory.overview total.stats gives periods from the total chart source', ()
   assert.deepEqual(source?.build({ part: 'total.stats' }), { periods });
 });
 
+test('memory.overview cpu.stats and swap.stats give periods from their own sources', () => {
+  const cpu = [{ id: 'hour', label: 'Година' }];
+  const swap = [{ id: 'day', label: 'День' }];
+  const memory = new MemoryMacModule({ ...fakeMemory, cpuStats: () => cpu, swapStats: () => swap } as unknown as MemoryService);
+  const source = memory.data.find((item) => item.name === 'overview');
+  assert.deepEqual(source?.build({ part: 'cpu.stats' }), { periods: cpu });
+  assert.deepEqual(source?.build({ part: 'swap.stats' }), { periods: swap });
+});
+
 test('memory.overview cpu part carries total % of all cores and the core count', () => {
   const memory = new MemoryMacModule(fakeMemory);
   const source = memory.data.find((item) => item.name === 'overview');

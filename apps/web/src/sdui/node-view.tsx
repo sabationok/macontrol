@@ -36,6 +36,7 @@ import type {
   AppState,
 } from '@macontrol/contracts';
 import { ChevronRight, CloudOff, ExternalLink, Inbox, Settings, X } from 'lucide-react';
+import { AccordionRow } from '@/ui-shim/AccordionRow';
 import { CopyValue } from '@/ui-shim/CopyValue';
 import { DrillList } from '@/ui-shim/DrillList';
 import { Donut } from '@/ui-shim/Donut';
@@ -716,6 +717,10 @@ function SliderControl({ control, label }: { control: Extract<UiControl, { type:
 /** Кнопка сервера: з `href` — посилання (лише http(s), іншого не відкриваємо), інакше — дія. Кнопка вікна — лише Mac. */
 function NodeButton({ button, size }: { button: UiButton; size?: 'sm' }) {
   if (button.window !== undefined) return null;
+  if (button.open !== undefined) {
+    const route = button.open;
+    return <Button size={size} variant={buttonVariant(button)} disabled={button.disabled} onClick={() => openPage(route)}>{button.label}</Button>;
+  }
   if (button.href !== undefined) {
     return (
       <LinkButton href={button.href} variant={buttonVariant(button)} size={size} disabled={button.disabled || !isLinkHref(button.href)}>
@@ -895,7 +900,7 @@ function ProgressNode({ node, fallbackLabel }: {
 }) {
   const share = node.max > 0 ? Math.min(Math.max(node.value / node.max, 0), 1) : 0;
   const tone = node.alertAt !== undefined && share >= node.alertAt ? 'red' : node.warnAt !== undefined && share >= node.warnAt ? 'yellow' : (node.tone ?? 'accent');
-  return (
+  const row = (
     <div className="u-row u-meter-row" style={toneStyle(tone)}>
       {node.icon ? <SymbolIcon symbol={node.icon.symbol} tone={node.icon.tone} /> : null}
       <div className="u-row-text">
@@ -912,9 +917,25 @@ function ProgressNode({ node, fallbackLabel }: {
       </div>
     </div>
   );
+  if (!node.expand) return row;
+  return (
+    <AccordionRow head={row} expanded={node.expand.expanded}>
+      {node.expand.children.map((child) => <NodeView key={child.id} node={child} />)}
+    </AccordionRow>
+  );
 }
 
 function ButtonsNode({ node }: { node: UiButtons }) {
+  // Лише кнопки переходу (`open`): один ряд, праворуч, малі.
+  if (node.buttons.length > 0 && node.buttons.every((b) => b.open !== undefined)) {
+    return (
+      <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 8, padding: '8px 14px' }}>
+        {node.buttons.map((button) => (
+          <NodeButton key={button.id} button={button} size="sm" />
+        ))}
+      </div>
+    );
+  }
   return (
     <div style={{ display: 'grid', gridTemplateColumns: `repeat(auto-fit, minmax(120px, 1fr))`, gap: 8, padding: 12 }}>
       {node.buttons.map((button) => (

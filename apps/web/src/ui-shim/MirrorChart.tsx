@@ -116,7 +116,7 @@ export function MirrorChartBlock({ title, views, view, below, color, colors, lim
       start={<b className="u-chart-title">{title}</b>}
       end={
         multi ? (
-          <Segmented size="sm" value={current.id} options={views.map((v) => ({ value: v.id, label: v.label ?? v.id }))} onChange={(id) => { setPicked(id); setHover(null); }} />
+          <Segmented size="xs" value={current.id} options={views.map((v) => ({ value: v.id, label: v.label ?? v.id }))} onChange={(id) => { setPicked(id); setHover(null); }} />
         ) : (
           <RollingText className="u-chart-roll" value={detail} />
         )

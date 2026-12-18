@@ -12,6 +12,13 @@ export const MEMORY_APP_PARAMS = ['key'] as const;
 /** Шаблон сторінки групи процесів програми (проєкт node, назва процесу): параметри `key` і `group`. */
 export const MEMORY_GROUP_PAGE = pageId(MEMORY_MODULE, 'app', 'group');
 export const MEMORY_GROUP_PARAMS = ['key', 'group'] as const;
+/** Ресурси зі своєю сторінкою (смужка огляду → «Деталі»): один будівник, id сторінки — `memory.resource.<kind>`. */
+export const MEMORY_RESOURCE_KINDS = ['cpu', 'memory', 'swap'] as const;
+export type MemoryResourceKind = (typeof MEMORY_RESOURCE_KINDS)[number];
+export const MEMORY_RESOURCE_PAGE = pageId(MEMORY_MODULE, 'resource');
+export const memoryResourcePage = (kind: MemoryResourceKind) => pageId(MEMORY_MODULE, 'resource', kind);
+/** Адреса сторінки ресурсу: роут сторінки без параметрів, тобто її id. */
+export const memoryResourceRoute = (kind: MemoryResourceKind) => pageRoute(memoryResourcePage(kind));
 /** Вкладка «Програми»: усі програми з памʼяттю й процесором. */
 export const MEMORY_APPS_PAGE = pageId(MEMORY_MODULE, 'apps');
 /** Детальна сторінка закривального рядка «Система» під списком програм. */

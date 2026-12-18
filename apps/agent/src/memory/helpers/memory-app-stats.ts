@@ -40,6 +40,16 @@ export function memoryTotalStats(stats: StatsService, now = new Date()): UiChart
   return memoryStats(stats, MEMORY_TOTAL_STAT_NS, MEMORY_TOTAL_SERIES, now, { field: 'used' });
 }
 
+/** Процесор усього Мака: заміри `cpu` серії `memory.total`, %; стрибок — на 25 п. п. вище за попередній. */
+export function memoryCpuTotalStats(stats: StatsService, now = new Date()): UiChartPeriod[] {
+  return memoryStats(stats, MEMORY_TOTAL_STAT_NS, MEMORY_TOTAL_SERIES, now, { field: 'cpu', scale: 1, format: (value: number) => formatCpu(value) ?? '', minJump: 25 });
+}
+
+/** Своп: заміри `swap.used` серії `memory.total`, ГБ. */
+export function memorySwapStats(stats: StatsService, now = new Date()): UiChartPeriod[] {
+  return memoryStats(stats, MEMORY_TOTAL_STAT_NS, MEMORY_TOTAL_SERIES, now, { field: 'swap.used' });
+}
+
 interface MemoryStatsShape {
   field?: string;
   /** Множник заміру: байти → ГБ за замовчуванням. */

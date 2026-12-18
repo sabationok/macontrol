@@ -25,10 +25,10 @@ export interface UiAction {
 }
 
 /**
- * Кнопка: шле `action` (`UiActionButton`), відкриває посилання `href` (`UiLinkButton`) або сторінку окремим вікном
- * (`UiWindowButton`), рівно одне з трьох.
+ * Кнопка: шле `action` (`UiActionButton`), відкриває посилання `href` (`UiLinkButton`), сторінку окремим вікном
+ * (`UiWindowButton`) або сторінку застосунку за роутом (`UiOpenButton`), рівно одне з чотирьох.
  */
-export type UiButton = UiActionButton | UiLinkButton | UiWindowButton;
+export type UiButton = UiActionButton | UiLinkButton | UiWindowButton | UiOpenButton;
 
 interface UiButtonBase {
   id: string;
@@ -41,6 +41,7 @@ export interface UiActionButton extends UiButtonBase {
   action: UiAction;
   href?: undefined;
   window?: undefined;
+  open?: undefined;
   /** Текст підтвердження перед дією. */
   confirm?: string;
   /**
@@ -60,6 +61,7 @@ export interface UiLinkButton extends UiButtonBase {
   href: string;
   action?: undefined;
   window?: undefined;
+  open?: undefined;
 }
 
 /**
@@ -70,6 +72,18 @@ export interface UiWindowButton extends UiButtonBase {
   window: { id: string; title: string };
   action?: undefined;
   href?: undefined;
+  open?: undefined;
+}
+
+/**
+ * Кнопка переходу: клієнт відкриває сторінку застосунку за роутом `open` (той самий зміст, що в `UiItems.open`) і
+ * нічого не шле агентові. Малюється звичайною кнопкою.
+ */
+export interface UiOpenButton extends UiButtonBase {
+  open: string;
+  action?: undefined;
+  href?: undefined;
+  window?: undefined;
 }
 
 /** Адреса, яку можна віддати в `UiLinkButton.href`: лише абсолютна `http(s)://хост…` без пробілів. */
@@ -879,6 +893,12 @@ export interface UiProgress extends UiNodeBase {
   tone?: UiTone;
   warnAt?: number;
   alertAt?: number;
+  /**
+   * Рядок — голова акордеона (шеврон на початку), `children` малюються під ним. Розгорнуто чи згорнуто — стан виду
+   * рендерера; `expanded` лише початкове значення. На дроті діти — окремі рядки таблиці (діти рядка progress), у
+   * пропсах лишається тільки `expanded`.
+   */
+  expand?: { expanded?: boolean; children: UiNode[] };
 }
 
 /** Один варіант в `UiPicker`: що показати, коли його вибрано. */
@@ -1107,6 +1127,7 @@ type UiRowProps<T> =
   T extends UiSection ? Omit<T, 'id' | 'children'> :
   T extends UiTabs ? Omit<T, 'id' | 'tabs'> :
   T extends UiDrillList ? Omit<T, 'id' | 'items'> :
+  T extends UiProgress ? Omit<T, 'id' | 'expand'> & { expand?: { expanded?: boolean } } :
   Omit<T, 'id'>;
 
 export type UiNodeProps = UiRowProps<UiNode> | UiTab | UiDrillItemRow | UiPageRoot;

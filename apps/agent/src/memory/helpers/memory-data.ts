@@ -26,10 +26,14 @@ export interface MemoryOverviewContext {
   filter: MemoryTopFilter;
   /** Графік усієї памʼяті за періоди (`MemoryService.totalStats`); без нього частина `total.stats` — `null`. */
   totalStats?: () => unknown;
+  /** Графік процесора за періоди (`MemoryService.cpuStats`). */
+  cpuStats?: () => unknown;
+  /** Графік свопу за періоди (`MemoryService.swapStats`). */
+  swapStats?: () => unknown;
 }
 
 /** `memory.overview`: плашка, смужки (процесор, памʼять, своп), «Найбільше їдять» і «Програми», «Найбільше їдять» списком і колом. Заміру немає — смужки, список і коло `null`. */
-export function memoryOverviewParts({ view, close, filter, totalStats }: MemoryOverviewContext): MemoryParts {
+export function memoryOverviewParts({ view, close, filter, totalStats, cpuStats, swapStats }: MemoryOverviewContext): MemoryParts {
   const bars = memoryBars(view);
   const top = (everything = false) => {
     if (!view.sample) return null;
@@ -51,6 +55,8 @@ export function memoryOverviewParts({ view, close, filter, totalStats }: MemoryO
     swap: () => bars?.swap ?? null,
     compressed: () => bars?.compressed ?? null,
     'total.stats': () => (totalStats ? { periods: totalStats() } : null),
+    'cpu.stats': () => (cpuStats ? { periods: cpuStats() } : null),
+    'swap.stats': () => (swapStats ? { periods: swapStats() } : null),
     cpu: () => memoryCpuBar(view),
     'top.web': entries((live) => live.byMemory, 'web'),
     'top.mac': entries((live) => live.byMemory, 'mac'),

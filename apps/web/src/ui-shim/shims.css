@@ -52,3 +52,20 @@ a.u-icon-btn { text-decoration: none; }
 .u-mid-start { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .u-mid-end { flex: 0 0 auto; }
 .u-item-subtitle { font-size: 12px; color: var(--fg-3, var(--fg)); opacity: 0.7; margin-top: -4px; }
+
+/* AccordionRow: рядок з шевроном на початку і тілом, що розгортається.
+   TEMP umbra-ui shim — target: @sabationok/umbra-ui Accordion (row head). */
+.u-accrow-head { display: flex; align-items: stretch; }
+.u-accrow-toggle { flex: none; display: flex; align-items: center; padding: 0 2px 0 12px; border: 0; background: none; color: var(--fg-3); cursor: pointer; }
+.u-accrow-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.u-accrow-chevron { transition: transform 0.2s var(--ease); transform: rotate(-90deg); }
+.u-accrow[data-expanded] .u-accrow-chevron { transform: none; }
+.u-accrow-row { flex: 1; min-width: 0; }
+.u-accrow-row > .u-row { padding-left: 8px; }
+.u-accrow-body { border-top: 1px solid var(--line); }
+.u-accrow-body[hidden] { display: none; }
+.u-accrow-body > * + * { border-top: 1px solid var(--line); }
+
+/* Перемикач періодів у графіку: малий (xs), а не sm.
+   TEMP umbra-ui shim — target: @sabationok/umbra-ui ChartBlock (period ButtonGroup size="xs"). */
+.u-block-head:has(.u-chart-title) .u-seg { --seg-min: calc(var(--ui-seg-xs-min) * var(--ui-k)); --seg-px: calc(var(--ui-seg-xs-px) * var(--ui-k)); --seg-text: calc(var(--ui-seg-xs-text) * var(--ui-k) * var(--ui-f)); }

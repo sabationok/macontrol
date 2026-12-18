@@ -16,7 +16,7 @@ import { MEMORY_REPORT_INTERVAL_MS, StatGranularity, type MemoryFastReport, type
 import { MEMORY_DATA, memoryDataSource, type MemoryDataName, MEMORY_APP_REST_SERIES, MEMORY_APP_STAT_NS, MEMORY_APP_STATS_TTL_MS, MEMORY_EVENTS_KEEP_DAYS, MEMORY_EVENTS_SHOWN, MEMORY_GROUP_STAT_NS, MEMORY_MODULE, MEMORY_OTHERS_TITLE, MEMORY_QUIT_GRACE_SECONDS, MEMORY_ROW_STAT_NS, MEMORY_STALE_MS, MEMORY_TOTAL_SERIES, MEMORY_TOTAL_STAT_NS, MEMORY_TRACK_MIN_BYTES, MEMORY_TREND_WINDOW_MS, memoryGroupSeriesKey, memoryRowSeriesKey } from '../../constants/memory';
 import { MEMORY_NOTIFICATION, type MemoryNotificationType } from '../../constants/memory-notifications';
 import { MEMORY_ALERT_DISABLED, MEMORY_SETTING, MEMORY_SETTINGS } from '../../constants/memory-settings';
-import { memoryAppCpuStats, memoryAppStats, memoryGroupStats, memoryTotalStats } from '../../helpers/memory-app-stats';
+import { memoryAppCpuStats, memoryAppStats, memoryCpuTotalStats, memoryGroupStats, memorySwapStats, memoryTotalStats } from '../../helpers/memory-app-stats';
 import { CreateMemoryEventDto } from '../../dto/create-memory-event.dto';
 import { appTrend, type AppPoint } from '../../helpers/app-trend';
 import { formatGb } from '../../helpers/format-gb';
@@ -68,6 +68,8 @@ export class MemoryService implements OnModuleInit, OnModuleDestroy {
   private _events: MemoryView['events'] = [];
   /** Графіки програм: ключ → періоди й коли пораховано (`MEMORY_APP_STATS_TTL_MS`). */
   private _totalStats: { at: number; periods: UiChartPeriod[] } | null = null;
+  private _cpuStats: { at: number; periods: UiChartPeriod[] } | null = null;
+  private _swapStats: { at: number; periods: UiChartPeriod[] } | null = null;
   private readonly _groupStats = new Map<string, { at: number; periods: UiChartPeriod[] }>();
   private readonly _appStats = new Map<string, { at: number; periods: UiChartPeriod[] }>();
   private readonly _appCpuStats = new Map<string, { at: number; periods: UiChartPeriod[] }>();
@@ -99,6 +101,9 @@ export class MemoryService implements OnModuleInit, OnModuleDestroy {
     this._subscription.add(this._worker.memoryFast$.subscribe((report) => this._onFastReport(report)));
     this._subscription.add(this._worker.cpu$.subscribe(({ total, cores }) => {
       this._cpu = { total, cores };
+      if (this._tracking && Number.isFinite(total)) {
+        this._stats.recordGaugeSample({ namespace: MEMORY_TOTAL_STAT_NS, seriesKey: MEMORY_TOTAL_SERIES, at: new Date(), values: { cpu: total } });
+      }
       this._publishStale(MEMORY_DATA.overview);
     }));
     this.configureTracking();
@@ -170,6 +175,22 @@ export class MemoryService implements OnModuleInit, OnModuleDestroy {
     if (this._totalStats && now - this._totalStats.at < MEMORY_APP_STATS_TTL_MS) return this._totalStats.periods;
     const periods = memoryTotalStats(this._stats, new Date(now));
     this._totalStats = { at: now, periods };
+    return periods;
+  }
+
+  /** Графік процесора всього Мака за періоди; той самий TTL. */
+  cpuStats(now = Date.now()): UiChartPeriod[] {
+    if (this._cpuStats && now - this._cpuStats.at < MEMORY_APP_STATS_TTL_MS) return this._cpuStats.periods;
+    const periods = memoryCpuTotalStats(this._stats, new Date(now));
+    this._cpuStats = { at: now, periods };
+    return periods;
+  }
+
+  /** Графік свопу за періоди; той самий TTL. */
+  swapStats(now = Date.now()): UiChartPeriod[] {
+    if (this._swapStats && now - this._swapStats.at < MEMORY_APP_STATS_TTL_MS) return this._swapStats.periods;
+    const periods = memorySwapStats(this._stats, new Date(now));
+    this._swapStats = { at: now, periods };
     return periods;
   }
 
