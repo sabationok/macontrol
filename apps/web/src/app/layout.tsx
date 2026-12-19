@@ -4,6 +4,7 @@ import '@sabationok/umbra-ui/style.css';
 import '../shell/shell.css';
 import '../ui-shim/donut.css';
 import '../ui-shim/motion.css';
+import '../ui-shim/sliding-indicator.css';
 import '../ui-shim/sdui-blocks.css';
 import '../ui-shim/modal.css';
 import '../ui-shim/shims.css';

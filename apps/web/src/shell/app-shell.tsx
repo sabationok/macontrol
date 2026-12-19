@@ -14,6 +14,7 @@ import { DebugSourcesProvider } from '@/sdui/debug-sources';
 import { useRuntime } from '@/sdui/runtime';
 import { NavHeader } from '@/ui-shim/NavHeader';
 import { Notice } from '@/ui-shim/Notice';
+import { SlidingIndicator } from '@/ui-shim/SlidingIndicator';
 import { ClientPageContent, isClientPage } from './client-pages';
 import { useRoute } from './route';
 import { WEB_BUILD_LABEL } from './web-build';
@@ -143,7 +144,7 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
           </div>
           <IconButton className="u-icon-btn s-close" icon={X} label="Закрити меню" onClick={() => setDrawer(false)} />
         </div>
-        <nav>
+        <SlidingIndicator as="nav" activeKey={page?.id}>
           {sections.map((section) => (
             <div key={section.key} className="s-group">
               {section.key === 'system' ? <span className="s-group-title">Система</span> : null}
@@ -152,7 +153,7 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
               ))}
             </div>
           ))}
-        </nav>
+        </SlidingIndicator>
         {sideNote ? (
           <div className="s-side-note">{sideNote}</div>
         ) : null}
@@ -204,8 +205,7 @@ function NavNode({ node, current, inside: topId, disabledOf, labelOf, onNavigate
   const disabled = disabledOf(node.page);
   return (
     <>
-      <div className="s-item" data-active={active ? 'true' : undefined} data-inside={inside ? 'true' : undefined} data-disabled={disabled ? 'true' : undefined} title={disabled}>
-        {active ? <span className="u-pill" /> : null}
+      <div className="s-item" data-active={active ? 'true' : undefined} data-sliding-target={active ? '' : undefined} data-inside={inside ? 'true' : undefined} data-disabled={disabled ? 'true' : undefined} title={disabled}>
         <button type="button" className="s-item-main" disabled={Boolean(disabled)} onClick={() => onNavigate(node.page.id)}>
           <SymbolIcon symbol={node.page.icon.symbol} className="s-item-icon" />
           <span>{labelOf(node.page)}</span>

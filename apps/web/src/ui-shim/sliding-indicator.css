@@ -1,0 +1,9 @@
+/* TEMP umbra-ui shim — target: @sabationok/umbra-ui SlidingIndicator. Без view-transition-name: підсвітка лежить під підписами. */
+.u-slide-host { position: relative; }
+.u-slide-indicator {
+  position: absolute; top: 0; left: 0; pointer-events: none;
+  border-radius: 8px; background: var(--surface-2);
+}
+.u-slide-indicator[hidden] { display: none; }
+.u-slide-indicator[data-ready] { transition: transform .26s var(--ease), height .26s var(--ease), width .26s var(--ease); }
+@media (prefers-reduced-motion: reduce) { .u-slide-indicator[data-ready] { transition: none; } }

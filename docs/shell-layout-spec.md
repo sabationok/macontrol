@@ -114,6 +114,15 @@ question to the owner.
 Pieces: (1) web: `navOf` with tests, `NavHeader`, sidebar one level, drop `tab` from contract and server; (2) Mac port
 (build only with the owner's yes). Mockup: `docs/mockups/navigation.png`.
 
+### Sidebar highlight (owner, 2026-12-19)
+
+The active item's highlight is one sliding indicator per sidebar list (`ui-shim/SlidingIndicator`), lying under the
+labels and moving by `transform` + `height`; never a view-transition layer. Why: an element with
+`view-transition-name` (the old `.u-pill`) is lifted into a layer above the page snapshot during the transition, so its
+background covered the labels for the whole animation and the clicked item blinked; DOM stacking cannot fix that.
+Page content keeps `u-vt-page` / `withViewTransition`. The tab row's `.u-tab-bar` is a 2px line under the label, so it
+covers nothing and stays.
+
 ### Title on the tab owner, crumbs below it (owner, 2026-12-16 15:55)
 
 Seen on Mac: the module's own page («Awake») is drawn as the first tab next to its children, and the header keeps a

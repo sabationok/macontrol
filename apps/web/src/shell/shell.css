@@ -180,10 +180,9 @@
 /* Форми міні-стору («Сховище», «Підключення»): поля стовпцем усередині Panel. */
 .store-form { display: grid; gap: 14px; padding: 14px; }
 
-/* Рух оболонки на класах umbra-ui (u-pill, u-tab-bar, u-vt-page, data-stagger): тут лише те, що належить самій
-   оболонці — плашка лягає під вміст пункту, стара смужка вкладки вимкнена, натискання пунктів меню. */
+/* Рух оболонки на класах umbra-ui (u-tab-bar, u-vt-page, data-stagger): тут лише те, що належить самій
+   оболонці — стара смужка вкладки вимкнена, натискання пунктів меню. Підсвітка пункту меню — SlidingIndicator. */
 .s-item { position: relative; }
-.s-item > :not(.u-pill) { position: relative; }
 .s-item[data-active] { background: none; }
 .s-tabs button[aria-selected='true']::after { content: none; }
 .s-item-main { transition-property: background, border-color, color, transform; }
