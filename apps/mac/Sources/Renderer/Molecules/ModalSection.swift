@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// `SectionBody` with `modal`: one ordinary row in a Panel (title, the locked hint or footer under it, badge, actions and
+/// `SectionBody` with `modal`: one ordinary row (a plain row of the section's card when nested, else in a Panel of its own) (title, the locked hint or footer under it, badge, actions and
 /// a button `open` at the end); the content opens in a sheet over the window, with «Готово». `locked` greys it there.
 struct ModalSection: View {
     let node: UiSection
@@ -12,6 +12,7 @@ struct ModalSection: View {
     @ObservedObject private var draft = SessionDraft.shared
     @EnvironmentObject private var runner: RunAction
     @Environment(\.umbra) private var theme
+    @Environment(\.sduiInSectionCard) private var inCard
 
     /// The same section without its head and without the modal: what the sheet shows.
     private var inner: UiSection {
@@ -26,21 +27,28 @@ struct ModalSection: View {
         return copy
     }
 
-    var body: some View {
-        // One ordinary row: title, the locked hint (else the footer) under it, then badge, actions and the open button.
-        Section(nil, footer: nil) {
-            Panel {
-                Row(node.title ?? open, hint: node.locked?.hint ?? node.footer) {
-                    HStack(spacing: 8) {
-                        if let s = node.status { Badge(s.label, tone: s.tone.umbra) }
-                        if let actions = node.actions, !actions.isEmpty { SectionActions(actions: actions, send: send) }
-                        Button(open) {
-                            opened = SessionDraft.shared.snapshot()
-                            shown = true
-                        }
-                        .buttonStyle(.umbra(size: .small))
-                    }
+    /// One ordinary row: title, the locked hint (else the footer) under it, then badge, actions and the open button.
+    private var row: some View {
+        Row(node.title ?? open, hint: node.locked?.hint ?? node.footer) {
+            HStack(spacing: 8) {
+                if let s = node.status { Badge(s.label, tone: s.tone.umbra) }
+                if let actions = node.actions, !actions.isEmpty { SectionActions(actions: actions, send: send) }
+                Button(open) {
+                    opened = SessionDraft.shared.snapshot()
+                    shown = true
                 }
+                .buttonStyle(.umbra(size: .small))
+            }
+        }
+    }
+
+    var body: some View {
+        // Inside a section's card it is just a row of that card; on its own it is a row in its own Panel.
+        Group {
+            if inCard {
+                row
+            } else {
+                Section(nil, footer: nil) { Panel { row } }
             }
         }
         .sheet(isPresented: $shown) {

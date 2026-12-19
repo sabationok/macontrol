@@ -35,3 +35,13 @@ extension EnvironmentValues {
         set { self[SduiSkeletonKey.self] = newValue }
     }
 }
+
+/// True for the children of a section's card: a nested modal section is then a plain row of that card, with no section or panel of its own.
+private struct SduiInSectionCardKey: EnvironmentKey { static let defaultValue = false }
+
+extension EnvironmentValues {
+    var sduiInSectionCard: Bool {
+        get { self[SduiInSectionCardKey.self] }
+        set { self[SduiInSectionCardKey.self] = newValue }
+    }
+}

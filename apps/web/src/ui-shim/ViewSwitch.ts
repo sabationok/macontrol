@@ -1,5 +1,5 @@
 // TEMP umbra shim — target: Umbra ViewSwitch, upstream in the next lib batch
-import { Children, createElement, type ReactNode } from 'react';
+import { Fragment, createElement, type ReactNode } from 'react';
 import { Segmented } from './Segmented.ts';
 
 interface ViewSwitchProps {
@@ -8,19 +8,20 @@ interface ViewSwitchProps {
   onChange: (value: string) => void;
   /** Пункт із крапкою-міткою. */
   marked?: string;
-  /** `panel`: перемикач на всю ширину — перший рядок картки (без тла навколо перемикача, лише підсвітка вибраного пункту), вміст активного пункту — в тій самій картці під ним. `page`: перемикач по підписах, по центру. */
+  /** `panel`: перемикач на всю ширину — перший рядок картки секції (доріжка сегментів із підсвіткою вибраного), вміст активного пункту — рядками тієї самої картки. `page`: перемикач по підписах, по центру. */
   layout: 'panel' | 'page';
+  /** Лише `page`. */
   sticky?: boolean;
   /** Підпис зліва від перемикача (лише `page`): рядок фільтра. */
   label?: string;
-  /** Вміст пункту. Панель малює всі пункти в одній клітинці сітки (висота — найбільша), видно активний. */
+  /** Вміст пункту: у `panel` — рядки картки секції. */
   children: (id: string) => ReactNode;
 }
 
 /**
  * @ui ViewSwitch
- * @spec Перемикач режимів сторінки і вміст активного пункту під ним, без тла навколо перемикача (лише підсвітка вибраного пункту). У `panel` перемикач — перший рядок картки секції (лінія під ним), не окремий блок.
- * До п’яти пунктів — сегменти, більше — Select. Розкладки: `panel` (на всю ширину, клітинки після лінії) і `page` (по підписах, по центру).
+ * @spec Перемикач режимів сторінки і вміст активного пункту під ним, із доріжкою сегментів. У `panel` вкладки — рядки картки секції: перший рядок — перемикач, далі рядки активного пункту; власної картки і тла в перемикача немає.
+ * До п’яти пунктів — сегменти, більше — Select. Розкладки: `panel` (на всю ширину, рядки картки секції) і `page` (по підписах, по центру).
  * @keywords tabs, view switch, segmented, select, перемикач
  */
 export function ViewSwitch({ options, value, onChange, marked, layout, sticky, label, children }: ViewSwitchProps) {
@@ -39,27 +40,12 @@ export function ViewSwitch({ options, value, onChange, marked, layout, sticky, l
       createElement('div', { key: value, 'data-stagger': '', style: { display: 'contents' } }, children(value)),
     );
   }
-  // `panel`: перемикач — перший рядок картки (з лінією під ним), під ним вміст активного пункту.
-  // Усі пункти лежать в одній клітинці сітки (висота — найбільша), видно активний.
+  // `panel`: без власної картки. Перемикач — перший рядок картки секції (відступи рядка; лінію під ним дає `.u-panel > * + *`),
+  // далі діти активного пункту як звичайні рядки тієї ж картки. Фрагмент: рядки лишаються прямими дітьми `.u-panel`.
   return createElement(
-    'div',
-    { className: 'u-tabs-node' },
-    createElement(
-      'div',
-      { className: 'u-panel u-tabs-node-card' },
-      createElement('div', { className: 'u-tabs-node-head', style: { position: sticky ? 'sticky' : undefined } }, control),
-      createElement(
-        'div',
-        { className: 'u-tabs-node-body' },
-        options.map((option) => {
-          const active = option.value === value;
-          return createElement(
-            'div',
-            { key: option.value, className: 'u-tabs-node-panel', 'data-active': active ? 'true' : undefined, inert: !active, 'aria-hidden': !active },
-            Children.toArray(children(option.value)).map((child, index) => createElement('div', { key: index, className: 'u-tabs-node-cell' }, child)),
-          );
-        }),
-      ),
-    ),
+    Fragment,
+    null,
+    createElement('div', { key: 'head', className: 'u-tabs-node-head' }, control),
+    createElement(Fragment, { key: value }, children(value)),
   );
 }

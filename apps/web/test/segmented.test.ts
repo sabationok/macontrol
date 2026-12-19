@@ -4,7 +4,6 @@ import { ButtonGroup, Select } from '@sabationok/umbra-ui';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { createElement } from 'react';
 import { switchElement } from '../src/ui-shim/Segmented.ts';
-import { isOwnBlock, splitSectionBlocks } from '../src/sdui/section-blocks.ts';
 import { ViewSwitch } from '../src/ui-shim/ViewSwitch.ts';
 
 const options = Array.from({ length: 6 }, (_, index) => ({ value: String(index), label: 'Item ' + index }));
@@ -43,22 +42,14 @@ for (const count of [5, 6]) {
     assert.match(page, /body 2/);
     assert.doesNotMatch(page, /u-panel/);
     const panel = renderToStaticMarkup(createElement(ViewSwitch, { ...props, layout: 'panel' }));
-    assert.match(panel, /<div class="u-tabs-node-head" style="position:sticky">/);
+    // Власної картки немає: перемикач — перший рядок картки секції, вміст активного пункту — її рядки.
+    assert.doesNotMatch(panel, /u-panel|u-tabs-node-card/);
+    assert.match(panel, /^<div class="u-tabs-node-head">/);
     assert.match(panel, /body 2/);
-    // Перемикач — перший рядок картки (`u-panel`), вміст пунктів іде після нього.
-    const card = panel.slice(panel.indexOf('u-panel'));
-    assert.ok(card.indexOf('u-tabs-node-head') > 0 && card.indexOf('u-tabs-node-head') < card.indexOf('u-tabs-node-body'));
+    assert.ok(panel.indexOf('u-tabs-node-head') < panel.indexOf('body 2'));
     if (count === 5) {
       assert.match(panel, /data-width="fill"/);
       assert.doesNotMatch(page, /data-width="fill"/);
     }
   });
 }
-
-test('a section splits at a tabs node: children before stay in the card above, the switch is its own block', () => {
-  const node = (id: string, type: string) => ({ id, type }) as never;
-  const blocks = splitSectionBlocks([node('a', 'row'), node('b', 'row'), node('t', 'tabs'), node('c', 'row'), node('l', 'list'), node('d', 'row')]);
-  assert.deepEqual(blocks.map((block) => block.map((n) => (n as { id: string }).id)), [['a', 'b'], ['t'], ['c'], ['l'], ['d']]);
-  assert.ok(isOwnBlock(node('t', 'tabs')));
-  assert.equal(splitSectionBlocks([node('t', 'tabs')]).length, 1);
-});

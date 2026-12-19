@@ -1,5 +1,4 @@
 'use client';
-import { isOwnBlock, splitSectionBlocks } from './section-blocks';
 import { ViewSwitch } from '../ui-shim/ViewSwitch';
 import qrcode from 'qrcode-generator';
 import { isLinkHref, isShown, mergeItem, readStatePath, resolveNodeProps } from '@macontrol/contracts';
@@ -46,7 +45,7 @@ import { TimeField, DurationWheelModal } from '@/ui-shim/TimeField';
 import { EmptyState } from '@/ui-shim/EmptyState';
 import { IconLink } from '@/ui-shim/IconLink';
 import { ItemBadges } from '@/ui-shim/ItemBadges';
-import { memo, useEffect, useState, useMemo, type MouseEvent } from 'react';
+import { Fragment, createContext, memo, useContext, useEffect, useState, useMemo, type MouseEvent } from 'react';
 import { createPortal } from 'react-dom';
 import { Notice } from '@/ui-shim/Notice';
 import { findSymbolIcon } from '@/lib/icons';
@@ -378,26 +377,35 @@ function useSectionLocked(node: UiSection): boolean {
   return useStateSelector((state) => (when ? readStatePath(state, when.path) !== undefined && isShown(state, when) : false));
 }
 
-/** Секція складає блоки (`splitSectionBlocks`): список і перемикач — окремі блоки, суміжні решта діти ділять одну панель. */
+/** Вузли-списки (`items`, `list`, `masterDetail`) — власний блок (ListLayout), без панелі секції. */
+const LIST_NODE_TYPES: ReadonlySet<string> = new Set(['items', 'list', 'masterDetail']);
+
+/** Діти секції вже лежать у картці секції: вкладені рядки (модальна секція) малюються без власної панелі. */
+const InSectionCard = createContext(false);
+
+/**
+ * Секція — одна картка (`.u-panel`): усі діти, зокрема перемикач `tabs`, — її рядки з лініями між ними.
+ * Лише вузол-список (`items`, `list`, `masterDetail`) — власний блок поруч із карткою (ListLayout).
+ */
 function SectionBlocks({ nodes }: { nodes: UiNode[] }) {
-  const blocks = splitSectionBlocks(nodes);
-  if (blocks.length === 1 && !isOwnBlock(blocks[0]![0]!)) {
-    return (
+  const card = (block: UiNode[]) => (
+    <InSectionCard.Provider value>
       <div className="u-panel">
-        <SectionChildren nodes={nodes} />
+        <SectionChildren nodes={block} />
       </div>
-    );
+    </InSectionCard.Provider>
+  );
+  if (!nodes.some((child) => LIST_NODE_TYPES.has(child.type))) return card(nodes);
+  const blocks: UiNode[][] = [];
+  for (const child of nodes) {
+    const last = blocks[blocks.length - 1];
+    if (last && !LIST_NODE_TYPES.has(child.type) && !LIST_NODE_TYPES.has(last[0]!.type)) last.push(child);
+    else blocks.push([child]);
   }
   return (
     <div className="u-section-blocks">
       {blocks.map((block) =>
-        isOwnBlock(block[0]!) ? (
-          <NodeView key={block[0]!.id} node={block[0]!} />
-        ) : (
-          <div key={block[0]!.id} className="u-panel">
-            <SectionChildren nodes={block} />
-          </div>
-        ),
+        LIST_NODE_TYPES.has(block[0]!.type) ? <NodeView key={block[0]!.id} node={block[0]!} /> : <Fragment key={block[0]!.id}>{card(block)}</Fragment>,
       )}
     </div>
   );
@@ -420,7 +428,7 @@ function DrillListNode({ node }: { node: UiDrillList }) {
 
 function SectionChildren({ nodes }: { nodes: UiNode[] }) {
   return nodes.map((child) =>
-    child.type === 'section' ? (
+    child.type === 'section' && !child.modal ? (
       <div key={child.id} style={{ padding: 12 }}>
         <NodeView node={child} />
       </div>
@@ -462,6 +470,7 @@ function SectionModal({ node, inner, snapshot, onCancel, onDone }: {
 }
 
 function SectionBody({ node, error }: { node: UiSection; error: string | null }) {
+  const inCard = useContext(InSectionCard);
   const children = node.children;
   const locked = useSectionLocked(node);
   const hint = locked ? node.locked?.hint : undefined;
@@ -496,28 +505,39 @@ function SectionBody({ node, error }: { node: UiSection; error: string | null })
       });
     };
     // Один звичайний рядок, як решта на сторінці: назва, підказка (замок, інакше підпис) під нею, праворуч мітка, дії й «Відкрити».
+    // У картці секції — просто рядок картки (без власної секції й панелі); сама по собі — рядок у власній панелі.
     const sub = hint ?? node.footer;
+    const row = (
+      <div className="u-row">
+        <div className="u-row-text">
+          <span className="u-row-label">{node.title}</span>
+          {sub ? <span className="u-row-hint">{sub}</span> : null}
+        </div>
+        <div className="u-row-control">
+          {trailing}
+          <Button size="sm" onClick={open}>
+            {node.modal.open}
+          </Button>
+        </div>
+      </div>
+    );
+    const errorFoot = error ? (
+      <p className="u-section-foot" data-error="true" role="alert">
+        {error}
+      </p>
+    ) : null;
+    if (inCard) {
+      return (
+        <>
+          {row}
+          {errorFoot}
+        </>
+      );
+    }
     return (
       <section className="u-section">
-        <div className="u-panel">
-          <div className="u-row">
-            <div className="u-row-text">
-              <span className="u-row-label">{node.title}</span>
-              {sub ? <span className="u-row-hint">{sub}</span> : null}
-            </div>
-            <div className="u-row-control">
-              {trailing}
-              <Button size="sm" onClick={open}>
-                {node.modal.open}
-              </Button>
-            </div>
-          </div>
-        </div>
-        {error ? (
-          <p className="u-section-foot" data-error="true" role="alert">
-            {error}
-          </p>
-        ) : null}
+        <div className="u-panel">{row}</div>
+        {errorFoot}
       </section>
     );
   }

@@ -2,8 +2,8 @@
 import SwiftUI
 
 /// @ui ViewSwitch — a mode switch and the content of the active option under it; nothing is drawn around the switch.
-/// @spec Segmented control up to five options, a Select above that. `panel`: the switch is the first row of the `Panel` card (full width, row padding, hairline below, no background around it: only the selected segment's thumb),
-/// the active content follows in the same card, each child after a hairline. `page`: the switch fits its labels and sits centred, 18 pt gap, content leading-aligned.
+/// @spec Segmented control up to five options, a Select above that. `panel`: no card of its own; the tabs are rows of the section's `Panel` card: the switch (full width, row padding, track with the thumb) is the first row,
+/// the active content's children follow as rows of the same card, each after a hairline. `page`: the switch fits its labels and sits centred, 18 pt gap, content leading-aligned.
 /// @keywords tabs, view switch, segmented, select, перемикач
 struct ViewSwitch<Value: Hashable, Content: View>: View {
     enum Layout { case panel, page }
@@ -24,8 +24,9 @@ struct ViewSwitch<Value: Hashable, Content: View>: View {
                 content()
             }
         case .panel:
-            // The switch is the card's first row (row padding, hairline below), no background around it, only the selected segment's thumb.
-            Panel {
+            // No card of its own: a section's card holds it. The switch is the first row (row padding, hairline below), then the
+            // active content's children as rows of the same card; `Divided` puts the hairlines between them.
+            Divided {
                 StretchedSegmented(selection: $selection, options: options, marked: marked)
                     .frame(maxWidth: .infinity)
                     .padding(.horizontal, 14)

@@ -2,7 +2,7 @@
 import SwiftUI
 
 /// @ui StretchedSegmented — full-width section navigation.
-/// @spec Equal shares for up to five options, otherwise a full-width Select. No track: only the selected segment's thumb.
+/// @spec Equal shares for up to five options, otherwise a full-width Select.
 /// @keywords tabs, segmented, section, select
 struct StretchedSegmented<Value: Hashable>: View {
     @Binding var selection: Value
@@ -75,6 +75,7 @@ struct StretchedSegmented<Value: Hashable>: View {
             }
         }
         .padding(2)
+        .background(p.segTrack, in: RoundedRectangle(cornerRadius: Radius.sm, style: .continuous))
     }
 }
 

@@ -99,6 +99,12 @@ Look (web lib + Umbra, one `NavHeader` component, no per-page variant):
 - The tab row starts at the left edge, in line with the crumbs (owner, 2026-12-16 17:10, corrects the 13:40 reading):
   navigation tabs are not centred. Centring was said about segmented button groups (a page-wide or section switch),
   not about the navigation tab row.
+- Tabs inside a section (a `tabs` node, `ViewSwitch` layout `panel`; owner, 2026-12-19): the section stays one card. The
+  tabs are rows of that card: first a row with the segmented (row padding, its own track with the thumb, a hairline under
+  it like any row), then the active tab's children as ordinary rows, then the section's other children in the same card.
+  No card or background of its own and no split of the section around the node. The same holds when the node is alone in
+  the section. A section's modal child (`modal`, «Більше») is likewise one plain row of the card. Page tabs (layout `page`)
+  are unchanged.
 - Tab look (owner, 2026-12-16 18:02): all labels in the main foreground colour (`--fg` / `palette.fg`, white in dark), not
   grey; the active one semibold with a 2 px underline in `--fg` under the label's full width. No background on the row or
   the tabs. The hit area stays vertical only. On Mac the tab row starts at the header content's leading edge (the header's
