@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Сервер робить роботу UI</title>
+<meta name="claude:search" content="Аудит MaControl: де сервер (API) вирішує те, що належить інтерфейсу — доступність, видимість, підказки, розмітка в стейті — і суперечності між специфікаціями й кодом. Для кожної знахідки місце в коді, фрагмент коду, що не так і пропозиція через умови disableIf / visibleIf. Технічний звіт у стилі інженерного даташиту.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#0b0d14,#e8ebf5);--mute:light-dark(#55607a,#98a2bd);--zone:light-dark(#eef2ff,#131a33);--line:light-dark(#d7ddf0,#232c4d);--co:#1240e0;--co2:light-dark(#1240e0,#7d9bff);--warn:light-dark(#b3261e,#ff8a80);--ok:light-dark(#0b7a4b,#5fd39b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,5vw,50px);font-weight:600}
+h2{font-size:clamp(24px,3vw,32px);font-weight:600;margin-bottom:14px}
+h3{font-size:19px;font-weight:600}
+.top{background:var(--co);color:#fff}
+.top p{max-width:68ch;color:#dfe6ff;margin:14px 0 0}
+.top .lead{font-size:18px;color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-top:22px}
+.kpi{background:rgba(255,255,255,.1);border-radius:10px;padding:14px 16px}
+.kpi b{display:block;font:600 34px/1 "Space Grotesk",sans-serif}
+.kpi span{font-size:14px;color:#dfe6ff}
+nav.scroll{display:flex;gap:8px;overflow-x:auto;padding:12px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:2}
+nav a{flex:none;color:var(--co2);text-decoration:none;font-size:14px;padding:8px 12px;border-radius:8px;background:var(--zone)}
+nav a:focus-visible,button:focus-visible{outline:2px solid var(--co2);outline-offset:2px}
+.rule{background:var(--zone)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px}
+pre{overflow-x:auto;margin:8px 0 0;padding:12px 14px;background:var(--zone);border-radius:8px;font:13px/1.5 "JetBrains Mono",ui-monospace,monospace;border:1px solid var(--line)}
+.rule pre{background:var(--bg)}
+code{font:13.5px "JetBrains Mono",ui-monospace,monospace;overflow-wrap:anywhere}
+.kind{margin-top:34px}
+.kind>p{color:var(--mute);max-width:72ch;margin:0 0 6px}
+.card{border-top:1px solid var(--line);padding:20px 0;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:22px}
+@media(max-width:860px){.card{grid-template-columns:1fr}}
+.id{font:600 14px "Space Grotesk",sans-serif;color:var(--co2);margin-right:8px}
+.where{font-size:13.5px;color:var(--mute);margin:6px 0 0}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tag{font-size:13px;padding:2px 9px;border-radius:99px;background:var(--zone);color:var(--mute)}
+.tag.hi{color:#fff;background:var(--co)}
+.tag.unc{color:var(--warn);background:transparent;border:1px solid var(--warn)}
+dl{margin:0}dt{font-weight:600;font-size:14px;margin-top:10px}dt:first-child{margin-top:0}dd{margin:2px 0 0;max-width:70ch}
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.steps li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:start}
+.steps b{display:grid;place-items:center;width:44px;height:44px;border-radius:10px;background:var(--co);color:#fff;font:600 18px "Space Grotesk",sans-serif}
+.steps p{margin:0}.steps small{color:var(--mute);font-size:14px}
+.note{color:var(--mute);font-size:14px}
+.copy{float:right;font:500 13px Inter,sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:4px 10px;min-height:32px;cursor:pointer}
+</style>
+</head>
+<body>
+<header class="band top"><div class="wrap">
+<h1>Сервер робить роботу UI</h1>
+<p class="lead">Сервер досі сам вирішує, що сіре, що сховане і яку підказку показати, і кладе ці рішення в стейт або запікає в макет. Через це одна кнопка часто стає двома вузлами, підказки не бачать чернетку сесії, а частина сторінок застигає на значеннях зі старту сервера.</p>
+<p>Що зробити: умови <code style="color:#fff">disableIf</code> / <code style="color:#fff">visibleIf</code> на вузлі, які рахує клієнт; у стейті лишаються тільки факти. Почати з документів і контракту, потім прибирати поля по модулях. Нижче всі знахідки з кодом, від головних до дрібних. Аудит 2026-12-20, план умов уже записано в специфікацію (не зроблено).</p>
+<div class="grid">
+<div class="kpi"><b>9</b><span>місць, де сервер рахує disabled, hint або прапорці вигляду</span></div>
+<div class="kpi"><b>4</b><span>місця, де живі дані запечені в макет при старті</span></div>
+<div class="kpi"><b>2</b><span>різні «чернетки» з однаковою назвою</span></div>
+<div class="kpi"><b>4</b><span>окремі механізми умов: show, locked.when, sources.when, bind disabled</span></div>
+</div>
+</div></header>
+
+<nav class="scroll" aria-label="Розділи">
+<a href="#rule">Правило</a><a href="#k1">Прапорці вигляду</a><a href="#k2">Запечене в макет</a><a href="#k3">Розмітка в стейті</a><a href="#k4">Видимість</a><a href="#k5">Чернетка</a><a href="#k6">Документи</a><a href="#k7">Mac і веб</a><a href="#order">Порядок</a>
+</nav>
+
+<section class="band rule" id="rule"><div class="wrap two">
+<div>
+<h2>Правило, проти якого перевіряли</h2>
+<p>Власник, 2026-12-20: у вузла один байндинг на своє значення. Доступність і видимість задають кілька умов на вузлі, клієнт рахує їх зі стейту або зі своєї чернетки сесії. Сервер не пише прапорців вигляду і не перебудовує макет заради них. Бізнес-логіка, дані й відмова забороненого запису лишаються на сервері.</p>
+<p class="note">Кожну знахідку перевірено в коді, крім позначених «не доведено».</p>
+</div>
+<div>
+<button class="copy" type="button" data-copy="c0">Копіювати</button>
+<pre id="c0">type UiCondition = {
+  path: string;
+  scope?: 'state' | 'draft';      // draft: чернетка клієнта, потім стейт
+  op: 'eq' | 'neq' | 'in' | 'nin' | 'truthy' | 'falsy';
+  value?: string | number | boolean | null | (string | number | boolean)[];
+};
+interface UiNodeBase {
+  bind?: UiNodeBind;               // ОДИН байндинг: власне значення
+  disableIf?: UiCondition[];       // хоч одна правда → сірий
+  visibleIf?: UiCondition[];       // усі правда → видимий
+}</pre>
+</div>
+</div></section>
+
+<main class="band"><div class="wrap" id="list"></div></main>
+
+<section class="band rule" id="order"><div class="wrap">
+<h2>Порядок робіт</h2>
+<ol class="steps" id="steps"></ol>
+<p class="note" style="margin-top:18px">Великі кроки (розмітка зі стейту, чисті макети) — це вже записані кроки шість і сім специфікації форми стейту; аудит лише показує, що вони не зроблені і що саме з них виросло.</p>
+</div></section>
+
+<script>
+{
+const kinds=[
+{id:'k1',t:'Сервер рахує disabled, hint і прапорці вигляду',d:'Сервер зливає факти в «увімкнено / вимкнено / нема» і кладе в <m>.view, щоб один show міг перемкнути вузли.'},
+{id:'k2',t:'Живі дані запечені в макет',d:'Макет будується раз на старті, тож усе, що в нього потрапило з даних, застигає до перезапуску.'},
+{id:'k3',t:'Розмітка в стейті',d:'У стейті лежать готові речення, тони, меню з підписами й діалогами. Специфікація форми стейту (крок сім) це вже забороняє.'},
+{id:'k4',t:'Видимість: одна умова замало',d:'Show читає один шлях, тож сервер додає похідні поля, а сторінки дублюють вузли.'},
+{id:'k5',t:'Чернетка сесії',d:'Серверні ключі draft.* і клієнтська чернетка target: session — дві різні речі під однією назвою.'},
+{id:'k6',t:'Документи суперечать коду й одне одному',d:'Агенти будуватимуть по-старому, поки не виправлено тексти.'},
+{id:'k7',t:'Mac і веб',d:'Обидва клієнти читають ті самі прапорці, тож перехід на умови йде в обох одночасно.'}];
+const F=[
+{k:'k1',id:'F1',t:'Прапорці картки сесії: view.card / start / plan / blocked',w:'apps/agent/src/modules/helpers/session-card.ts:77',hi:1,c:`const start = hasSession ? 'none'
+  : online && !blocked ? 'enabled' : 'disabled';
+return { card: hasSession ? 'session' : online ? 'idle' : 'offline',
+         plan, start, blocked };`,now:'Сервер зливає «Mac на зв’язку», «є сесія» і дозвіл в енуми. Вони потрібні лише для того, щоб show перемикав вузли.',why:'Чисті прапорці вигляду. card і start повторюють факти, які вже є в стейті.',fix:`Видалити card і start. blocked лишити як бізнес-факт (код причини, не речення). Кнопка «Старт»:
+visibleIf: [{ path: 'awake.session', op: 'falsy' }]
+disableIf: [{ path: 'mac.online', op: 'falsy' },
+            { path: 'awake.blocked', op: 'truthy' }]`,s:'середній',r:'середній: від view.card залежить таймер (F20)'},
+{k:'k1',id:'F2',t:'«Старт» — це два вузли, перемкнуті через view.start',w:'session-card.ts:161 · awake-dock-menu.ts:28',c:`{ id, buttons: [start(false)], show: startShow('enabled') },
+{ id: id + '.disabled', buttons: [start(true)], show: startShow('disabled') },`,now:'Один контрол намальовано парою вузлів зі статичним disabled. Dock бере ту саму пару.',why:'Обхід того, що disabled не можна задати зі стейту.',fix:'Один вузол з умовами з F1.',s:'малий',r:'низький'},
+{k:'k1',id:'F3',t:'Підказки «X — за замовчуванням» не бачать чернетку',w:'apps/agent/src/modules/modules.service.ts:199',hi:1,c:`if (this.sessionSetting(module.id, key, current) === fallback) continue;
+setTreePath(hints, key + '.hint', defaultHint(definition, fallback));`,now:'Сервер пише речення в view.settings.<key>.hint, коли значення сесії відрізняється від типового.',why:'До «Старт» рядки сесії живуть тільки в чернетці клієнта, сервер її не бачить. Користувач вибрав інше значення, а підказки нема. До того ж готове речення лежить у стейті.',fix:'Клієнт порівнює значення рядка (чернетка, потім стейт) з типовим у <m>.settings.<key> і малює підказку за шаблоном на вузлі. Прибрати view.settings і _settingsHints.',s:'середній',r:'низький'},
+{k:'k1',id:'F4',t:'withSettingState: сервер робить налаштування сірим',w:'apps/agent/src/modules/helpers/with-setting-state.ts:10',c:`return { ...node,
+  ...(state.disabled ? { disabled: true } : {}),
+  ...(state.hint !== undefined ? { hint: state.hint } : {}) };`,now:'Сірий і підказка запікаються з можливостей провайдера груп. На сторінці топіків результат ще й їде в стейт при кожній зміні.',why:'Ухвала замість факту.',fix:`Факт у стейті groups.provider.capabilities.commands і
+disableIf: [{ path: 'groups.provider.capabilities.commands', op: 'falsy' }].
+Хелпер видалити; відмова rejectSetting лишається.`,s:'малий',r:'низький'},
+{k:'k1',id:'F5',t:'«Поруч»: другий байндинг на disabled і hint',w:'apps/agent/src/proximity/pages/proximity-page.ts:63',hi:1,c:`const locked = livePath('settings.locked');
+bind: defineProps<UiSelect>(key === 'enabled'
+  ? { disabled: locked, hint: livePath('settings.hint') }
+  : { disabled: locked }),`,now:'Вузол читає своє значення через setting, а зверху ще bind на серверний прапорець і речення.',why:'Саме той «другий байндинг», який власник заборонив.',fix:`disableIf: [{ path: 'proximity.bluetooth', op: 'in',
+             value: ['unauthorized', 'unsupported'] }]
+Причину брати зі словника. Прибрати settings.locked / settings.hint.`,s:'малий',r:'низький'},
+{k:'k1',id:'F6',t:'Бот «Віддалений доступ»: копія чужих enabled у view',w:'apps/agent/src/modules/bot/pages/bot-overview-page.ts:35',c:`remote: Object.fromEntries(REMOTE_PATHS.map((path) =>
+  [path, { disabled: !available[path] }])),`,now:'Сервер копіює налаштування enabled інших модулів у прапорець вигляду.',why:'Класична залежність «стоїть за іншим», її рахує клієнт.',fix:`disableIf: [{ path: 'tailscale.settings.enabled', op: 'falsy' }]
+(для webhooxy ще relay.settings.enabled)`,s:'малий',r:'низький'},
+{k:'k1',id:'F7',t:'Медіа «Без звуку»: disabled як значення перемикача',w:'apps/agent/src/modules/media/helpers/media-live.ts:6',c:`const mute = mac?.volume == null ? 'disabled'
+  : mac.muted ? 'on' : 'off';
+bind: defineBind('switch', 'media.view.mute',
+  { on: 'on', off: 'off', disabled: 'disabled' }, 'disabled'),`,now:'Значення і доступність змішані в один енум.',why:'Один байндинг на значення, доступність окремо.',fix:`Байндинг на сирий media.live.muted і
+disableIf: [{ path: 'media.live.volume', op: 'eq', value: null }]
+(falsy тут не підходить: гучність 0 — це значення).`,s:'малий',r:'низький'},
+{k:'k1',id:'F8',t:'Дозволи: «Відкликати» сірить сервер, все меню в стейті',w:'apps/agent/src/mac-permissions/pages/permissions-page.ts:55',c:`menuItem('revoke.' + permission, 'Відкликати', action('revoke', …), {
+  confirm: { title: 'Відкликати «…»?', … },
+  disabled: permission === 'sleepControl' && awakeActive,
+})`,now:'Масиви пунктів меню з підписами, діалогами й disabled перебудовуються і летять у стейт при кожній зміні. Серверна відмова вже є.',why:'Розмітка в стейті плюс ухвала вигляду.',fix:`Статичні пункти в макеті: «Запит» з visibleIf granted falsy;
+«Відкликати» з visibleIf granted truthy і
+disableIf: [{ path: 'awake.session', op: 'truthy' }].
+У стейті лише granted і privacy.`,s:'середній',r:'низький'},
+{k:'k1',id:'F9',t:'Групи: кнопки меню сірить сервер усередині стейту',w:'apps/agent/src/groups/pages/groups-page.ts:26 · groups-topics-page.ts:68',c:`menuItem('groups-check-rights', 'Перевірити права', …,
+  { disabled: offline !== null }),
+menuItem('groups-ensure-topics', 'Створити топіки', …,
+  { disabled: topicsReason !== null }),`,now:'Те саме, що F8, для груп і топіків.',why:'Розмітка в стейті плюс ухвала вигляду.',fix:'Статичні дії в макеті з disableIf на фактах: groups.bound, groups.bound.leftAt, код причини топіків, можливості провайдера. Відмова на сервері вже є.',s:'середній',r:'низький'},
+
+{k:'k2',id:'F10',t:'Web UI → «Мережі»: статус сховища застигає на старті',w:'apps/agent/src/web-ui/pages/networks-page.ts:14',hi:1,c:`pages(ctx) {
+  const snapshot = this._snapshot(ctx);
+  return [ …, buildNetworksPage(snapshot), … ];
+…
+disabled: store.status === 'off',
+status: WEB_STORE_STATUS[store.status],`,now:'Макет перебудовується лише при зміні порядку модулів. Тож «Сховище Web UI» показує стан на момент старту (зазвичай «підключається»), так само застигають «Підключити знову» і сірий «Змінити пароль».',why:'Макет будується раз, живі дані — тільки через стейт. Це вже записане завдання кроку шість, не зроблене.',fix:'Факти webui.webStore.{status, error, retry} у стейті, статичні пункти з visibleIf / disableIf, статус через словник.',s:'середній',r:'низький'},
+{k:'k2',id:'F11',t:'«Погасити зараз» і Dock: пара вузлів з disabled: !online',w:'apps/agent/src/modules/awake/pages/session-page.ts:106 · awake-dock-menu.ts:41',c:`const row = (online: boolean) => ({
+  id: online ? 'display-off-now' : 'display-off-now-offline',
+  show: showWhen('mac.online', online ? 'true' : 'false'),
+  control: { … disabled: !online … },
+});
+return [row(true), row(false)];`,now:'Не застаріває, але це обхід: дві копії, перемкнуті через show.',why:'Нема disabled зі стейту на контролі рядка.',fix:`Один вузол: disableIf: [{ path: 'mac.online', op: 'falsy' }]`,s:'малий',r:'низький'},
+{k:'k2',id:'F12',t:'Трафік: сторінка на кожну мережу і список лімітів при старті',w:'apps/agent/src/traffic/traffic.mac-module.ts:55',c:`const networks = this._networks.list()
+  .map((network) => buildTrafficNetworkPage(this._networks, network));
+return [ …, buildTrafficLimitsPage(ctx, this._limits.list()), …networks ];`,now:'Мережа, що з’явилась після старту, не має сторінки; новий ліміт не видно до перезапуску. MAC роутера теж запечено в макет.',why:'Макет будується раз.',fix:'Один шаблон сторінки з параметром маршруту (як уже зроблено для застосунку) і список лімітів зі стейту.',s:'середній',r:'низький'},
+{k:'k2',id:'F13',t:'Групи і огляд Web UI будуються з даних',w:'groups.mac-module.ts:63 · web-ui/pages/overview-page.ts:64',unc:1,c:`buildGroupsPage(ctx, provider, supports)
+// адреси — з snapshot.addresses на старті`,now:'Назва, можливості й ліміти групи беруться на старті; адреса, що з’явилась пізніше (Tailscale після входу), може не мати рядка.',why:'Макет будується раз.',fix:'Факти в стейті і visibleIf на рядок або вузол-список.',s:'малий–середній',r:'низький',note:'Не доведено, чи набір адрес справді змінюється.'},
+
+{k:'k3',id:'F14',t:'Групи, дозволи, Web UI: масиви рядків і меню в стейті',w:'groups-page.ts:30 · groups-topics-page.ts:15 · permissions-page.ts:44 · secret-row.ts:29 · devices-view.ts:111',hi:1,c:`const state: UiItemEntry = {
+  title: group ? group.title : 'Публікацію не дозволено в жодну групу',
+  status: { label: …, tone: !online ? 'gray' : … ? 'orange' : 'green' },
+  actions: [ menuItem(…), … ],
+};`,now:'Цілі рядки з підписами, тонами і меню формуються на сервері і живуть у стейті.',why:'Крок сім: у стейті лише факти, без підписів, тонів і готових речень. Крок 4б уже вирішив: меню — статичні дії в макеті.',fix:'Статичні рядки й дії в макеті з умовами на фактах; підписи і тони через bind.map і словники.',s:'великий',r:'середній: кожному списку потрібен шаблон рядка'},
+{k:'k3',id:'F15',t:'Банер «Поруч»: речення, тон і час вибирає сервер',w:'apps/agent/src/proximity/helpers/proximity-view.ts:43',c:`if (!config.enabled) return warn('Блокування вимкнено', …, 'gray');
+…
+return warn(name + ' далеко', 'Mac заблокується о ' + formatClock(…), 'orange');`,now:'Сервер вирішує, який один банер показати, і форматує час.',why:'Пріоритет — бізнес, а текст і формат — UI.',fix:'Сервер дає енум proximity.status (off, noBluetooth, noDevice, idle, near, locked, far) і сирий час; текст і тон зі словника вузла, час форматує клієнт.',s:'середній',r:'низький'},
+{k:'k3',id:'F16',t:'Сервер вибирає, яка вкладка відкрита',w:'web-ui/pages/overview-page.ts:122 · devices-view.ts:60',unc:1,c:`selected: { group: first?.value ?? '', option: first?.options[0]?.value ?? '' }
+const channel = PAIRING_CHANNELS.find((i) => snapshot.pairing[i.mode].url)?.mode ?? 'local';`,now:'Вибір у пікері й відкритий канал приходять через стейт; кожен патч може повернути вибір користувача назад.',why:'Відкрита вкладка — стан вигляду клієнта.',fix:'Клієнт тримає вибір, макет дає тільки старт.',s:'малий',r:'низький',note:'Не доведено, чи веб зараз дає локальному вибору перекрити байндинг.'},
+{k:'k3',id:'F17',t:'Готові рядки в mac.view',w:'apps/agent/src/modules/mac/helpers/mac-live.ts:14',c:`batteryPower: formatBattery(mac.battery) + ' · ' +
+  (mac.power === 'AC' ? 'від мережі' : 'від батареї'),
+powerBadge: { label: …, tone: 'gray' },`,now:'Відформатовані числа й підписи в стейті.',why:'Крок сім. Але підписи від сервера — теж правило, тож це не блокер.',fix:'Сирі факти, підписи і тони через bind.map або словник, відсотки форматує клієнт.',s:'середній',r:'низький'},
+
+{k:'k4',id:'F18',t:'Похідні поля лише заради show',w:'packages/contracts/src/state.ts:169 · memory/helpers/memory-data.ts:141',c:`/** Похідне від pausedAt, для show / locked. */ phase
+memoryCpuFlags → 'yes' | 'none'  // щоб show міг сховати рядок`,now:'Сервер додає поле, бо show не вміє спитати «не null».',why:'Прапорець вигляду в стейті.',fix:`phase можна лишити (малий енум). memory.view.cpu прибрати:
+visibleIf: [{ path: 'memory.apps.{key}.cpu', op: 'neq', value: null }]`,s:'малий',r:'низький'},
+{k:'k4',id:'F19',t:'Два вузли там, де вистачить одного',w:'media-page.ts:51 · sleep-row.ts:11',c:`// «Два вузли під show, бо disabled контролу рядка стейт не задає»`,now:'Повзунок рівня і сірий рядок; два рядки «Сон», що різняться лише значенням.',why:'Той самий обхід, що F2 і F11; коментар у коді прямо це визнає.',fix:'Один вузол з disableIf або bind.map.',s:'малий',r:'низький'},
+{k:'k4',id:'F20',t:'Таймер і locked — ще два механізми умов',w:'session-card.ts:127 · power-settings-block.ts:58 · node-view.tsx:375 · Bind.swift:30',hi:1,c:`when: showUnless(viewPath(module, 'card'), 'offline')
+locked: { when: showWhen(branch + '.session.phase', 'running'),
+          hint: 'Постав на паузу, щоб змінити' }`,now:'Разом із show і bind disabled маємо чотири способи сказати «за такої умови». У locked відсутній шлях означає «не заблоковано», тобто навпаки до show.',why:'Один механізм, один обчислювач.',fix:'locked стає disableIf на секції, sources[].when — UiCondition[]; таймер читає mac.online напряму.',s:'середній',r:'середній: чотири місця, два клієнти'},
+{k:'k4',id:'F21',t:'Набору op бракує null',w:'docs/sdui-conditions-spec.md',c:`op: 'eq' | 'neq' | 'in' | 'nin' | 'truthy' | 'falsy'`,now:'Гучність і яскравість: «нема значення» проти «0». falsy тут хибить. Числових порівнянь нема.',why:'—',fix:'Дозволити value: null (eq / neq null). Поріг (заряд нижче межі) лишається бізнес-фактом на сервері — це вже дописано в специфікацію.',s:'малий',r:'нема'},
+
+{k:'k5',id:'F22',t:'Дві різні «чернетки»',w:'modules.service.ts:54 · apps/web/src/sdui/session-draft.ts:5',hi:1,c:`const DRAFT_PREFIX = 'draft.';   // звичайні налаштування в БД
+// session-draft.ts: лише рядки target:'session' до «Старт»
+if (ctx.setting('draft.start.lock')) … else if (ctx.setting('draft.start.display.off')) …`,now:'Ключі draft.* (режим, «до», погасити, заблокувати) пишуться на сервер одразу і скидаються після сесії. Справжня чернетка клієнта — тільки тривалість і «Більше».',why:'Мій приклад для «Погасити екран» з scope: draft спрацював би лише випадково (у чернетці клієнта цього ключа нема, обчислювач впав би на стейт). Приклад у специфікації вже виправлено на scope state.',fix:'Вибрати одне значення: (а) перейменувати серверні draft.* у next.* і лишити scope draft тільки для target session; або (б) перенести їх у чернетку клієнта і відправляти разом зі «Старт».',s:'середній',r:'середній: ключі вже раз мігрували',q:1},
+{k:'k5',id:'F23',t:'view.plan дублює стейт і не бачить чернетку',w:'session-card.ts:104 · timer-model.ts:159 · TimerNode.swift:21',c:`// сервер рахує план з draft.mode / until і тривалості з БД,
+// а таймер на клієнті сам підміняє тривалість з чернетки`,now:'Гібрид: сервер рахує план, клієнт частково його перекриває.',why:'Дані, а не ухвали; одне джерело.',fix:'Таймер читає сирі шляхи (режим, «до», тривалість з чернетки, потім стейт) і сам рахує кінець. view.plan прибрати.',s:'малий–середній',r:'низький'},
+{k:'k5',id:'F24',t:'«Старт» відмовлено, а екран усе одно блокується',w:'apps/agent/src/modules/awake/awake.bot.ts:22',unc:1,c:`ctx.sendToMac({ action: 'start' }, source);
+if (ctx.setting('draft.start.lock')) ctx.sendToMac({ action: 'lock' }, source);`,now:'lock / displayOff ідуть одразу після start, без перевірки результату. Відмова старту лише пишеться в лог.',why:'Коли доступність стане суто UI, застарілий клієнт може натиснути «Старт» без дозволу: сесії нема, а Mac заблокується.',fix:'Дія start повертає відмову клієнтові; наступні кроки — тільки після успіху. Це обов’язкова пара до умов на клієнті.',s:'малий',r:'низький',note:'Не простежено через міст до Mac.'},
+
+{k:'k6',id:'F25',t:'Таби навігації: обидва клієнти роблять select',w:'apps/mac/Sources/UI/Molecules/ChoiceNavTabs.swift:12 · apps/web/src/ui-shim/NavHeader.tsx:101',c:`if options.count > ChoiceSwitch<Value>.maxSegments {
+    Select("", selection: $selection, …)
+} else {
+    ViewThatFits(in: .horizontal) { NavTabs(…); Select(…) }`,now:'І веб, і Mac беруть правило сегментованого перемикача: більше п’яти або не влазить — весь ряд стає select.',why:'Власник: NavTabs — не сегментований; видимі таби лишаються, решта — у власне меню «Ще».',fix:'Специфікацію оболонки вже виправлено. Код — окремий крок для агента навігації, суто клієнтський.',s:'середній',r:'низький'},
+{k:'k6',id:'F26',t:'Глобальний скіл sdui і специфікації кажуть по-старому',w:'~/.claude/skills/sdui/SKILL.md · docs/state-shape-spec.md:380 · docs/sdui.md:57',hi:1,c:`«A derived condition is its own state field computed by the server.»
+«похідні прапорці (blocked: true)» — дозволено`,now:'Скіл досі вчить «похідна умова — серверне поле». Специфікація форми стейту не відділяє бізнес-факти від прапорців вигляду. Проєктний sdui.md описує view.settings.hint як норму.',why:'Поки текст старий, агенти будуватимуть по-старому.',fix:'Оновити скіл через його власника; у специфікації стейту — рядок «бізнес-факти так, прапорці вигляду (card, start, locked, disabled) ні». Верх специфікації умов уже позначено як замінений.',s:'малий',r:'нема'},
+{k:'k6',id:'F27',t:'Сторінка досі бачить дані',w:'docs/state-shape-spec.md:340 · awake / web-ui / traffic / groups .mac-module.ts',c:`pages(ctx: ModuleContext)   // контекст з даними
+// план: layout(ctx: ModulePagesContext) — чиста функція + тест подвійної збірки`,now:'Вирішено, що pages() не отримує даних, але код досі передає повний контекст. Звідси F10, F12, F13.',why:'Без цього обмеження нові запечені дані з’являтимуться знову.',fix:'Чиста функція макета і тест: дві збірки дають той самий rev. Тоді кожна знахідка другого типу стане помилкою компіляції або тесту.',s:'великий',r:'середній'},
+
+{k:'k7',id:'F28',t:'locked у двох місцях, однакова логіка, різний код',w:'node-view.tsx:375 · Bind.swift:30',c:`// веб: шлях відсутній → не заблоковано
+// Mac: nil або .null → не заблоковано`,now:'Збігається лише тому, що один переписав з іншого.',why:'Один обчислювач у контрактах плюс близнюк на Mac зі спільними прикладами.',fix:'Частина F20.',s:'—',r:'—'},
+{k:'k7',id:'F29',t:'Чернетка: на вкладку у вебі, на застосунок у Mac',w:'session-draft.ts:8 · SessionDraft.shared',c:`// веб: «Одна на вкладку»; Mac: SessionDraft.shared`,now:'Не помилка, але умови зі scope draft бачитимуть різне в різних клієнтах.',why:'—',fix:'Записати в специфікацію як свідому різницю.',s:'—',r:'—'}];
+const steps=[
+['Документи і скіл','F25, F26, F21, приклад F22. Дешево і зупиняє нову роботу по-старому. Частково вже зроблено.'],
+['Контракт UiCondition і один обчислювач','Контракти плюс близнюк на Mac зі спільними прикладами: visibleIf, disableIf, locked, sources таймера.'],
+['Перші вузли без серверних полів','F11, F19, F7, F6, F5, потім F2 з F1 (blocked лишається фактом), F23. Сюди ж «Погасити екран» проти «Заблокувати».'],
+['Сервер','F24 (відмова старту і наступні кроки), потім F3 (підказка на клієнті).'],
+['Списки зі стейту в макет','F8, F9, F14, F15, F16.'],
+['Чисті макети','F10, F12, F13, потім F27, щоб це трималось само.'],
+['Таби «Ще»','F25, окремо, тільки клієнти, агент навігації.']];
+const e=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let n=0;
+document.getElementById('list').innerHTML=kinds.map(k=>`<section class="kind" id="${k.id}"><h2>${e(k.t)}</h2><p>${e(k.d)}</p>`+F.filter(f=>f.k===k.id).map(f=>{n++;return `<article class="card"><div><h3><span class="id">${f.id}</span>${e(f.t)}</h3><p class="where"><code>${e(f.w)}</code></p><div class="tags">${f.hi?'<span class="tag hi">головне</span>':''}${f.q?'<span class="tag hi">потрібне рішення</span>':''}${f.unc?'<span class="tag unc">не доведено</span>':''}<span class="tag">розмір: ${e(f.s)}</span><span class="tag">ризик: ${e(f.r)}</span></div><pre>${e(f.c)}</pre></div><dl><dt>Зараз</dt><dd>${e(f.now)}</dd><dt>Чому не так</dt><dd>${e(f.why)}</dd><dt>Пропозиція</dt><dd>${f.fix.includes('\n')||f.fix.includes('[{')?`<pre>${e(f.fix)}</pre>`:e(f.fix)}</dd>${f.note?`<dt>Застереження</dt><dd>${e(f.note)}</dd>`:''}</dl></article>`}).join('')+'</section>').join('');
+document.getElementById('steps').innerHTML=steps.map((s,i)=>`<li><b>${i+1}</b><p><strong>${e(s[0])}</strong><br><small>${e(s[1])}</small></p></li>`).join('');
+document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',async()=>{try{await navigator.clipboard.writeText(document.getElementById(b.dataset.copy).textContent);b.textContent='Скопійовано'}catch{b.textContent='Не вдалось'}}));
+addEventListener('claude:export',ev=>ev.detail.setRows('#list',F.map(f=>({'Код':f.id,'Знахідка':f.t,'Де':f.w,'Зараз':f.now,'Чому не так':f.why,'Пропозиція':f.fix,'Розмір':f.s,'Ризик':f.r}))));
+}
+</script>
+</body>
+</html>

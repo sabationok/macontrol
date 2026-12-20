@@ -93,9 +93,12 @@ Look (web lib + Umbra, one `NavHeader` component, no per-page variant):
 - Crumbs in the header use the row title size, not a page heading; the current one bold.
 - When they do not fit: middle crumbs fold into «…» (a menu with them), the last one ends with an ellipsis; on a
   phone width only «‹» back to the parent and the current name.
-- The tab row is one line. When it does not fit the width (or has more than 5 tabs) the same tabs become a select with the
-  current tab as its label (owner, 2026-12-16): never scrolled, wrapped, squeezed or clipped. In-page tabs and segmented
-  controls follow the same rule. Crumbs use the secondary text size (`--fs-sm`).
+- The tab row is one line, never scrolled, wrapped, squeezed or clipped (owner, 2026-12-16). When it does not fit, the
+  tabs that fit stay as tabs and the rest go into a custom (not native) «Ще» dropdown at the end of the row; the current
+  tab, if it is among the hidden ones, takes the last visible place (owner, 2026-12-20, replaces «the whole row becomes
+  a select»: NavTabs are not a segmented control). Not built yet: both web `NavHeader` and Mac `ChoiceNavTabs` still
+  turn the row into a select (also at more than five tabs); owner of the fix `macontrol-navigation`. Segmented controls keep their own rule (a select
+  when they do not fit). Crumbs use the secondary text size (`--fs-sm`).
 - The tab row starts at the left edge, in line with the crumbs (owner, 2026-12-16 17:10, corrects the 13:40 reading):
   navigation tabs are not centred. Centring was said about segmented button groups (a page-wide or section switch),
   not about the navigation tab row.

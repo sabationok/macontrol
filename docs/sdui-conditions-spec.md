@@ -13,7 +13,7 @@ agent.
 - A condition over several values needs a derived server field per case, so it is often skipped and the node stays
   static.
 
-## Decision
+## Decision (2026-12-15; superseded by «Refinement» below)
 
 One data-only condition type, used everywhere a node asks "is it so?":
 
@@ -64,3 +64,48 @@ bind?: UiNodeBind;                             // unchanged: the node's own one 
 3. Server pages: replace static values and derived-per-node fields; first users: Awake «Старт» disabled on low
    battery without power (hint «Заряд N%, нижче порогу. Підключи живлення»), Telegram sections.
 4. The audit of missing bindings (Codex) lists the nodes to move.
+
+## Refinement (owner, 2026-12-20; not built, put into the plan)
+
+Status: the decision of 2026-12-15 above was never built. On 2026-12-20 the owner restated it in his own shape, which
+replaces the node fields above (`show` / `disabled.when`):
+
+```ts
+type UiCondition = {
+  path: string;                                  // path in the state scope
+  scope?: 'state' | 'draft';                     // draft: the client's session draft first, then state
+  op: 'eq' | 'neq' | 'in' | 'nin' | 'truthy' | 'falsy';
+  value?: string | number | boolean | (string | number | boolean)[];
+};
+
+interface UiNodeBase {
+  bind?: UiNodeBind;              // ONE binding: the node's own value (show or change)
+  disableIf?: UiCondition[];      // any true → disabled (visible, greyed, sends nothing)
+  visibleIf?: UiCondition[];      // all true → visible
+}
+```
+
+- One binding per node for its value; availability and visibility may have several conditions (owner's words).
+- They are UI: the client evaluates them; nothing is sent to the server and the server pushes no view flags for them.
+  The server keeps business rules and still rejects a forbidden write.
+- `scope: 'draft'` is required for rows of the session draft (`target: 'session'`): before «Старт» their values live only
+  in the client (`apps/web/src/sdui/session-draft.ts`), so a server path has nothing there.
+- `show` / `showWhen` / `showUnless` and `locked.when` move to `visibleIf` / conditions; no second mechanism stays.
+- `value` also allows `null` (`eq null` / `neq null`): a volume of 0 is falsy but present. No numeric ops: a threshold
+  stays a business fact on the server (`awake.blocked`).
+- Open: whether a hint goes with `disableIf` (per condition or per node); grouping beyond and / or is not needed yet.
+
+First users:
+- Awake: «Погасити екран» (`draft.start.display.off`) gets
+  `disableIf: [{ path: 'awake.draft.start.lock', op: 'truthy' }]` (scope `state`: the `draft.*` keys are server
+  settings saved at once, not the client session draft; which one they should be is open, audit F22); lock wins (the server already runs
+  only `lock` when both are on). The hint under «Заблокувати» is removed.
+- The audit of the server doing UI work (2026-12-20, artifact «Сервер робить роботу UI») lists the rest.
+
+Order when it is taken from the plan:
+1. This spec + the global `sdui` skill (its rule «a derived condition is a server state field» is replaced).
+2. Contract `UiCondition`, one evaluator in contracts and its Mac twin, both renderers, the Awake rows (Sonnet).
+3. Migrate `show` / `locked.when` to `visibleIf` on every page (separate step).
+
+Related, same day: page tabs that do not fit keep the visible ones and put the rest into a custom «Ще» dropdown, never
+turn the whole row into a select (`docs/shell-layout-spec.md`, owner of the code: `macontrol-navigation`).
