@@ -45,12 +45,13 @@ import { TimeField, DurationWheelModal } from '@/ui-shim/TimeField';
 import { EmptyState } from '@/ui-shim/EmptyState';
 import { IconLink } from '@/ui-shim/IconLink';
 import { ItemBadges } from '@/ui-shim/ItemBadges';
-import { Fragment, createContext, memo, useContext, useEffect, useState, useMemo, type MouseEvent } from 'react';
+import { Fragment, createContext, memo, useContext, useEffect, useState, useMemo, type MouseEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Notice } from '@/ui-shim/Notice';
 import { findSymbolIcon } from '@/lib/icons';
 import { Accordion, Badge, Button, ChartBlock, Chip, Dot, DotMenu, FlipText, IconButton, LinkButton, ListLayout, RollingText, Select, Slider, Lockable, SectionHint, Spinner, Switch, SymbolIcon, toneStyle, toneVar, type ChartView, type ListFilter, type MenuEntry, type SortField, type SortKey } from '@sabationok/umbra-ui';
 import { Modal } from '@/ui-shim/Modal';
+import { ClampText } from '@/ui-shim/ClampText';
 import { MasterDetail } from '@/ui-shim/MasterDetail';
 import { Picker } from '@/ui-shim/Picker';
 import { reportDebug } from '@/live/debug-reporter';
@@ -482,7 +483,11 @@ function SectionBody({ node, error }: { node: UiSection; error: string | null })
   );
   const foot = (
     <>
-      {node.footer ? <p className="u-section-foot">{node.footer}</p> : null}
+      {node.footer ? (
+        <p className="u-section-foot">
+          <ClampText>{node.footer}</ClampText>
+        </p>
+      ) : null}
       {error ? (
         <p className="u-section-foot" data-error="true" role="alert">
           {error}
@@ -511,7 +516,7 @@ function SectionBody({ node, error }: { node: UiSection; error: string | null })
       <div className="u-row">
         <div className="u-row-text">
           <span className="u-row-label">{node.title}</span>
-          {sub ? <span className="u-row-hint">{sub}</span> : null}
+          {sub ? <RowHint>{sub}</RowHint> : null}
         </div>
         <div className="u-row-control">
           {trailing}
@@ -787,6 +792,19 @@ function ActionButton({ item, disabled, size }: { item: RunnableAction; disabled
   );
 }
 
+/**
+ * Підказка під назвою рядка: єдине місце, що її малює. Довга обрізається до двох рядків з «… Більше» (ClampText); кнопка
+ * зупиняє клік, тож рядок-власник (відкрити сторінку, перемикач) його не отримує. `lead` — крапка чи спінер перед текстом.
+ */
+function RowHint({ children, lead }: { children: string; lead?: ReactNode }) {
+  return (
+    <span className="u-row-hint">
+      {lead}
+      <ClampText className="tnum">{children}</ClampText>
+    </span>
+  );
+}
+
 function RowNode({ node }: { node: UiRow }) {
   const now = useNow(Boolean(node.countdownTo));
   const left = remaining(node.countdownTo, now);
@@ -801,10 +819,9 @@ function RowNode({ node }: { node: UiRow }) {
       <div className="u-row-text">
         <span className="u-row-label">{node.label}</span>
         {hint || node.dot || rowBusy ? (
-          <span className="u-row-hint">
-            {rowBusy ? <Spinner label={node.label} /> : node.dot ? <Dot tone={node.dot.tone} pulse={node.dot.pulse} /> : null}
-            <span className="tnum">{hint}</span>
-          </span>
+          <RowHint lead={rowBusy ? <Spinner label={node.label} /> : node.dot ? <Dot tone={node.dot.tone} pulse={node.dot.pulse} /> : null}>
+            {hint}
+          </RowHint>
         ) : null}
       </div>
       {node.control ? (
@@ -833,7 +850,7 @@ function StatusNode({ node }: { node: UiStatus }) {
       {node.icon ? <SymbolIcon symbol={node.icon.symbol} tone={node.icon.tone} /> : <Dot tone={node.tone} pulse={node.pulse} />}
       <div className="u-row-text">
         <span className="u-row-label">{node.label}</span>
-        {node.hint ? <span className="u-row-hint">{node.hint}</span> : null}
+        {node.hint ? <RowHint>{node.hint}</RowHint> : null}
       </div>
       {left || node.value ? (
         <span className="u-row-value tnum" style={{ fontSize: 'var(--fs-xl)', color: 'var(--tone)', fontWeight: 500 }}>
@@ -904,7 +921,7 @@ function InputNode({ node }: { node: UiInput }) {
       {node.icon ? <SymbolIcon symbol={node.icon.symbol} tone={node.icon.tone} /> : null}
       <div className="u-row-text">
         <label className="u-row-label" htmlFor={id}>{node.label}</label>
-        {error || node.hint ? <span className="u-row-hint" data-error={error ? 'true' : undefined}>{error ?? node.hint}</span> : null}
+        {error ? <span className="u-row-hint" data-error="true">{error}</span> : node.hint ? <RowHint>{node.hint}</RowHint> : null}
       </div>
       <div className="u-row-control u-input-control">
         {node.kind === 'time' ? (
@@ -956,7 +973,7 @@ function ProgressNode({ node, fallbackLabel }: {
         <span className="u-meter" role="progressbar" aria-label={node.label ?? fallbackLabel} aria-valuemin={0} aria-valuemax={node.max} aria-valuenow={node.value}>
           <span style={{ width: `${share * 100}%` }} />
         </span>
-        {node.hint ? <span className="u-row-hint">{node.hint}</span> : null}
+        {node.hint ? <RowHint>{node.hint}</RowHint> : null}
       </div>
     </div>
   );
@@ -1012,7 +1029,7 @@ function ListNode({ node }: { node: UiList }) {
               {item.label}
               {item.chip ? <span className="u-list-chip">{item.chip}</span> : null}
             </span>
-            {item.hint ? <span className="u-row-hint">{item.hint}</span> : null}
+            {item.hint ? <RowHint>{item.hint}</RowHint> : null}
           </div>
           {item.value ? <span className="u-row-value">{item.value}</span> : null}
           {item.open ? <ChevronRight className="u-item-chevron" aria-hidden /> : null}

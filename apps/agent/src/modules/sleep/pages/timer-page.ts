@@ -7,6 +7,7 @@ import { type SessionCard, sessionButtons, sessionTimeRows, sessionTimerNodes } 
 import type { ModuleContext } from '../../types/mac-module';
 import { SLEEP_POWER_KEYS } from '../constants/sleep-pages';
 import { SLEEP_TIMER_OPTIONS } from '../constants/sleep-timer-options';
+import { stateSection } from '../../helpers/state-section';
 import { CUSTOM_DURATION } from '../../helpers/custom-duration';
 
 /**
@@ -44,7 +45,7 @@ export function buildTimerPage(ctx: ModuleContext): UiPage {
         footer: 'Mac засне в зазначений час, навіть якщо грає відео. Таймер і сесія Awake не працюють разом: нова сесія завершує попередню.',
         children,
       },
-      // Тривалість і «Заснути раніше» лише для цього таймера (без таймера — для наступного).
+      stateSection(),
     ],
   };
 }

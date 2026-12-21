@@ -57,6 +57,9 @@ const isDraftKey = (key: string) => key.startsWith(DRAFT_PREFIX);
 /** Налаштування, що діють на сесію (перевизначаються для неї): без чернетки. */
 const isSessionSetting = (definition: SettingDefinition) => !isDraftKey(definition.key);
 
+/** Тривалість сесії (вибір із власним значенням у хвилинах): підпису «— за замовчуванням» не отримує. */
+const hasNoDefaultHint = (definition: SettingDefinition) => definition.type === 'select' && definition.custom?.variant.kind === 'duration';
+
 /** Гілка модуля в AppState (див. `ModulesService.moduleBranch`). */
 export type ModuleBranch = Record<string, unknown>;
 
@@ -201,12 +204,16 @@ export class ModulesService implements OnApplicationBootstrap {
     return tree;
   }
 
-  /** `view.settings.<key>.hint`: «<значення за замовчуванням> — за замовчуванням» для поточного джерела живлення, лише поки значення сесії відрізняється від нього. */
+  /**
+   * `view.settings.<key>.hint`: «<значення за замовчуванням> — за замовчуванням» для поточного джерела живлення, лише поки
+   * значення сесії відрізняється від нього. Тривалість (вибір із «Свій…» у хвилинах) підпису не має: вона вже в рядку
+   * сесії, а не в налаштуванні для окремого джерела.
+   */
   private _settingsHints(module: MacModule): StateTree {
     const hints: StateTree = {};
     const current = powerSourceOf(this._bridge.state);
     for (const definition of module.settings) {
-      if (!isSessionSetting(definition)) continue;
+      if (!isSessionSetting(definition) || hasNoDefaultHint(definition)) continue;
       const fallback = this.settingFor(module.id, definition.key, current);
       if (this.sessionSetting(module.id, definition.key, current) === fallback) continue;
       setTreePath(hints, `${definition.key}.hint`, defaultHint(definition, fallback));

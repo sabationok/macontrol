@@ -73,7 +73,6 @@ export class TelegramMacModule implements MacModule {
       botName: username ? `@${username}` : null,
       ownerChat: owner,
       ownerStatus: owner ? { label: running ? 'Підключено' : 'Бот зупинено', tone: running ? 'green' : 'gray' } : undefined,
-      notificationHints: this._notifications.hints(),
       keyStatus: this._client.configuredOwnerId ? 'Задано' : 'Не задано',
       chats: Object.fromEntries(this._profiles.list('telegram').map((profile) => [
         profile.id,

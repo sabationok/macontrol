@@ -11,7 +11,7 @@ const state = JSON.parse(readFileSync(join(process.cwd(), 'test', 'fixtures', 's
 
 /** Найбільший масив у стейті: короткі меню дій і довідники можуть лишатись, списки записів — ні. */
 const MAX_ARRAY_LENGTH = 12;
-/** Бюджет стейту. TODO(step 4b): довести до 20 КБ (spec), коли `server.banners`, `telegram.view.notificationHints` і дії пересядуть на запити. */
+/** Бюджет стейту. TODO(step 4b): довести до 20 КБ (spec), коли `server.banners` і дії пересядуть на запити. */
 const STATE_BUDGET_BYTES = 27_000;
 
 const isSeries = (value: unknown[]) => value.length > 2 && value.every((item) => typeof item === 'number');

@@ -1,6 +1,7 @@
 'use client';
 // TODO(cleanup): move to umbra-ui as a JsonViewer mode; then delete the shim.
 import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { usePhone } from './use-phone';
 import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent } from 'react';
 
 /**
@@ -22,7 +23,6 @@ type Entry = { key: string; value: unknown };
 
 const COLUMN_WIDTH = 220;
 const DETAIL_WIDTH = 360;
-const PHONE_QUERY = '(max-width: 640px)';
 
 function isContainer(value: unknown): value is object {
   return value !== null && typeof value === 'object';
@@ -66,18 +66,6 @@ function hint(value: unknown): string {
   if (isContainer(value)) return `{${Object.keys(value).length}}`;
   const text = typeof value === 'string' ? `"${value}"` : String(value);
   return text.length > 24 ? `${text.slice(0, 23)}…` : text;
-}
-
-function usePhone(): boolean {
-  const [phone, setPhone] = useState(false);
-  useEffect(() => {
-    const media = window.matchMedia(PHONE_QUERY);
-    const update = () => setPhone(media.matches);
-    update();
-    media.addEventListener('change', update);
-    return () => media.removeEventListener('change', update);
-  }, []);
-  return phone;
 }
 
 export function JsonColumns({ value, path, onPathChange, textScale }: JsonColumnsProps) {

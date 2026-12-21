@@ -15,7 +15,7 @@ export interface PlanTabField extends PlanTabBase {
   custom?: UiSelectCustom;
   /**
    * Перевизначення для сесії, а не значення за замовчуванням: рядок показує діюче значення для поточного джерела
-   * живлення і пише `target: 'session'` (тривалість — у чернетку наступної сесії), а під ним — значення модуля.
+   * живлення і пише `target: 'session'` (тривалість — у чернетку наступної сесії). Підпису «— за замовчуванням» під рядком немає.
    */
   session?: boolean;
 }
@@ -38,7 +38,7 @@ export function planTabsNode(module: string, period: PlanTabField, time: PlanTab
       type: 'select',
       options: field.options,
       ...(field.custom ? { custom: field.custom } : {}),
-      // Сесія: діюче значення для поточного джерела живлення, підпис — значення модуля.
+      // Сесія: діюче значення для поточного джерела живлення.
       setting: field.session ? { module, key: field.key, target: 'session', power: 'current' } : { module, key: field.key },
     },
   });

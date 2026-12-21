@@ -1,4 +1,4 @@
-import { defineProps, type UiSwitch, type UiNode, type UiPage } from '@macontrol/contracts';
+import type { UiNode, UiPage } from '@macontrol/contracts';
 import { drillListNode } from '../../modules/helpers/drill-list-node';
 import type { ModulePagesContext } from '../../modules/types/mac-module';
 import type { MessagingPlace } from '../../modules/types/module-messaging';
@@ -25,11 +25,7 @@ export function buildTelegramNotificationsPage(ctx: ModulePagesContext, sources:
     for (const key of ordered([...keys.keys()])) {
       const tab = source.tabOf?.[key] ?? source.id;
       const settingKey = keys.get(key)!;
-      const node = ctx.settingNode(settingKey, 'telegram');
-      const bind = settingKey !== key
-        ? defineProps<UiSwitch>({ hint: `telegram.view.notificationHints.${settingKey.replaceAll('.', '_')}` })
-        : undefined;
-      (rows.get(tab) ?? rows.get(source.id))!.push(bind ? { ...node, bind } : node);
+      (rows.get(tab) ?? rows.get(source.id))!.push(ctx.settingNode(settingKey, 'telegram'));
     }
   }
   const items = sources

@@ -53,7 +53,6 @@ export const AWAKE_SETTINGS: SettingDefinition[] = [
     type: 'switch',
     key: 'draft.start.lock',
     label: 'Заблокувати',
-    hint: 'Лише для цієї сесії: після неї вимикається',
     icon: { symbol: 'lock.fill', tone: 'accent' },
     page: AWAKE_PAGE,
     default: false,

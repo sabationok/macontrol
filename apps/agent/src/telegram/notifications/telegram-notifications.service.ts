@@ -49,17 +49,6 @@ export class TelegramNotificationsService {
     ]);
   }
 
-  hints(): Record<string, string> {
-    return Object.fromEntries(this.sources().flatMap((source) => source.events.flatMap((event) =>
-      notificationPlaces(source, event).map((place) => {
-        const defaultValue = notificationDefault(event, place);
-        const value = this._stored(source.id, event.type, place) ?? defaultValue;
-        const key = notificationPlaceSettingKey(source.id, event.type, place);
-        return [key.replaceAll('.', '_'), value === defaultValue ? '' : `Типово: ${defaultValue ? 'увімкнено' : 'вимкнено'}`];
-      }),
-    )));
-  }
-
   private _stored(source: string, type: string, place: MessagingPlace): boolean | undefined {
     const value = this._settings.get('telegram', notificationPlaceSettingKey(source, type, place));
     return typeof value === 'boolean' ? value : this._legacy(source, type);

@@ -2,7 +2,7 @@ import { defineProps, showWhen } from '@macontrol/contracts';
 import type { UiPage, UiRow } from '@macontrol/contracts';
 import type { ModulePagesContext } from '../../types/mac-module';
 import { SYSTEM_PAGE } from '../constants/mac-pages';
-import { sleepRows } from '../../awake/helpers/sleep-row';
+import { sleepRows } from '../../helpers/sleep-row';
 
 const ONLINE = showWhen('mac.online', 'true');
 
