@@ -65,6 +65,7 @@ mark{background:light-dark(#ffe58a,#5c4a00);color:inherit;border-radius:3px;padd
 .row:first-of-type{border-radius:10px 10px 0 0}.row:last-child{border-radius:0 0 10px 10px;border-bottom:0}
 .row:first-of-type:last-child{border-radius:10px}
 .sw{flex:none;width:40px;height:24px;border-radius:99px;background:#2f9e5b;position:relative}.sw::after{content:"";position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff}
+.sw.off{background:light-dark(#c3c8d4,#4a5066)}.sw.off::after{right:auto;left:3px}
 .val{color:var(--mute)}.new{outline:2px solid var(--co2);outline-offset:-2px}
 .tg{background:light-dark(#cfe0ec,#101c26)}.msg{background:light-dark(#fff,#1f2f3d);border-radius:4px 14px 14px 14px;padding:12px 14px;max-width:360px}
 .tg small{color:light-dark(#3c5262,#9fb4c4)}
@@ -87,20 +88,24 @@ mark{background:light-dark(#ffe58a,#5c4a00);color:inherit;border-radius:3px;padd
 <main>
 <section class="band" id="one"><div class="wrap"><h2>Від маніфесту до повідомлення</h2>
 
-<div class="scene"><div><h3><i>1</i>Awake оголошує подію</h3><p>Звичайні дані. Тут немає ні слова про Telegram, ні виклику чужого сервісу.</p>
+<div class="scene"><div><h3><i>1</i>Awake оголошує подію</h3><p>Звичайні дані над класом. Модуль каже, якими каналами подію можна слати, але жодного чужого сервісу не викликає.</p>
 <pre>export const AWAKE_MESSAGING: ModuleMessaging = {
   events: [
     <mark>{ id: 'start', label: 'Початок сесії',
       places: ['chat', 'topic'],
+      providers: ['telegram', 'discord'],
       defaults: { chat: true, topic: true } }</mark>,
     { id: 'stop', label: 'Кінець сесії', … },
   ],
 };</pre>
-<pre>class AwakeMacModule {
-  readonly id = 'awake';
-  readonly messaging = AWAKE_MESSAGING;
-}</pre></div>
-<div class="idx"><div><b>id</b><span>назва події для коду</span></div><div><b>label</b><span>що побачиш на екрані</span></div><div><b>places</b><span>куди взагалі можна слати: особистий чат, топік групи</span></div><div><b>defaults</b><span>чи ввімкнено, поки ти нічого не чіпав</span></div></div></div>
+<pre>@ModuleManifest({
+  id: 'awake',
+  messaging: AWAKE_MESSAGING,
+  settings: AWAKE_SETTINGS,
+  permissions: ['sleepControl', 'thermalRead'],
+})
+class AwakeManifest {}</pre></div>
+<div class="idx"><div><b>id</b><span>назва події для коду</span></div><div><b>label</b><span>що побачиш на екрані</span></div><div><b>places</b><span>куди взагалі можна слати: особистий чат, топік групи</span></div><div><b>providers</b><span>якими каналами; не вказано, значить усіма</span></div><div><b>defaults</b><span>чи ввімкнено, поки ти нічого не чіпав</span></div></div></div>
 
 <div class="scene"><div><h3><i>2</i>Сервер стартує і збирає</h3><p>Проходить усі модулі один раз. Що знайшов, кладе під ключ. Однаковий модуль під тим самим ключем двічі: сервер не стартує і каже, хто винен.</p>
 <pre>for (const module of modules)
@@ -111,13 +116,16 @@ mark{background:light-dark(#ffe58a,#5c4a00);color:inherit;border-radius:3px;padd
 
 <div class="scene"><div><h3><i>3</i>Telegram робить з цього перемикачі</h3><p>Він питає індекс: «у кого є повідомлення?» і на кожну подію та кожне місце робить свій перемикач. Ключ складає сам.</p>
 <pre>for (const [module, messaging] of discovery.get(MESSAGING))
-  for (const event of messaging.events)
+  for (const event of messaging.events) {
+    // providers є, а telegram у ньому немає
+    if (!allows(event, 'telegram')) continue;
     for (const place of event.places)
       switches.push({
         key: `events.${module}.${event.id}.${place}`,
         label: event.label,
         default: event.defaults[place],
       });
+  }
 
 // → events.awake.start.chat</pre></div>
 <div class="ui"><small>Telegram · Сповіщення · Awake</small><div class="row"><span>Початок сесії</span><span class="sw"></span></div><div class="row"><span>Перезапуск сесії</span><span class="sw"></span></div><div class="row"><span>Кінець сесії</span><span class="sw"></span></div></div></div>
@@ -152,26 +160,30 @@ await this._send(notification);</pre>
     places: ['chat'], defaults: { chat: false } }</mark>,
 ]</pre>
 <p>І там, де пауза стається, кажемо <code>notify('awake', 'pause')</code>.</p></div>
-<div class="ui"><small>З’явилось саме, код Telegram не змінювали</small><div class="row"><span>Початок сесії</span><span class="sw"></span></div><div class="row new"><span>Пауза сесії</span><span class="val">вимкнено</span></div><div class="row"><span>Кінець сесії</span><span class="sw"></span></div></div></div>
-<p style="max-width:70ch">Так само з новим каналом. Discord прочитає той самий <code>messaging</code> і зробить свої перемикачі. Модулі не змінюються.</p>
+<div class="ui"><small>З’явилось саме, вимкнене, бо так у defaults. Вмикаєш тут же</small><div class="row"><span>Початок сесії</span><span class="sw"></span></div><div class="row new"><span>Пауза сесії</span><span class="sw off"></span></div><div class="row"><span>Кінець сесії</span><span class="sw"></span></div></div></div>
+<p style="max-width:70ch">Так само з новим каналом. Discord прочитає той самий <code>messaging</code> і зробить перемикачі для подій, де <code>providers</code> його дозволяє або не вказані.</p>
 </div></section>
 
 <section class="band" id="same"><div class="wrap"><h2>Те саме для іншого</h2>
-<div class="scene"><div><h3>Налаштування</h3><p>Модуль оголошує поле. Сторінка малює рядок, сервер приймає лише значення з цього списку.</p>
+<div class="scene"><div><h3>Налаштування</h3><p>Модуль оголошує поле разом із типовим значенням. Сторінка малює рядок, сервер приймає лише значення з цього списку. У коді сторінки типових значень немає.</p>
 <pre>{ type: 'select', key: 'duration', label: 'Тривалість',
   default: 120, options: DURATION_OPTIONS }</pre></div>
 <div class="ui"><small>Awake · Налаштування</small><div class="row"><span>Тривалість</span><span class="val">2 години ▾</span></div></div></div>
 <div class="scene"><div><h3>Дозвіл macOS</h3><p>Модуль каже, що йому треба. Сторінка «Дозволи» показує, для кого і навіщо.</p>
-<pre>readonly permissions = ['sleepControl', 'thermalRead'];</pre></div>
+<pre>@ModuleManifest({ id: 'awake', …,
+  permissions: ['sleepControl', 'thermalRead'] })</pre></div>
 <div class="ui"><small>Дозволи · Awake</small><div class="row"><span>Керування сном</span><span class="sw"></span></div><div class="row"><span>Температура</span><span class="sw"></span></div></div></div>
-<div class="scene"><div><h3>Підключення</h3><p>Тут оголошує не модуль, а провайдер: позначка над класом і опис. Новий провайдер означає новий клас, список оновиться сам.</p>
-<pre>@ConnectionProvider()
+<div class="scene"><div><h3>Підключення</h3><p>Тут оголошує не модуль, а провайдер, але так само: дані над класом. Живе значення, наприклад стан, дає метод зі своєю позначкою. Маніфест каже лише її ключ.</p>
+<pre>@ConnectionProvider({
+  id: 'cloudflare', label: 'Cloudflare',
+  types: ['tunnel'],
+  <mark>health: 'cloudflare.health'</mark>,
+})
 class CloudflareConnectionProvider {
-  declaration() {
-    return { id: 'cloudflare', label: 'Cloudflare',
-             types: ['tunnel'], status: () =&gt; … };
-  }
-}</pre></div>
+  <mark>@Health('cloudflare.health')</mark>
+  status() { … }
+}</pre>
+<p class="note">Ключа немає серед методів або він двічі: сервер не стартує і каже, де помилка.</p></div>
 <div class="ui"><small>Підключення · Тунель</small><div class="row"><span>Cloudflare</span><span class="val">Не налаштовано</span></div></div></div>
 <p class="note">Екрани намальовані схематично.</p>
 </div></section>
@@ -190,6 +202,7 @@ discovery.get(PERMISSIONS)
 discovery.get(SETTINGS)
 discovery.get(CONNECTIONS)</pre></div></div>
 <p style="max-width:70ch;margin-top:20px">Друге: новим способом сповіщення оголошує лише Awake, решта модулів ще старим. Їх треба перевести.</p>
+<p style="max-width:70ch">Третє: маніфести зараз двох видів. У модулів це поля класу, у підключень метод <code>declaration()</code>, у якому дані змішані з функціями. Так склалось, бо їх писали в різний час. Має бути один вид: усі дані в декораторі, усе живе в позначених методах. <code>providers</code> у подіях теж ще немає.</p>
 </div></section>
 </main>
 </body></html>

@@ -16,7 +16,7 @@ A node keeps one `bind` for its value.
 - [ ] 2. Contract type plus one evaluator, web and Mac, with the same test cases; ops include `null` (F20, F21, F28, F29)
 - [ ] 3. First nodes: F11 display-off pair, F19 two-node pairs, F7 media mute, F6 bot remote switches, F5 proximity
       `locked` / `hint`, F2 + F1 session «Старт» and card, F23 `view.plan`; «Погасити екран» disabled while
-      «Заблокувати» is on; the hint under «Заблокувати» goes away
+      «Заблокувати» is on
 - [ ] 4. Server: F24 lock / display-off after a refused start (check first, not proven), F3 `_settingsHints` and the
       draft, F4 `withSettingState`, F8 permissions menu, F9 groups menu
 - [ ] 5. Lists and texts out of state: F14 item and menu arrays, F15 proximity banner, F16 server-chosen tab
@@ -35,11 +35,16 @@ A node keeps one `bind` for its value.
 - [ ] D1. Discovery service: one pass at boot, `Map<capability, Map<owner, value>>`, built on first read and at
       bootstrap at the latest; a duplicate owner or key fails the start; logs what it found. Local shim of the kit,
       proposed to `my-nestjs-kit-maintainer` once proven
-- [ ] D2. A decorator on the manifest class replaces the hand-written `inject` of 18 modules
+- [ ] D2. One manifest form for modules and providers (owner, 2026-12-21): the whole manifest is data in the
+      decorator (`@ModuleManifest({ id, messaging, settings, permissions, … })`, `@ConnectionProvider({ id, label,
+      types, health })`). No manifest class fields, no `declaration()`. Live functions (`status()`, `confirmation()`)
+      become decorated methods (`@Health('cloudflare.health')`); the manifest names the metadata key, and a key with no
+      method or with two fails the start. Replaces the hand-written `inject` of 18 modules
       (`modules/modules.module.ts`); menu order stays with `ModuleOrderService`
 - [ ] D3. `validateModuleManifest` also covers messaging, settings, data, proxies
 - [ ] D4. Consumers read the index: settings, guardChanges, permissions, proxies, notification sources, bot commands,
-      data, dock menu. Live values (`status()`, `confirmation()`) are still called when needed
+      data, dock menu. Live values are read through the decorated method
+      the manifest names (D2), when needed
 - [ ] D5. `ConnectionsRegistry` and `PairingService` stop scanning providers on every call
 - [ ] D6. The hard-coded `mac` pairing confirmation becomes an adapter like Telegram
 - [ ] D7. Web hosts (vercel, runner, render) declare themselves, no `register()` call into the core
@@ -54,6 +59,11 @@ A node keeps one `bind` for its value.
 - [ ] D14. Settings that are live getters stop being live before D4: «Поруч» builds the device options into the
       definition (options become a data source), Groups builds definitions from its table (rows are data, one
       definition per kind), Telegram builds its list once from the index
+- [ ] D15. `providers?: ProviderId[]` on a messaging event (owner, 2026-12-21): the channels it may go to; omitted =
+      every registered one. A channel makes switches and sends only for events that allow it; an unknown provider id
+      fails the start. With D8
+- [ ] D16. Default values live only in the manifest or config of the module, service or adapter (owner, 2026-12-21);
+      sweep pages, services and clients for literals that repeat one
 
 ## C. The server is not about the Mac
 
@@ -70,4 +80,4 @@ Mac app as a client (page scope `mac`, `MacAppChannelService`) or the OS itself 
 - [ ] C3. State branch `mac` → `system` (the module's own id), so `stateKey` is no longer needed; contract, web and Mac
       app together
 
-Order: A1, A2, D1–D3 + C1, A8, A3, D14, D4–D7, D12, A4, A5, D8–D10, A6 + D11, A7, C2, C3, D13 with the first docs commit.
+Order: A1, A2, D1–D3 + C1, A8, A3, D14, D4–D7, D12, A4, A5, D8 + D15, D9, D10, D16, A6 + D11, A7, C2, C3, D13 with the first docs commit.
