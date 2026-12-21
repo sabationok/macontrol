@@ -12,7 +12,8 @@ Approved mockup: `docs/mockups/module-defaults.png` (HTML next to it; copy both 
 - Both blocks (module tab and accordion) start with a segmented switch «Від мережі | Від акумулятора» (`tabs` node,
   ids `ac` / `battery`, no `setting`; `value` = the current power source; on the accordion the current one's label
   gets « · зараз»). Rows that depend on power show the value for that source.
-- Without a session, accordion edits are for the next session (a draft, applied at start, cleared at session end).
+- Without a session, accordion edits are for the next session: a draft **on the client**, sent whole with «Старт»
+  (owner, 2026-12-21; the server-side draft described below is retired, `docs/todo.md` A8, not built yet).
   During a session the accordion is locked (greyed, hint «Постав на паузу, щоб змінити») and changes only on pause.
 - Pause (Awake and Sleeper): withdraws the session's effect on the Mac, keeps the remaining time and the session's
   settings. While paused the Mac behaves as without MaControl (paused Awake + closed lid → sleeps; paused Sleeper +

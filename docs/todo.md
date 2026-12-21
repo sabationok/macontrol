@@ -24,8 +24,11 @@ A node keeps one `bind` for its value.
 - [ ] 6. Pure layouts, no data baked in: F10 Web UI networks, F12 traffic networks and limits, F13 addresses (not
       proven), F27 `pages()` without data
 - [ ] 7. NavTabs: tabs that fit stay, the rest go into a custom «Ще» dropdown, web and Mac (`macontrol-navigation`)
-- [ ] Owner decides F22: two things are called «draft». (a) rename the server one to `next.*`, or (b) move it into the
-      client draft that is sent with «Старт»
+- [ ] 8. F22, decided (owner, 2026-12-21): **the session draft lives on the client**. The server keeps no draft: the
+      `draft.*` settings of Awake and Sleeper, `<m>.draft` in the state and the stored drafts go away (with a migration
+      that drops the old keys). «Старт» sends the whole draft; the server validates it, fills what is missing from the
+      module's defaults and stores it only as the running session. The bot starts with its own choices or the
+      defaults. Conditions between draft rows use `scope: 'draft'`. Do it before step 3's «Погасити екран»
 
 ## B. One pass over modules and providers, indexed by key
 
@@ -52,4 +55,19 @@ A node keeps one `bind` for its value.
       definition (options become a data source), Groups builds definitions from its table (rows are data, one
       definition per kind), Telegram builds its list once from the index
 
-Order: A1, A2, D1–D3, A3, D14, D4–D7, D12, A4, A5, D8–D10, A6 + D11, A7, D13 with the first docs commit.
+## C. The server is not about the Mac
+
+Owner, 2026-12-21: «Що таке MacModule? Яке відношення сервер має до мака?» None: only the worker touches macOS, the
+server owns logic and data. The name comes from the first version (2026-11-20). «Mac» stays only where the thing is the
+Mac app as a client (page scope `mac`, `MacAppChannelService`) or the OS itself (macOS grants in the worker).
+
+- [ ] C1. `MacModule` → `ModuleManifest`, `MAC_MODULES` → `MODULE_MANIFESTS`, `mac-module.ts` → `module-manifest.ts`,
+      `AwakeMacModule` → `AwakeManifest` and the other 17 the same. Rename only. Together with D1–D3, which touch the
+      same lines
+- [ ] C2. The rest of the server's `Mac*` names, by what the thing does: `mac-worker` → `worker`, `mac-sessions` →
+      `sessions`, `mac-permissions` → `permissions`, `mac-bridge` split by meaning (worker state apart from the app's
+      channel), `sendToMac` → a worker command
+- [ ] C3. State branch `mac` → `system` (the module's own id), so `stateKey` is no longer needed; contract, web and Mac
+      app together
+
+Order: A1, A2, D1–D3 + C1, A8, A3, D14, D4–D7, D12, A4, A5, D8–D10, A6 + D11, A7, C2, C3, D13 with the first docs commit.

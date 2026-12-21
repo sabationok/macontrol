@@ -97,8 +97,8 @@ interface UiNodeBase {
 
 First users:
 - Awake: «Погасити екран» (`draft.start.display.off`) gets
-  `disableIf: [{ path: 'awake.draft.start.lock', op: 'truthy' }]` (scope `state`: the `draft.*` keys are server
-  settings saved at once, not the client session draft; which one they should be is open, audit F22); lock wins (the server already runs
+  `disableIf: [{ scope: 'draft', path: 'start.lock', op: 'truthy' }]` (owner, 2026-12-21: the session draft lives on
+  the client, the server keeps none; `docs/todo.md` A8); lock wins (the server already runs
   only `lock` when both are on). The hint under «Заблокувати» is removed.
 - The audit of the server doing UI work (2026-12-20, artifact «Сервер робить роботу UI») lists the rest.
 
