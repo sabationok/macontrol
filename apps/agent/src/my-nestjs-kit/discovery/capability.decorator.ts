@@ -12,6 +12,7 @@ interface MethodDeclaration {
   capability: string;
   key: string;
   method: Function;
+  options?: unknown;
 }
 
 export function classCapabilities(target: Function): Declaration[] {
@@ -28,10 +29,10 @@ export function createCapabilityDecorator<V>(capability: string) {
   };
 }
 
-export function createMethodCapability(capability: string) {
-  return (key: string): MethodDecorator => (target, _property, descriptor) => {
+export function createMethodCapability<O = undefined>(capability: string) {
+  return (key: string, options?: O): MethodDecorator => (target, _property, descriptor) => {
     const method = descriptor.value;
     if (typeof method !== 'function') throw new TypeError(`${capability}.${key} requires a method`);
-    Reflect.defineMetadata(methods, [...methodCapabilities(target), { capability, key, method }], target);
+    Reflect.defineMetadata(methods, [...methodCapabilities(target), { capability, key, method, options }], target);
   };
 }

@@ -1,7 +1,7 @@
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MODULE_METADATA } from '@nestjs/common/constants';
+import { NEVER } from 'rxjs';
 import type { ModuleRef } from '@nestjs/core';
 import type { StatePatch, StatTimeline, UiPageInfo, UiScope, UiShell } from '@macontrol/contracts';
 import { diffState } from '../src/app-state/helpers/diff-state';
@@ -10,11 +10,13 @@ import { DOCK_PAGE_ID } from '../src/modules/constants/dock-page';
 import { GroupsSettingsService } from '../src/groups/groups-settings.service';
 import { GroupsMacModule } from '../src/groups/groups.mac-module';
 import { PermissionsMacModule } from '../src/mac-permissions/permissions.mac-module';
-import { AwakeMacModule } from '../src/modules/awake/awake.mac-module';
+import { AwakeService } from '../src/modules/awake/awake.service';
+import { AwakeView } from '../src/modules/awake/awake.view';
+import { HAND_LISTED_MODULES } from '../src/modules/hand-listed-modules';
+import { declaredModules } from './support/declared-fixtures';
 import { SleepMacModule } from '../src/modules/sleep/sleep.mac-module';
 import { BotMacModule } from '../src/modules/bot/bot.mac-module';
 import { LiveChartsService } from '../src/modules/live-charts.service';
-import { ModulesModule } from '../src/modules/modules.module';
 import { ModulesService } from '../src/modules/modules.service';
 import { MAC_MODULES, type MacModule } from '../src/modules/types/mac-module';
 import { ProximityMacModule } from '../src/proximity/proximity.mac-module';
@@ -64,7 +66,6 @@ function routeRegistry() {
 
   // Run the real page builders with empty stores. No application lifecycle hooks or external services.
   const fixtures = new Map<Function, MacModule>([
-    [AwakeMacModule, stub(AwakeMacModule, { chartPoints: emptyList })],
     [SleepMacModule, stub(SleepMacModule, { findMany: emptyList })],
     [BotMacModule, stub(BotMacModule, config, router, undefined, botCharts, { list: emptyList, proxies: emptyList })],
     [GroupsMacModule, stub(
@@ -98,9 +99,11 @@ function routeRegistry() {
       { passwordMinLength: () => 4 },
     )],
   ]);
-  const providers = Reflect.getMetadata(MODULE_METADATA.PROVIDERS, ModulesModule);
-  const registered: (new () => MacModule)[] = providers.find((provider: { provide?: symbol }) => provider.provide === MAC_MODULES).inject;
-  const modules = registered.map((Provider) => fixtures.get(Provider) ?? new Provider());
+  const declared = declaredModules(
+    stub(AwakeView, { chartPoints: emptyList }, undefined),
+    stub(AwakeService, { changed$: NEVER, findMany: emptyList }, { changed$: NEVER, findMany: emptyList }, undefined),
+  );
+  const modules = [...declared, ...HAND_LISTED_MODULES.map((Provider) => fixtures.get(Provider) ?? new (Provider as new () => MacModule)())];
   registry = stub(ModulesService, modules, config, undefined, undefined, { get: () => undefined }, undefined, undefined, new LiveChartsService(), undefined, {
     ensure: () => {},
     sort: (items) => items,

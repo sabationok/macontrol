@@ -5,7 +5,7 @@ import { STATIC_CONTEXT } from '@nestjs/core/injector/constants';
 import { classCapabilities, methodCapabilities } from './capability.decorator';
 
 type Entry<V = unknown> = { readonly value: V; readonly instance: object };
-type Handler = { instance: object; method: Function };
+type Handler = { instance: object; method: Function; options?: unknown };
 type Index<T> = Map<string, Map<string, T>>;
 
 function add<T extends { instance: object }>(index: Index<T>, capability: string, key: string, entry: T) {
@@ -48,6 +48,18 @@ export class DiscoveryIndexService implements OnApplicationBootstrap {
     return entry?.method.bind(entry.instance) as F | undefined;
   }
 
+  /** Keys of the decorated methods of one capability. */
+  methodKeys(capability: string): string[] {
+    this.ensureBuilt();
+    return [...(this.methods.get(capability)?.keys() ?? [])];
+  }
+
+  /** The options a method decorator was given for this key. */
+  methodOptions<O = unknown>(capability: string, key: string): O | undefined {
+    this.ensureBuilt();
+    return this.methods.get(capability)?.get(key)?.options as O | undefined;
+  }
+
   capabilities(): string[] {
     this.ensureBuilt();
     return [...new Set([...this.classes.keys(), ...this.methods.keys()])];
@@ -61,12 +73,18 @@ export class DiscoveryIndexService implements OnApplicationBootstrap {
         const type = wrapper.metatype;
         if (!type?.prototype || wrapper.inject != null || wrapper.isAlias || !wrapper.isDependencyTreeStatic()) continue;
         const { instance, isResolved } = wrapper.getInstanceByContextId(STATIC_CONTEXT);
-        if (!isResolved || !instance) continue;
-        for (const { capability, owner, value } of classCapabilities(type)) {
+        const declared = classCapabilities(type);
+        const declaredMethods = methodCapabilities(type.prototype);
+        if (!isResolved || !instance) {
+          // A read before a declaring provider was created must not cache a partial index.
+          if (declared.length > 0 || declaredMethods.length > 0) throw new Error(`Discovery index read before ${type.name} was created`);
+          continue;
+        }
+        for (const { capability, owner, value } of declared) {
           add(this.classes, capability, owner, { value, instance });
         }
-        for (const { capability, key, method } of methodCapabilities(type.prototype)) {
-          add(this.methods, capability, key, { method, instance });
+        for (const { capability, key, method, options } of declaredMethods) {
+          add(this.methods, capability, key, { method, instance, options });
         }
       }
       this.built = true;

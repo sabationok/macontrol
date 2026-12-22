@@ -10,7 +10,10 @@ import { SessionsModule } from '../sessions/sessions.module';
 import { SleepTimersModule } from '../sleep-timers/sleep-timers.module';
 import { SettingsModule } from '../settings/settings.module';
 import { AwakeBot } from './awake/awake.bot';
-import { AwakeMacModule } from './awake/awake.mac-module';
+import { AwakeService } from './awake/awake.service';
+import { AwakeView } from './awake/awake.view';
+import { ModuleDeclarationsService } from './declarations';
+import { HAND_LISTED_MODULES } from './hand-listed-modules';
 import { AwakeSessionListener } from './awake/listeners/awake-session.listener';
 import { MacBot } from './mac/mac.bot';
 import { MacStateMacModule } from './mac/mac.mac-module';
@@ -55,6 +58,9 @@ import { MAC_MODULES, type MacModule } from './types/mac-module';
 import { DebugMacModule } from '../debug';
 import { GuardMacModule } from '../guard/guard.mac-module';
 
+/** Providers that carry declarations: injected so they exist before the factory reads the index. TODO(cleanup): D2 — goes with the hand list. */
+export const DECLARING_PROVIDERS = [AwakeView, AwakeService];
+
 @Global()
 @Module({
   imports: [BotModule, SettingsModule, SessionsModule, SleepTimersModule, LogsModule, GroupsModule, TelegramGroupsProviderModule, MacPermissionsModule, SecurityModule, WebUiModule, DevicesModule, WebAuthModule],
@@ -69,7 +75,9 @@ import { GuardMacModule } from '../guard/guard.mac-module';
     DataWatchService,
     MacUiListener,
     AwakeSessionListener,
-    AwakeMacModule,
+    AwakeView,
+    AwakeService,
+    ModuleDeclarationsService,
     SleepMacModule,
     KeepersMacModule,
     PermissionsTreeListener,
@@ -100,9 +108,10 @@ import { GuardMacModule } from '../guard/guard.mac-module';
     KeepersBot,
     {
       provide: MAC_MODULES,
-      useFactory: (...modules: MacModule[]) => modules,
+      // Declared modules first (the discovery index, read once the declaring providers exist), then the hand-listed ones.
       // GroupsMacModule і бот /groups живуть у GroupsModule (імпорт вище): тут лише місце модуля в списку.
-      inject: [AwakeMacModule, SleepMacModule, KeepersMacModule, MediaMacModule, MacStateMacModule, TelegramMacModule, GroupsMacModule, BotMacModule, WebUiMacModule, RelayMacModule, TailscaleMacModule, ProximityMacModule, TrafficMacModule, MemoryMacModule, PermissionsMacModule, SecurityMacModule, DebugMacModule, GuardMacModule],
+      useFactory: (declared: ModuleDeclarationsService, ...rest: unknown[]): MacModule[] => [...declared.modules(), ...(rest.slice(DECLARING_PROVIDERS.length) as MacModule[])],
+      inject: [ModuleDeclarationsService, ...DECLARING_PROVIDERS, ...HAND_LISTED_MODULES],
     },
   ],
   exports: [ModulesService, LayoutUpdatesService, LiveChartsService, DataRegistryService, DataWatchService],
