@@ -46,6 +46,9 @@ waits on an open request for the owner's answer.
 
 - `POST /api/integrations/requests` `{ kind, holder, reason?, durationSeconds, callbackUrl? }` → `202 { requestId,
   kind, holder, status, until? }`.
+- `durationSeconds`: 60..86400. How often a caller renews is the caller's own config, not ours (owner, 2026-12-22:
+  not every minute; about every 15 minutes by default, set in the caller's config). A renewal asks for the next
+  stretch, so a caller renewing every 15 min sends a little more than that (e.g. 20 min) to cover a late renewal.
 - `kind` is a key from the module registry, not a route per module: Awake declares `awake.session`, Sleeper later
   `sleeper.session`. The integrations core knows no module; a module declares the kinds it takes in its manifest
   and handles them (skill `provider-registry`). Unknown kind → 400.
