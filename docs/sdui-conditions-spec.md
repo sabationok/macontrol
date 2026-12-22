@@ -109,3 +109,15 @@ Order when it is taken from the plan:
 
 Related, same day: page tabs that do not fit keep the visible ones and put the rest into a custom «Ще» dropdown, never
 turn the whole row into a select (`docs/shell-layout-spec.md`, owner of the code: `macontrol-navigation`).
+
+## Evaluation on the client (owner, 2026-12-22)
+
+- One hook per node returns `{ visible, disabled? }`. Visibility is evaluated first; a hidden node returns
+  `{ visible: false }` and its `disableIf` is never evaluated.
+- No `useMemo`. The node subscribes through the store selector, and the selector returns one of three constant objects
+  (hidden, shown, shown and disabled). A state patch that does not change the answer gives the same object, so the
+  node does not re-render.
+- `scope: 'draft'` reads the client's session draft of the page's module (setting key without the leading `draft.`),
+  then state. The Mac does the same with its own constants.
+- Built on the web 2026-12-22; the Mac twin is in progress. No page uses conditions yet: the first is Awake's
+  «Погасити екран» after A8 moves the draft to the client.
