@@ -12,8 +12,8 @@ presentation `docs/audits/module-manifests-2026-12-21.html` (D-items).
 `UiCondition { op, value, path, scope }`, `disableIf: UiCondition[]` (any holds), `visibleIf: UiCondition[]` (all hold).
 A node keeps one `bind` for its value.
 
-- [ ] 1. Rules first: the `sdui` skill (through its owner), `state-shape-spec.md`, `docs/sdui.md` still hold the old rules (F25, F26)
-- [ ] 2. Contract type plus one evaluator, web and Mac, with the same test cases; ops include `null` (F20, F21, F28, F29)
+- [x] 1. Rules first: the `sdui` skill (through its owner), `state-shape-spec.md`, `docs/sdui.md` still hold the old rules (F25, F26)
+- [x] 2. Contract type plus one evaluator, web and Mac, with the same test cases; ops include `null` (F20, F21, F28, F29)
 - [ ] 3. First nodes: F11 display-off pair, F19 two-node pairs, F7 media mute, F6 bot remote switches, F5 proximity
       `locked` / `hint`, F2 + F1 session «Старт» and card, F23 `view.plan`; «Погасити екран» disabled while
       «Заблокувати» is on
@@ -32,7 +32,7 @@ A node keeps one `bind` for its value.
 
 ## B. One pass over modules and providers, indexed by key
 
-- [ ] D1. Discovery service: one pass at boot, `Map<capability, Map<owner, value>>`, built on first read and at
+- [x] D1. Discovery service: one pass at boot, `Map<capability, Map<owner, value>>`, built on first read and at
       bootstrap at the latest; a duplicate owner or key fails the start; logs what it found. Local shim of the kit,
       proposed to `my-nestjs-kit-maintainer` once proven
 - [ ] D2. Declarations by role, no manifest classes (owner, 2026-12-21, refined 2026-12-22). «Manifest» is a concept,

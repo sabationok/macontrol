@@ -64,7 +64,7 @@
   Модуль тримає свої `settings`, `live`, `view`, динамічні `options` та `actions`. Поточні сесії лежать у
   `awake.session` і `sleep.session`, а `sessions.active` вказує, чия сесія триває.
 - Контрол читає `<модуль>.settings.<ключ>`. Для сесії він бере `session.settings` або `draft.settings` до старту;
-  підказку дає `view.settings.<ключ>.hint`. Крапка означає вкладеність, варіанти живлення мають сегменти
+  підказку дає `view.settings.<ключ>.hint` (старий спосіб: прапорці вигляду у стейті замінені умовами вузла `visibleIf` / `disableIf`, див. [sdui-conditions-spec.md](sdui-conditions-spec.md)). Крапка означає вкладеність, варіанти живлення мають сегменти
   `ac` та `battery`, а `current` визначає `mac.power.source`. Деталі контракту в [специфікації AppState](state-shape-spec.md).
 - Перемикач періоду статистики починає зі значення вузла. Веб зберігає вибір у `macontrol:stats.period:<pageId>`,
   Mac у `stats.period.<pageId>`.
