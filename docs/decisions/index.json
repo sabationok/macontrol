@@ -125,12 +125,13 @@
     },
     {
       "id": 7,
-      "title": "Deploy Hub asks MaControl over the API to keep the Mac awake",
+      "title": "Deploy Hub asks Keepers over the API to keep the Mac awake",
       "status": "active",
       "category": "architecture",
       "tags": [
         "integrations",
-        "sessions"
+        "sessions",
+        "auth"
       ],
       "modules": [
         "server"
@@ -191,7 +192,8 @@
       5
     ],
     "auth": [
-      6
+      6,
+      7
     ],
     "biometric": [
       6

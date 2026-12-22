@@ -1,9 +1,9 @@
 ---
 id: 7
-title: "Deploy Hub asks MaControl over the API to keep the Mac awake"
+title: "Deploy Hub asks Keepers over the API to keep the Mac awake"
 status: active
 category: architecture
-tags: [integrations, sessions]
+tags: [integrations, sessions, auth]
 modules: [server]
 date: 2026-12-22
 relates: []
@@ -13,15 +13,15 @@ skill: pending
 
 ## Рішення
 
-While the Deploy Hub runner needs the Mac awake (a deploy, a build), it asks MaControl over the API to start or end an Awake session; it does not hold sleep itself for now. Later Deploy Hub may hold it on its own; then this changes. MaControl stays the owner of sessions, the guard and the history.
+While the Deploy Hub runner needs the Mac awake (a deploy, a build), it asks MaControl over the API; it does not hold sleep itself for now. It asks through Keepers, as one more app that holds the Mac (owner, 2026-12-22: Keepers is where «who still wants to keep the Mac awake or sleep later» lives), not through a new Awake route. A rule or the owner allows, Deploy Hub releases. Later Deploy Hub may hold it on its own; then this changes. MaControl stays the owner of holds, the guard and the history.
 
 ## Чому
 
-Owner, 2026-12-22: «deploy hub або сам триматиме згодом. але поки може по api до маконтрол просити а у нас вже це має бути».
+Owner, 2026-12-22: «deploy hub або сам триматиме згодом. але поки може по api до маконтрол просити а у нас вже це має бути»; then «так у нас же є keepers там мало бути хто хоче ще тримати сон чи заснути потім».
 
 ## Зараз у коді
 
-Not built for another service. A session starts only by a UI action from a principal `agent` (the app's own token) or `web` (a paired device with a session). There is no principal for a machine client (a service key with a scope), so Deploy Hub has no proper way in; handing it the agent token is not one. Needed: a service principal (key per caller, scope `awake`), a small route to start / end a session with a reason and a caller name, the caller shown in the session card and history.
+Keepers takes requests (`POST /api/keepers/requests`), but an allowed hold is only recorded and does not hold the Mac; the route has no principal for a service (a key with a scope), and the app name comes from the body. Plan and open choice (how a hold holds): `docs/service-keys-spec.md`.
 
 ## Підводні камені і факапи
 
@@ -30,3 +30,4 @@ none recorded
 ## Історія змін
 
 - 2026-12-22: recorded.
+- 2026-12-22: through Keepers, not a new Awake route (owner).

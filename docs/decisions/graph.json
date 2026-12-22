@@ -122,14 +122,15 @@
       "id": "d7",
       "type": "decision",
       "num": 7,
-      "title": "Deploy Hub asks MaControl over the API to keep the Mac awake",
+      "title": "Deploy Hub asks Keepers over the API to keep the Mac awake",
       "status": "active",
       "code": "not-built",
       "skill": "pending",
       "category": "architecture",
       "tags": [
         "integrations",
-        "sessions"
+        "sessions",
+        "auth"
       ],
       "modules": [
         "server"

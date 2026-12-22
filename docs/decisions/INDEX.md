@@ -9,12 +9,12 @@ Decisions: 7.
 | id | title | status | code | skill | tags |
 |---|---|---|---|---|---|
 | [004](architecture/004-declare-by-role.md) | Modules declare by role through the discovery index | active | partial | pending | declarations, discovery |
-| [007](architecture/007-deploy-hub-awake-over-api.md) | Deploy Hub asks MaControl over the API to keep the Mac awake | active | not-built | pending | integrations, sessions |
+| [007](architecture/007-deploy-hub-awake-over-api.md) | Deploy Hub asks Keepers over the API to keep the Mac awake | active | not-built | pending | integrations, sessions, auth |
 
 ```mermaid
 graph LR
   d4["004 · Modules declare by role through the discovery "]
-  d7["007 · Deploy Hub asks MaControl over the API to keep"]
+  d7["007 · Deploy Hub asks Keepers over the API to keep t"]
   classDef ext stroke-dasharray: 4 3
 ```
 
@@ -63,7 +63,7 @@ graph LR
 
 - `actions` — 001
 - `android` — 005, 006
-- `auth` — 006
+- `auth` — 006, 007
 - `biometric` — 006
 - `bot-markup` — 002
 - `catch-up` — 002
