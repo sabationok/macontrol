@@ -22,3 +22,5 @@ Line format: «- `tag` — what it means».
 - `owner-proof` — proving the owner for critical actions
 - `screensaver` — the dimmed read-only dashboard on the charger
 - `widgets` — server-driven dashboard widgets
+- `tailscale` — the Tailscale path (serve, tailnet owner)
+- `pwa` — the installable Web UI (manifest, service worker)

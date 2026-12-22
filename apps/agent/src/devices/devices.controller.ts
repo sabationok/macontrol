@@ -101,6 +101,31 @@ export class DevicesController {
     return AppResponse.ok(this._pairing.requestByProvider(userAgent ?? null, body.adapter));
   }
 
+  /**
+   * Вхід власника tailnet без підтверджень: TailscaleStrategy вже перевірила, що serve увімкнений і запит від власника.
+   * Браузер без `mc_device` отримує новий пристрій і сесію; зі своїм пристроєм — лише нову сесію.
+   */
+  @PublicRoute()
+  @Protect('plain')
+  @Post('tailnet/enter')
+  @HttpCode(HttpStatus.OK)
+  tailnetEnter(@Req() req: AuthedRequest, @Res({ passthrough: true }) res: Response, @Headers('user-agent') userAgent?: string): AppResponse<{ status: 'approved' }> {
+    if (req.auth?.strategy !== 'tailscale') {
+      throw new AppException(API_ERROR_CODES.unauthorized, 'Tailnet entry requires Tailscale', HttpStatus.FORBIDDEN);
+    }
+    const principal = req.auth.principal;
+    if (principal?.kind === 'web') return AppResponse.ok({ status: 'approved' });
+    if (principal?.kind === 'web-device') {
+      this._startSession(req, res, principal.deviceId);
+      return AppResponse.ok({ status: 'approved' });
+    }
+    this._requireNewDevices(req);
+    const { deviceId, token } = this._pairing.tailnetOwnerDevice(userAgent ?? null);
+    setDeviceCookie(res, token);
+    this._startSession(req, res, deviceId);
+    return AppResponse.ok({ status: 'approved' });
+  }
+
   /** Код з QR міняється на запит, який чекає «Дозволити» на Mac. */
   @PublicRoute()
   @Protect('plain')

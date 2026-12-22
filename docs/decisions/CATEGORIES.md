@@ -7,3 +7,4 @@ One folder per category. Line format: «- `slug` — title». A new category is 
 - `bot` — Telegram (and later other) bots: screens, commands, menus
 - `process` — How work is done in this project
 - `android` — The Android shell: native frame, lock, dashboard
+- `auth` — Sign-in, pairing, devices and sessions of clients

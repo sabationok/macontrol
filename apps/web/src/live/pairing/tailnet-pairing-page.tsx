@@ -15,6 +15,7 @@ import { requestPairing, requestPairingByProvider, takePairingLink } from './req
 type Status = 'checking' | 'scan' | 'starting' | 'waiting' | 'denied' | 'failed';
 
 const PAIR_PATH = '/api/devices/pair';
+const ENTER_PATH = '/api/devices/tailnet/enter';
 const QR_HINT = 'Відскануй QR у MaControl на Mac → «Пристрої» → Tailscale.';
 const TEXT = {
   waiting: { label: 'Підтверди на Mac', footer: 'На Mac з’явилось питання «Це ви?». Натисни «Дозволити», і Web UI відкриється тут сам.' },
@@ -38,6 +39,17 @@ export function TailnetPairingPage() {
     queueMicrotask(async () => {
       if (isCancelled()) return;
       const { code } = takePairingLink();
+      // Власник tailnet входить одразу (owner, 2026-12-22): сервер заводить пристрій і сесію без підтверджень.
+      // Не вийшло (напр. «Нові пристрої: Заборонено») — лишається звичне сполучення нижче.
+      if (!code) {
+        try {
+          await callAgent<{ status: 'approved' }>(ENTER_PATH, { method: 'POST', signal: run.signal });
+          if (!isCancelled()) router.replace(STEP_PATH.dashboard);
+          return;
+        } catch {
+          if (isCancelled()) return;
+        }
+      }
       if (!code) {
         setStatus('scan');
         try {

@@ -245,6 +245,31 @@ export class PairingService {
     return this._devices.create(dto).id;
   }
 
+  /**
+   * Браузер власника tailnet без `mc_device`: пристрій заводиться одразу, без «Це ви?» і без підтвердження в Telegram
+   * (owner, 2026-12-22: Tailscale сам доводить, що це власник). Кожен браузер — свій пристрій, його видно в «Пристроях»
+   * і його можна відкликати. Подія `connected` — сповіщення «Пристрій увійшов через Tailscale».
+   */
+  tailnetOwnerDevice(userAgent: string | null): { deviceId: number; token: string } {
+    const token = randomBytes(32).toString('base64url');
+    const now = new Date().toISOString();
+    const dto: CreateDeviceDto = {
+      tokenHash: sha256(token),
+      userAgent,
+      createdAt: now,
+      via: 'tailnet',
+      controlAllowedAt: now,
+      pairedBy: 'mac',
+      externalId: null,
+      publicKey: null,
+    };
+    const deviceId = this._devices.create(dto).id;
+    this._devices.update({ id: deviceId }, { lastSeenAt: now });
+    this.changed$.next();
+    this.events$.next({ type: 'connected', via: 'tailnet', userAgent });
+    return { deviceId, token };
+  }
+
   /** Новий токен пристрою (старий перестає діяти); у базі лише хеш. */
   issueToken(deviceId: number): string {
     const token = randomBytes(32).toString('base64url');

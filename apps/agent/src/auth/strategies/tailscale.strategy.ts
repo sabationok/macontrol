@@ -1,6 +1,6 @@
 import { HttpStatus, Inject, Injectable } from '@nestjs/common';
 import type { Request } from 'express';
-import { RELAY_DEVICE_COOKIE, WEB_SESSION_COOKIE } from '@macontrol/contracts';
+import { RELAY_DEVICE_COOKIE, WEB_SESSION_COOKIE, type AppNextStep } from '@macontrol/contracts';
 import { API_ERROR_CODES, AppException } from '../../common/app-exception';
 import { readCookie } from '../../common/read-cookie';
 import { AGENT_CONFIG, AgentConfig } from '../../config/agent-config';
@@ -17,7 +17,8 @@ const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS']);
 /**
  * `https://<mac>.ts.net` через `tailscale serve` на окремий loopback-порт. Канал: serve увімкнений і запит від
  * власника tailnet (`Tailscale-User-Login` ставить serve, копії клієнта він вирізає). Далі кукі same-origin:
- * `mc_device` (пристрій, сполучений через tailnet) і `mc_session` (жива сесія). Bearer токен пристрою тут не діє:
+ * `mc_device` (пристрій tailnet) і `mc_session` (жива сесія). Обидві видає `tailnet/enter` без підтверджень (owner,
+ * 2026-12-22): власника вже довів Tailscale. Bearer токен пристрою тут не діє:
  * довіра пристрою сама Web UI не відкриває. Головний токен агента лишається для розробки.
  */
 @Injectable()
@@ -61,6 +62,11 @@ export class TailscaleStrategy implements AuthStrategy {
     const sessionToken = readCookie(req.headers.cookie, WEB_SESSION_COOKIE);
     const session = sessionToken ? this._sessions.validate(sessionToken, deviceId) : null;
     return session ? { kind: 'web', deviceId, sessionId: session.id } : { kind: 'web-device', deviceId };
+  }
+
+  /** Власник tailnet входить без пароля і без підтверджень: сторінка входу сама викликає `POST /api/devices/tailnet/enter`. */
+  entryStep(): AppNextStep {
+    return { type: 'pair', action: 'scan' };
   }
 
   /** Кукі браузер шле й на запити з чужих сайтів: не-GET приймаємо лише з нашого origin (SameSite=Lax — другий шар). */
