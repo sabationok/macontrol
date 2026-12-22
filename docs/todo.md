@@ -82,15 +82,16 @@ A node keeps one `bind` for its value.
 - [ ] D11. 13 modules move from `pages` to `layout`; then `pages` is deleted (with A6)
 - [ ] D12. `DataRegistryService`: a duplicate key fails instead of overwriting
 - [ ] D13. `state-shape-spec.md` still says `notifications.register` exists; it is gone
-- [ ] D14. Settings that are live getters stop being live before D4: «Поруч» builds the device options into the
-      definition (options become a data source), Groups builds definitions from its table (rows are data, one
-      definition per kind), Telegram builds its list once from the index
-      With it, `validateModuleSettings` moves from `ModulesService.onApplicationBootstrap` into the constructor check
+- [x] D14. «Поруч» declares static settings and its device options come from the dict (a dict select is validated
+      against the dict on write); Groups and Telegram derive from declarations, evaluated once on first read;
+      `validateModuleSettings` stays in `onApplicationBootstrap` because derived settings read other providers, which
+      exist only then
 - [ ] D15. `providers?: ProviderId[]` on a messaging event (owner, 2026-12-21): the channels it may go to; omitted =
       every registered one. A channel makes switches and sends only for events that allow it; an unknown provider id
       fails the start. With D8
 - [ ] D16. Default values live only in the manifest or config of the module, service or adapter (owner, 2026-12-21);
       sweep pages, services and clients for literals that repeat one
+      Telegram's notification switches still take `default` from a legacy stored key (`TelegramNotificationsService._legacy`); it goes with a data migration here
 
 ## C. The server is not about the Mac
 
