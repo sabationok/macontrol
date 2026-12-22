@@ -15,13 +15,13 @@ extension AppShell {
     var source: some View {
         switch server.origin {
         case .socket where server.connected:
-            SidebarSource("Сервер активний", detail: "Зміни видно одразу", symbol: "bolt.horizontal",
+            SidebarSource("Активний", detail: "Зміни видно одразу", symbol: "bolt.horizontal",
                                tone: .green)
         case .socket:
-            SidebarSource("Сервер недоступний", detail: server.launchNote ?? "Пробую підключитися знову", symbol: "bolt.horizontal",
+            SidebarSource("Недоступний", detail: server.launchNote ?? "Пробую підключитися знову", symbol: "bolt.horizontal",
                                tone: .red)
         case .file:
-            SidebarSource("Знімок з файлу", detail: "Кнопки нічого не роблять")
+            SidebarSource("Знімок", detail: "З файлу, кнопки нічого не роблять")
         }
     }
 
