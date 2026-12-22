@@ -114,7 +114,19 @@ export const TOP_SORTING: UiSorting = {
   ],
 };
 
-/** Список програм «Найбільше їдять»: наповнений топом за памʼяттю, порядок обирає клієнт (`TOP_SORTING`). */
+/**
+ * Порядок списків процесів (сторінки програми й групи): за памʼяттю, процесором чи назвою, напрямок на вибір.
+ * Рядок «Інші» без `data`, тож завжди внизу.
+ */
+export const PROCESS_SORTING: UiSorting = {
+  fields: [
+    { label: 'Памʼять', by: 'data.bytes', order: 'desc' },
+    { label: 'Процесор', by: 'data.cpu', order: 'desc' },
+    { label: 'Назва', by: 'label', order: 'asc' },
+  ],
+};
+
+/** Список програм «Найбільше їдять»: web отримує всі програми й `limit`, порядок обирає клієнт (`TOP_SORTING`); Mac — топ за памʼяттю. */
 export function topItems(scope: 'web' | 'mac', idPrefix = 'top.list', part = 'top'): UiItems {
   return {
     id: scope === 'web' ? idPrefix : `${idPrefix}.mac`,

@@ -59,6 +59,11 @@ function ageLabel(startedAt: number | null, now: number): string | null {
   return `${days} ${pluralUk(days, ['день', 'дні', 'днів'])}`;
 }
 
+/** Поля для порядку списку процесів на клієнті (`PROCESS_SORTING`); процесора немає — поле не шлеться, рядок унизу. */
+export function sortData(bytes: number, cpu: number | null): Record<string, number> {
+  return cpu === null ? { bytes } : { bytes, cpu };
+}
+
 /** Процесор рядка: сума процесів з відомою цифрою; жодної цифри — `null`. */
 export function rowCpu(members: MemoryProcess[]): number | null {
   const known = members.filter((member) => member.cpu !== null);
@@ -151,6 +156,7 @@ export function memoryGroupView(group: MemoryGroup, now: number, trend?: (rowId:
         value: formatGb(row.bytes),
         tone,
         share: row.bytes / listed,
+        data: sortData(row.bytes, cpu),
         ...(chipOf(row) ? { chip: chipOf(row) } : {}),
       };
     }),

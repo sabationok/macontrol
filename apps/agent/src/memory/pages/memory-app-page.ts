@@ -1,5 +1,6 @@
 import { defineProps } from '@macontrol/contracts';
 import type { UiDataSpec, UiNode, UiPage, UiPageInfo } from '@macontrol/contracts';
+import { PROCESS_SORTING } from './memory-page';
 import { MEMORY_APP_PAGE, MEMORY_APP_PARAMS, MEMORY_DATA, MEMORY_MODULE, MEMORY_PAGE, memoryDataSource, type MemoryDataName } from '../constants/memory';
 
 /** Довідник дій сторінки програми в модулі (`dicts()`): `app.<key>` — «Закрити…» з назвою, якщо програму можна закрити. */
@@ -94,7 +95,7 @@ export function buildMemoryAppPage(): UiPage {
               {
                 id: 'list',
                 label: 'Список',
-                children: [{ id: 'groups.list', type: 'list', items: [], empty: 'Воркер ще не прислав процеси', data: memoryData('app', 'groups.list') }],
+                children: [{ id: 'groups.list', type: 'list', items: [], sorting: PROCESS_SORTING, empty: 'Воркер ще не прислав процеси', data: memoryData('app', 'groups.list') }],
               },
               {
                 id: 'donut',

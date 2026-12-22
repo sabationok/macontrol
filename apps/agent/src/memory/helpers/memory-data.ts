@@ -58,7 +58,11 @@ export function memoryOverviewParts({ view, close, filter, totalStats, cpuStats,
     'cpu.stats': () => (cpuStats ? { periods: cpuStats() } : null),
     'swap.stats': () => (swapStats ? { periods: swapStats() } : null),
     cpu: () => memoryCpuBar(view),
-    'top.web': entries((live) => live.byMemory, 'web'),
+    // Web сортує сам (памʼять, процесор…), тож бере всі програми й обрізає до `count` уже за вибраним порядком.
+    'top.web': () => {
+      const live = top();
+      return live ? { items: live.all.web, ...(filter.count ? { limit: filter.count } : {}) } : null;
+    },
     'top.mac': entries((live) => live.byMemory, 'mac'),
     'top.all.web': entries((live) => live.allRow, 'web'),
     'top.all.mac': entries((live) => live.allRow, 'mac'),

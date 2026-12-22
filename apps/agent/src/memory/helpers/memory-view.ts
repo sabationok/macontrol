@@ -1,6 +1,6 @@
 import type { UiDonutSlice, UiList, UiStatusBadge, UiTone } from '@macontrol/contracts';
 import { MEMORY_CPU_ALERT_PERCENT, MEMORY_CPU_HIGH_PERCENT, MEMORY_OTHERS_TITLE, MEMORY_TOP_COUNT, memoryAppRoute, memoryGroupRoute } from '../constants/memory';
-import { memoryGroupView, memorySummaryTile, memoryUptimeHours, type MemoryRowTrendLookup } from './memory-group-view';
+import { memoryGroupView, memorySummaryTile, memoryUptimeHours, sortData, type MemoryRowTrendLookup } from './memory-group-view';
 import { formatHhmm } from '../../common/format-hhmm';
 import type { MemoryEventEntity } from '../entities/memory-event.entity';
 import type { MemoryEventKind } from '../types/memory-event.types';
@@ -113,6 +113,7 @@ export function memoryAppDetail(app: MemoryApp, totalBytes: number, now: number)
       tone: tone(group.title, index),
       share: totalBytes > 0 ? group.bytes / totalBytes : 0,
       ...opens(group),
+      ...(group.title !== MEMORY_OTHERS_TITLE ? { data: sortData(group.bytes, group.cpu) } : {}),
       hint: [`${group.processes} ${pluralUk(group.processes, PROCESS_FORMS)}`, group.largest && group.processes > 1 && group.largest.title !== group.title ? `найбільший ${group.largest.title} ${formatGb(group.largest.bytes)}` : null]
         .filter(Boolean)
         .join(' · '),

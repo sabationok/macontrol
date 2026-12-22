@@ -1351,8 +1351,10 @@ function ItemsNode({ node }: { node: UiItems }) {
     const needle = query.trim().toLocaleLowerCase('uk');
     if (node.search && needle) list = list.filter((item) => node.search!.by.some((by) => String(readItemPath(item, by) ?? '').toLocaleLowerCase('uk').includes(needle)));
     if (levels.length) list = sortItems(list, levels);
+    // Обрізка після порядку: топ береться за вибраним полем, а не за тим, яким сервер наповнив список.
+    if (node.limit) list = list.slice(0, node.limit);
     return list;
-  }, [inGroup, groupBy, currentSub, node.search, levels, query]);
+  }, [inGroup, groupBy, currentSub, node.search, levels, query, node.limit]);
   const views = node.groupBy?.views;
   const filters: ListFilter[] = [];
   if (groups.length > 1) {
