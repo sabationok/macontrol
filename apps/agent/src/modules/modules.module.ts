@@ -20,16 +20,18 @@ import { MacView } from './mac/mac.view';
 import { MediaBot } from './media/media.bot';
 import { MediaView } from './media/media.view';
 import { SleepBot } from './sleep/sleep.bot';
-import { KeepersMacModule } from './keepers/keepers.mac-module';
+import { KeepersView } from './keepers/keepers.view';
+import { KeepersService } from './keepers/keepers.service';
 import { KeepersBot } from './keepers/keepers.bot';
-import { SleepMacModule } from './sleep/sleep.mac-module';
+import { SleepView } from './sleep/sleep.view';
 import { TelegramMacModule } from '../telegram/telegram.mac-module';
 import { RelayBot } from '../relay/relay.bot';
-import { RelayMacModule } from '../relay/relay.mac-module';
+import { RelayView } from '../relay/relay.view';
 import { ProximityView } from '../proximity/proximity.view';
 import { ProximityService } from '../proximity/services/proximity';
-import { TrafficBot, TrafficMacModule } from '../traffic';
-import { MemoryBot, MemoryMacModule } from '../memory';
+import { TrafficBot, TrafficView } from '../traffic';
+import { TrafficService } from '../traffic/services/traffic.service';
+import { MemoryBot, MemoryView, MemoryService } from '../memory';
 import { TailscaleView } from '../tailscale/tailscale.view';
 import { TailscaleService } from '../tailscale/services/tailscale';
 import { BotMacModule } from './bot/bot.mac-module';
@@ -65,6 +67,7 @@ import { sortByManifestsOrder } from './constants/module-order';
 export const DECLARING_PROVIDERS = [
   AwakeView, AwakeService,
   GuardView, MediaView, MacView, SecurityView, ProximityView, ProximityService, TailscaleView, TailscaleService, PermissionsView,
+  SleepView, KeepersView, KeepersService, MemoryView, MemoryService, TrafficView, TrafficService, RelayView,
 ];
 
 @Global()
@@ -84,8 +87,8 @@ export const DECLARING_PROVIDERS = [
     AwakeView,
     AwakeService,
     ModuleDeclarationsService,
-    SleepMacModule,
-    KeepersMacModule,
+    SleepView,
+    KeepersView,
     PermissionsTreeListener,
     SecurityTreeListener,
     WebUiTreeListener,
@@ -96,9 +99,9 @@ export const DECLARING_PROVIDERS = [
     BotJournalListener,
     BotEventsListener,
     SleepTimerEventsListener,
-    RelayMacModule,
-    TrafficMacModule,
-    MemoryMacModule,
+    RelayView,
+    TrafficView,
+    MemoryView,
     GuardView,
     // Дії й екрани модулів: @Bot(MACONTROL_BOT, { namespace }). Порядок — порядок команд у Telegram.
     AwakeBot,

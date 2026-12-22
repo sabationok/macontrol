@@ -5,8 +5,12 @@ import { DataController } from '../src/modules/data.controller';
 import { DataRegistryService } from '../src/modules/data-registry.service';
 import { DataWatchService } from '../src/modules/data-watch.service';
 import { ModuleEventsService } from '../src/common/events/module-events.service';
-import { MemoryMacModule } from '../src/memory/memory.mac-module';
+import { EMPTY } from 'rxjs';
+import { MemoryView } from '../src/memory/memory.view';
+import { declaredModules } from './support/declared-fixtures';
 import type { MemoryService } from '../src/memory/services/memory';
+
+const memoryModule = (memory: MemoryService) => declaredModules(new MemoryView({ changed$: { asObservable: () => EMPTY }, ...memory } as unknown as MemoryService))[0];
 
 class FakeRes {
   statusCode = 200;
@@ -34,7 +38,7 @@ const fakeMemory = {
 } as unknown as MemoryService;
 
 test('memory view keeps names and CPU flags only: no app, top or numbers in state', () => {
-  const memory = new MemoryMacModule(fakeMemory);
+  const memory = memoryModule(fakeMemory);
   const view = memory.view();
   assert.deepEqual(Object.keys(view), ['names', 'cpu']);
   assert.equal(view.app, undefined);
@@ -43,7 +47,7 @@ test('memory view keeps names and CPU flags only: no app, top or numbers in stat
 });
 
 test('memory.overview is served by the data route, one part per node', async () => {
-  const controller = new DataController(new DataRegistryService([new MemoryMacModule(fakeMemory)]), new DataWatchService(new ModuleEventsService()));
+  const controller = new DataController(new DataRegistryService([memoryModule(fakeMemory)]), new DataWatchService(new ModuleEventsService()));
   const res = new FakeRes();
   await controller.getData('memory.overview', { part: 'used' }, { headers: {} } as Request, res as unknown as Response);
   assert.equal(res.statusCode, 200);
@@ -59,7 +63,7 @@ test('memory.overview is served by the data route, one part per node', async () 
 
 test('memory.overview total.stats gives periods from the total chart source', () => {
   const periods = [{ id: 'hour', label: 'Година' }];
-  const memory = new MemoryMacModule({ ...fakeMemory, totalStats: () => periods } as unknown as MemoryService);
+  const memory = memoryModule({ ...fakeMemory, totalStats: () => periods } as unknown as MemoryService);
   const source = memory.data.find((item) => item.name === 'overview');
   assert.deepEqual(source?.build({ part: 'total.stats' }), { periods });
 });
@@ -67,14 +71,14 @@ test('memory.overview total.stats gives periods from the total chart source', ()
 test('memory.overview cpu.stats and swap.stats give periods from their own sources', () => {
   const cpu = [{ id: 'hour', label: 'Година' }];
   const swap = [{ id: 'day', label: 'День' }];
-  const memory = new MemoryMacModule({ ...fakeMemory, cpuStats: () => cpu, swapStats: () => swap } as unknown as MemoryService);
+  const memory = memoryModule({ ...fakeMemory, cpuStats: () => cpu, swapStats: () => swap } as unknown as MemoryService);
   const source = memory.data.find((item) => item.name === 'overview');
   assert.deepEqual(source?.build({ part: 'cpu.stats' }), { periods: cpu });
   assert.deepEqual(source?.build({ part: 'swap.stats' }), { periods: swap });
 });
 
 test('memory.overview cpu part carries total % of all cores and the core count', () => {
-  const memory = new MemoryMacModule(fakeMemory);
+  const memory = memoryModule(fakeMemory);
   const source = memory.data.find((item) => item.name === 'overview');
   const cpu = source?.build({ part: 'cpu' }) as { value: number; max: number; valueLabel: string; hint: string; tone: string };
   assert.equal(cpu.value, 37.6);
@@ -82,12 +86,12 @@ test('memory.overview cpu part carries total % of all cores and the core count',
   assert.equal(cpu.valueLabel, '38%');
   assert.match(cpu.hint, /^10 ядер/);
   assert.equal(cpu.tone, 'green');
-  const idle = new MemoryMacModule({ ...fakeMemory, view: () => ({ ...fakeMemory.view(), cpu: null }) } as unknown as MemoryService);
+  const idle = memoryModule({ ...fakeMemory, view: () => ({ ...fakeMemory.view(), cpu: null }) } as unknown as MemoryService);
   assert.equal(idle.data.find((item) => item.name === 'overview')?.build({ part: 'cpu' }), null);
 });
 
 test('memory.overview: CPU top, all-apps drill row, apps list and system row; no rest or totals parts', () => {
-  const source = new MemoryMacModule(fakeMemory).data.find((item) => item.name === 'overview');
+  const source = memoryModule(fakeMemory).data.find((item) => item.name === 'overview');
   const items = (part: string) => (source?.build({ part }) as { items: Array<{ id: string; title: string; open?: string; badges?: Array<{ label: string }>; data?: { cpu: number } }> }).items;
   assert.equal(source?.build({ part: 'top.cpu.web' }), null);
   assert.equal(items('top.web')[0].badges?.[1]?.label, '42%');
@@ -99,10 +103,10 @@ test('memory.overview: CPU top, all-apps drill row, apps list and system row; no
 });
 
 test('memory.app: CPU row from the app and a separate CPU chart part; no row value without a number', () => {
-  const source = new MemoryMacModule(fakeMemory).data.find((item) => item.name === 'app');
+  const source = memoryModule(fakeMemory).data.find((item) => item.name === 'app');
   assert.deepEqual(source?.build({ key: 'claude', part: 'tile.cpu' }), { value: '42%' });
   assert.deepEqual(source?.build({ key: 'claude', part: 'stats.cpu' }), { periods: [{ id: 'hour', label: 'Година' }] });
   const noCpu = { ...app, cpu: null };
-  const memory = new MemoryMacModule({ ...fakeMemory, view: () => ({ ...fakeMemory.view(), sample: { ...sample, top: [noCpu] } }) } as unknown as MemoryService);
+  const memory = memoryModule({ ...fakeMemory, view: () => ({ ...fakeMemory.view(), sample: { ...sample, top: [noCpu] } }) } as unknown as MemoryService);
   assert.deepEqual(memory.data.find((item) => item.name === 'app')?.build({ key: 'claude', part: 'tile.cpu' }), null);
 });

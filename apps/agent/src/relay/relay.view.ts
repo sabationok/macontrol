@@ -1,39 +1,52 @@
-import { RELAY_STATUS_VIEW } from './helpers/relay-status-label';
-import { RELAY_NOTIFICATIONS } from './constants/relay-notifications';
-import type { RelayState } from '@macontrol/contracts';
 import { Inject, Injectable } from '@nestjs/common';
+import type { RelayState, UiPage } from '@macontrol/contracts';
 import { AGENT_CONFIG, type AgentConfig } from '../config/agent-config';
-import type { UiPage } from '@macontrol/contracts';
 import { BotCallsChartsService } from '../bot-journal';
+import { UiModuleView, type ProxyDeclaration } from '../modules/declarations';
+import type { ModuleContext, StatusFields } from '../modules/types/module-manifest';
 import { WebhookChartsService, WebhooksService } from '../webhooks';
-import type { ModuleManifest, ModuleContext, StatusFields } from '../modules/types/module-manifest';
+import { RELAY_NOTIFICATIONS } from './constants/relay-notifications';
 import { RELAY_PROXY_ID } from './constants/relay-proxy';
 import { RELAY_SETTINGS } from './constants/relay-settings';
+import { RELAY_STATUS_VIEW } from './helpers/relay-status-label';
 import { relayView } from './helpers/relay-view';
 import { buildRelayLimitsPage } from './pages/relay-limits-page';
 import { buildRelayPage } from './pages/relay-page';
 import { buildRelaySessionsPage } from './pages/relay-sessions-page';
 import { buildRelayTrackingPage, type RelayTrackingPoints } from './pages/relay-tracking-page';
+import { RelayNotifications, RelayProxies, RelaySettings, RelayStatus, RelayUiModule } from './relay.decorators';
 import { RelayStateService } from './state/relay-state.service';
+
+const RELAY_ICON = { symbol: 'antenna.radiowaves.left.and.right', tone: 'accent' } as const;
 
 /**
  * Модуль Webhooxy у MaControl (проксі до вебу): host, ліміти, трекінг і сесії, лише в SwiftUI. Сповіщення — у Telegram. Сам сокет — RelayHostService.
  * id лишається `relay`, щоб збережені налаштування (`relay.enabled`) і команда /relay не змінились.
  */
+// Settings stay even when webhooxy is off in the agent (the host reads them): the menu entry is then grey.
+@RelaySettings(RELAY_SETTINGS)
+@RelayNotifications((owner) => (owner as RelayView).notifications())
+@RelayProxies((owner) => (owner as RelayView).proxies())
+@RelayUiModule({ title: 'Webhooxy', icon: RELAY_ICON })
 @Injectable()
-export class RelayMacModule implements ModuleManifest {
-  readonly id = 'relay';
-  readonly title = 'Webhooxy';
-  readonly icon = { symbol: 'antenna.radiowaves.left.and.right', tone: 'accent' } as const;
-  readonly permissions: ModuleManifest['permissions'] = [];
-  /** Лишаються й тоді, коли webhooxy вимкнено в агенті (їх читає host): пункт меню тоді сірий. */
-  readonly settings = RELAY_SETTINGS;
+export class RelayView extends UiModuleView {
+  constructor(
+    @Inject(AGENT_CONFIG) private readonly _config: AgentConfig,
+    private readonly _state: RelayStateService,
+    private readonly _calls: BotCallsChartsService,
+    private readonly _webhooks: WebhooksService,
+    private readonly _webhookCharts: WebhookChartsService,
+  ) {
+    super();
+  }
 
-  get notifications() {
+  /** Telegram notifications exist only while webhooxy is on in the agent. */
+  notifications() {
     return this._config.webhooxy ? RELAY_NOTIFICATIONS : undefined;
   }
 
-  get proxies(): ModuleManifest['proxies'] {
+  /** Two proxies (`ws`, `http`) over the same state; none while webhooxy is off. */
+  proxies(): readonly ProxyDeclaration[] {
     if (!this._config.webhooxy) return [];
     const status = () => {
       const { status, reason, viewers } = this._state.state;
@@ -41,25 +54,17 @@ export class RelayMacModule implements ModuleManifest {
       return { online: status === 'online', hint: status === 'online' ? `${label}, сесій: ${viewers.length}` : (reason ?? label) };
     };
     return [
-      { protocol: 'ws', provider: 'webhooxy', via: 'web', title: 'Webhooxy WS', icon: this.icon, status },
-      { protocol: 'http', provider: 'webhooxy', via: 'web', title: 'Webhooxy HTTP', icon: this.icon, status },
+      { protocol: 'ws', provider: 'webhooxy', via: 'web', title: 'Webhooxy WS', icon: RELAY_ICON, status },
+      { protocol: 'http', provider: 'webhooxy', via: 'web', title: 'Webhooxy HTTP', icon: RELAY_ICON, status },
     ];
   }
 
-  constructor(
-    @Inject(AGENT_CONFIG) private readonly _config: AgentConfig,
-    private readonly _state: RelayStateService,
-    private readonly _calls: BotCallsChartsService,
-    private readonly _webhooks: WebhooksService,
-    private readonly _webhookCharts: WebhookChartsService,
-  ) {}
-
   /** Жорстко вимкнено в агенті: без `MACONTROL_WEBHOOXY=on` пункт меню сірий і не відкривається. */
-  disabled(): string | null {
+  override disabled(): string | null {
     return this._config.webhooxy ? null : 'Вимкнено в агенті (MACONTROL_WEBHOOXY)';
   }
 
-  pages(ctx: ModuleContext): UiPage[] {
+  override pages(ctx: ModuleContext): UiPage[] {
     return [
       buildRelayPage(ctx.settingNode('enabled')),
       buildRelayLimitsPage(ctx),
@@ -68,13 +73,13 @@ export class RelayMacModule implements ModuleManifest {
     ];
   }
 
-  live(): RelayState['live'] {
+  override live(): RelayState['live'] {
     const { status, viewers } = this._state.state;
     return { status, viewerCount: viewers.length };
   }
 
   /** `relay.view.*`: стан host-а, сесії, підключення і що з лімітів діє. */
-  view(ctx: ModuleContext): Record<string, unknown> {
+  override view(ctx: ModuleContext): Record<string, unknown> {
     return relayView(this._state.state, (key) => ctx.settingDefinition(key).hint);
   }
 
@@ -87,6 +92,8 @@ export class RelayMacModule implements ModuleManifest {
     };
   }
 
+  // TODO(cleanup): the status sits on the view, the module has no service of its own.
+  @RelayStatus()
   status(): StatusFields | null {
     if (!this._config.webhooxy) return null;
     const { status, viewers } = this._state.state;

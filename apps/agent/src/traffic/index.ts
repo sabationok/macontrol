@@ -1,3 +1,3 @@
 export { TrafficModule } from './traffic.module';
-export { TrafficMacModule } from './traffic.mac-module';
+export { TrafficView } from './traffic.view';
 export { TrafficBot } from './traffic.bot';

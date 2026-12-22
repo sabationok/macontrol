@@ -9,7 +9,7 @@ import { KeeperRulesService } from './services/keeper-rules.service';
 import { KeepersCountedService } from './services/keepers-counted.service';
 
 /**
- * Дані Keepers: утримання macOS, правила, запити програм і їх API. Сторінки й дії (`KeepersMacModule`, `KeepersBot`) —
+ * Дані Keepers: утримання macOS, правила, запити програм і їх API. Сторінки й дії (`KeepersView`, `KeepersBot`) —
  * у ModulesModule.
  */
 @Global()

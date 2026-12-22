@@ -23,16 +23,21 @@ import { AwakeService } from '../src/modules/awake/awake.service';
 import { AwakeView } from '../src/modules/awake/awake.view';
 import { HAND_LISTED_MODULES } from '../src/modules/hand-listed-modules';
 import { declaredModules } from './support/declared-fixtures';
-import { SleepMacModule } from '../src/modules/sleep/sleep.mac-module';
+import { SleepView } from '../src/modules/sleep/sleep.view';
+import { RelayView } from '../src/relay/relay.view';
+import { TrafficView } from '../src/traffic/traffic.view';
+import { TrafficService } from '../src/traffic/services/traffic.service';
+import { KeepersView } from '../src/modules/keepers/keepers.view';
+import { KeepersService } from '../src/modules/keepers/keepers.service';
+import { MemoryView } from '../src/memory/memory.view';
+import { MemoryService } from '../src/memory/services/memory';
 import { BotMacModule } from '../src/modules/bot/bot.mac-module';
 import { LiveChartsService } from '../src/modules/live-charts.service';
 import { ModulesService } from '../src/modules/modules.service';
 import { MODULE_MANIFESTS, type ModuleManifest } from '../src/modules/types/module-manifest';
-import { RelayMacModule } from '../src/relay/relay.mac-module';
 import type { StatsService } from '../src/stats';
 import { TELEGRAM_GROUPS_MANIFEST } from '../src/telegram/groups/constants/telegram-groups-manifest';
 import { TelegramMacModule } from '../src/telegram/telegram.mac-module';
-import { TrafficMacModule } from '../src/traffic/traffic.mac-module';
 import { DEVICE_PAGE } from '../src/web-ui/constants/device-page';
 import { WebUiMacModule } from '../src/web-ui/web-ui.mac-module';
 
@@ -76,7 +81,6 @@ function routeRegistry() {
 
   // Run the real page builders with empty stores. No application lifecycle hooks or external services.
   const fixtures = new Map<Function, ModuleManifest>([
-    [SleepMacModule, stub(SleepMacModule, { findMany: emptyList })],
     [BotMacModule, stub(BotMacModule, config, router, undefined, botCharts, { list: emptyList, proxies: emptyList })],
     [GroupsMacModule, stub(
       GroupsMacModule,
@@ -86,9 +90,7 @@ function routeRegistry() {
       stats,
       { sources: emptyList },
     )],
-    [RelayMacModule, stub(RelayMacModule, config, undefined, botCharts, { findActive: () => null }, { eventPoints: emptyList })],
     [TelegramMacModule, stub(TelegramMacModule, { get: () => ({ list: emptyList }) }, botCharts, undefined, { settings: emptyList, sources: emptyList }, stats, { list: emptyList }, { configuredOwnerId: null })],
-    [TrafficMacModule, stub(TrafficMacModule, { points: emptyList }, { list: emptyList }, { list: emptyList }, { get: () => undefined })],
     [WebUiMacModule, stub(
       WebUiMacModule,
       config,
@@ -118,6 +120,14 @@ function routeRegistry() {
     stub(TailscaleView, tailscale),
     tailscale,
     stub(PermissionsView, config, undefined, moduleRef),
+    stub(SleepView, { findMany: emptyList }),
+    stub(RelayView, config, undefined, botCharts, { findActive: () => null }, { eventPoints: emptyList }),
+    stub(TrafficView, { points: emptyList, changed$: NEVER }, { list: emptyList, changed$: NEVER }, { list: emptyList, currentChanged$: NEVER }, { get: () => undefined }),
+    stub(TrafficService),
+    stub(KeepersView, { changed$: NEVER }),
+    stub(KeepersService),
+    stub(MemoryView, { changed$: { asObservable: () => NEVER } }),
+    stub(MemoryService),
   );
   const modules = sortByManifestsOrder([...declared, ...HAND_LISTED_MODULES.map((Provider) => fixtures.get(Provider) ?? new (Provider as new () => ModuleManifest)())]);
   registry = stub(ModulesService, modules, config, undefined, undefined, { get: () => undefined }, undefined, undefined, new LiveChartsService(), undefined, {

@@ -1,45 +1,44 @@
 import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { Subscription, type Observable } from 'rxjs';
+import type { UiDataQuery, UiPage } from '@macontrol/contracts';
 import { DataStaleEvent } from '../../common/events/data-stale.event';
 import { ModuleEventsService } from '../../common/events/module-events.service';
 import { SettingsService } from '../../settings/settings.service';
+import { UiModuleView } from '../declarations';
 import { dataPart } from '../helpers/data-part';
 import { settingNumber } from '../helpers/setting-codec';
-import type { KeepersPolicyDto } from './dto/keepers-policy.dto';
-import type { KeeperRuleValue } from './types/keeper-rule.types';
-import { KEEPERS_DATA, keepersDataSource, type KeepersDataName } from './constants/keepers-data';
-import type { ModuleDataSource } from '../types/module-data';
-import type { ModuleManifest, ModuleContext, StatusFields } from '../types/module-manifest';
+import type { ModuleContext, ModulePagesContext, StatusFields } from '../types/module-manifest';
 import { KEEPERS_MODULE } from './constants/keepers';
-import { KEEPERS_NOTIFICATIONS } from './constants/keepers-notifications';
+import { KEEPERS_DATA, keepersDataSource, type KeepersDataName } from './constants/keepers-data';
 import { KEEPERS_MAX_HOLD_KEY, KEEPERS_NEW_ASSERTION_KEY, KEEPERS_NEW_REQUEST_KEY, KEEPERS_SETTINGS } from './constants/keepers-settings';
+import type { KeepersPolicyDto } from './dto/keepers-policy.dto';
+import { keepersAppsParts, type KeepersAppsViewData } from './helpers/keepers-apps-live';
 import { keepersLive, keepersOthersParts } from './helpers/keepers-live';
 import { keepersPolicy } from './helpers/keepers-policy';
-import { keepersSummary } from './helpers/keepers-summary';
-import { KeepersService } from './keepers.service';
-import { keepersAppsParts, type KeepersAppsViewData } from './helpers/keepers-apps-live';
 import { keepersRulesParts } from './helpers/keepers-rules-live';
+import { keepersSummary } from './helpers/keepers-summary';
+import { KeepersDataSource, KeepersStatus, KeepersUiModule } from './keepers.decorators';
+import { KeepersService } from './keepers.service';
+import { buildKeepersLayout } from './pages';
 import { KeeperRequestsService } from './services/keeper-requests.service';
 import { KeeperRulesService } from './services/keeper-rules.service';
 import { KeepersCountedService } from './services/keepers-counted.service';
-import { buildKeepersLayout } from './pages';
+import type { KeeperRuleValue } from './types/keeper-rule.types';
 
 /**
  * Модуль «Keepers»: хто зараз тримає Mac без сну — Awake, Sleeper і сторонні процеси з утримань macOS (Claude,
  * браузер з відео), запити програм через MaControl і правила, на кого зважати. З самими програмами і macOS нічого
  * не робить: «Заборонити» — лише рішення MaControl.
  */
+@KeepersUiModule({
+  title: 'Keepers',
+  description: 'Хто тримає Mac без сну: сесії MaControl і сторонні програми. Запити програм через MaControl і правила, на кого зважати.',
+  icon: { symbol: 'hand.raised.fill', tone: 'orange' },
+})
 @Injectable()
-export class KeepersMacModule implements ModuleManifest, OnModuleInit, OnModuleDestroy {
+export class KeepersView extends UiModuleView implements OnModuleInit, OnModuleDestroy {
   private readonly _subscription = new Subscription();
-  readonly id = KEEPERS_MODULE;
-  readonly title = 'Keepers';
-  readonly description = 'Хто тримає Mac без сну: сесії MaControl і сторонні програми. Запити програм через MaControl і правила, на кого зважати.';
-  readonly icon = { symbol: 'hand.raised.fill', tone: 'orange' } as const;
-  // `pmset -g assertions` читається без прав.
-  readonly permissions: ModuleManifest['permissions'] = [];
-  readonly settings = KEEPERS_SETTINGS;
-  readonly notifications = KEEPERS_NOTIFICATIONS;
+  override readonly liveChanged$: Observable<void>;
 
   constructor(
     private readonly _keepers: KeepersService,
@@ -48,31 +47,46 @@ export class KeepersMacModule implements ModuleManifest, OnModuleInit, OnModuleD
     private readonly _requests: KeeperRequestsService,
     private readonly _settings: SettingsService,
     private readonly _events: ModuleEventsService,
-  ) {}
+  ) {
+    super();
+    this.liveChanged$ = this._keepers.changed$;
+  }
 
   /** /status → `keepers`: чи Mac хтось тримає, хто саме і чи стоїть Sleeper. Заборонених не рахує. */
+  // TODO(cleanup): the status sits on the view, it reads four services and none of them owns the module's summary.
+  @KeepersStatus()
   status(ctx: ModuleContext): StatusFields {
     const names = keepersSummary(ctx.mac, this._counted.counted(keepersPolicy(ctx)));
     return { held: names.length > 0, by: names.length > 0 ? names.join(', ') : null, sleeper: Boolean(ctx.mac?.sleepAt) };
   }
 
-  readonly layout = buildKeepersLayout;
+  override layout(ctx: ModulePagesContext): UiPage[] {
+    return buildKeepersLayout(ctx);
+  }
 
   /** `keepers.view.*`: лише стан «Keepers» (хто тримає, статуси сесій); списки й лічильники секцій — у джерелах `data`. */
-  view(ctx: ModuleContext): Record<string, unknown> {
+  override view(ctx: ModuleContext): Record<string, unknown> {
     return keepersLive(ctx.mac, this._counted.counted(keepersPolicy(ctx)));
   }
 
-  get liveChanged$(): Observable<void> {
-    return this._keepers.changed$;
+
+  /** Рядки «Інші процеси»: джерело даних, не стейт. */
+  @KeepersDataSource(KEEPERS_DATA.others)
+  others(query: UiDataQuery) {
+    return dataPart(keepersOthersParts(this._counted.others()), query);
   }
 
-  /** Джерела даних: рядки «Інші процеси», вузли сторінки «Програми» (за `query.part`) і «Правила». Не стейт. */
-  readonly data: ModuleDataSource[] = [
-    { name: KEEPERS_DATA.others, scope: 'all', build: (query) => dataPart(keepersOthersParts(this._counted.others()), query) },
-    { name: KEEPERS_DATA.apps, scope: 'all', build: (query) => dataPart(keepersAppsParts(this._appsData()), query) },
-    { name: KEEPERS_DATA.rules, scope: 'all', build: (query) => dataPart(keepersRulesParts(this._rules.list()), query) },
-  ];
+  /** Вузли сторінки «Програми» (за `query.part`). */
+  @KeepersDataSource(KEEPERS_DATA.apps)
+  apps(query: UiDataQuery) {
+    return dataPart(keepersAppsParts(this._appsData()), query);
+  }
+
+  /** Вузли сторінки «Правила» (за `query.part`). */
+  @KeepersDataSource(KEEPERS_DATA.rules)
+  rules(query: UiDataQuery) {
+    return dataPart(keepersRulesParts(this._rules.list()), query);
+  }
 
   onModuleInit() {
     const stale = (name: KeepersDataName) => this._events.publish(DataStaleEvent.type, new DataStaleEvent(keepersDataSource(name)));
@@ -112,7 +126,7 @@ export class KeepersMacModule implements ModuleManifest, OnModuleInit, OnModuleD
   }
 
   /** Налаштування «Нові програми» міняють підписи карток «З дозволом». */
-  onSettingChanged() {
+  override onSettingChanged() {
     this._events.publish(DataStaleEvent.type, new DataStaleEvent(keepersDataSource(KEEPERS_DATA.apps)));
   }
 }

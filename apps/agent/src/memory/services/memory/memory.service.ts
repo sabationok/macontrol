@@ -14,7 +14,9 @@ import { TelegramNoticeDedupeService } from '../../../telegram/notifications';
 import { gaugeChartPoints, statGaugeAverage, statPeriodStart, StatsService } from '../../../stats';
 import { MEMORY_REPORT_INTERVAL_MS, StatGranularity, type MemoryFastReport, type MemoryPlan, type MemoryReportPressure, type SettingValue, type UiChartPeriod } from '@macontrol/contracts';
 import { MEMORY_DATA, memoryDataSource, type MemoryDataName, MEMORY_APP_REST_SERIES, MEMORY_APP_STAT_NS, MEMORY_APP_STATS_TTL_MS, MEMORY_EVENTS_KEEP_DAYS, MEMORY_EVENTS_SHOWN, MEMORY_GROUP_STAT_NS, MEMORY_MODULE, MEMORY_OTHERS_TITLE, MEMORY_QUIT_GRACE_SECONDS, MEMORY_ROW_STAT_NS, MEMORY_STALE_MS, MEMORY_TOTAL_SERIES, MEMORY_TOTAL_STAT_NS, MEMORY_TRACK_MIN_BYTES, MEMORY_TREND_WINDOW_MS, memoryGroupSeriesKey, memoryRowSeriesKey } from '../../constants/memory';
-import { MEMORY_NOTIFICATION, type MemoryNotificationType } from '../../constants/memory-notifications';
+import { MEMORY_NOTIFICATION, MEMORY_NOTIFICATIONS, type MemoryNotificationType } from '../../constants/memory-notifications';
+import { MemoryNotifications, MemorySettings, MemoryStatus } from '../../memory.decorators';
+import type { StatusFields } from '../../../modules/types/module-manifest';
 import { MEMORY_ALERT_DISABLED, MEMORY_SETTING, MEMORY_SETTINGS } from '../../constants/memory-settings';
 import { memoryAppCpuStats, memoryAppStats, memoryCpuTotalStats, memoryGroupStats, memorySwapStats, memoryTotalStats } from '../../helpers/memory-app-stats';
 import { CreateMemoryEventDto } from '../../dto/create-memory-event.dto';
@@ -42,6 +44,8 @@ const SOURCE_LABEL: Record<ModuleSource, string> = { mac: 'Mac', web: 'Web UI', 
  * попереджає месенджери за налаштуваннями модуля. Сам нічого не закриває: лише кнопка «Закрити…» власника, яку
  * виконує воркер (`quitApp`).
  */
+@MemorySettings(MEMORY_SETTINGS)
+@MemoryNotifications(MEMORY_NOTIFICATIONS)
 @Injectable()
 export class MemoryService implements OnModuleInit, OnModuleDestroy {
   /** Змінились живі значення (новий замір, подія): стейт перезбирається. */
@@ -132,6 +136,14 @@ export class MemoryService implements OnModuleInit, OnModuleDestroy {
       spike: this._spike,
     };
     this._worker.configurePlugin({ id: MEMORY_MODULE, enabled: this._tracking, config });
+  }
+
+  /** /status → `memory`: тиск, зайнято і своп. */
+  @MemoryStatus()
+  status(): StatusFields | null {
+    const { sample } = this.view();
+    if (!sample) return null;
+    return { pressure: sample.pressure, used: formatGb(sample.usedBytes), swap: formatGb(sample.swapUsedBytes) };
   }
 
   view(): MemoryView {

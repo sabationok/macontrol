@@ -1,11 +1,12 @@
 import { Injectable } from '@nestjs/common';
-import type { SettingValue, UiPage } from '@macontrol/contracts';
+import type { SettingValue, UiDataQuery, UiPage } from '@macontrol/contracts';
 import { merge, type Observable } from 'rxjs';
-import type { ModuleManifest, ModuleDictionaries, ModuleContext, StatusFields } from '../modules/types/module-manifest';
-import type { ModuleDataSource } from '../modules/types/module-data';
-import { SettingsService } from '../settings/settings.service';
+import { UiModuleView } from '../modules/declarations';
 import { settingNumber } from '../modules/helpers/setting-codec';
+import type { ModuleContext, ModuleDictionaries, StatusFields } from '../modules/types/module-manifest';
+import { SettingsService } from '../settings/settings.service';
 import { MB, TRAFFIC_DATA, TRAFFIC_LIMIT_OPTIONS, TRAFFIC_MODULE, trafficAppKey, trafficAppLimitDict } from './constants/traffic';
+import { NETWORK_KIND_LABEL } from './constants/networks';
 import {
   TRAFFIC_APPS_COUNT_KEY,
   TRAFFIC_APPS_MIN_KEY,
@@ -15,76 +16,84 @@ import {
   TRAFFIC_SETTINGS,
   type TrafficEconomyWhen,
 } from './constants/traffic-settings';
-import { buildTrafficAppPage } from './pages/traffic-app-page';
 import { formatTrafficBytes } from './helpers/format-traffic-bytes';
-import { trafficEconomyActive } from './helpers/traffic-economy';
-import { trafficRaw, trafficView } from './helpers/traffic-view';
 import { trafficAppParts, trafficLimitParts, trafficOverviewParts, trafficPart } from './helpers/traffic-data';
-import { buildTrafficLimitsPage } from './pages/traffic-limits-page';
-import { buildTrafficPage } from './pages/traffic-page';
-import { buildTrafficNetworksPage } from './pages/traffic-networks-page';
-import { buildTrafficNetworkPage } from './pages/traffic-network-page';
-import { trafficNetworkLists, trafficNetworksView } from './helpers/traffic-networks-view';
+import { trafficEconomyActive } from './helpers/traffic-economy';
 import { trafficNetworkDicts } from './helpers/traffic-network-dicts';
-import { NETWORK_KIND_LABEL } from './constants/networks';
+import { trafficNetworkLists, trafficNetworksView } from './helpers/traffic-networks-view';
+import { trafficRaw, trafficView } from './helpers/traffic-view';
+import { buildTrafficAppPage } from './pages/traffic-app-page';
+import { buildTrafficLimitsPage } from './pages/traffic-limits-page';
+import { buildTrafficNetworkPage } from './pages/traffic-network-page';
+import { buildTrafficNetworksPage } from './pages/traffic-networks-page';
+import { buildTrafficPage } from './pages/traffic-page';
 import { NetworksService } from './services/networks.service';
 import { TrafficLimitsService } from './services/traffic-limits.service';
 import { TrafficService } from './services/traffic.service';
+import { TrafficDataSource, TrafficStatus, TrafficUiModule } from './traffic.decorators';
 import type { TrafficNetwork } from './types/traffic-report.types';
 
 /**
  * Модуль «Трафік»: скільки з'їли програми за день, по годинах, і ліміти на дорогих мережах (хотспот, мобільний
  * інтернет). Байти програм і «дорога мережа» приходять від воркера; сервер рахує, зберігає і показує.
  */
+@TrafficUiModule({
+  title: 'Трафік',
+  description: 'Скільки інтернету з’їли програми, по годинах, і ліміти на дорогих мережах (хотспот, мобільний інтернет).',
+  icon: { symbol: 'arrow.up.arrow.down', tone: 'green' },
+})
 @Injectable()
-export class TrafficMacModule implements ModuleManifest {
-  readonly id = TRAFFIC_MODULE;
-  readonly title = 'Трафік';
-  readonly description = 'Скільки інтернету з’їли програми, по годинах, і ліміти на дорогих мережах (хотспот, мобільний інтернет).';
-  readonly icon = { symbol: 'arrow.up.arrow.down', tone: 'green' } as const;
-  readonly permissions: ModuleManifest['permissions'] = [];
-  readonly settings = TRAFFIC_SETTINGS;
+export class TrafficView extends UiModuleView {
+  override readonly liveChanged$: Observable<void>;
 
   constructor(
     private readonly _traffic: TrafficService,
     private readonly _limits: TrafficLimitsService,
     private readonly _networks: NetworksService,
     private readonly _settings: SettingsService,
-  ) {}
+  ) {
+    super();
+    this.liveChanged$ = merge(this._traffic.changed$, this._limits.changed$, this._networks.currentChanged$);
+  }
 
-  pages(ctx: ModuleContext): UiPage[] {
+  override pages(ctx: ModuleContext): UiPage[] {
     const networks = this._networks.list().map((network) => buildTrafficNetworkPage(this._networks, network));
     // Сторінка програми — шаблон з параметром роуту: від звітів лічильника не залежить, збирається раз.
     return [buildTrafficPage(ctx, this._traffic), buildTrafficAppPage(), buildTrafficLimitsPage(ctx, this._limits.list()), buildTrafficNetworksPage(), ...networks];
   }
 
   /** `traffic.live`: прапорці, від яких залежить, що показує сторінка. */
-  live(ctx: ModuleContext): Record<string, unknown> {
+  override live(ctx: ModuleContext): Record<string, unknown> {
     return trafficRaw({ counting: this._traffic.reportedAt !== null, costlyLimit: settingNumber(ctx.setting<number | 'unlimited'>(TRAFFIC_COSTLY_LIMIT_KEY)) });
   }
 
   /** `traffic.view`: мережа зараз, назви й ліміти програм і значення мереж; цифр тут немає. */
-  view(ctx: ModuleContext): Record<string, unknown> {
+  override view(ctx: ModuleContext): Record<string, unknown> {
     return { ...this._trafficView(ctx), ...trafficNetworksView(this._networks) };
   }
 
   /** Цифри, списки й графіки не стейт: сторінки просять їх за запитом (`GET api/ui/data/traffic.<name>`). */
-  readonly data: ModuleDataSource[] = [
-    {
-      name: TRAFFIC_DATA.overview,
-      scope: 'all',
-      build: (query) => trafficPart(trafficOverviewParts({ days: this._traffic.days(), apps: this._traffic.apps(), costlyLimit: settingNumber(this._setting(TRAFFIC_COSTLY_LIMIT_KEY)), filter: this._filter() }), query),
-    },
-    {
-      name: TRAFFIC_DATA.app,
-      scope: 'all',
-      build: (query) => trafficPart(trafficAppParts({ apps: this._traffic.apps(), yesterdayApps: this._traffic.apps(new Date(Date.now() - 86_400_000)), stats: (name) => this._traffic.appStats(name) }, query), query),
-    },
-    { name: TRAFFIC_DATA.limits, scope: 'all', build: (query) => trafficPart(trafficLimitParts(this._limits.list(), this._traffic.apps(), query), query) },
-    { name: TRAFFIC_DATA.networks, scope: 'all', build: (query) => trafficPart(trafficNetworkLists(this._networks), query) },
-  ];
+  @TrafficDataSource(TRAFFIC_DATA.overview)
+  overview(query: UiDataQuery) {
+    return trafficPart(trafficOverviewParts({ days: this._traffic.days(), apps: this._traffic.apps(), costlyLimit: settingNumber(this._setting(TRAFFIC_COSTLY_LIMIT_KEY)), filter: this._filter() }), query);
+  }
 
-  dicts(): ModuleDictionaries {
+  @TrafficDataSource(TRAFFIC_DATA.app)
+  app(query: UiDataQuery) {
+    return trafficPart(trafficAppParts({ apps: this._traffic.apps(), yesterdayApps: this._traffic.apps(new Date(Date.now() - 86_400_000)), stats: (name) => this._traffic.appStats(name) }, query), query);
+  }
+
+  @TrafficDataSource(TRAFFIC_DATA.limits)
+  limits(query: UiDataQuery) {
+    return trafficPart(trafficLimitParts(this._limits.list(), this._traffic.apps(), query), query);
+  }
+
+  @TrafficDataSource(TRAFFIC_DATA.networks)
+  networks(query: UiDataQuery) {
+    return trafficPart(trafficNetworkLists(this._networks), query);
+  }
+
+  override dicts(): ModuleDictionaries {
     const own = trafficNetworkDicts();
     return { ...own, options: { ...own.options, ...this._appLimitOptions() } };
   }
@@ -126,11 +135,9 @@ export class TrafficMacModule implements ModuleManifest {
     return { count: count !== null && count > 0 ? count : null, minBytes: Number.isFinite(min) ? min * MB : 0 };
   }
 
-  get liveChanged$(): Observable<void> {
-    return merge(this._traffic.changed$, this._limits.changed$, this._networks.currentChanged$);
-  }
-
   /** /status → `traffic`: сьогоднішні байти й чи мережа дорога. Без звітів лічильника — нічого. */
+  // TODO(cleanup): the status sits on the view, it needs the settings context and three services at once.
+  @TrafficStatus()
   status(ctx: ModuleContext): StatusFields | null {
     if (this._traffic.reportedAt === null) return null;
     const { today } = this._traffic.days();

@@ -5,7 +5,7 @@ import type { ModuleManifest, ModuleContext, StatusFields } from '../types/modul
 import type { ModuleDataSource } from '../types/module-data';
 import { DATA_SOURCE, type DataSourceOptions } from './data-source.decorator';
 import { GUARD_CHANGES } from './guard-changes.decorator';
-import { MESSAGING, NOTIFICATIONS } from './messaging.decorator';
+import { MESSAGING, NOTIFICATIONS, type NotificationsFactory, type NotificationsValue } from './messaging.decorator';
 import { PERMISSIONS } from './permissions.decorator';
 import { PROXIES, type ProxiesFactory, type ProxyDeclaration } from './proxies.decorator';
 import { SETTINGS, type SettingsFactory } from './settings.decorator';
@@ -49,10 +49,13 @@ export class ModuleDeclarationsService {
     }
     const proxies = this._index.get<readonly ProxyDeclaration[] | ProxiesFactory>(PROXIES, id);
     if (proxies) module.proxies = typeof proxies.value === 'function' ? proxies.value(proxies.instance as object) : proxies.value;
-    for (const [key, capability] of [['guardChanges', GUARD_CHANGES], ['messaging', MESSAGING], ['notifications', NOTIFICATIONS]] as const) {
+    for (const [key, capability] of [['guardChanges', GUARD_CHANGES], ['messaging', MESSAGING]] as const) {
       const value = own(capability);
       if (value !== undefined) module[key] = value;
     }
+    const notifications = this._index.get<NotificationsValue | NotificationsFactory>(NOTIFICATIONS, id);
+    const notified = typeof notifications?.value === 'function' ? notifications.value(notifications.instance as object) : notifications?.value;
+    if (notified !== undefined) module.notifications = notified;
     const data = this._dataSources(id);
     if (data.length > 0) module.data = data;
     const status = this._index.method<(ctx: ModuleContext) => StatusFields | null>(STATUS, id);
