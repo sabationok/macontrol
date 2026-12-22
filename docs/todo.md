@@ -85,6 +85,7 @@ A node keeps one `bind` for its value.
 - [ ] D14. Settings that are live getters stop being live before D4: «Поруч» builds the device options into the
       definition (options become a data source), Groups builds definitions from its table (rows are data, one
       definition per kind), Telegram builds its list once from the index
+      With it, `validateModuleSettings` moves from `ModulesService.onApplicationBootstrap` into the constructor check
 - [ ] D15. `providers?: ProviderId[]` on a messaging event (owner, 2026-12-21): the channels it may go to; omitted =
       every registered one. A channel makes switches and sends only for events that allow it; an unknown provider id
       fails the start. With D8

@@ -1,4 +1,5 @@
 import type { ModuleManifest } from '../types/module-manifest';
+import { checkData } from './manifest-checks/check-data';
 import { checkGuardChanges } from './manifest-checks/check-guard-changes';
 import { checkMessaging } from './manifest-checks/check-messaging';
 import { checkNotifications } from './manifest-checks/check-notifications';
@@ -7,15 +8,12 @@ import { checkSettings } from './manifest-checks/check-settings';
 import { checkStats } from './manifest-checks/check-stats';
 import type { ManifestCheck } from './manifest-checks/manifest-check.types';
 
-/**
- * Перевірки по частинах маніфесту, у порядку виконання. `checkSettings` і `checkData` сюди поки не входять.
- * TODO(D3): `settings` буває живим getter-ом (Групи читають маніфести інших модулів), а це конструктор `ModulesService`;
- * модуль `debug` оголошує джерело даних `records.local` з крапкою. Обидва питання до власника, перевірки готові й покриті тестом.
- */
+/** Перевірки по частинах маніфесту, у порядку виконання. */
 const CHECKS: Record<string, ManifestCheck> = {
   notifications: checkNotifications,
   guardChanges: checkGuardChanges,
   messaging: checkMessaging,
+  data: checkData,
   proxies: checkProxies,
   stats: checkStats,
 };
@@ -48,5 +46,14 @@ export function validateModuleManifests(modules: ModuleManifest[]): void {
     claim('module', module.id, module.id, 'id модуля');
     for (const command of module.messaging?.commands ?? []) claim('command', command.name, module.id, 'команду');
     for (const id of moduleProxyIds(module)) claim('proxy', id, module.id, 'проксі');
+  }
+}
+
+/** Перевірка налаштувань усіх модулів: окремо від решти, бо `settings` буває живим getter-ом і читається лише після старту. */
+export function validateModuleSettings(modules: ModuleManifest[]): void {
+  for (const module of modules) {
+    checkSettings(module, (reason) => {
+      throw new Error(`Маніфест модуля "${module.id}": ${reason}`);
+    });
   }
 }

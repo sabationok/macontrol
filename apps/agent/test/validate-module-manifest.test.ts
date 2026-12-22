@@ -1,9 +1,7 @@
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { checkData } from '../src/modules/helpers/manifest-checks/check-data';
-import { checkSettings } from '../src/modules/helpers/manifest-checks/check-settings';
-import { validateModuleManifest, validateModuleManifests } from '../src/modules/helpers/validate-module-manifest';
+import { validateModuleManifest, validateModuleManifests, validateModuleSettings } from '../src/modules/helpers/validate-module-manifest';
 import type { ModuleManifest } from '../src/modules/types/module-manifest';
 
 const manifest = (patch: Record<string, unknown> = {}): ModuleManifest =>
@@ -11,9 +9,7 @@ const manifest = (patch: Record<string, unknown> = {}): ModuleManifest =>
 
 const validate = (module: ModuleManifest) => {
   validateModuleManifest(module);
-  const fail = (reason: string): never => { throw new Error(`Маніфест модуля "${module.id}": ${reason}`); };
-  checkSettings(module, fail);
-  checkData(module, fail);
+  validateModuleSettings([module]);
 };
 
 const rejects = (patch: Record<string, unknown>, reason: RegExp) =>
@@ -64,8 +60,8 @@ test('messaging command rules', () => {
 
 test('data rules', () => {
   rejects({ data: [{ name: 'a' }, { name: 'a' }] }, /джерело даних "a" задекларовано двічі/);
-  rejects({ data: [{ name: '' }] }, /без крапок/);
-  rejects({ data: [{ name: 'a.b' }] }, /без крапок/);
+  for (const bad of ['', '.a', 'a.', 'a..b']) rejects({ data: [{ name: bad }] }, /без порожніх сегментів/);
+  validateModuleManifest(manifest({ data: [{ name: 'records.local' }] }));
 });
 
 test('proxy rules', () => {

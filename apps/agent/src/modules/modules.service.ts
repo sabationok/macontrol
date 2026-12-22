@@ -39,7 +39,7 @@ import { resolveSettingValue } from './helpers/resolve-setting-value';
 import { defaultHint } from './helpers/power-settings-block';
 import { powerSourceOf, type PowerSourceKey } from './helpers/setting-power';
 import { decodeSettingValue } from './helpers/setting-codec';
-import { validateModuleManifests } from './helpers/validate-module-manifest';
+import { validateModuleManifests, validateModuleSettings } from './helpers/validate-module-manifest';
 import { scopeBanners, type ScopedPageBanner } from './helpers/scope-banners';
 import { DOCK_PAGE_ID } from './constants/dock-page';
 import { MACONTROL_BOT } from './constants/macontrol-bot';
@@ -124,6 +124,8 @@ export class ModulesService implements OnApplicationBootstrap {
   }
 
   async onApplicationBootstrap() {
+    // Налаштування читаємо на старті, бо частина їх ще живі getter-и; переїде в перевірку конструктора разом із D14.
+    validateModuleSettings([...this._byId.values()]);
     await this._pages();
   }
 
