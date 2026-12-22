@@ -51,6 +51,10 @@ A node keeps one `bind` for its value.
         (route index, pages, state scopes) and serves the pages. No module builds or serves UI JSON itself.
       - The 18 `*MacModule` classes, `MAC_MODULES` and the hand-written inject (`modules/modules.module.ts`) are removed;
         lifecycle code moves into the services that own it. Menu order stays with `ModuleOrderService`.
+      - Module-scoped decorators (owner, 2026-12-22): a module never spells its own prefix at each use. It declares
+        local wrappers once, in its own file (`awake/awake.decorators.ts`), for every kind it uses:
+        `AwakeUiAction = (name) => UiAction(\`awake.${name}\`)`, the same for data sources, status, settings,
+        notifications. The general decorator stays the one the index reads; the wrapper only fixes the prefix.
 - [ ] D3. `validateModuleManifest` also covers messaging, settings, data, proxies
 - [ ] D4. Consumers read the index: settings, guardChanges, permissions, proxies, notification sources, bot commands,
       data, dock menu. Live values are read through the decorated method
