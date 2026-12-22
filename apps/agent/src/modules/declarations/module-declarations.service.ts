@@ -70,7 +70,10 @@ export class ModuleDeclarationsService {
     return module as unknown as ModuleManifest;
   }
 
-  /** Static settings are a plain value; a factory is read through a getter, so live options show up on every read. */
+  /**
+   * Static settings are a plain value; a factory derives them from other declarations, which do not change after boot,
+   * so it runs once on the first read and the result stays (runtime data goes through `dict`, not into a definition).
+   */
   private _setSettings(module: Record<string, unknown>, id: string) {
     const declared = this._index.get<readonly SettingDefinition[] | SettingsFactory>(SETTINGS, id);
     if (typeof declared?.value !== 'function') {
@@ -78,7 +81,15 @@ export class ModuleDeclarationsService {
       return;
     }
     const { value, instance } = declared as { value: SettingsFactory; instance: object };
-    Object.defineProperty(module, 'settings', { enumerable: true, get: () => value(instance) });
+    Object.defineProperty(module, 'settings', {
+      enumerable: true,
+      configurable: true,
+      get() {
+        const built = value(instance);
+        Object.defineProperty(module, 'settings', { value: built, enumerable: true, writable: true, configurable: true });
+        return built;
+      },
+    });
   }
 
   private _dataSources(id: string): ModuleDataSource[] {

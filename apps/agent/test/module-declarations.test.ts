@@ -9,7 +9,7 @@ import { AWAKE_MESSAGING } from '../src/modules/awake/constants/awake-messaging'
 import { AWAKE_SETTINGS } from '../src/modules/awake/constants/awake-settings';
 import { SESSION_ENDING_NOTIFICATIONS } from '../src/session-ending/constants/session-ending-notifications';
 import { declaredModules, indexOf } from './support/declared-fixtures';
-import { ModuleDeclarationsService } from '../src/modules/declarations';
+import { ModuleDeclarationsService, Settings, UiModule } from '../src/modules/declarations';
 
 const sessions = { changed$: NEVER, findMany: () => [] };
 const awake = () => [new AwakeView(sessions as never, {} as never), new AwakeService(sessions as never, sessions as never, {} as never)];
@@ -40,4 +40,19 @@ test('the same module declared twice fails the start', () => {
   const [view, service] = awake();
   const second = new AwakeView(sessions as never, {} as never);
   assert.throws(() => new ModuleDeclarationsService(indexOf(view, service, second)).modules(), /Duplicate/);
+});
+
+test('a factory-declared settings array is built once across reads', () => {
+  let calls = 0;
+  const built = [{ type: 'switch', key: 'on', label: 'On', scope: 'local', page: 'p', default: false }] as const;
+  @UiModule({ id: 'factory', title: 'Factory', icon: { symbol: 'bolt', tone: 'gray' } })
+  @Settings('factory', () => {
+    calls += 1;
+    return built;
+  })
+  class FactoryModule {}
+  const [module] = declaredModules(new FactoryModule());
+  assert.equal(calls, 0);
+  assert.equal(module.settings, module.settings);
+  assert.equal(calls, 1);
 });
