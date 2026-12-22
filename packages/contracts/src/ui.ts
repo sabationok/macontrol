@@ -100,8 +100,25 @@ export interface UiOption {
   note?: string;
 }
 
+/** Значення в умові: лише прості типи, порівняння строге за типом. */
+export type UiConditionValue = string | number | boolean | null;
+
+/** Умова над станом або чернеткою клієнта. Один обчислювач: `condition.ts`. */
+export interface UiCondition {
+  /** Шлях через крапку в області. */
+  path: string;
+  /** За замовчуванням 'state'; 'draft' — спершу чернетка сесії клієнта, потім state. */
+  scope?: 'state' | 'draft';
+  op: 'eq' | 'neq' | 'in' | 'nin' | 'truthy' | 'falsy';
+  value?: UiConditionValue | UiConditionValue[];
+}
+
 interface UiNodeBase {
   id: string;
+  /** Будь-яка умова істинна — вузол вимкнено. */
+  disableIf?: UiCondition[];
+  /** Усі умови істинні — вузол видно. */
+  visibleIf?: UiCondition[];
   scope?: UiScope;
   /**
    * Стан вузла з AppState (contracts/src/state.ts). Є — клієнт бере стан звідси, а не зі значень вузла; немає —

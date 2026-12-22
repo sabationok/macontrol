@@ -1,6 +1,7 @@
 // Спільні типи агента, Mac-аппки і Web UI. Лише типи і константи без залежностей.
 import type { UiActionNotice } from './ui';
 export * from './ui';
+export * from './condition';
 export * from './modules';
 export * from './relay';
 export * from './connections';

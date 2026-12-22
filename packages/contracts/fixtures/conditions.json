@@ -1,0 +1,914 @@
+[
+ {
+  "name": "eq number true",
+  "condition": {
+   "path": "a.b",
+   "op": "eq",
+   "value": 1
+  },
+  "kind": "eval",
+  "state": {
+   "a": {
+    "b": 1,
+    "z": 0,
+    "f": false,
+    "n": null,
+    "s": "1",
+    "t": "x"
+   },
+   "arr": [
+    1
+   ]
+  },
+  "expect": true
+ },
+ {
+  "name": "eq number false",
+  "condition": {
+   "path": "a.b",
+   "op": "eq",
+   "value": 2
+  },
+  "kind": "eval",
+  "state": {
+   "a": {
+    "b": 1,
+    "z": 0,
+    "f": false,
+    "n": null,
+    "s": "1",
+    "t": "x"
+   },
+   "arr": [
+    1
+   ]
+  },
+  "expect": false
+ },
+ {
+  "name": "eq string vs number",
+  "condition": {
+   "path": "a.s",
+   "op": "eq",
+   "value": 1
+  },
+  "kind": "eval",
+  "state": {
+   "a": {
+    "b": 1,
+    "z": 0,
+    "f": false,
+    "n": null,
+    "s": "1",
+    "t": "x"
+   },
+   "arr": [
+    1
+   ]
+  },
+  "expect": false
+ },
+ {
+  "name": "eq string",
+  "condition": {
+   "path": "a.s",
+   "op": "eq",
+   "value": "1"
+  },
+  "kind": "eval",
+  "state": {
+   "a": {
+    "b": 1,
+    "z": 0,
+    "f": false,
+    "n": null,
+    "s": "1",
+    "t": "x"
+   },
+   "arr": [
+    1
+   ]
+  },
+  "expect": true
+ },
+ {
+  "name": "eq 0 vs false",
+  "condition": {
+   "path": "a.z",
+   "op": "eq",
+   "value": false
+  },
+  "kind": "eval",
+  "state": {
+   "a": {
+    "b": 1,
+    "z": 0,
+    "f": false,
+    "n": null,
+    "s": "1",
+    "t": "x"
+   },
+   "arr": [
+    1
+   ]
+  },
+  "expect": false
+ },
+ {
+  "name": "eq false vs 0",
+  "condition": {
+   "path": "a.f",
+   "op": "eq",
+   "value": 0
+  },
+  "kind": "eval",
+  "state": {
+   "a": {
+    "b": 1,
+    "z": 0,
+    "f": false,
+    "n": null,
+    "s": "1",
+    "t": "x"
+   },
+   "arr": [
+    1
+   ]
+  },
+  "expect": false
+ },
+ {
+  "name": "eq false",
+  "condition": {
+   "path": "a.f",
+   "op": "eq",
+   "value": false
+  },
+  "kind": "eval",
+  "state": {
+   "a": {
+    "b": 1,
+    "z": 0,
+    "f": false,
+    "n": null,
+    "s": "1",
+    "t": "x"
+   },
+   "arr": [
+    1
+   ]
+  },
+  "expect": true
+ },
+ {
+  "name": "eq null found",
+  "condition": {
+   "path": "a.n",
+   "op": "eq",
+   "value": null
+  },
+  "kind": "eval",
+  "state": {
+   "a": {
+    "b": 1,
+    "z": 0,
+    "f": false,
+    "n": null,
+    "s": "1",
+    "t": "x"
+   },
+   "arr": [
+    1
+   ]
+  },
+  "expect": true
+ },
+ {
+  "name": "eq missing",
+  "condition": {
+   "path": "a.nope",
+   "op": "eq",
+   "value": 1
+  },
+  "kind": "eval",
+  "state": {
+   "a": {
+    "b": 1,
+    "z": 0,
+    "f": false,
+    "n": null,
+    "s": "1",
+    "t": "x"
+   },
+   "arr": [
+    1
+   ]
+  },
+  "expect": false
+ },
+ {
+  "name": "neq missing",
+  "condition": {
+   "path": "a.nope",
+   "op": "neq",
+   "value": 1
+  },
+  "kind": "eval",
+  "state": {
+   "a": {
+    "b": 1,
+    "z": 0,
+    "f": false,
+    "n": null,
+    "s": "1",
+    "t": "x"
+   },
+   "arr": [
+    1
+   ]
+  },
+  "expect": true
+ },
+ {
+  "name": "neq differs",
+  "condition": {
+   "path": "a.b",
+   "op": "neq",
+   "value": 2
+  },
+  "kind": "eval",
+  "state": {
+   "a": {
+    "b": 1,
+    "z": 0,
+    "f": false,
+    "n": null,
+    "s": "1",
+    "t": "x"
+   },
+   "arr": [
+    1
+   ]
+  },
+  "expect": true
+ },
+ {
+  "name": "neq same",
+  "condition": {
+   "path": "a.b",
+   "op": "neq",
+   "value": 1
+  },
+  "kind": "eval",
+  "state": {
+   "a": {
+    "b": 1,
+    "z": 0,
+    "f": false,
+    "n": null,
+    "s": "1",
+    "t": "x"
+   },
+   "arr": [
+    1
+   ]
+  },
+  "expect": false
+ },
+ {
+  "name": "in hit",
+  "condition": {
+   "path": "a.t",
+   "op": "in",
+   "value": [
+    "x",
+    "y"
+   ]
+  },
+  "kind": "eval",
+  "state": {
+   "a": {
+    "b": 1,
+    "z": 0,
+    "f": false,
+    "n": null,
+    "s": "1",
+    "t": "x"
+   },
+   "arr": [
+    1
+   ]
+  },
+  "expect": true
+ },
+ {
+  "name": "in miss",
+  "condition": {
+   "path": "a.t",
+   "op": "in",
+   "value": [
+    "y"
+   ]
+  },
+  "kind": "eval",
+  "state": {
+   "a": {
+    "b": 1,
+    "z": 0,
+    "f": false,
+    "n": null,
+    "s": "1",
+    "t": "x"
+   },
+   "arr": [
+    1
+   ]
+  },
+  "expect": false
+ },
+ {
+  "name": "in scalar value",
+  "condition": {
+   "path": "a.t",
+   "op": "in",
+   "value": "x"
+  },
+  "kind": "eval",
+  "state": {
+   "a": {
+    "b": 1,
+    "z": 0,
+    "f": false,
+    "n": null,
+    "s": "1",
+    "t": "x"
+   },
+   "arr": [
+    1
+   ]
+  },
+  "expect": true
+ },
+ {
+  "name": "in missing",
+  "condition": {
+   "path": "a.nope",
+   "op": "in",
+   "value": [
+    "x"
+   ]
+  },
+  "kind": "eval",
+  "state": {
+   "a": {
+    "b": 1,
+    "z": 0,
+    "f": false,
+    "n": null,
+    "s": "1",
+    "t": "x"
+   },
+   "arr": [
+    1
+   ]
+  },
+  "expect": false
+ },
+ {
+  "name": "nin hit",
+  "condition": {
+   "path": "a.t",
+   "op": "nin",
+   "value": [
+    "x"
+   ]
+  },
+  "kind": "eval",
+  "state": {
+   "a": {
+    "b": 1,
+    "z": 0,
+    "f": false,
+    "n": null,
+    "s": "1",
+    "t": "x"
+   },
+   "arr": [
+    1
+   ]
+  },
+  "expect": false
+ },
+ {
+  "name": "nin miss",
+  "condition": {
+   "path": "a.t",
+   "op": "nin",
+   "value": [
+    "y"
+   ]
+  },
+  "kind": "eval",
+  "state": {
+   "a": {
+    "b": 1,
+    "z": 0,
+    "f": false,
+    "n": null,
+    "s": "1",
+    "t": "x"
+   },
+   "arr": [
+    1
+   ]
+  },
+  "expect": true
+ },
+ {
+  "name": "nin missing",
+  "condition": {
+   "path": "a.nope",
+   "op": "nin",
+   "value": [
+    "x"
+   ]
+  },
+  "kind": "eval",
+  "state": {
+   "a": {
+    "b": 1,
+    "z": 0,
+    "f": false,
+    "n": null,
+    "s": "1",
+    "t": "x"
+   },
+   "arr": [
+    1
+   ]
+  },
+  "expect": true
+ },
+ {
+  "name": "truthy 1",
+  "condition": {
+   "path": "a.b",
+   "op": "truthy"
+  },
+  "kind": "eval",
+  "state": {
+   "a": {
+    "b": 1,
+    "z": 0,
+    "f": false,
+    "n": null,
+    "s": "1",
+    "t": "x"
+   },
+   "arr": [
+    1
+   ]
+  },
+  "expect": true
+ },
+ {
+  "name": "truthy 0",
+  "condition": {
+   "path": "a.z",
+   "op": "truthy"
+  },
+  "kind": "eval",
+  "state": {
+   "a": {
+    "b": 1,
+    "z": 0,
+    "f": false,
+    "n": null,
+    "s": "1",
+    "t": "x"
+   },
+   "arr": [
+    1
+   ]
+  },
+  "expect": false
+ },
+ {
+  "name": "truthy null",
+  "condition": {
+   "path": "a.n",
+   "op": "truthy"
+  },
+  "kind": "eval",
+  "state": {
+   "a": {
+    "b": 1,
+    "z": 0,
+    "f": false,
+    "n": null,
+    "s": "1",
+    "t": "x"
+   },
+   "arr": [
+    1
+   ]
+  },
+  "expect": false
+ },
+ {
+  "name": "truthy missing",
+  "condition": {
+   "path": "a.nope",
+   "op": "truthy"
+  },
+  "kind": "eval",
+  "state": {
+   "a": {
+    "b": 1,
+    "z": 0,
+    "f": false,
+    "n": null,
+    "s": "1",
+    "t": "x"
+   },
+   "arr": [
+    1
+   ]
+  },
+  "expect": false
+ },
+ {
+  "name": "falsy 0",
+  "condition": {
+   "path": "a.z",
+   "op": "falsy"
+  },
+  "kind": "eval",
+  "state": {
+   "a": {
+    "b": 1,
+    "z": 0,
+    "f": false,
+    "n": null,
+    "s": "1",
+    "t": "x"
+   },
+   "arr": [
+    1
+   ]
+  },
+  "expect": true
+ },
+ {
+  "name": "falsy missing",
+  "condition": {
+   "path": "a.nope",
+   "op": "falsy"
+  },
+  "kind": "eval",
+  "state": {
+   "a": {
+    "b": 1,
+    "z": 0,
+    "f": false,
+    "n": null,
+    "s": "1",
+    "t": "x"
+   },
+   "arr": [
+    1
+   ]
+  },
+  "expect": true
+ },
+ {
+  "name": "falsy truthy value",
+  "condition": {
+   "path": "a.b",
+   "op": "falsy"
+  },
+  "kind": "eval",
+  "state": {
+   "a": {
+    "b": 1,
+    "z": 0,
+    "f": false,
+    "n": null,
+    "s": "1",
+    "t": "x"
+   },
+   "arr": [
+    1
+   ]
+  },
+  "expect": false
+ },
+ {
+  "name": "draft wins",
+  "condition": {
+   "path": "a.b",
+   "op": "eq",
+   "value": 5,
+   "scope": "draft"
+  },
+  "kind": "eval",
+  "state": {
+   "a": {
+    "b": 1,
+    "z": 0,
+    "f": false,
+    "n": null,
+    "s": "1",
+    "t": "x"
+   },
+   "arr": [
+    1
+   ]
+  },
+  "expect": true,
+  "draft": {
+   "a": {
+    "b": 5
+   }
+  }
+ },
+ {
+  "name": "draft falls back to state",
+  "condition": {
+   "path": "a.b",
+   "op": "eq",
+   "value": 1,
+   "scope": "draft"
+  },
+  "kind": "eval",
+  "state": {
+   "a": {
+    "b": 1,
+    "z": 0,
+    "f": false,
+    "n": null,
+    "s": "1",
+    "t": "x"
+   },
+   "arr": [
+    1
+   ]
+  },
+  "expect": true,
+  "draft": {
+   "a": {}
+  }
+ },
+ {
+  "name": "draft null found does not fall back",
+  "condition": {
+   "path": "a.b",
+   "op": "eq",
+   "value": 1,
+   "scope": "draft"
+  },
+  "kind": "eval",
+  "state": {
+   "a": {
+    "b": 1,
+    "z": 0,
+    "f": false,
+    "n": null,
+    "s": "1",
+    "t": "x"
+   },
+   "arr": [
+    1
+   ]
+  },
+  "expect": false,
+  "draft": {
+   "a": {
+    "b": null
+   }
+  }
+ },
+ {
+  "name": "state scope ignores draft",
+  "condition": {
+   "path": "a.b",
+   "op": "eq",
+   "value": 5
+  },
+  "kind": "eval",
+  "state": {
+   "a": {
+    "b": 1,
+    "z": 0,
+    "f": false,
+    "n": null,
+    "s": "1",
+    "t": "x"
+   },
+   "arr": [
+    1
+   ]
+  },
+  "expect": false,
+  "draft": {
+   "a": {
+    "b": 5
+   }
+  }
+ },
+ {
+  "name": "proto key not found",
+  "condition": {
+   "path": "__proto__",
+   "op": "eq"
+  },
+  "kind": "eval",
+  "state": {
+   "a": {
+    "b": 1,
+    "z": 0,
+    "f": false,
+    "n": null,
+    "s": "1",
+    "t": "x"
+   },
+   "arr": [
+    1
+   ]
+  },
+  "expect": false
+ },
+ {
+  "name": "constructor path not found",
+  "condition": {
+   "path": "a.constructor",
+   "op": "truthy"
+  },
+  "kind": "eval",
+  "state": {
+   "a": {
+    "b": 1,
+    "z": 0,
+    "f": false,
+    "n": null,
+    "s": "1",
+    "t": "x"
+   },
+   "arr": [
+    1
+   ]
+  },
+  "expect": false
+ },
+ {
+  "name": "disabled any true",
+  "conditions": [
+   {
+    "path": "a.b",
+    "op": "eq",
+    "value": 9
+   },
+   {
+    "path": "a.b",
+    "op": "eq",
+    "value": 1
+   }
+  ],
+  "kind": "disabled",
+  "state": {
+   "a": {
+    "b": 1,
+    "z": 0,
+    "f": false,
+    "n": null,
+    "s": "1",
+    "t": "x"
+   },
+   "arr": [
+    1
+   ]
+  },
+  "expect": true
+ },
+ {
+  "name": "disabled none true",
+  "conditions": [
+   {
+    "path": "a.b",
+    "op": "eq",
+    "value": 9
+   }
+  ],
+  "kind": "disabled",
+  "state": {
+   "a": {
+    "b": 1,
+    "z": 0,
+    "f": false,
+    "n": null,
+    "s": "1",
+    "t": "x"
+   },
+   "arr": [
+    1
+   ]
+  },
+  "expect": false
+ },
+ {
+  "name": "disabled empty",
+  "conditions": [],
+  "kind": "disabled",
+  "state": {
+   "a": {
+    "b": 1,
+    "z": 0,
+    "f": false,
+    "n": null,
+    "s": "1",
+    "t": "x"
+   },
+   "arr": [
+    1
+   ]
+  },
+  "expect": false
+ },
+ {
+  "name": "visible all true",
+  "conditions": [
+   {
+    "path": "a.b",
+    "op": "eq",
+    "value": 1
+   },
+   {
+    "path": "a.t",
+    "op": "truthy"
+   }
+  ],
+  "kind": "visible",
+  "state": {
+   "a": {
+    "b": 1,
+    "z": 0,
+    "f": false,
+    "n": null,
+    "s": "1",
+    "t": "x"
+   },
+   "arr": [
+    1
+   ]
+  },
+  "expect": true
+ },
+ {
+  "name": "visible one false",
+  "conditions": [
+   {
+    "path": "a.b",
+    "op": "eq",
+    "value": 1
+   },
+   {
+    "path": "a.t",
+    "op": "falsy"
+   }
+  ],
+  "kind": "visible",
+  "state": {
+   "a": {
+    "b": 1,
+    "z": 0,
+    "f": false,
+    "n": null,
+    "s": "1",
+    "t": "x"
+   },
+   "arr": [
+    1
+   ]
+  },
+  "expect": false
+ },
+ {
+  "name": "visible empty",
+  "conditions": [],
+  "kind": "visible",
+  "state": {
+   "a": {
+    "b": 1,
+    "z": 0,
+    "f": false,
+    "n": null,
+    "s": "1",
+    "t": "x"
+   },
+   "arr": [
+    1
+   ]
+  },
+  "expect": true
+ }
+]
