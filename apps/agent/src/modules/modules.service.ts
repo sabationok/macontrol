@@ -39,7 +39,7 @@ import { resolveSettingValue } from './helpers/resolve-setting-value';
 import { defaultHint } from './helpers/power-settings-block';
 import { powerSourceOf, type PowerSourceKey } from './helpers/setting-power';
 import { decodeSettingValue } from './helpers/setting-codec';
-import { validateModuleManifest } from './helpers/validate-module-manifest';
+import { validateModuleManifests } from './helpers/validate-module-manifest';
 import { scopeBanners, type ScopedPageBanner } from './helpers/scope-banners';
 import { DOCK_PAGE_ID } from './constants/dock-page';
 import { MACONTROL_BOT } from './constants/macontrol-bot';
@@ -119,7 +119,7 @@ export class ModulesService implements OnApplicationBootstrap {
   ) {
     this._byId = new Map(modules.map((module) => [module.id, module]));
     // Перевіряємо задекларовані частини маніфестів на старті.
-    for (const module of modules) validateModuleManifest(module);
+    validateModuleManifests(modules);
     this._order.ensure(modules.map((module) => module.id));
   }
 

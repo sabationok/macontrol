@@ -67,7 +67,7 @@ A node keeps one `bind` for its value.
         local wrappers once, in its own file (`awake/awake.decorators.ts`), for every kind it uses:
         `AwakeUiAction = (name) => UiAction(\`awake.${name}\`)`, the same for data sources, status, settings,
         notifications. The general decorator stays the one the index reads; the wrapper only fixes the prefix.
-- [ ] D3. `validateModuleManifest` also covers messaging, settings, data, proxies
+- [x] D3. `validateModuleManifest` also covers messaging, proxies, cross-module ids; settings and data checks are written and tested but not wired (live `settings` getter; `debug` data name `records.local` has a dot)
 - [ ] D4. Consumers read the index: settings, guardChanges, permissions, proxies, notification sources, bot commands,
       data, dock menu. Live values are read through the decorated method
       the manifest names (D2), when needed
