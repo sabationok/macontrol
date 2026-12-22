@@ -12,6 +12,8 @@ export function isValidSettingValue(definition: SettingDefinition, value: Settin
       return typeof value === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
     case 'select':
       if (definition.options.some((option) => optionValue(definition, option) === value)) return true;
+      // Options of a dict select are data, so a stored choice that is not in sight now (a device «не видно») stays valid.
+      if (definition.dict && typeof value === 'string') return true;
       return !!definition.custom && isCustomValue(definition.custom.variant, value);
   }
 }

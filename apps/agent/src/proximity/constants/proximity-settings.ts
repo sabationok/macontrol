@@ -33,11 +33,10 @@ export const PROXIMITY_DEVICE_DICT = 'device';
 export const NO_DEVICE_OPTION: UiOption = { value: 'null', label: 'Не вибрано' };
 
 /**
- * Пристрій вибирають зі списку того, що Mac бачить зараз, тому варіанти будуються з поточного звіту: опис — для
- * перевірки значення, вузол бере свіжі варіанти з довідника `proximity.device` (розмітка збирається раз).
+ * Опис статичний: пристрій вибирають зі списку того, що Mac бачить зараз, тому живі варіанти йдуть з довідника
+ * `proximity.device` (`dicts()`), а в описі лише запасний «Не вибрано».
  */
-export function buildProximitySettings(deviceOptions: UiOption[]): SettingDefinition[] {
-  return [
+export const PROXIMITY_SETTINGS: SettingDefinition[] = [
     {
       type: 'switch',
       key: 'enabled',
@@ -56,7 +55,7 @@ export function buildProximitySettings(deviceOptions: UiOption[]): SettingDefini
       scope: 'local',
       page: PROXIMITY_PAGE,
       default: null,
-      options: [NO_DEVICE_OPTION, ...deviceOptions],
+      options: [NO_DEVICE_OPTION],
       dict: `${PROXIMITY_MODULE}.${PROXIMITY_DEVICE_DICT}`,
     },
     {
@@ -89,5 +88,4 @@ export function buildProximitySettings(deviceOptions: UiOption[]): SettingDefini
       default: 'session',
       options: PROXIMITY_WHEN_OPTIONS,
     },
-  ];
-}
+];

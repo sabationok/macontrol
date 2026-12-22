@@ -10,7 +10,7 @@ import { ProximityLocksRepository } from '../../repositories/proximity-locks.rep
 import type { ProximityConfig, ProximityState, ProximityStats } from '../../types/proximity-state.types';
 import { isProximityReport } from './helpers/is-proximity-report';
 import { ProximitySettings, ProximityStatus } from '../../proximity.decorators';
-import { buildProximitySettings } from '../../constants/proximity-settings';
+import { PROXIMITY_SETTINGS } from '../../constants/proximity-settings';
 import type { StatusFields } from '../../../modules/types/module-manifest';
 import { readProximityConfig } from './helpers/read-proximity-config';
 
@@ -22,8 +22,7 @@ const DEVICE_NAME_KEY = 'deviceName';
  * Вибраний пристрій слабший за поріг (або зник) довше за затримку → одна команда `lock`. Наступна — лише після того,
  * як пристрій повернувся в діапазон.
  */
-// Options of «Пристрій» come from the worker's latest report, so the definitions are built on every read.
-@ProximitySettings((owner) => buildProximitySettings((owner as ProximityService).deviceOptions()))
+@ProximitySettings(PROXIMITY_SETTINGS)
 @Injectable()
 export class ProximityService {
   /** Змінилось те, що видно на сторінці: стан Bluetooth, набір пристроїв, сигнал (крок 5 dBm), блокування. */

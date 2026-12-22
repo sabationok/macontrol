@@ -16,6 +16,7 @@ import type {
   SettingValue,
   UiEvent,
   UiNode,
+  UiOption,
   UiPage,
   UiPageInfo,
   UiPageLayout,
@@ -38,7 +39,7 @@ import { contentRev, normalizePage } from './helpers/normalize-page';
 import { resolveSettingValue } from './helpers/resolve-setting-value';
 import { defaultHint } from './helpers/power-settings-block';
 import { powerSourceOf, type PowerSourceKey } from './helpers/setting-power';
-import { decodeSettingValue } from './helpers/setting-codec';
+import { decodeSettingValue, optionValue } from './helpers/setting-codec';
 import { validateModuleManifests, validateModuleSettings } from './helpers/validate-module-manifest';
 import { scopeBanners, type ScopedPageBanner } from './helpers/scope-banners';
 import { DOCK_PAGE_ID } from './constants/dock-page';
@@ -247,7 +248,7 @@ export class ModulesService implements OnApplicationBootstrap {
       get mac() {
         return bridge.state;
       },
-      ...this._pagesContext(module, true),
+      ...this._pagesContext(module),
       get power() {
         return powerSourceOf(bridge.state);
       },
@@ -268,17 +269,27 @@ export class ModulesService implements OnApplicationBootstrap {
     };
   }
 
-  private _pagesContext(module: ModuleManifest, includeLiveOptions = false): ModulePagesContext {
-    const definition = (owner: ModuleManifest, key: string): SettingDefinition => {
-      const setting = this._definition(owner, key);
-      // Варіанти живого довідника клієнт бере зі стейту.
-      return !includeLiveOptions && setting.type === 'select' && setting.dict ? { ...setting, options: [] } : setting;
-    };
+  /** A dict select writes only a static option or a value of the module's current dictionary; other settings pass. */
+  private _inDict(module: ModuleManifest, definition: SettingDefinition, value: SettingValue): boolean {
+    if (definition.type !== 'select' || !definition.dict) return true;
+    if (definition.options.some((option) => optionValue(definition, option) === value)) return true;
+    return this._dictOptions(module, definition).some((option) => optionValue(definition, option) === value);
+  }
+
+  /** Options of the module's dictionary behind a dict select (`<stateKey>.<name>`); none when it declares no such one. */
+  private _dictOptions(module: ModuleManifest, definition: SettingDefinition): UiOption[] {
+    if (definition.type !== 'select' || !definition.dict || !module.dicts) return [];
+    const prefix = `${stateKeyOf(module)}.`;
+    if (!definition.dict.startsWith(prefix)) return [];
+    return module.dicts(this.context(module.id)).options?.[definition.dict.slice(prefix.length)] ?? [];
+  }
+
+  private _pagesContext(module: ModuleManifest): ModulePagesContext {
     return {
-      settingDefinition: (key) => definition(module, key),
+      settingDefinition: (key) => this._definition(module, key),
       settingNode: (key: string, ofModule?: string): UiNode => {
         const owner = ofModule ? this._find(ofModule) : module;
-        return buildSettingNode(owner.id, definition(owner, key));
+        return buildSettingNode(owner.id, this._definition(owner, key));
       },
       liveChart: (spec) => this._liveCharts.register(stateKeyOf(module), spec),
       liveSummary: (id, compute) => this._liveCharts.registerSummary(stateKeyOf(module), id, compute),
@@ -511,7 +522,7 @@ export class ModulesService implements OnApplicationBootstrap {
     const definition = module.settings.find((item) => item.key === key);
     // Клієнт шле варіант select рядком: числа й `'null'` декодує сервер, у БД і стейт іде готове значення.
     const value = definition ? decodeSettingValue(definition, event.change.value) : null;
-    if (!definition || !isValidSettingValue(definition, value)) {
+    if (!definition || !isValidSettingValue(definition, value) || !this._inDict(module, definition, value)) {
       throw new AppException(API_ERROR_CODES.invalidCommand, `Invalid setting ${moduleId}.${key}`);
     }
     // Налаштування SwiftUI міняють лише Mac і Telegram, не Web UI — ні напряму, ні через проксі.
@@ -548,7 +559,7 @@ export class ModulesService implements OnApplicationBootstrap {
     const writes = draft.map((change) => {
       const definition = change.module === module.id && change.target === 'session' ? module.settings.find((item) => item.key === change.key) : undefined;
       const value = definition ? decodeSettingValue(definition, change.value) : null;
-      if (!definition || !isValidSettingValue(definition, value)) {
+      if (!definition || !isValidSettingValue(definition, value) || !this._inDict(module, definition, value)) {
         throw new AppException(API_ERROR_CODES.invalidCommand, `Invalid session setting ${change.module}.${change.key}`);
       }
       if (definition.scope === 'mac' && source === 'web') {
