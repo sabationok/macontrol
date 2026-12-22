@@ -35,17 +35,19 @@ A node keeps one `bind` for its value.
 - [ ] D1. Discovery service: one pass at boot, `Map<capability, Map<owner, value>>`, built on first read and at
       bootstrap at the latest; a duplicate owner or key fails the start; logs what it found. Local shim of the kit,
       proposed to `my-nestjs-kit-maintainer` once proven
-- [ ] D2. One manifest form for modules and providers (owner, 2026-12-21): the whole manifest is data in the
-      decorator (`@ModuleManifest({ id, messaging, settings, permissions, … })`, `@ConnectionProvider({ id, label,
-      types, health })`). No manifest class fields, no `declaration()`. Live functions (`status()`, `confirmation()`)
-      become decorated methods (`@Health('cloudflare.health')`); the manifest names the metadata key, and a key with no
-      method or with two fails the start. Replaces the hand-written `inject` of 18 modules
-      (`modules/modules.module.ts`); menu order stays with `ModuleOrderService`.
-      No separate manifest classes (owner, 2026-12-22): `@ModuleManifest({...})` goes on the module's own Nest
-      `@Module` class (`AwakeModule`), the decorated live methods on its existing services. What the `*MacModule`
-      classes do today besides the manifest (`onModuleInit` / `onModuleDestroy`, page builders) moves into those
-      services, and the classes are deleted. The discovery index therefore also reads module classes (kit:
-      `@my-nestjs-kit/discovery` gets a module-class scope; the shim first)
+- [ ] D2. Declarations by role, no manifest classes (owner, 2026-12-21, refined 2026-12-22). «Manifest» is a concept,
+      not a class: each part of a module declares its own role with its own decorator, and the discovery index
+      gathers them by module id. A module's manifest is a view of the index, never an object anyone writes.
+      - UI: `abstract class UiModuleView`, one provider per module (`AwakeView extends UiModuleView`) with
+        `@UiModule({ id, title, icon, parent })` for the menu entry; its methods build the module's pages, once at
+        start. The page builders and what `*MacModule` does today for pages move here.
+      - Services declare what they serve: settings, permissions, notifications, guard changes, proxies, each by its
+        own decorator on the service that owns it; live functions are decorated methods (`@Health('cloudflare.health')`),
+        a key with no method or with two fails the start. Connection providers: `@ConnectionProvider({ id, label,
+        types })` on the provider class.
+      - Controllers and action handlers declare their actions on themselves.
+      - The 18 `*MacModule` classes, `MAC_MODULES` and the hand-written inject (`modules/modules.module.ts`) are removed;
+        lifecycle code moves into the services that own it. Menu order stays with `ModuleOrderService`.
 - [ ] D3. `validateModuleManifest` also covers messaging, settings, data, proxies
 - [ ] D4. Consumers read the index: settings, guardChanges, permissions, proxies, notification sources, bot commands,
       data, dock menu. Live values are read through the decorated method
@@ -77,7 +79,7 @@ server owns logic and data. The name comes from the first version (2026-11-20). 
 Mac app as a client (page scope `mac`, `MacAppChannelService`) or the OS itself (macOS grants in the worker).
 
 - [ ] C1. `MacModule` → `ModuleManifest`, `MAC_MODULES` → `MODULE_MANIFESTS`, `mac-module.ts` → `module-manifest.ts`,
-      the 18 `*MacModule` classes are not renamed but removed (D2). Rename only. Together with D1–D3, which touch the
+      the 18 `*MacModule` classes are not renamed but removed (D2); `MacModule` → `UiModuleView` for the UI part. Together with D1–D3, which touch the
       same lines
 - [ ] C2. The rest of the server's `Mac*` names, by what the thing does: `mac-worker` → `worker`, `mac-sessions` →
       `sessions`, `mac-permissions` → `permissions`, `mac-bridge` split by meaning (worker state apart from the app's
