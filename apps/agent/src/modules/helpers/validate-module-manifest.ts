@@ -1,5 +1,5 @@
 import type { GuardCommand } from '@macontrol/contracts';
-import type { MacModule } from '../types/mac-module';
+import type { ModuleManifest } from '../types/module-manifest';
 
 /** Скільки і яких аргументів приймає примітив Guard; перевірка тут, щоб хибна декларація не дійшла до воркера. */
 const PRIMITIVE_ARGS: Record<GuardCommand['run'], (args: string[]) => boolean> = {
@@ -17,7 +17,7 @@ const PRIMITIVE_ARGS: Record<GuardCommand['run'], (args: string[]) => boolean> =
  * Перевірка задекларованих частин маніфесту на старті: помилка тут зупиняє запуск агента. Перевіряється лише те, що
  * відоме без запуску модуля (сповіщення і статистика); сторінки й налаштування з getter-ів сюди не входять.
  */
-export function validateModuleManifest(module: MacModule): void {
+export function validateModuleManifest(module: ModuleManifest): void {
   const fail = (reason: string): never => {
     throw new Error(`Маніфест модуля "${module.id}": ${reason}`);
   };

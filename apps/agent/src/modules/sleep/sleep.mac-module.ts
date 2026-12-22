@@ -10,7 +10,7 @@ import { ModuleEventsService } from '../../common/events/module-events.service';
 import type { ModuleDataSource } from '../types/module-data';
 import { SLEEP_DATA, sleepDataSource } from './constants/sleep-data';
 import { SleepTimersService } from '../../sleep-timers/sleep-timers.service';
-import type { MacModule, ModuleContext } from '../types/mac-module';
+import type { ModuleManifest, ModuleContext } from '../types/module-manifest';
 import { SLEEP_QUERY_LIMIT } from './constants/sleep-limits';
 import { SLEEP_CHANGES } from './constants/sleep-guard-changes';
 import { SLEEP_SETTINGS } from './constants/sleep-settings';
@@ -27,11 +27,11 @@ import { buildTimerPage } from './pages/timer-page';
  * вона ж закриває сесію Awake при старті таймера (і навпаки). Агент пише історію і шле сповіщення.
  */
 @Injectable()
-export class SleepMacModule implements MacModule, OnModuleInit, OnModuleDestroy {
+export class SleepMacModule implements ModuleManifest, OnModuleInit, OnModuleDestroy {
   readonly id = 'sleep';
   readonly title = 'Sleeper';
   readonly icon = { symbol: 'moon.zzz.fill', tone: 'indigo' } as const;
-  readonly permissions: MacModule['permissions'] = [];
+  readonly permissions: ModuleManifest['permissions'] = [];
   readonly settings = SLEEP_SETTINGS;
   readonly guardChanges = Object.values(SLEEP_CHANGES);
 

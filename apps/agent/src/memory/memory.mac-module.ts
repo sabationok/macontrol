@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import type { MacModule, ModuleDictionaries, StatusFields } from '../modules/types/mac-module';
+import type { ModuleManifest, ModuleDictionaries, StatusFields } from '../modules/types/module-manifest';
 import type { ModuleDataSource } from '../modules/types/module-data';
 import { MEMORY_DATA, MEMORY_MODULE } from './constants/memory';
 import { MEMORY_NOTIFICATIONS } from './constants/memory-notifications';
@@ -17,12 +17,12 @@ import { buildMemoryLayout } from './pages';
  * лише кнопка «Закрити…» власника, яку виконує воркер.
  */
 @Injectable()
-export class MemoryMacModule implements MacModule {
+export class MemoryMacModule implements ModuleManifest {
   readonly id = MEMORY_MODULE;
   readonly title = 'Ресурси';
   readonly description = 'Памʼять і процесор: тиск, своп і програми, що їдять найбільше. Попереджає в месенджери і дає закрити програму.';
   readonly icon = { symbol: 'memorychip', tone: 'yellow' } as const;
-  readonly permissions: MacModule['permissions'] = [];
+  readonly permissions: ModuleManifest['permissions'] = [];
   readonly settings = MEMORY_SETTINGS;
   readonly notifications = MEMORY_NOTIFICATIONS;
 

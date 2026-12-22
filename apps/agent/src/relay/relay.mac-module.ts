@@ -6,7 +6,7 @@ import { AGENT_CONFIG, type AgentConfig } from '../config/agent-config';
 import type { UiPage } from '@macontrol/contracts';
 import { BotCallsChartsService } from '../bot-journal';
 import { WebhookChartsService, WebhooksService } from '../webhooks';
-import type { MacModule, ModuleContext, StatusFields } from '../modules/types/mac-module';
+import type { ModuleManifest, ModuleContext, StatusFields } from '../modules/types/module-manifest';
 import { RELAY_PROXY_ID } from './constants/relay-proxy';
 import { RELAY_SETTINGS } from './constants/relay-settings';
 import { relayView } from './helpers/relay-view';
@@ -21,11 +21,11 @@ import { RelayStateService } from './state/relay-state.service';
  * id лишається `relay`, щоб збережені налаштування (`relay.enabled`) і команда /relay не змінились.
  */
 @Injectable()
-export class RelayMacModule implements MacModule {
+export class RelayMacModule implements ModuleManifest {
   readonly id = 'relay';
   readonly title = 'Webhooxy';
   readonly icon = { symbol: 'antenna.radiowaves.left.and.right', tone: 'accent' } as const;
-  readonly permissions: MacModule['permissions'] = [];
+  readonly permissions: ModuleManifest['permissions'] = [];
   /** Лишаються й тоді, коли webhooxy вимкнено в агенті (їх читає host): пункт меню тоді сірий. */
   readonly settings = RELAY_SETTINGS;
 
@@ -33,7 +33,7 @@ export class RelayMacModule implements MacModule {
     return this._config.webhooxy ? RELAY_NOTIFICATIONS : undefined;
   }
 
-  get proxies(): MacModule['proxies'] {
+  get proxies(): ModuleManifest['proxies'] {
     if (!this._config.webhooxy) return [];
     const status = () => {
       const { status, reason, viewers } = this._state.state;

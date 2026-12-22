@@ -1,5 +1,5 @@
 import { minutesUntil } from '../../helpers/minutes-until';
-import type { ModuleContext } from '../../types/mac-module';
+import type { ModuleContext } from '../../types/module-manifest';
 
 const UNIT_SECONDS = { m: 60, h: 3600, d: 86400 } as const;
 

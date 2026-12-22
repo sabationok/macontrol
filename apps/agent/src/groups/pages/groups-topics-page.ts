@@ -1,6 +1,6 @@
 import { defineProps } from '@macontrol/contracts';
 import type { UiItemEntry, UiItems, UiPage, UiSection } from '@macontrol/contracts';
-import type { ModuleContext } from '../../modules/types/mac-module';
+import type { ModuleContext } from '../../modules/types/module-manifest';
 import { GROUPS_MODULE, GROUPS_TOPICS_PAGE } from '../constants/groups-module';
 import { capabilityReason } from '../helpers/capability-reason';
 import { groupTopicStateText } from '../helpers/group-topic-rows';

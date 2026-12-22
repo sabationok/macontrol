@@ -1,7 +1,7 @@
 import type { UiPage } from '@macontrol/contracts';
 import { TELEGRAM_COMMANDS_PAGE } from '../constants/telegram-pages';
 import type { BotNamespace } from '../../bot';
-import type { ModuleContext } from '../../modules/types/mac-module';
+import type { ModuleContext } from '../../modules/types/module-manifest';
 import { telegramCommandSettingKey } from '../helpers/telegram-command-setting-key';
 
 /** Telegram → Команди: які модулі нашого бота Telegram як транспорт приймає. */

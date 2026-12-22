@@ -1,6 +1,6 @@
 import { defineProps } from '@macontrol/contracts';
 import type { UiNode, UiPage, UiSection, UiSelect } from '@macontrol/contracts';
-import type { ModuleContext } from '../../modules/types/mac-module';
+import type { ModuleContext } from '../../modules/types/module-manifest';
 import { RELAY_LIMIT_KEYS, RELAY_LIMITS_PAGE } from '../constants/relay-settings';
 import { relayLimitStateKey } from '../helpers/relay-view';
 

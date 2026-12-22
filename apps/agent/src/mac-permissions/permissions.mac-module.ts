@@ -3,20 +3,20 @@ import { ModuleRef } from '@nestjs/core';
 import type { GrantState, MacPermission, PermissionGrant, PermissionsState, SudoersState, UiPage } from '@macontrol/contracts';
 import { AGENT_CONFIG, AgentConfig } from '../config/agent-config';
 import { ModulesService } from '../modules/modules.service';
-import type { MacModule, ModuleContext } from '../modules/types/mac-module';
+import type { ModuleManifest, ModuleContext } from '../modules/types/module-manifest';
 import { PERMISSIONS_MODULE } from './constants/permissions';
 import { MacPermissionsService } from './mac-permissions.service';
 import { buildPermissionsPage, moduleGrants, permissionsView } from './pages/permissions-page';
 
 /** Модуль «Дозволи»: сторінка з системними дозволами (лише стан) і перемикачами для кожного модуля. */
 @Injectable()
-export class PermissionsMacModule implements MacModule {
+export class PermissionsMacModule implements ModuleManifest {
   readonly id = PERMISSIONS_MODULE;
   readonly title = 'Дозволи';
   readonly description = 'Що macOS дозволила серверу і що з цього лишено кожному модулю.';
   readonly icon = { symbol: 'lock.fill', tone: 'accent' } as const;
-  readonly permissions: MacModule['permissions'] = [];
-  readonly settings: MacModule['settings'] = [];
+  readonly permissions: ModuleManifest['permissions'] = [];
+  readonly settings: ModuleManifest['settings'] = [];
 
   constructor(
     @Inject(AGENT_CONFIG) private readonly _config: AgentConfig,
@@ -54,7 +54,7 @@ export class PermissionsMacModule implements MacModule {
     return { location: privacy(access?.location), bluetooth: privacy(access?.bluetooth), sleepControl: sudoers('sleepControl'), thermalRead: sudoers('thermalRead') };
   }
   /** ModulesService сам отримує цей модуль у списку, тож беремо його при потребі, а не в конструкторі. */
-  private _modules(): MacModule[] {
+  private _modules(): ModuleManifest[] {
     return this._moduleRef.get(ModulesService, { strict: false }).list();
   }
 }

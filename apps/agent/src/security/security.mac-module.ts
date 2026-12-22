@@ -4,7 +4,7 @@ import {
   type UiPage,
 } from '@macontrol/contracts';
 import { ConnectionsRegistry } from '../connections';
-import type { MacModule, ModuleDictionaries } from '../modules/types/mac-module';
+import type { ModuleManifest, ModuleDictionaries } from '../modules/types/module-manifest';
 import { SECURITY_MODULE } from './constants/security';
 import { buildChannelPages, buildSecurityPage } from './pages/security-page';
 import { SecurityLevelService } from './services/security-level.service';
@@ -12,13 +12,13 @@ import { SecurityPolicyService } from './services/security-policy.service';
 
 /** Модуль «Безпека»: що з якого каналу дозволено. Сторінка й зміни — лише на Mac. */
 @Injectable()
-export class SecurityMacModule implements MacModule {
+export class SecurityMacModule implements ModuleManifest {
   readonly id = SECURITY_MODULE;
   readonly title = 'Безпека';
   readonly description = 'Які команди дозволено з кожного каналу: Tailscale, Webhooxy, бота Telegram, LAN.';
   readonly icon = { symbol: 'lock.shield.fill', tone: 'accent' } as const;
-  readonly permissions: MacModule['permissions'] = [];
-  readonly settings: MacModule['settings'] = [];
+  readonly permissions: ModuleManifest['permissions'] = [];
+  readonly settings: ModuleManifest['settings'] = [];
 
   constructor(
     private readonly _policy: SecurityPolicyService,

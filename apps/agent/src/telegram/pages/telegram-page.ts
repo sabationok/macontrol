@@ -1,6 +1,6 @@
 import { defineProps, type UiItem, type UiPage } from '@macontrol/contracts';
 import { formatSessionStart } from '../../modules/helpers/format-session-start';
-import type { ModuleContext } from '../../modules/types/mac-module';
+import type { ModuleContext } from '../../modules/types/module-manifest';
 import { TELEGRAM_OVERVIEW_PAGE, TELEGRAM_SETTINGS_PAGE } from '../constants/telegram-pages';
 import { TELEGRAM_MENU_BUTTON_KEY } from '../constants/telegram-settings';
 import type { TelegramRunState } from '../types/telegram-run-state.types';

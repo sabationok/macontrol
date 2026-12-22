@@ -1,6 +1,6 @@
 import type { UiItems, UiPage } from '@macontrol/contracts';
 import { MEMORY_APPS_PAGE, MEMORY_MODULE, memoryDataSource } from '../constants/memory';
-import type { ModulePagesContext } from '../../modules/types/mac-module';
+import type { ModulePagesContext } from '../../modules/types/module-manifest';
 import { MEMORY_SETTING } from '../constants/memory-settings';
 import { TOP_SORTING } from './memory-page';
 

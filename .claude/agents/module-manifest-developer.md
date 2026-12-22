@@ -18,7 +18,7 @@ description: |
 
   <example>
   user: "Check that all modules are registered properly."
-  assistant: "module-manifest-developer in audit mode: provider list vs MAC_MODULES inject, bot namespaces,
+  assistant: "module-manifest-developer in audit mode: provider list vs MODULE_MANIFESTS inject, bot namespaces,
   notification sources, permissions vs Swift, setting page ids."
   </example>
 tools: Read, Edit, Write, Grep, Glob, Bash
@@ -43,9 +43,9 @@ code and this file disagree, report it in your result.
 
 | What | Where |
 |---|---|
-| Manifest type `MacModule`, `ModuleContext`, `MAC_MODULES` token | `agent/src/modules/types/mac-module.ts` |
+| Manifest type `ModuleManifest`, `ModuleContext`, `MODULE_MANIFESTS` token | `agent/src/modules/types/module-manifest.ts` |
 | Registry, tree build, scope filter, setting dispatch | `agent/src/modules/modules.service.ts` |
-| Registration (providers + `MAC_MODULES` factory inject + `@Bot` classes) | `agent/src/modules/modules.module.ts` |
+| Registration (providers + `MODULE_MANIFESTS` factory inject + `@Bot` classes) | `agent/src/modules/modules.module.ts` |
 | Start-up validation of the declared parts | `agent/src/modules/helpers/validate-module-manifest.ts` |
 | Sidebar order (stored, owner reorders in «Упорядкувати») | `agent/src/modules/services/module-order.service.ts` |
 | Wire contract: `UiShell`, `UiPageLayout`, `UiNodeRow`, `UiModuleInfo`; server-side source `UiPage`, `UiNode`, `UiScope`, `UiAction`, `MacPermission` | `contracts/src/ui.ts` |
@@ -64,7 +64,7 @@ code and this file disagree, report it in your result.
 A module lives in `agent/src/modules/<id>/`, or in its own feature folder when it has services (`telegram`, `relay`,
 `tailscale`, `proximity`, `groups`, `web-ui`, `mac-permissions`). Layout:
 
-- `<id>.mac-module.ts`: the manifest class, `@Injectable() class <Feature>MacModule implements MacModule`;
+- `<id>.mac-module.ts`: the manifest class, `@Injectable() class <Feature>ModuleManifest implements ModuleManifest`;
 - `<id>.bot.ts`: actions and screens, `@Bot(MACONTROL_BOT, { namespace: <id>, command?, description? })`;
 - `constants/<id>-settings.ts`, `constants/<id>-notifications.ts`, `constants/<id>-stats.ts`;
 - `pages/*-page.ts`: pure builders of `UiPage`;
@@ -73,9 +73,9 @@ A module lives in `agent/src/modules/<id>/`, or in its own feature folder when i
 `agent/src/groups/groups.mac-module.ts` is the most complete example of the declared form (description, `parent`,
 `notifications`, `stats`, hooks).
 
-## `MacModule`: what a module declares
+## `ModuleManifest`: what a module declares
 
-Fields (`agent/src/modules/types/mac-module.ts`):
+Fields (`agent/src/modules/types/module-manifest.ts`):
 
 1. **Identity**: `id` (stable, lowercase; it is the settings prefix, the bot namespace and the key of the
    per-module permission switches), `title`, `icon` (`{ symbol, tone }`), optional `description` (one or two
@@ -133,12 +133,12 @@ you do, the state branch belongs to the server, never to a client.
 
 ## Adding a module
 
-1. Folder and files by the layout above; the manifest class implements `MacModule`.
+1. Folder and files by the layout above; the manifest class implements `ModuleManifest`.
 2. Registration (two lists, both required, see debt below):
    - the class is a provider: in `ModulesModule.providers`, or in its feature's own Nest module that exports it and is
      imported by `ModulesModule` (`GroupsMacModule` in `GroupsModule`, `WebUiMacModule` in `WebUiModule`,
      `PermissionsMacModule` in `MacPermissionsModule`);
-   - the class is in the `inject` array of the `MAC_MODULES` factory. Its position there is the default order; the
+   - the class is in the `inject` array of the `MODULE_MANIFESTS` factory. Its position there is the default order; the
      owner's stored order (`ModuleOrderService`, setting `host.moduleOrder`) wins, new ids go after it.
 3. Actions and screens: a `@Bot(MACONTROL_BOT, { namespace: <id> })` class with `@BotAction(name)` per
    `UiAction.name` used on its pages and `@BotScreen(path)` per screen, listed in the providers next to the others
@@ -163,7 +163,7 @@ into one module.
 
 ## Known debt (state on 2026-11-27, verify before relying on it)
 
-- Registration is two parallel lists in `modules.module.ts` (providers and the `MAC_MODULES` `inject` array); a
+- Registration is two parallel lists in `modules.module.ts` (providers and the `MODULE_MANIFESTS` `inject` array); a
   module present in one and missing in the other compiles and silently does not appear.
 - Only `groups` declares `notifications` and `stats` on the manifest. Others still register by hand:
   `notifications.register(...)` in the constructors of `awake.mac-module.ts`, `mac.mac-module.ts`,
@@ -231,7 +231,7 @@ with `rejectSetting` and `_remoteAvailability` in the Agent's manifest) belong t
 moves them: the stored values move with them through a migration of the keys, every reader (`isRemoteAllowed`,
 `isRemoteChange`, the tailscale and relay listeners) switches to the new owner, and the switches stay visible in
 their new place; nothing else on the Agent's overview page is touched. The server has no manifest class yet
-(`agent/src/server-info` is services only), so it gets one (`MacModule`). The list of switches is built from the
+(`agent/src/server-info` is services only), so it gets one (`ModuleManifest`). The list of switches is built from the
 channel modules, not from a hand-kept union of names.
 
 Webhooxy is one pipe with its own protocol on top of the standard ones (owner, 2026-11-23): an envelope that
@@ -346,7 +346,7 @@ Go contract-first, then every consumer, in one change. Clients render and click;
 For each `*.mac-module.ts`:
 
 1. The class is a provider (of `ModulesModule` or of an imported feature module that exports it) and is in the
-   `MAC_MODULES` `inject` array. A class in only one of the two is a failure.
+   `MODULE_MANIFESTS` `inject` array. A class in only one of the two is a failure.
 2. If it has actions or screens: a `@Bot(MACONTROL_BOT, { namespace: <id> })` class is a provider; every
    `UiAction.name` used on its pages has a `@BotAction`.
 3. `id` is unique across modules; every page has `module: <id>` and a unique id starting with the module id.
@@ -373,7 +373,7 @@ validation, and rename with the IDE refactoring, never by search and replace.
   scope })`; setting handlers `@OnUiSetting('key')` / `@RejectUiSetting('key')`; `disabled(ctx)`, `status(ctx)` and
   `pages(ctx)` stay plain methods. Rule of choice: who needs the part without running the module. A part comes from
   one source; a resolver is allowed only at marked slots (`select` options).
-- **`Ui` naming.** `MacModule` → `UiModuleManifest`, `ModuleContext` → `UiModuleContext`, `<Feature>MacModule` /
+- **`Ui` naming.** `ModuleManifest` → `UiModuleManifest`, `ModuleContext` → `UiModuleContext`, `<Feature>ModuleManifest` /
   `*.mac-module.ts` → `<Feature>UiProvider` / `*.ui-provider.ts`, constants `<ID>_UI_SETTINGS` / `_UI_NOTIFICATIONS`
   / `_UI_STATS` (already used by `groups`). Contract types (`UiShell`, `UiPage`, …) and Nest `@Module` classes keep
   their names.
@@ -385,7 +385,7 @@ validation, and rename with the IDE refactoring, never by search and replace.
   `~/projects/mia-erp-server/packages/nest-kit/src/nodes`) as a shim `agent/src/my-nestjs-kit/nodes/` (`@my-nestjs-kit/nodes`,
   header `// TEMP my-nestjs-kit shim — target: @my-nestjs-kit/nodes`, row in `agent/src/my-nestjs-kit/README.md`, copied
   as is). Hosts `ui-modules` (key = module id), `ui-groups`, `notifications` (channel id). Replaces the
-  `MAC_MODULES` inject; order stays with `ModuleOrderService`; the registry is read lazily, never in a constructor; a
+  `MODULE_MANIFESTS` inject; order stays with `ModuleOrderService`; the registry is read lazily, never in a constructor; a
   key taken twice fails the start. The webhooks dispatcher (kit `NodesModule` + `WebhooksModule`, spec §2) would
   share the same shim. `@Bot` classes keep `BotRouterService`.
 - **Transports and proxies as nodes.** `TransportsService.register` / `registerProxy`

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { UiChart, UiNode } from '@macontrol/contracts';
 import { LiveChartsService } from '../src/modules/live-charts.service';
-import type { ModuleContext } from '../src/modules/types/mac-module';
+import type { ModuleContext } from '../src/modules/types/module-manifest';
 import { buildTrafficPage } from '../src/traffic/pages/traffic-page';
 import type { TrafficService } from '../src/traffic/services/traffic.service';
 

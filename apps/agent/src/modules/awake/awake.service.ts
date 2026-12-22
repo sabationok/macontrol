@@ -14,7 +14,7 @@ import { LOG_QUERY_LIMIT, TRACKING_HISTORY_LIMIT } from './constants/session-lim
 import { awakeStatus } from './helpers/awake-status';
 import { awakeHistoryLive } from './pages/history-page';
 import { awakeLogLive } from './pages/log-page';
-import type { ModuleContext } from '../types/mac-module';
+import type { ModuleContext } from '../types/module-manifest';
 
 /**
  * What Awake serves: its settings, system permissions, messaging, guard changes, the history and log data sources and

@@ -4,23 +4,23 @@ import type { ModuleRef } from '@nestjs/core';
 import type { ModuleNotifyEvent } from '../src/common/events/module-notify.event';
 import { TelegramNotificationsListener } from '../src/telegram/services/telegram-bot/telegram-notifications.listener';
 import { AWAKE_MESSAGING } from '../src/modules/awake/constants/awake-messaging';
-import { MAC_MODULES, type MacModule } from '../src/modules/types/mac-module';
+import { MODULE_MANIFESTS, type ModuleManifest } from '../src/modules/types/module-manifest';
 import { enabledNotificationPlaces } from '../src/telegram/notifications/helpers/enabled-notification-places';
 import { moduleNotificationSources } from '../src/telegram/notifications/helpers/module-notification-sources';
 import type { SettingsService } from '../src/settings/settings.service';
 import { TelegramNotificationsService } from '../src/telegram/notifications';
 import { manifestBotCommands } from '../src/telegram/services/telegram-bot/helpers/manifest-bot-commands';
 
-function registry(...manifests: MacModule[]): ModuleRef {
+function registry(...manifests: ModuleManifest[]): ModuleRef {
   return {
     get(token: symbol) {
-      assert.equal(token, MAC_MODULES);
+      assert.equal(token, MODULE_MANIFESTS);
       return manifests;
     },
   } as unknown as ModuleRef;
 }
 
-const awake: MacModule = {
+const awake: ModuleManifest = {
   id: 'awake',
   title: 'Awake',
   icon: { symbol: 'cup.and.saucer.fill', tone: 'orange' },

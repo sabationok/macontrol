@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { DiscoveryIndexService } from '@my-nestjs-kit/discovery';
 import type { UiDataQuery } from '@macontrol/contracts';
-import type { MacModule, ModuleContext, StatusFields } from '../types/mac-module';
+import type { ModuleManifest, ModuleContext, StatusFields } from '../types/module-manifest';
 import type { ModuleDataSource } from '../types/module-data';
 import { DATA_SOURCE, type DataSourceOptions } from './data-source.decorator';
 import { GUARD_CHANGES } from './guard-changes.decorator';
@@ -17,22 +17,22 @@ import { UI_VIEW_FIELDS, UI_VIEW_METHODS } from './ui-module-view';
 const OWNER_CAPABILITIES = [SETTINGS, PERMISSIONS, MESSAGING, NOTIFICATIONS, GUARD_CHANGES, PROXIES] as const;
 
 /**
- * The one reader of module declarations: builds, per module id, an object of the `MacModule` shape from the discovery
- * index, so the consumers of `MAC_MODULES` keep working while modules move to roles.
- * TODO(cleanup): D2 — the `MacModule` shape and this adapter go when every consumer reads the index itself.
+ * The one reader of module declarations: builds, per module id, an object of the `ModuleManifest` shape from the discovery
+ * index, so the consumers of `MODULE_MANIFESTS` keep working while modules move to roles.
+ * TODO(cleanup): D2 — the `ModuleManifest` shape and this adapter go when every consumer reads the index itself.
  */
 @Injectable()
 export class ModuleDeclarationsService {
   constructor(@Inject(DiscoveryIndexService) private readonly _index: DiscoveryIndexService) {}
 
   /** Every declared module, in the order of the index. Read it only after the declaring providers were created. */
-  modules(): MacModule[] {
+  modules(): ModuleManifest[] {
     const ids = this._index.owners(UI_MODULE);
     this._checkOwners(new Set(ids));
     return ids.map((id) => this.module(id));
   }
 
-  module(id: string): MacModule {
+  module(id: string): ModuleManifest {
     const options = this._index.get<UiModuleOptions>(UI_MODULE, id)?.value;
     if (!options) throw new Error(`Module "${id}" has no @UiModule`);
     const view = this._index.get(UI_MODULE, id)!.instance as Record<string, unknown>;
@@ -62,7 +62,7 @@ export class ModuleDeclarationsService {
     for (const name of UI_VIEW_FIELDS) {
       if (view[name] !== undefined) module[name] = view[name];
     }
-    return module as unknown as MacModule;
+    return module as unknown as ModuleManifest;
   }
 
   private _dataSources(id: string): ModuleDataSource[] {

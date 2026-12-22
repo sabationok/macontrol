@@ -54,7 +54,7 @@ import { LayoutUpdatesService } from './layout-updates.service';
 import { LiveChartsService } from './live-charts.service';
 import { MacUiListener } from './mac-ui.listener';
 import { UiController } from './ui.controller';
-import { MAC_MODULES, type MacModule } from './types/mac-module';
+import { MODULE_MANIFESTS, type ModuleManifest } from './types/module-manifest';
 import { DebugMacModule } from '../debug';
 import { GuardMacModule } from '../guard/guard.mac-module';
 
@@ -107,10 +107,10 @@ export const DECLARING_PROVIDERS = [AwakeView, AwakeService];
     MemoryBot,
     KeepersBot,
     {
-      provide: MAC_MODULES,
+      provide: MODULE_MANIFESTS,
       // Declared modules first (the discovery index, read once the declaring providers exist), then the hand-listed ones.
       // GroupsMacModule і бот /groups живуть у GroupsModule (імпорт вище): тут лише місце модуля в списку.
-      useFactory: (declared: ModuleDeclarationsService, ...rest: unknown[]): MacModule[] => [...declared.modules(), ...(rest.slice(DECLARING_PROVIDERS.length) as MacModule[])],
+      useFactory: (declared: ModuleDeclarationsService, ...rest: unknown[]): ModuleManifest[] => [...declared.modules(), ...(rest.slice(DECLARING_PROVIDERS.length) as ModuleManifest[])],
       inject: [ModuleDeclarationsService, ...DECLARING_PROVIDERS, ...HAND_LISTED_MODULES],
     },
   ],

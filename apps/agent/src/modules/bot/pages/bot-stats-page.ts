@@ -4,7 +4,7 @@ import type { BotCallsChartsService } from '../../../bot-journal';
 import { statSeriesTones } from '../../../stats';
 import { buildStatsPage } from '../../helpers/build-stats-page';
 import type { AgentProxy } from '../../../transports';
-import type { ModuleContext } from '../../types/mac-module';
+import type { ModuleContext } from '../../types/module-manifest';
 import type { ModuleSource } from '../../types/module-source';
 import { BOT_SOURCE_LABEL } from '../constants/bot-source-labels';
 import { BOT_STATS_PAGE, BOT_STATS_TOP_MODULES } from '../constants/bot-stats-page';

@@ -1,7 +1,7 @@
 import { showUnless, showWhen } from '@macontrol/contracts';
 import type { UiButtons, UiNode } from '@macontrol/contracts';
 import { sessionRunButtons, sessionStartButtons } from '../../helpers/session-card';
-import type { ModuleContext } from '../../types/mac-module';
+import type { ModuleContext } from '../../types/module-manifest';
 
 /** Сесія Awake йде / ні: за цією гілкою AppState перемикаються рядок стану і кнопки меню. */
 const SESSION = 'awake.session';

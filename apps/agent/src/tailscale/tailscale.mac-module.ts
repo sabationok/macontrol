@@ -3,7 +3,7 @@ import type { TailscaleState } from '@macontrol/contracts';
 import { Injectable } from '@nestjs/common';
 import { TAILSCALE_LABEL } from '../connections';
 import { isRemoteAllowed } from '../modules/bot/constants/remote-access';
-import type { MacModule, ModuleContext, StatusFields } from '../modules/types/mac-module';
+import type { ModuleManifest, ModuleContext, StatusFields } from '../modules/types/module-manifest';
 import { TAILSCALE_MODULE, TAILSCALE_SETTINGS } from './constants/tailscale-settings';
 import { tailscaleView } from './pages/tailscale-page';
 import { TailscaleService } from './services/tailscale';
@@ -11,16 +11,16 @@ import { buildTailscaleLayout } from './pages';
 
 /** Tailscale у MaControl: своя вкладка з перемикачем модуля і станом tailnet; вибір шляху — на Огляді Агента. */
 @Injectable()
-export class TailscaleMacModule implements MacModule {
+export class TailscaleMacModule implements ModuleManifest {
   readonly id = TAILSCALE_MODULE;
   readonly title = TAILSCALE_LABEL;
   readonly icon = { symbol: 'point.3.connected.trianglepath.dotted', tone: 'accent' } as const;
-  readonly permissions: MacModule['permissions'] = [];
+  readonly permissions: ModuleManifest['permissions'] = [];
   readonly settings = TAILSCALE_SETTINGS;
 
   readonly notifications = TAILSCALE_NOTIFICATIONS;
 
-  readonly proxies: MacModule['proxies'] = [{
+  readonly proxies: ModuleManifest['proxies'] = [{
     protocol: 'http',
     provider: 'tailscale',
     via: 'web',

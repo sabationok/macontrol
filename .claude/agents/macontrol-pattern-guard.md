@@ -46,7 +46,7 @@ changed file in full.
    `YYYY-MM-DD-NNN-<name>.migration.ts` and are registered in its `index.ts`; a new file missing there is a finding.
 3. **Reference module.** `agent/src/groups/` (`dto/`, `query/`, `entities/`, `repositories/`) is the model of named
    DTO / query classes and timestamp state columns; compare new modules with it.
-4. **Module manifest** (`*.mac-module.ts`, `MAC_MODULES`) is out of scope: module-manifest-developer.
+4. **Module manifest** (`*.mac-module.ts`, `MODULE_MANIFESTS`) is out of scope: module-manifest-developer.
 5. **Who owns what** (`CLAUDE.md`): the server owns logic, sessions, data and permissions; a handler that trusts a
    client's state or lets a non-Mac source run a `scope: mac` action is a high finding.
 6. **No "relay" name** in our code except at webhooxy's wire boundary.

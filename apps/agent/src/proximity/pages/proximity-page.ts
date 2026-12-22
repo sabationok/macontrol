@@ -1,6 +1,6 @@
 import { defineProps } from '@macontrol/contracts';
 import type { StatePath, UiItem, UiNode, UiNotice, UiPage, UiRow, UiSelect } from '@macontrol/contracts';
-import type { ModulePagesContext } from '../../modules/types/mac-module';
+import type { ModulePagesContext } from '../../modules/types/module-manifest';
 import { onceNotice } from '../../notices';
 import { PROXIMITY_MODULE, PROXIMITY_PAGE } from '../constants/proximity-settings';
 

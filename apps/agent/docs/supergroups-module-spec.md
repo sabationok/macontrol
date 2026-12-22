@@ -340,7 +340,7 @@ DTO / query класи (без inline-типів): `CreateGroupChatDto`, `Update
 | `agent/src/telegram/telegram.module.ts` | провайдер адаптера груп |
 | нове `agent/src/groups/` | `groups.module.ts`, `groups.ui-provider.ts` (маніфест), `groups.bot.ts`, `entities/`, `dto/`, `query/`, `repositories/`, `services/`, `constants/groups-settings.ts`, `constants/groups-notifications.ts`, `constants/groups-stats.ts`, `pages/` |
 | нове `agent/src/telegram/groups/` | `TelegramGroupProvider` |
-| `agent/src/modules/modules.module.ts` | реєстрація модуля (поки `MAC_MODULES` — у обох списках) |
+| `agent/src/modules/modules.module.ts` | реєстрація модуля (поки `MODULE_MANIFESTS` — у обох списках) |
 | `agent/src/database/migrations/index.ts` + новий файл міграції | дві таблиці |
 | `contracts/` | нічого (вузли й налаштування існуючі) |
 | Swift, `Resources/awake` | нічого в першій ітерації; лише якщо власник вибере шлях (б) у §6.2 |

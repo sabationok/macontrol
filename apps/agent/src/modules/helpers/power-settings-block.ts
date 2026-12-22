@@ -1,7 +1,7 @@
 import { customDurationLabel } from './custom-duration';
 import { defineProps, showWhen } from '@macontrol/contracts';
 import type { SettingDefinition, SettingValue, UiNode, UiSection, UiTabs } from '@macontrol/contracts';
-import type { ModuleContext } from '../types/mac-module';
+import type { ModuleContext } from '../types/module-manifest';
 import { buildSettingNode } from './build-setting-node';
 import type { PowerSourceKey } from './setting-power';
 import { encodeOptionValue, optionValue } from './setting-codec';

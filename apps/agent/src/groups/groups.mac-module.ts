@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { GroupProviderManifest, SettingDefinition, SettingValue, UiPage } from '@macontrol/contracts';
 import type { Observable } from 'rxjs';
-import type { MacModule, ModuleContext, StatusFields } from '../modules/types/mac-module';
+import type { ModuleManifest, ModuleContext, StatusFields } from '../modules/types/module-manifest';
 import { StatsService } from '../stats';
 import { TELEGRAM_MANAGER_SECTION, TELEGRAM_PAGE } from '../telegram/constants/telegram-pages';
 import { TelegramNotificationsService } from '../telegram/notifications';
@@ -28,7 +28,7 @@ import type { GroupsPageView } from './types/groups-page-view.types';
  * Що вміє конектор, сторінки читають з його маніфесту (`GroupsService.supports`) і нічого не питають у нього по ходу.
  */
 @Injectable()
-export class GroupsMacModule implements MacModule {
+export class GroupsMacModule implements ModuleManifest {
   readonly id = GROUPS_MODULE;
   readonly title = 'Групи';
   readonly navigation = false;
@@ -36,7 +36,7 @@ export class GroupsMacModule implements MacModule {
   readonly description = 'Сповіщення агента MaControl по топіках групи, в яку ви дозволили публікацію. Зараз — Telegram.';
   readonly icon = { symbol: 'person.3.fill', tone: 'accent' } as const;
   // Mac модулю нічого не дає.
-  readonly permissions: MacModule['permissions'] = [];
+  readonly permissions: ModuleManifest['permissions'] = [];
   readonly notifications = GROUPS_UI_NOTIFICATIONS;
   readonly stats = GROUPS_UI_STATS;
 

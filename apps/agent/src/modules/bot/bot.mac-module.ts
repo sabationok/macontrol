@@ -11,7 +11,7 @@ import { TransportsService } from '../../transports';
 import { MACONTROL_BOT } from '../constants/macontrol-bot';
 import type { ModuleDataSource } from '../types/module-data';
 import { BOT_DATA, botDataSource } from './constants/bot-data';
-import type { MacModule, ModuleContext, StatusFields } from '../types/mac-module';
+import type { ModuleManifest, ModuleContext, StatusFields } from '../types/module-manifest';
 import { AGENT_ENABLED_SETTING } from './constants/agent-enabled';
 import { BOT_NOTIFICATIONS } from './constants/bot-notifications';
 import { REMOTE_ACCESS_SETTINGS, remotePathOf, type RemotePath } from './constants/remote-access';
@@ -25,12 +25,12 @@ import { buildBotStatsPage } from './pages/bot-stats-page';
  * перемикачі самих шляхів — у модулях tailscale і relay, команди Telegram — у модулі Telegram. Сповіщення Агента реєструє в Telegram.
  */
 @Injectable()
-export class BotMacModule implements MacModule, OnModuleInit, OnModuleDestroy {
+export class BotMacModule implements ModuleManifest, OnModuleInit, OnModuleDestroy {
   private _subscription: Subscription | null = null;
   readonly id = 'bot';
   readonly title = 'Агент';
   readonly icon = { symbol: 'cpu.fill', tone: 'accent' } as const;
-  readonly permissions: MacModule['permissions'] = [];
+  readonly permissions: ModuleManifest['permissions'] = [];
   readonly settings: SettingDefinition[] = [AGENT_ENABLED_SETTING, ...REMOTE_ACCESS_SETTINGS];
 
   readonly notifications = BOT_NOTIFICATIONS;

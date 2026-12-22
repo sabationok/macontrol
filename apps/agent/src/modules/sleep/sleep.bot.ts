@@ -5,7 +5,7 @@ import { escapeHtml } from '../../common/escape-html';
 import { formatHhmm } from '../../common/format-hhmm';
 import { SleepTimersService } from '../../sleep-timers/sleep-timers.service';
 import { MACONTROL_BOT } from '../constants/macontrol-bot';
-import type { ModuleContext } from '../types/mac-module';
+import type { ModuleContext } from '../types/module-manifest';
 import type { ModuleSource } from '../types/module-source';
 import { SLEEP_BOT_HISTORY_LIMIT } from './constants/sleep-limits';
 import { parseMinutes } from './helpers/parse-minutes';

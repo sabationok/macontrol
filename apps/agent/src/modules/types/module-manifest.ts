@@ -80,7 +80,7 @@ export interface ModuleDictionaries {
 /**
  * Плагін MaControl: сторінки, налаштування і стан. Дії та екрани бота — окремий клас `@Bot(MACONTROL_BOT, { namespace: id })`.
  */
-export interface MacModule {
+export interface ModuleManifest {
   id: string;
   title: string;
   icon: { symbol: string; tone: import('@macontrol/contracts').UiTone };
@@ -94,7 +94,7 @@ export interface MacModule {
   /** Внутрішній модуль, чиї сторінки належать іншому розділу навігації. */
   navigation?: false;
   /** Додаткові розділи навігації цього модуля. */
-  navigationSections?: { id: string; title: string; icon: MacModule['icon'] }[];
+  navigationSections?: { id: string; title: string; icon: ModuleManifest['icon'] }[];
   /** Одне-два речення для користувача: що робить модуль. Поки що лише в маніфесті, в UI не йде. */
   description?: string;
   /** Системні дозволи Mac, які модуль просить. Mac показує їх окремо по модулях і дає лише дозволені. */
@@ -128,7 +128,7 @@ export interface MacModule {
   live?(ctx: ModuleContext): Record<string, unknown>;
   /**
    * Джерела даних за запитом (графіки, списки, журнали): вузол сторінки несе `data: { source: '<m>.<name>', query }`, клієнт
-   * просить значення сам. Лише декларація; `DataRegistryService` збирає їх з `MAC_MODULES`. Змінились дані —
+   * просить значення сам. Лише декларація; `DataRegistryService` збирає їх з `MODULE_MANIFESTS`. Змінились дані —
    * модуль публікує `DataStaleEvent` (`ModuleEventsService`), нікого не викликаючи напряму.
    */
   data?: ModuleDataSource[];
@@ -173,5 +173,5 @@ export interface MacModule {
   onSettingChanged?(key: string, value: SettingValue, ctx: ModuleContext): void | Promise<void>;
 }
 
-/** Список модулів: { provide: MAC_MODULES, useFactory: (...m) => m, inject: [AwakeMacModule, …] } у ModulesModule. */
-export const MAC_MODULES = Symbol('MAC_MODULES');
+/** Список модулів: { provide: MODULE_MANIFESTS, useFactory: (...m) => m, inject: [AwakeMacModule, …] } у ModulesModule. */
+export const MODULE_MANIFESTS = Symbol('MODULE_MANIFESTS');

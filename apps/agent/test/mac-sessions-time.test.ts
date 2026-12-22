@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { API_ERROR_CODES, AppException } from '../src/common/app-exception';
 import { AwakeBot } from '../src/modules/awake/awake.bot';
 import { SleepBot } from '../src/modules/sleep/sleep.bot';
-import type { ModuleContext } from '../src/modules/types/mac-module';
+import type { ModuleContext } from '../src/modules/types/module-manifest';
 import { MacSessionsService } from '../src/mac-sessions/mac-sessions.service';
 import type { AwakeSession, SleeperSession } from '../src/mac-sessions/types/mac-session.types';
 

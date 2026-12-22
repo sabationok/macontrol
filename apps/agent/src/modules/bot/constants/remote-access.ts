@@ -1,7 +1,7 @@
 import { type SettingDefinition } from '@macontrol/contracts';
 import { TAILSCALE_LABEL, WEBHOOXY_LABEL } from '../../../connections';
 import { AGENT_MODULE } from './agent-enabled';
-import type { ModuleContext } from '../../types/mac-module';
+import type { ModuleContext } from '../../types/module-manifest';
 
 /**
  * Шляхи до Web UI поза домашньою Wi-Fi. Три рівні:

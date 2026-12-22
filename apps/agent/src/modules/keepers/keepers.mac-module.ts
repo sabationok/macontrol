@@ -9,7 +9,7 @@ import type { KeepersPolicyDto } from './dto/keepers-policy.dto';
 import type { KeeperRuleValue } from './types/keeper-rule.types';
 import { KEEPERS_DATA, keepersDataSource, type KeepersDataName } from './constants/keepers-data';
 import type { ModuleDataSource } from '../types/module-data';
-import type { MacModule, ModuleContext, StatusFields } from '../types/mac-module';
+import type { ModuleManifest, ModuleContext, StatusFields } from '../types/module-manifest';
 import { KEEPERS_MODULE } from './constants/keepers';
 import { KEEPERS_NOTIFICATIONS } from './constants/keepers-notifications';
 import { KEEPERS_MAX_HOLD_KEY, KEEPERS_NEW_ASSERTION_KEY, KEEPERS_NEW_REQUEST_KEY, KEEPERS_SETTINGS } from './constants/keepers-settings';
@@ -30,14 +30,14 @@ import { buildKeepersLayout } from './pages';
  * не робить: «Заборонити» — лише рішення MaControl.
  */
 @Injectable()
-export class KeepersMacModule implements MacModule, OnModuleInit, OnModuleDestroy {
+export class KeepersMacModule implements ModuleManifest, OnModuleInit, OnModuleDestroy {
   private readonly _subscription = new Subscription();
   readonly id = KEEPERS_MODULE;
   readonly title = 'Keepers';
   readonly description = 'Хто тримає Mac без сну: сесії MaControl і сторонні програми. Запити програм через MaControl і правила, на кого зважати.';
   readonly icon = { symbol: 'hand.raised.fill', tone: 'orange' } as const;
   // `pmset -g assertions` читається без прав.
-  readonly permissions: MacModule['permissions'] = [];
+  readonly permissions: ModuleManifest['permissions'] = [];
   readonly settings = KEEPERS_SETTINGS;
   readonly notifications = KEEPERS_NOTIFICATIONS;
 

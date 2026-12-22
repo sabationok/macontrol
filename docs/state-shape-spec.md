@@ -150,7 +150,7 @@
    `apps/agent/src/database/migrations`, читачі й записувачі `ModulesService` та їхні виклики (Telegram, бот, знімок
    для guard `mac-sessions/helpers/build-worker-sessions.ts`, `session-ending`).
 3. **Збирач стейту**: `app-state/services/app-state.service.ts` (гілки за модулями, `sessions.active`, `mac.*`,
-   `permissions.system.<grant>`), `MacModule.getSession()` у `modules/types/mac-module.ts`, `modules.service.ts`
+   `permissions.system.<grant>`), `ModuleManifest.getSession()` у `modules/types/module-manifest.ts`, `modules.service.ts`
    (`liveState`, `dictsState`, `sessionSettingsState`, `settingsSnapshot` → по модулях), `app-state/constants/
    state-branch-scopes.ts` і `stateBranchScope` (fail-closed `mac`), `modules/live-charts.service.ts` (`<m>.charts`),
    `debug/helpers/strip-debug-branch.ts` (`debug.*`), `diff-state` без обходу ключів з крапкою.

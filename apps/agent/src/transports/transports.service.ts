@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
-import { MAC_MODULES, type MacModule } from '../modules/types/mac-module';
+import { MODULE_MANIFESTS, type ModuleManifest } from '../modules/types/module-manifest';
 import { NodesRegistry } from '@my-nestjs-kit/nodes';
 import { proxyId, type AgentProxy } from './types/agent-proxy.types';
 import type { AgentTransport } from './types/agent-transport.types';
@@ -24,7 +24,7 @@ export class TransportsService {
   }
 
   proxies(): AgentProxy[] {
-    return this._moduleRef.get<readonly MacModule[]>(MAC_MODULES, { strict: false })
+    return this._moduleRef.get<readonly ModuleManifest[]>(MODULE_MANIFESTS, { strict: false })
       .flatMap((module) => module.proxies ?? [])
       .map((proxy) => ({ ...proxy, id: proxyId(proxy.protocol, proxy.provider) }));
   }

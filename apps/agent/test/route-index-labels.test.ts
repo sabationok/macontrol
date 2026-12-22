@@ -18,7 +18,7 @@ import { SleepMacModule } from '../src/modules/sleep/sleep.mac-module';
 import { BotMacModule } from '../src/modules/bot/bot.mac-module';
 import { LiveChartsService } from '../src/modules/live-charts.service';
 import { ModulesService } from '../src/modules/modules.service';
-import { MAC_MODULES, type MacModule } from '../src/modules/types/mac-module';
+import { MODULE_MANIFESTS, type ModuleManifest } from '../src/modules/types/module-manifest';
 import { ProximityMacModule } from '../src/proximity/proximity.mac-module';
 import { RelayMacModule } from '../src/relay/relay.mac-module';
 import { SecurityMacModule } from '../src/security/security.mac-module';
@@ -61,11 +61,11 @@ function routeRegistry() {
   };
   let registry: ModulesService;
   const moduleRef = {
-    get: ((token: unknown) => token === MAC_MODULES ? registry.list() : registry) as ModuleRef['get'],
+    get: ((token: unknown) => token === MODULE_MANIFESTS ? registry.list() : registry) as ModuleRef['get'],
   };
 
   // Run the real page builders with empty stores. No application lifecycle hooks or external services.
-  const fixtures = new Map<Function, MacModule>([
+  const fixtures = new Map<Function, ModuleManifest>([
     [SleepMacModule, stub(SleepMacModule, { findMany: emptyList })],
     [BotMacModule, stub(BotMacModule, config, router, undefined, botCharts, { list: emptyList, proxies: emptyList })],
     [GroupsMacModule, stub(
@@ -103,7 +103,7 @@ function routeRegistry() {
     stub(AwakeView, { chartPoints: emptyList }, undefined),
     stub(AwakeService, { changed$: NEVER, findMany: emptyList }, { changed$: NEVER, findMany: emptyList }, undefined),
   );
-  const modules = [...declared, ...HAND_LISTED_MODULES.map((Provider) => fixtures.get(Provider) ?? new (Provider as new () => MacModule)())];
+  const modules = [...declared, ...HAND_LISTED_MODULES.map((Provider) => fixtures.get(Provider) ?? new (Provider as new () => ModuleManifest)())];
   registry = stub(ModulesService, modules, config, undefined, undefined, { get: () => undefined }, undefined, undefined, new LiveChartsService(), undefined, {
     ensure: () => {},
     sort: (items) => items,

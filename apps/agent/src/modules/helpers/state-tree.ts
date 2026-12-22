@@ -1,5 +1,5 @@
 import type { ModuleSessionView } from '../types/module-sessions-port';
-import type { MacModule } from '../types/mac-module';
+import type { ModuleManifest } from '../types/module-manifest';
 import type { SessionStateOf } from '@macontrol/contracts';
 
 /** Дерево стейту: крапка в назві — вкладеність (spec «Правила», п. 3). */
@@ -44,7 +44,7 @@ export function setTreePath(tree: StateTree, path: string, value: unknown): void
 }
 
 /** Гілка модуля в AppState: `stateKey`, інакше `id`. */
-export function stateKeyOf(module: Pick<MacModule, 'id' | 'stateKey'>): string {
+export function stateKeyOf(module: Pick<ModuleManifest, 'id' | 'stateKey'>): string {
   return module.stateKey ?? module.id;
 }
 

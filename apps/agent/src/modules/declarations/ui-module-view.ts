@@ -1,11 +1,11 @@
 import type { Observable } from 'rxjs';
 import type { SessionStateOf, SettingValue, UiNode, UiPage, UiPropsBind } from '@macontrol/contracts';
-import type { ModuleContext, ModuleDictionaries, ModulePagesContext } from '../types/mac-module';
+import type { ModuleContext, ModuleDictionaries, ModulePagesContext } from '../types/module-manifest';
 import type { UiModuleStats } from '../types/ui-module-stats';
 
 /**
  * The UI part of a module: its methods build the module's pages, live values and dictionaries. One provider per module,
- * decorated with `@UiModule`. Same signatures the `MacModule` page builders have.
+ * decorated with `@UiModule`. Same signatures the `ModuleManifest` page builders have.
  */
 export abstract class UiModuleView {
   stats?: UiModuleStats;

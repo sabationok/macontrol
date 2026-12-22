@@ -6,7 +6,7 @@ import { UiModuleView } from '../declarations';
 import { sessionCardLive, sessionPlan } from '../helpers/session-card';
 import { appSessionState, serverSessionState } from '../helpers/state-tree';
 import { ModulesService } from '../modules.service';
-import type { ModuleContext } from '../types/mac-module';
+import type { ModuleContext } from '../types/module-manifest';
 import { AWAKE_ID, AwakeUiModule } from './awake.decorators';
 import { awakeDockMenu } from './helpers/awake-dock-menu';
 import { PowerSwitchTracker, powerNowLive } from './helpers/power-now';

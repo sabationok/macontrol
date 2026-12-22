@@ -1,7 +1,7 @@
 import { defineProps, showWhen } from '@macontrol/contracts';
 import type { UiPage, UiProgress } from '@macontrol/contracts';
 import { buildPowerSettingsBlock } from '../../helpers/power-settings-block';
-import type { ModuleContext } from '../../types/mac-module';
+import type { ModuleContext } from '../../types/module-manifest';
 import { AWAKE_POWER_KEYS, AWAKE_SETTINGS_PAGE, POWER_NOW_TEXT } from '../constants/awake-pages';
 
 /**

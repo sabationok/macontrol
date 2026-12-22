@@ -4,7 +4,7 @@ import type { UiNode, UiNotice, UiPage } from '@macontrol/contracts';
 import { planTabsNode } from '../../helpers/plan-tabs-node';
 import { sessionSettingsSection } from '../../helpers/power-settings-block';
 import { type SessionCard, sessionButtons, sessionTimeRows, sessionTimerNodes } from '../../helpers/session-card';
-import type { ModuleContext } from '../../types/mac-module';
+import type { ModuleContext } from '../../types/module-manifest';
 import { SLEEP_POWER_KEYS } from '../constants/sleep-pages';
 import { SLEEP_TIMER_OPTIONS } from '../constants/sleep-timer-options';
 import { stateSection } from '../../helpers/state-section';

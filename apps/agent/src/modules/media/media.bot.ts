@@ -1,7 +1,7 @@
 import type { MacState } from '@macontrol/contracts';
 import { Bot, BotAction, BotCtx, BotParams, BotScreen, BotSource, type BotMenu, type BotParamValue } from '../../bot';
 import { MACONTROL_BOT } from '../constants/macontrol-bot';
-import type { ModuleContext } from '../types/mac-module';
+import type { ModuleContext } from '../types/module-manifest';
 import type { ModuleSource } from '../types/module-source';
 import { parsePercent } from './helpers/parse-percent';
 

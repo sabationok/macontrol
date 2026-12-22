@@ -2,7 +2,7 @@ import { HttpStatus } from '@nestjs/common';
 import { Bot, BotAction, BotCtx, BotParams, type BotParamValue } from '../../bot';
 import { API_ERROR_CODES, AppException } from '../../common/app-exception';
 import { MACONTROL_BOT } from '../constants/macontrol-bot';
-import type { ModuleContext } from '../types/mac-module';
+import type { ModuleContext } from '../types/module-manifest';
 import { KEEPERS_MODULE } from './constants/keepers';
 import { KEEPER_RULE_VALUES } from './constants/keepers-settings';
 import { keepersPolicy } from './helpers/keepers-policy';

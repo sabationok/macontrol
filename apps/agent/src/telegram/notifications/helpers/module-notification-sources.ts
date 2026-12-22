@@ -1,10 +1,10 @@
 import type { ModuleRef } from '@nestjs/core';
-import { MAC_MODULES, type MacModule } from '../../../modules/types/mac-module';
+import { MODULE_MANIFESTS, type ModuleManifest } from '../../../modules/types/module-manifest';
 import type { TelegramNotificationSource } from '../types/telegram-notification.types';
 
 /** Read lazily: the registry itself contains manifests backed by the serving modules. */
 export function moduleNotificationSources(moduleRef: ModuleRef): TelegramNotificationSource[] {
-  return moduleRef.get<readonly MacModule[]>(MAC_MODULES, { strict: false }).flatMap((module) => {
+  return moduleRef.get<readonly ModuleManifest[]>(MODULE_MANIFESTS, { strict: false }).flatMap((module) => {
     const legacy = [module.notifications ?? []].flat();
     const { events = [], topic } = module.messaging ?? {};
     const hasTopicEvents = events.some((event) => event.places.includes('topic'));

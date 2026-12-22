@@ -5,7 +5,7 @@ import { assertTabsPlacement } from '../src/modules/helpers/assert-tabs-placemen
 import { buildSessionPage } from '../src/modules/awake/pages/session-page';
 import { buildTimerPage } from '../src/modules/sleep/pages/timer-page';
 import { normalizePage } from '../src/modules/helpers/normalize-page';
-import type { ModuleContext } from '../src/modules/types/mac-module';
+import type { ModuleContext } from '../src/modules/types/module-manifest';
 
 const text: UiNode = { id: 'row', type: 'text', text: 'Row' };
 const tabs = (...children: UiNode[]): UiNode => ({ id: 'switch', type: 'tabs', tabs: [{ id: 'one', label: 'One', children }] });

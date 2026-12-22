@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { SettingValue } from '@macontrol/contracts';
-import type { MacModule, ModuleContext } from '../types/mac-module';
+import type { ModuleManifest, ModuleContext } from '../types/module-manifest';
 import { MAC_NOTIFICATIONS } from './constants/mac-notifications';
 import { macLive } from './helpers/mac-live';
 import { macStatus } from './helpers/mac-status';
@@ -12,13 +12,13 @@ import { buildMacLayout } from './pages';
  * Його сторінка в системній групі меню. Awake не володіє станом, лише читає його (ctx.mac) для своєї сесії.
  */
 @Injectable()
-export class MacStateMacModule implements MacModule {
+export class MacStateMacModule implements ModuleManifest {
   readonly id = 'system';
   /** Гілка стейту — `mac` (спільний предмет); БД і дії лишаються за `system`. */
   readonly stateKey = 'mac';
   readonly title = 'Стан Mac';
   readonly icon = { symbol: 'waveform.path.ecg', tone: 'green' } as const;
-  readonly permissions: MacModule['permissions'] = ['thermalRead'];
+  readonly permissions: ModuleManifest['permissions'] = ['thermalRead'];
   readonly settings = MAC_SETTINGS;
 
   readonly notifications = MAC_NOTIFICATIONS;

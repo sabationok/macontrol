@@ -73,7 +73,7 @@ export const MEMORY_STAT_KINDS = {
   [MEMORY_ROW_STAT_NS]: 'gauge',
 } as const;
 
-/** Джерела даних модуля (`MacModule.data`): сторінки просять їх за запитом, у стейті цих чисел немає. */
+/** Джерела даних модуля (`ModuleManifest.data`): сторінки просять їх за запитом, у стейті цих чисел немає. */
 export const MEMORY_DATA = { overview: 'overview', app: 'app', group: 'group', events: 'events' } as const;
 export type MemoryDataName = (typeof MEMORY_DATA)[keyof typeof MEMORY_DATA];
 /** Id джерела для `UiDataSpec.source` і `DataStaleEvent`: `memory.overview`. */

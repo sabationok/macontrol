@@ -1,7 +1,7 @@
 import { AWAKE_PAGE } from '../constants/awake-pages';
 import { showUnless, showWhen } from '@macontrol/contracts';
 import type { UiButton, UiNode, UiPage, UiRow } from '@macontrol/contracts';
-import type { ModuleContext } from '../../types/mac-module';
+import type { ModuleContext } from '../../types/module-manifest';
 import { DURATION_OPTIONS } from '../constants/awake-settings';
 import { planTabsNode } from '../../helpers/plan-tabs-node';
 import { sessionSettingsSection } from '../../helpers/power-settings-block';

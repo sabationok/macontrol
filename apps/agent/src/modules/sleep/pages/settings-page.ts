@@ -1,6 +1,6 @@
 import type { UiPage } from '@macontrol/contracts';
 import { buildPowerSettingsBlock } from '../../helpers/power-settings-block';
-import type { ModuleContext } from '../../types/mac-module';
+import type { ModuleContext } from '../../types/module-manifest';
 import { SLEEP_POWER_KEYS, SLEEP_SETTINGS_PAGE } from '../constants/sleep-pages';
 
 /**

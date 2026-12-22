@@ -45,7 +45,7 @@ import { DOCK_PAGE_ID } from './constants/dock-page';
 import { MACONTROL_BOT } from './constants/macontrol-bot';
 import { AGENT_ENABLED_KEY, AGENT_MODULE } from './bot/constants/agent-enabled';
 import { LiveChartsService } from './live-charts.service';
-import { MAC_MODULES, type MacModule, type ModuleContext, type ModulePagesContext, type ModulesStatus, type StatusFields } from './types/mac-module';
+import { MODULE_MANIFESTS, type ModuleManifest, type ModuleContext, type ModulePagesContext, type ModulesStatus, type StatusFields } from './types/module-manifest';
 import { MODULE_SESSIONS, type ModuleSessionView, type ModuleSessionsPort } from './types/module-sessions-port';
 import type { ModuleSource } from './types/module-source';
 import { ModuleOrderService } from './services/module-order.service';
@@ -92,7 +92,7 @@ export class ModulesService implements OnApplicationBootstrap {
   readonly layoutChanged$ = new Subject<void>();
   /** Перевизначення сесії змінилось: лише стейт (`sessionSettings*`), сторінки не перебудовуються. */
   readonly overrideChanged$ = new Subject<void>();
-  private readonly _byId: Map<string, MacModule>;
+  private readonly _byId: Map<string, ModuleManifest>;
   /** Сторінка → модуль з останнього збирання індексу: `buildPage` будує спершу його. */
   private readonly _pageOwner = new Map<string, string>();
   /**
@@ -104,7 +104,7 @@ export class ModulesService implements OnApplicationBootstrap {
   private readonly _layouts = new Map<string, UiPageLayout | null>();
 
   constructor(
-    @Inject(MAC_MODULES) modules: MacModule[],
+    @Inject(MODULE_MANIFESTS) modules: ModuleManifest[],
     @Inject(AGENT_CONFIG) private readonly _config: AgentConfig,
     private readonly _moduleRef: ModuleRef,
     private readonly _bridge: MacBridgeService,
@@ -131,7 +131,7 @@ export class ModulesService implements OnApplicationBootstrap {
     return this._pageBanners;
   }
 
-  /** Власні джерела живих значень усіх модулів (`MacModule.liveChanged$`): AppState перезбирається. */
+  /** Власні джерела живих значень усіх модулів (`ModuleManifest.liveChanged$`): AppState перезбирається. */
   get liveChanged$(): Observable<void> {
     return merge(...[...this._byId.values()].flatMap((module) => (module.liveChanged$ ? [module.liveChanged$] : [])));
   }
@@ -156,7 +156,7 @@ export class ModulesService implements OnApplicationBootstrap {
    * налаштувань сесії. `options`, `actions` —
    * лише в увімкнених модулів.
    */
-  moduleBranch(module: MacModule): ModuleBranch {
+  moduleBranch(module: ModuleManifest): ModuleBranch {
     const ctx = this.context(module.id);
     const branch: ModuleBranch = { settings: this._settingsTree(module, (definition, power) => this._readSetting(module, definition, power), (definition) => !isDraftKey(definition.key)) };
     const sessions = module.getSession !== undefined;
@@ -194,7 +194,7 @@ export class ModulesService implements OnApplicationBootstrap {
   }
 
   /** Дерево значень налаштувань: ключ-шлях → вкладеність, `power: 'both'` → `{ ac, battery }`. */
-  private _settingsTree(module: MacModule, read: (definition: SettingDefinition, power: PowerVariant) => SettingValue, include: (definition: SettingDefinition) => boolean): StateTree {
+  private _settingsTree(module: ModuleManifest, read: (definition: SettingDefinition, power: PowerVariant) => SettingValue, include: (definition: SettingDefinition) => boolean): StateTree {
     const tree: StateTree = {};
     for (const definition of module.settings) {
       if (!include(definition)) continue;
@@ -209,7 +209,7 @@ export class ModulesService implements OnApplicationBootstrap {
    * значення сесії відрізняється від нього. Тривалість (вибір із «Свій…» у хвилинах) підпису не має: вона вже в рядку
    * сесії, а не в налаштуванні для окремого джерела.
    */
-  private _settingsHints(module: MacModule): StateTree {
+  private _settingsHints(module: ModuleManifest): StateTree {
     const hints: StateTree = {};
     const current = powerSourceOf(this._bridge.state);
     for (const definition of module.settings) {
@@ -222,7 +222,7 @@ export class ModulesService implements OnApplicationBootstrap {
   }
 
   /** Модулі в порядку меню (ModuleOrderService): від нього — порядок сторінок і модулів в індексі роутів. */
-  list(): MacModule[] {
+  list(): ModuleManifest[] {
     return this._order.sort([...this._byId.values()]);
   }
 
@@ -266,8 +266,8 @@ export class ModulesService implements OnApplicationBootstrap {
     };
   }
 
-  private _pagesContext(module: MacModule, includeLiveOptions = false): ModulePagesContext {
-    const definition = (owner: MacModule, key: string): SettingDefinition => {
+  private _pagesContext(module: ModuleManifest, includeLiveOptions = false): ModulePagesContext {
+    const definition = (owner: ModuleManifest, key: string): SettingDefinition => {
       const setting = this._definition(owner, key);
       // Варіанти живого довідника клієнт бере зі стейту.
       return !includeLiveOptions && setting.type === 'select' && setting.dict ? { ...setting, options: [] } : setting;
@@ -457,7 +457,7 @@ export class ModulesService implements OnApplicationBootstrap {
     }
   }
 
-  private _botModule(namespace: string): MacModule {
+  private _botModule(namespace: string): ModuleManifest {
     const contextModule = this.botNamespaces().find((bot) => bot.namespace === namespace)?.contextModule;
     return this._find(contextModule ?? namespace);
   }
@@ -542,7 +542,7 @@ export class ModulesService implements OnApplicationBootstrap {
    * все (модуль дії, `target: 'session'`, значення за визначенням, Mac-only), потім пишемо в сесію; щось не так —
    * дія не йде, нічого не записано.
    */
-  private _applySessionDraft(module: MacModule, draft: UiSettingChange[], source: ModuleSource): void {
+  private _applySessionDraft(module: ModuleManifest, draft: UiSettingChange[], source: ModuleSource): void {
     const writes = draft.map((change) => {
       const definition = change.module === module.id && change.target === 'session' ? module.settings.find((item) => item.key === change.key) : undefined;
       const value = definition ? decodeSettingValue(definition, change.value) : null;
@@ -597,14 +597,14 @@ export class ModulesService implements OnApplicationBootstrap {
     return port;
   }
 
-  private _find(moduleId: string): MacModule {
+  private _find(moduleId: string): ModuleManifest {
     const module = this._byId.get(moduleId);
     if (!module) throw new AppException(API_ERROR_CODES.invalidCommand, `Unknown module ${moduleId}`);
     return module;
   }
 
   /** Визначення за ключем-шляхом. */
-  private _definition(module: MacModule, key: string): SettingDefinition {
+  private _definition(module: ModuleManifest, key: string): SettingDefinition {
     const definition = module.settings.find((item) => item.key === key);
     if (!definition) throw new Error(`Unknown setting ${module.id}.${key}`);
     return definition;
@@ -614,7 +614,7 @@ export class ModulesService implements OnApplicationBootstrap {
    * Збережене значення або default. Значення від акумулятора, якого ще не задали, — те, що від мережі: до розділення
    * за живленням одне значення діяло на обидва.
    */
-  private _readSetting(module: MacModule, definition: SettingDefinition, power: PowerVariant): SettingValue {
+  private _readSetting(module: ModuleManifest, definition: SettingDefinition, power: PowerVariant): SettingValue {
     const stored = this._settings.get(module.id, settingDbKey(definition, power));
     if (power === 'battery' && definition.power === 'both') {
       return stored !== undefined && isValidSettingValue(definition, stored) ? stored : this._readSetting(module, definition, 'ac');

@@ -1,7 +1,7 @@
 import { showUnless, showWhen } from '@macontrol/contracts';
 import type { UiItems, UiNode, UiPage, UiSorting } from '@macontrol/contracts';
 import { MEMORY_MODULE, MEMORY_PAGE, MEMORY_RESOURCE_KINDS } from '../constants/memory';
-import type { ModulePagesContext } from '../../modules/types/mac-module';
+import type { ModulePagesContext } from '../../modules/types/module-manifest';
 import { MEMORY_SETTING } from '../constants/memory-settings';
 import { memoryResourceExpand, memoryResourceRow, overview } from './memory-resource-nodes';
 

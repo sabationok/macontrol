@@ -8,7 +8,7 @@ import { ModuleEventsService } from '../common/events/module-events.service';
 import type { ModuleDataSource } from '../modules/types/module-data';
 import { DEBUG_DATA, debugDataSource, type DebugDataName } from './constants/debug-data';
 import { menuItem } from '../modules/helpers/menu-item';
-import type { MacModule } from '../modules/types/mac-module';
+import type { ModuleManifest } from '../modules/types/module-manifest';
 import { DEBUG_AUDIENCES_EVERY_MS, DEBUG_MODULE } from './constants/debug';
 import { stripDebugState } from './helpers/strip-debug-branch';
 import { buildDebugPages } from './pages/debug-pages';
@@ -25,13 +25,13 @@ const ARROW = { in: '→', out: '←' } as const;
  * меню; стан запису — у `debug.live` і `debug.view.session`, записи і стейт аудиторій — джерела `debug.records.*` і `debug.audiences.*`.
  */
 @Injectable()
-export class DebugMacModule implements MacModule, OnModuleInit, OnModuleDestroy {
+export class DebugMacModule implements ModuleManifest, OnModuleInit, OnModuleDestroy {
   readonly id = DEBUG_MODULE;
   readonly title = 'Debug';
   readonly description = 'Що сервер отримав і надіслав кожному клієнту, стейт і сторінки, як їх бачить клієнт.';
   readonly icon = { symbol: 'ladybug', tone: 'orange' } as const;
-  readonly permissions: MacModule['permissions'] = [];
-  readonly settings: MacModule['settings'] = [];
+  readonly permissions: ModuleManifest['permissions'] = [];
+  readonly settings: ModuleManifest['settings'] = [];
   private readonly _audiencesChanged$ = new Subject<void>();
   private _audiences: Partial<Record<UiScope, unknown>> = {};
   private _audiencesTimer?: NodeJS.Timeout;

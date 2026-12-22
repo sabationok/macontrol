@@ -1,5 +1,5 @@
 import type { UiPage } from '@macontrol/contracts';
-import type { ModulePagesContext } from '../../modules/types/mac-module';
+import type { ModulePagesContext } from '../../modules/types/module-manifest';
 import { MEMORY_MODULE, MEMORY_SETTINGS_PAGE } from '../constants/memory';
 import { MEMORY_SETTING } from '../constants/memory-settings';
 

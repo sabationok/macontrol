@@ -6,7 +6,7 @@ import { ModuleEventsService } from '../src/common/events/module-events.service'
 import { DataController } from '../src/modules/data.controller';
 import { DataRegistryService } from '../src/modules/data-registry.service';
 import { DataWatchService } from '../src/modules/data-watch.service';
-import type { ModuleContext } from '../src/modules/types/mac-module';
+import type { ModuleContext } from '../src/modules/types/module-manifest';
 import type { SettingsService } from '../src/settings/settings.service';
 import { MB } from '../src/traffic/constants/traffic';
 import type { NetworksService } from '../src/traffic/services/networks.service';

@@ -1,7 +1,7 @@
 import type { UiChartPoint, UiPage, UiTone } from '@macontrol/contracts';
 import { buildStatsPage, type StatsPageChart } from '../../modules/helpers/build-stats-page';
 import type { StatsPeriodWindow } from '../../stats';
-import type { ModuleContext } from '../../modules/types/mac-module';
+import type { ModuleContext } from '../../modules/types/module-manifest';
 import { RELAY_METRICS } from '../constants/relay-metrics';
 import { RELAY_TRACKING_PAGE } from '../constants/relay-settings';
 

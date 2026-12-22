@@ -10,7 +10,7 @@ import { SecurityLevelService } from '../security';
 import { OwnerProofService } from '../owner-proof';
 import { map, merge } from 'rxjs';
 import { jwtRowState, passwordRowState } from './helpers/secret-row';
-import type { MacModule, ModuleContext } from '../modules/types/mac-module';
+import type { ModuleManifest, ModuleContext } from '../modules/types/module-manifest';
 import { readWebInfo } from '../server-info/helpers/read-web-info';
 import { DashboardPasswordService, EntryLoginSettingsService, WebSessionsService } from '../web-auth';
 import { WebStoreService } from '../web-store';
@@ -18,7 +18,7 @@ import { WebUiAddressesService } from './services/web-ui-addresses.service';
 import { WEB_UI_ICON, WEB_UI_MODULE } from './constants/web-ui';
 import { devicesView } from './helpers/devices-view';
 import { deviceDicts, deviceViews } from './helpers/device-page';
-import type { ModuleDictionaries } from '../modules/types/mac-module';
+import type { ModuleDictionaries } from '../modules/types/module-manifest';
 import { LinkedProfilesService } from '../devices/services/linked-profiles.service';
 import type { PairingAdapter } from '../devices/types/pairing-adapter.types';
 import { webUiDockMenu } from './helpers/web-ui-dock-menu';
@@ -35,13 +35,13 @@ import type { WebUiSnapshot, WebUiSessionRow } from './types/web-ui-snapshot.typ
  * Нових даних не заводить: читає сервіси, які ними вже володіють.
  */
 @Injectable()
-export class WebUiMacModule implements MacModule {
+export class WebUiMacModule implements ModuleManifest {
   readonly id = WEB_UI_MODULE;
   readonly title = 'Web UI';
   readonly description = 'Вебінтерфейс MaControl: де він відкривається, хто увійшов і які пристрої сполучені.';
   readonly icon = WEB_UI_ICON;
-  readonly permissions: MacModule['permissions'] = [];
-  readonly settings: MacModule['settings'] = [];
+  readonly permissions: ModuleManifest['permissions'] = [];
+  readonly settings: ModuleManifest['settings'] = [];
 
   readonly notifications = WEB_AUTH_NOTIFICATIONS;
 

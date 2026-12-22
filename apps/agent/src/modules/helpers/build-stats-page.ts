@@ -1,7 +1,7 @@
 import { defineProps } from '@macontrol/contracts';
 import type { StatePath, UiChart, UiChartPoint, UiIcon, UiNode, UiPage, UiRow, UiTone } from '@macontrol/contracts';
 import { STATS_PAGE_PERIODS, STATS_PERIOD_DEFAULT, statsPeriodWindow, type StatsPagePeriod, type StatsPeriodWindow } from '../../stats';
-import type { ModuleContext } from '../types/mac-module';
+import type { ModuleContext } from '../types/module-manifest';
 import { formatDuration } from './format-duration';
 
 /** Графік сторінки статистики: опис вузла і точки для вікна періоду вкладки. */

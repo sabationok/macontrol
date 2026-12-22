@@ -1,6 +1,6 @@
 import type { UiChartPoint, UiPage, UiTone } from '@macontrol/contracts';
 import { buildStatsPage } from '../../modules/helpers/build-stats-page';
-import type { ModuleContext } from '../../modules/types/mac-module';
+import type { ModuleContext } from '../../modules/types/module-manifest';
 import type { StatsPeriodWindow } from '../../stats';
 import { TELEGRAM_COMMANDS_METRIC, TELEGRAM_METRICS, TELEGRAM_STATS_PAGE } from '../constants/telegram-metrics';
 

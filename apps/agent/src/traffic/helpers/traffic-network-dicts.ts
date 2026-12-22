@@ -1,4 +1,4 @@
-import type { ModuleDictionaries } from '../../modules/types/mac-module';
+import type { ModuleDictionaries } from '../../modules/types/module-manifest';
 import type { UiMenuItem } from '@macontrol/contracts';
 import { menuItem } from '../../modules/helpers/menu-item';
 import { TRAFFIC_MODULE } from '../constants/traffic';

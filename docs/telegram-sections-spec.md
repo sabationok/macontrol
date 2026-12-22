@@ -36,7 +36,7 @@ The sidebar entry is Telegram, with two sections. The separate «Групи» it
 
 ## Module manifest: neutral, per place
 
-The field `notifications?: TelegramNotificationSource` (`apps/agent/src/modules/types/mac-module.ts`) becomes a neutral
+The field `notifications?: TelegramNotificationSource` (`apps/agent/src/modules/types/module-manifest.ts`) becomes a neutral
 `messaging` part. Telegram (and later Discord) builds its pages from it. No module knows a messenger.
 
 ```ts

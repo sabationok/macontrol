@@ -1,7 +1,7 @@
 import type { ProximityState } from '@macontrol/contracts';
 import { Injectable } from '@nestjs/common';
 import type { SettingDefinition } from '@macontrol/contracts';
-import type { MacModule, ModuleDictionaries, ModuleContext, StatusFields } from '../modules/types/mac-module';
+import type { ModuleManifest, ModuleDictionaries, ModuleContext, StatusFields } from '../modules/types/module-manifest';
 import { NO_DEVICE_OPTION, PROXIMITY_DEVICE_DICT, PROXIMITY_MODULE, buildProximitySettings } from './constants/proximity-settings';
 import { proximityView } from './helpers/proximity-view';
 import { ProximityService } from './services/proximity';
@@ -9,11 +9,11 @@ import { buildProximityLayout } from './pages';
 
 /** Модуль «Поруч»: блокує екран, коли вибраний iPhone чи Apple Watch відходить від Mac. Сканує Bluetooth воркер на запит сервера. */
 @Injectable()
-export class ProximityMacModule implements MacModule {
+export class ProximityMacModule implements ModuleManifest {
   readonly id = PROXIMITY_MODULE;
   readonly title = 'Поруч';
   readonly icon = { symbol: 'iphone.radiowaves.left.and.right', tone: 'indigo' } as const;
-  readonly permissions: MacModule['permissions'] = [];
+  readonly permissions: ModuleManifest['permissions'] = [];
 
   constructor(private readonly _proximity: ProximityService) {}
 

@@ -11,7 +11,7 @@ import { BotCallsChartsService } from '../bot-journal';
 import { counterChartPoints, StatsService, sumChartPoints, type StatsPeriodWindow } from '../stats';
 import { TELEGRAM_COMMANDS_METRIC, TELEGRAM_EVENTS_STAT_NS } from './constants/telegram-metrics';
 import { MACONTROL_BOT } from '../modules/constants/macontrol-bot';
-import type { MacModule, ModuleContext } from '../modules/types/mac-module';
+import type { ModuleManifest, ModuleContext } from '../modules/types/module-manifest';
 import { TELEGRAM_SETTINGS } from './constants/telegram-settings';
 import { telegramCommandSettings } from './helpers/telegram-command-settings';
 import { TelegramNotificationsService } from './notifications';
@@ -26,7 +26,7 @@ import { TelegramStateService } from './state/telegram-state.service';
  * і центр сповіщень (Сповіщення — реєстр джерел). Дочірні вкладки: Команди, Сповіщення, Статистика.
  */
 @Injectable()
-export class TelegramMacModule implements MacModule {
+export class TelegramMacModule implements ModuleManifest {
   readonly id = 'telegram';
   readonly title = 'Telegram';
   readonly icon = { symbol: 'paperplane.fill', tone: 'accent' } as const;
@@ -35,7 +35,7 @@ export class TelegramMacModule implements MacModule {
     { id: TELEGRAM_MANAGER_SECTION, title: 'Менеджер', icon: { symbol: 'person.3.fill', tone: 'accent' } as const },
   ];
   // Лише доставляє сповіщення; температуру читає модуль «Стан Mac».
-  readonly permissions: MacModule['permissions'] = [];
+  readonly permissions: ModuleManifest['permissions'] = [];
 
   constructor(
     private readonly _router: BotRouterService,

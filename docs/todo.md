@@ -85,7 +85,7 @@ Owner, 2026-12-21: «Що таке MacModule? Яке відношення сер
 server owns logic and data. The name comes from the first version (2026-11-20). «Mac» stays only where the thing is the
 Mac app as a client (page scope `mac`, `MacAppChannelService`) or the OS itself (macOS grants in the worker).
 
-- [ ] C1. `MacModule` → `ModuleManifest`, `MAC_MODULES` → `MODULE_MANIFESTS`, `mac-module.ts` → `module-manifest.ts`,
+- [x] C1. `MacModule` → `ModuleManifest`, `MAC_MODULES` → `MODULE_MANIFESTS`, `mac-module.ts` → `module-manifest.ts`,
       the 18 `*MacModule` classes are not renamed but removed (D2); `MacModule` → `UiModuleView` for the UI part. Together with D1–D3, which touch the
       same lines
 - [ ] C2. The rest of the server's `Mac*` names, by what the thing does: `mac-worker` → `worker`, `mac-sessions` →

@@ -6,7 +6,7 @@ import { buildMacLayout } from '../src/modules/mac/pages';
 import { buildMemoryLayout } from '../src/memory/pages';
 import { buildProximityLayout } from '../src/proximity/pages';
 import { buildTailscaleLayout } from '../src/tailscale/pages';
-import type { ModulePagesContext } from '../src/modules/types/mac-module';
+import type { ModulePagesContext } from '../src/modules/types/module-manifest';
 
 const text: UiNode = { id: 'setting', type: 'text', text: 'Setting' };
 const ctx = {

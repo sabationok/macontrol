@@ -1,7 +1,7 @@
 import { Bot, BotAction, BotCtx, BotParams, BotScreen, BotSource, type BotMenu, type BotParamValue } from '../bot';
 import { MACONTROL_BOT } from '../modules/constants/macontrol-bot';
 import { ModulesService } from '../modules/modules.service';
-import type { ModuleContext } from '../modules/types/mac-module';
+import type { ModuleContext } from '../modules/types/module-manifest';
 import type { ModuleSource } from '../modules/types/module-source';
 import { SESSION_ENDING_LEAD_KEYS, SESSION_ENDING_LEAD_OPTIONS } from '../session-ending/constants/session-ending';
 

@@ -1,6 +1,6 @@
 import type { SleepTimerRecord, UiPage } from '@macontrol/contracts';
 import { buildStatsPage } from '../../helpers/build-stats-page';
-import type { ModuleContext } from '../../types/mac-module';
+import type { ModuleContext } from '../../types/module-manifest';
 import { SLEEP_TRACKING_PAGE } from '../constants/sleep-pages';
 import { SLEEP_OUTCOME, sleepTimerOutcome } from '../helpers/sleep-timer-outcome';
 import { sleepTimerPoints } from '../helpers/sleep-timer-points';

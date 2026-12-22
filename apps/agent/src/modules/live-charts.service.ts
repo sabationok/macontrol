@@ -8,7 +8,7 @@ import { setTreePath, type StateTree } from './helpers/state-tree';
 /** Як часто перераховувати точки графіків: поточний бакет росте, решта вікна стоїть. */
 const LIVE_CHARTS_TICK_MS = 60_000;
 
-/** Шлях точок графіка в AppState: `<модуль>.charts.<ключ>` (`moduleId` — гілка модуля, `MacModule.stateKey ?? id`). */
+/** Шлях точок графіка в AppState: `<модуль>.charts.<ключ>` (`moduleId` — гілка модуля, `ModuleManifest.stateKey ?? id`). */
 export function chartStatePath(moduleId: string, key: string): string {
   return `${moduleId}.charts.${key}`;
 }

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { SettingValue, UiPage } from '@macontrol/contracts';
 import { merge, type Observable } from 'rxjs';
-import type { MacModule, ModuleDictionaries, ModuleContext, StatusFields } from '../modules/types/mac-module';
+import type { ModuleManifest, ModuleDictionaries, ModuleContext, StatusFields } from '../modules/types/module-manifest';
 import type { ModuleDataSource } from '../modules/types/module-data';
 import { SettingsService } from '../settings/settings.service';
 import { settingNumber } from '../modules/helpers/setting-codec';
@@ -37,12 +37,12 @@ import type { TrafficNetwork } from './types/traffic-report.types';
  * інтернет). Байти програм і «дорога мережа» приходять від воркера; сервер рахує, зберігає і показує.
  */
 @Injectable()
-export class TrafficMacModule implements MacModule {
+export class TrafficMacModule implements ModuleManifest {
   readonly id = TRAFFIC_MODULE;
   readonly title = 'Трафік';
   readonly description = 'Скільки інтернету з’їли програми, по годинах, і ліміти на дорогих мережах (хотспот, мобільний інтернет).';
   readonly icon = { symbol: 'arrow.up.arrow.down', tone: 'green' } as const;
-  readonly permissions: MacModule['permissions'] = [];
+  readonly permissions: ModuleManifest['permissions'] = [];
   readonly settings = TRAFFIC_SETTINGS;
 
   constructor(

@@ -1,6 +1,6 @@
 import type { ModuleRef } from '@nestjs/core';
 import type { BotNamespace } from '../../../../bot';
-import { MAC_MODULES, type MacModule } from '../../../../modules/types/mac-module';
+import { MODULE_MANIFESTS, type ModuleManifest } from '../../../../modules/types/module-manifest';
 import type { MessagingPlace } from '../../../../modules/types/module-messaging';
 
 /** Bind manifest commands to the existing namespace screens. Legacy namespaces keep their decorator commands. */
@@ -11,7 +11,7 @@ interface ManifestBotCommand {
 }
 
 export function manifestBotCommands(moduleRef: ModuleRef, namespaces: BotNamespace[]): ManifestBotCommand[] {
-  const modules = moduleRef.get<readonly MacModule[]>(MAC_MODULES, { strict: false });
+  const modules = moduleRef.get<readonly ModuleManifest[]>(MODULE_MANIFESTS, { strict: false });
   return namespaces.flatMap<ManifestBotCommand>((namespace) => {
     const moduleId = namespace.namespace;
     const commands = modules.find((module) => module.id === moduleId)?.messaging?.commands;

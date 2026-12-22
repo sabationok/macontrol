@@ -1,6 +1,6 @@
 import type { UiNode, UiPage } from '@macontrol/contracts';
 import { MEMORY_MODULE, MEMORY_PAGE, memoryResourcePage, type MemoryResourceKind } from '../constants/memory';
-import type { ModulePagesContext } from '../../modules/types/mac-module';
+import type { ModulePagesContext } from '../../modules/types/module-manifest';
 import { MEMORY_RESOURCE, memoryResourceChart, memoryResourceRow, overview } from './memory-resource-nodes';
 import { memoryTopSections } from './memory-page';
 import { showUnless } from '@macontrol/contracts';

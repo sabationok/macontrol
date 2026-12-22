@@ -1,6 +1,6 @@
 import type { UiNode, UiPage } from '@macontrol/contracts';
 import { drillListNode } from '../../modules/helpers/drill-list-node';
-import type { ModulePagesContext } from '../../modules/types/mac-module';
+import type { ModulePagesContext } from '../../modules/types/module-manifest';
 import type { MessagingPlace } from '../../modules/types/module-messaging';
 import { TELEGRAM_NOTIFICATIONS_PAGE, TELEGRAM_TOPIC_NOTIFICATIONS_PAGE } from '../constants/telegram-pages';
 import type { TelegramNotificationSource } from '../notifications';

@@ -1,6 +1,6 @@
 import type { MacState } from '@macontrol/contracts';
 import { formatHhmm } from '../../../common/format-hhmm';
-import type { StatusFields } from '../../types/mac-module';
+import type { StatusFields } from '../../types/module-manifest';
 
 /** /status → `awake`: лише поки йде сесія. Стан Mac пише системний модуль. */
 export function awakeStatus(mac: MacState | null): StatusFields | null {

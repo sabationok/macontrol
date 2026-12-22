@@ -2,7 +2,7 @@ import { Bot, BotAction, BotCtx, BotParams, BotScreen, BotSource, type BotMenu, 
 import { ExtendSessionDto } from '../../mac-sessions/dto/extend-session.dto';
 import { escapeHtml } from '../../common/escape-html';
 import { MACONTROL_BOT } from '../constants/macontrol-bot';
-import type { ModuleContext } from '../types/mac-module';
+import type { ModuleContext } from '../types/module-manifest';
 import type { ModuleSource } from '../types/module-source';
 import { DURATION_PATTERN } from './constants/duration-pattern';
 import { awakeStatus } from './helpers/awake-status';

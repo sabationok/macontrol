@@ -1,11 +1,11 @@
 import { createCapabilityDecorator } from '@my-nestjs-kit/discovery';
-import type { MacModule } from '../types/mac-module';
+import type { ModuleManifest } from '../types/module-manifest';
 
 /** Menu entry and identity of a module: what the UI reader needs to list it. */
 export interface UiModuleOptions {
   id: string;
   title: string;
-  icon: MacModule['icon'];
+  icon: ModuleManifest['icon'];
   /** AppState branch when it differs from `id` (module `system` → branch `mac`). */
   stateKey?: string;
   /** Parent module under which the pages stand in the menu. */
@@ -13,7 +13,7 @@ export interface UiModuleOptions {
   /** One or two sentences for the user: what the module does. */
   description?: string;
   navigation?: false;
-  navigationSections?: MacModule['navigationSections'];
+  navigationSections?: ModuleManifest['navigationSections'];
 }
 
 export const UI_MODULE = 'ui.module';
