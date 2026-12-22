@@ -33,6 +33,20 @@ holders» anywhere below Keepers.
   Holds with the lid closed too. Cost: guard engine rework (shared keys, counted down), Awake moves onto it, more
   risk in the part that must never leave the Mac without sleep.
 
+**Owner, 2026-12-22 21:46: each holder on its own, and it holds with the lid closed.** A power assertion is what any
+app can take by itself, so it gives the owner nothing; MaControl's value is keeping a closed lid awake. So:
+
+- macOS has one global `disablesleep` flag and counts nothing, so the count lives in `mc-guard`: the change
+  `sleep.disabled` gets a set of holders, each its own lease with its own `until`. The flag goes up with the first
+  holder and down only when the last one leaves or expires. An Awake session is just one more holder.
+- Each holder is seen apart (who, why, until) on the «Програми» page and in `macontrol stop`, which drops all.
+- The same guards as Awake apply to every holder: battery threshold, heat, the owner's «Заснути зараз». Whether a
+  service may hold a closed lid on battery is a Keepers setting per app, default «лише на зарядці».
+- Cost: guard engine (shared key with holders, counted down, cache of holders across restarts), Awake moves onto it,
+  Keepers applies a lease on allow and releases it on end / expiry / revoke. Worker rebuild. The risky part is the
+  guard that must never leave the Mac without sleep: tests for «last holder gone → flag down», expiry with the
+  server dead, `macontrol stop`.
+
 ## 2. Service key
 
 - A key per caller: `mcs_<id>.<secret>`; stored sha256 + first 8 chars, `name`, `scopes`, `createdAt`,
@@ -65,9 +79,9 @@ A service holds the Mac by a heartbeat, so the route is idempotent by holder ins
 - `holder`: `[a-z0-9_:-]{1,64}`, no dots, chosen by the caller (`deploy-hub:<host id>`). The app is the key's name.
 - Auth: `Authorization: Bearer mcs_<id>.<secret>`, scope `keepers`. 401 bad key, 403 no scope, 400 bad body,
   503 the worker is unreachable. Responses use the agent's usual envelope `{ data, statusCode, message }`.
-- The owner's own actions win: «Заснути зараз», the Sleeper rules (§ 3), a closed lid on battery.
+- The owner's own actions win: «Заснути зараз», the Sleeper rules (§ 3); a closed lid on battery holds only if the app's setting allows it (default: on the charger only).
 - Expiry: a hold not renewed by `until` ends; the Deploy Hub runner renews every 60 s with `ttlSeconds` 180.
-- Status: not built. Waits on the owner's choice A / B in § 1.
+- Status: not built. Mechanism decided (§ 1, holders in the guard); waits for the owner's go to start.
 
 ## Not in this piece
 

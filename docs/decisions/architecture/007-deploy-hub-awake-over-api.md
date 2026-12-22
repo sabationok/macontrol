@@ -31,3 +31,8 @@ none recorded
 
 - 2026-12-22: recorded.
 - 2026-12-22: through Keepers, not a new Awake route (owner).
+
+## Update 2026-12-22 21:46 (owner)
+
+A hold keeps the Mac awake with the lid closed, each holder on its own: holders are counted in `mc-guard` over the one
+`disablesleep` flag (spec `docs/service-keys-spec.md` § 1). Power assertions are rejected: any app can take one itself.
