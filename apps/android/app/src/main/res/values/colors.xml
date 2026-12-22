@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Palette of docs/mockups/android-shell.html (dark). -->
+    <color name="bg">#0A0A0A</color>
+    <color name="card">#161616</color>
+    <color name="line">#262626</color>
+    <color name="text">#F2F2F2</color>
+    <color name="muted">#8A8A8A</color>
+    <color name="ok">#3ECF72</color>
+    <color name="ok_dark">#1F7A4A</color>
+    <color name="button">#2A2A2A</color>
+    <color name="button_primary">#8A5A2A</color>
+    <color name="mark_grey">#1F1F1F</color>
+    <color name="mark_grey_text">#666666</color>
+    <color name="splash_center">#1D2A22</color>
+    <color name="splash_edge">#0B0B0B</color>
+</resources>

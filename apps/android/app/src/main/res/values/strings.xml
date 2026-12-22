@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- app_name comes from the build type (resValue). -->
+    <string name="brand">MaControl</string>
+
+    <string name="type_lan">Wi-Fi</string>
+    <string name="type_private">Tailscale</string>
+    <string name="type_tunnel">тунель</string>
+    <string name="type_local">локально</string>
+    <string name="list_and">і</string>
+
+    <string name="connect_hint">Відкрий на Маку сторінку «Пристрої» і скопіюй посилання</string>
+    <string name="connect_paste">Вставити посилання</string>
+    <string name="connect_type">Ввести адресу</string>
+    <string name="connect_type_title">Адреса Мака</string>
+    <string name="connect_type_hint">192.168.1.20:3000</string>
+    <string name="connect_ok">Підключити</string>
+    <string name="connect_cancel">Скасувати</string>
+    <string name="connect_bad_link">Це не схоже на посилання</string>
+    <string name="connect_bad_address">Адреса не підходить</string>
+    <string name="connect_clipboard_empty">У буфері нічого немає</string>
+    <string name="profile_sub">%1$s · %2$s</string>
+    <string name="forget_title">Забути «%1$s»?</string>
+    <string name="forget_ok">Забути</string>
+
+    <string name="splash_connecting">Підключаюсь до %1$s · %2$s</string>
+
+    <string name="offline_title">Мак не відповідає</string>
+    <string name="offline_tried">Пробував %1$s</string>
+    <string name="offline_next">Наступна спроба через %1$d с</string>
+    <string name="offline_retry">Спробувати зараз</string>
+    <string name="offline_other">Інше підключення</string>
+
+    <string name="webview_old">Старий WebView: частина можливостей аппки недоступна. Онови Android System WebView.</string>
+    <string name="webview_missing">WebView недоступний</string>
+</resources>
