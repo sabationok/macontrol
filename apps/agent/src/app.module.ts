@@ -2,6 +2,7 @@ import { ModuleEventsModule } from './common/events/module-events.module';
 import { Module } from '@nestjs/common';
 import { APP_FILTER } from '@nestjs/core';
 import { DebugModule } from './debug';
+import { DiscoveryModule } from '@my-nestjs-kit/discovery';
 import { NodesModule } from '@my-nestjs-kit/nodes';
 import { AuthModule } from './auth/auth.module';
 import { GlobalExceptionFilter } from './common/global-exception.filter';
@@ -43,6 +44,7 @@ import { WebStoreModule } from './web-store';
 
 @Module({
   imports: [
+    DiscoveryModule,
     NodesModule.forRoot(),
     ModuleEventsModule,
     ConfigModule,

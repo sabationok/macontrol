@@ -18,6 +18,9 @@
     ],
     "baseUrl": ".",
     "paths": {
+      "@my-nestjs-kit/discovery": [
+        "src/my-nestjs-kit/discovery"
+      ],
       "@my-nestjs-kit/nodes": [
         "src/my-nestjs-kit/nodes"
       ]
