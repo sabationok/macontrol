@@ -216,6 +216,13 @@ running server writes.
 - Wi-Fi name and «Поруч» work without the app once the grants are given: the dialogs show «MaControl Helper» and
   appear only after «Надати…» on the page «Дозволи» in the Mac app.
 
+## Decisions log
+
+Decisions live in `docs/decisions/`, one file each (global skill `decisions-log`; commands
+`node ~/.claude/skills/decisions-log/scripts/decisions.ts <cmd>`). A new owner decision goes there in the same task;
+`docs/todo.md` keeps only the build steps and points at the decision. `review` at the end of a work area lifts the
+pending ones into skills.
+
 ## Context notes
 
 Decisions and background recorded in earlier sessions. Read the note before working on its area.

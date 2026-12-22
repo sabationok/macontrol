@@ -1,0 +1,132 @@
+{
+  "decisions": [
+    {
+      "id": 1,
+      "title": "Button without a handler answers 404 and only warns at start",
+      "status": "active",
+      "category": "sdui",
+      "tags": [
+        "actions",
+        "errors"
+      ],
+      "modules": [
+        "server"
+      ],
+      "date": "2026-12-22",
+      "relates": [],
+      "code": "not-built",
+      "skill": "pending",
+      "file": "sdui/001-button-without-handler-404.md"
+    },
+    {
+      "id": 2,
+      "title": "Bot markup stays its own class, a catch-up agent keeps it level with pages",
+      "status": "active",
+      "category": "bot",
+      "tags": [
+        "bot-markup",
+        "catch-up"
+      ],
+      "modules": [
+        "telegram",
+        "modules"
+      ],
+      "date": "2026-12-22",
+      "relates": [],
+      "code": "partial",
+      "skill": "pending",
+      "file": "bot/002-bot-markup-own-class.md"
+    },
+    {
+      "id": 3,
+      "title": "One list of bot commands for menu, handlers, /start and settings",
+      "status": "active",
+      "category": "bot",
+      "tags": [
+        "commands",
+        "navigation",
+        "settings"
+      ],
+      "modules": [
+        "telegram"
+      ],
+      "date": "2026-12-22",
+      "relates": [
+        {
+          "to": 2,
+          "type": "depends-on"
+        }
+      ],
+      "code": "partial",
+      "skill": "pending",
+      "file": "bot/003-one-bot-command-list.md"
+    },
+    {
+      "id": 4,
+      "title": "Modules declare by role through the discovery index",
+      "status": "active",
+      "category": "architecture",
+      "tags": [
+        "declarations",
+        "discovery"
+      ],
+      "modules": [
+        "modules",
+        "server"
+      ],
+      "date": "2026-12-22",
+      "relates": [],
+      "code": "partial",
+      "skill": "pending",
+      "file": "architecture/004-declare-by-role.md"
+    }
+  ],
+  "edges": [
+    {
+      "from": 3,
+      "to": 2,
+      "type": "depends-on"
+    }
+  ],
+  "tags": {
+    "actions": [
+      1
+    ],
+    "errors": [
+      1
+    ],
+    "bot-markup": [
+      2
+    ],
+    "catch-up": [
+      2
+    ],
+    "commands": [
+      3
+    ],
+    "navigation": [
+      3
+    ],
+    "settings": [
+      3
+    ],
+    "declarations": [
+      4
+    ],
+    "discovery": [
+      4
+    ]
+  },
+  "categories": {
+    "sdui": [
+      1
+    ],
+    "bot": [
+      2,
+      3
+    ],
+    "architecture": [
+      4
+    ]
+  }
+}

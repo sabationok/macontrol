@@ -1,0 +1,152 @@
+{
+  "nodes": [
+    {
+      "id": "d1",
+      "type": "decision",
+      "num": 1,
+      "title": "Button without a handler answers 404 and only warns at start",
+      "status": "active",
+      "code": "not-built",
+      "skill": "pending",
+      "category": "sdui",
+      "tags": [
+        "actions",
+        "errors"
+      ],
+      "modules": [
+        "server"
+      ],
+      "path": "sdui/001-button-without-handler-404.md"
+    },
+    {
+      "id": "d2",
+      "type": "decision",
+      "num": 2,
+      "title": "Bot markup stays its own class, a catch-up agent keeps it level with pages",
+      "status": "active",
+      "code": "partial",
+      "skill": "pending",
+      "category": "bot",
+      "tags": [
+        "bot-markup",
+        "catch-up"
+      ],
+      "modules": [
+        "telegram",
+        "modules"
+      ],
+      "path": "bot/002-bot-markup-own-class.md"
+    },
+    {
+      "id": "d3",
+      "type": "decision",
+      "num": 3,
+      "title": "One list of bot commands for menu, handlers, /start and settings",
+      "status": "active",
+      "code": "partial",
+      "skill": "pending",
+      "category": "bot",
+      "tags": [
+        "commands",
+        "navigation",
+        "settings"
+      ],
+      "modules": [
+        "telegram"
+      ],
+      "path": "bot/003-one-bot-command-list.md"
+    },
+    {
+      "id": "d4",
+      "type": "decision",
+      "num": 4,
+      "title": "Modules declare by role through the discovery index",
+      "status": "active",
+      "code": "partial",
+      "skill": "pending",
+      "category": "architecture",
+      "tags": [
+        "declarations",
+        "discovery"
+      ],
+      "modules": [
+        "modules",
+        "server"
+      ],
+      "path": "architecture/004-declare-by-role.md"
+    },
+    {
+      "id": "m:server",
+      "type": "module",
+      "slug": "server",
+      "title": "the NestJS server (`apps/agent`) as a whole"
+    },
+    {
+      "id": "m:modules",
+      "type": "module",
+      "slug": "modules",
+      "title": "module registry, declarations, manifests"
+    },
+    {
+      "id": "m:telegram",
+      "type": "module",
+      "slug": "telegram",
+      "title": "the Telegram transport and bot"
+    },
+    {
+      "id": "m:web",
+      "type": "module",
+      "slug": "web",
+      "title": "the Web UI (`apps/web`)"
+    },
+    {
+      "id": "m:mac",
+      "type": "module",
+      "slug": "mac",
+      "title": "the SwiftUI Mac app (`apps/mac`)"
+    },
+    {
+      "id": "m:worker",
+      "type": "module",
+      "slug": "worker",
+      "title": "the Swift worker and guard"
+    }
+  ],
+  "edges": [
+    {
+      "from": "d3",
+      "to": "d2",
+      "type": "depends-on"
+    },
+    {
+      "from": "d1",
+      "to": "m:server",
+      "type": "in-module"
+    },
+    {
+      "from": "d2",
+      "to": "m:telegram",
+      "type": "in-module"
+    },
+    {
+      "from": "d2",
+      "to": "m:modules",
+      "type": "in-module"
+    },
+    {
+      "from": "d3",
+      "to": "m:telegram",
+      "type": "in-module"
+    },
+    {
+      "from": "d4",
+      "to": "m:modules",
+      "type": "in-module"
+    },
+    {
+      "from": "d4",
+      "to": "m:server",
+      "type": "in-module"
+    }
+  ]
+}
