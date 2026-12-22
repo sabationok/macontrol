@@ -1,0 +1,123 @@
+<!doctype html><meta charset="utf-8"><title>Awake: маніфест → оголошення ролей</title>
+<style>
+body{margin:0;background:#0b0d12;color:#e7e9ee;font:14px/1.5 -apple-system,system-ui,sans-serif;padding:28px}
+h1{font-size:22px;margin:0 0 4px}.sub{color:#8a90a0;margin-bottom:22px}
+h2{font-size:16px;margin:30px 0 10px;color:#c9cdd8}
+.cols{display:grid;gap:16px}.c2{grid-template-columns:1fr 1fr}.c3{grid-template-columns:1fr 1fr 1fr}
+.card{background:#141822;border:1px solid #262c3a;border-radius:12px;overflow:hidden}
+.card .t{padding:9px 14px;border-bottom:1px solid #262c3a;font-weight:600;display:flex;justify-content:space-between;gap:8px}
+.badge{font-size:11px;padding:1px 8px;border-radius:99px;font-weight:500}
+.old{background:#3a1519;color:#ff8f96}.new{background:#11351f;color:#6fe09a}.mv{background:#2a1d45;color:#c4a6ff}
+pre{margin:0;padding:12px 14px;font:12px/1.55 ui-monospace,Menlo,monospace;white-space:pre;overflow:hidden}
+.d{background:#3a151955;display:block}.a{background:#11351f66;display:block}.m{color:#6b7385}
+.k{color:#ff9e64}.s{color:#9ece6a}.dec{color:#c4a6ff}
+.note{color:#8a90a0;font-size:12.5px;padding:8px 14px 12px}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px 12px;border-bottom:1px solid #222836;text-align:left}th{color:#8a90a0;font-weight:500}
+code{font:12px ui-monospace,Menlo,monospace;color:#c4a6ff}
+</style>
+<h1>Awake: був маніфест-клас — стали оголошення ролей</h1>
+<div class="sub">Один модуль переведено. Поведінка та сама: сервер піднявся, індекс знайшов усе Awake. Решта модулів — так само далі.</div>
+
+<h2>1. Було і стало — поле за полем</h2>
+<div class="card"><table>
+<tr><th>Було в <code>AwakeMacModule</code></th><th>Стало</th><th>Де</th></tr>
+<tr><td><code>id, title, icon</code></td><td><code>@AwakeUiModule({ title, icon })</code></td><td>AwakeView</td></tr>
+<tr><td><code>pages(), view(), getSession(), dockMenu(), onSettingChanged()</code></td><td>методи <code>UiModuleView</code></td><td>AwakeView</td></tr>
+<tr><td><code>permissions = [...]</code></td><td><code>@AwakePermissions([...])</code></td><td>AwakeService</td></tr>
+<tr><td><code>settings = AWAKE_SETTINGS</code></td><td><code>@AwakeSettings(AWAKE_SETTINGS)</code></td><td>AwakeService</td></tr>
+<tr><td><code>messaging, notifications</code></td><td><code>@AwakeMessaging(...)</code>, <code>@AwakeNotifications(...)</code></td><td>AwakeService</td></tr>
+<tr><td><code>guardChanges = [...]</code></td><td><code>@AwakeGuardChanges([...])</code></td><td>AwakeService</td></tr>
+<tr><td><code>data: [{ name, scope, build }]</code></td><td>метод з <code>@AwakeDataSource('history')</code></td><td>AwakeService</td></tr>
+<tr><td><code>status()</code></td><td>метод з <code>@AwakeStatus()</code></td><td>AwakeService</td></tr>
+<tr><td>інжект у <code>MAC_MODULES</code> руками</td><td>читач бере з індексу</td><td>ModuleDeclarationsService</td></tr>
+</table></div>
+
+<h2>2. Код</h2>
+<div class="cols c2">
+<div class="card"><div class="t">awake.mac-module.ts <span class="badge old">видалено</span></div><pre><span class="d">@Injectable()
+export class AwakeMacModule implements MacModule {
+  readonly id = 'awake';
+  readonly title = 'Awake';
+  readonly icon = { symbol: 'cup.and.saucer.fill', tone: 'orange' };
+  readonly permissions = ['sleepControl', 'thermalRead'];
+  readonly settings = AWAKE_SETTINGS;
+  readonly messaging = AWAKE_MESSAGING;
+  readonly notifications = SESSION_ENDING_NOTIFICATIONS;
+  readonly guardChanges = Object.values(AWAKE_CHANGES);
+
+  readonly data: ModuleDataSource[] = [
+    { name: AWAKE_DATA.history, scope: 'all',
+      build: () => ({ items: awakeHistoryLive(...) }) },
+    { name: AWAKE_DATA.log, scope: 'all',
+      build: () => ({ items: awakeLogLive(...) }) },
+  ];
+
+  status(ctx) { return awakeStatus(ctx.mac); }
+
+  onModuleInit() { /* stale history / log */ }
+  getSession(ctx) { ... }
+  pages(ctx) { return [buildSessionPage(ctx), ...]; }
+  view(ctx) { ... }
+  dockMenu(ctx) { ... }
+  onSettingChanged(key, value, ctx) { ... }
+}</span></pre><div class="note">Один клас тримав усе: і що модуль дає іншим, і як малює сторінки.</div></div>
+
+<div>
+<div class="card"><div class="t">awake.decorators.ts <span class="badge new">нове</span></div><pre><span class="a">export const AWAKE_ID = 'awake';
+
+export const AwakeUiModule = (o) => <span class="dec">UiModule</span>({ id: AWAKE_ID, ...o });
+export const AwakeSettings = (defs) => <span class="dec">Settings</span>(AWAKE_ID, defs);
+export const AwakePermissions = (l) => <span class="dec">Permissions</span>(AWAKE_ID, l);
+export const AwakeGuardChanges = (l) => <span class="dec">GuardChanges</span>(AWAKE_ID, l);
+export const AwakeDataSource = (name: AwakeDataName, scope = 'all') =>
+  <span class="dec">DataSource</span>(`${AWAKE_ID}.${name}`, { scope });
+export const AwakeStatus = () => <span class="dec">Status</span>(AWAKE_ID);</span></pre><div class="note">Префікс модуля написано один раз. Індекс читає загальні декоратори.</div></div>
+<br>
+<div class="card"><div class="t">awake.service.ts — що Awake дає іншим <span class="badge new">нове</span></div><pre><span class="a"><span class="dec">@AwakePermissions</span>(['sleepControl', 'thermalRead'])
+<span class="dec">@AwakeSettings</span>(AWAKE_SETTINGS)
+<span class="dec">@AwakeMessaging</span>(AWAKE_MESSAGING)
+<span class="dec">@AwakeNotifications</span>(SESSION_ENDING_NOTIFICATIONS)
+<span class="dec">@AwakeGuardChanges</span>(Object.values(AWAKE_CHANGES))
+@Injectable()
+export class AwakeService {
+  onModuleInit() { /* stale history / log */ }
+
+  <span class="dec">@AwakeDataSource</span>(AWAKE_DATA.history)
+  history() { return { items: awakeHistoryLive(...) }; }
+
+  <span class="dec">@AwakeDataSource</span>(AWAKE_DATA.log)
+  log() { return { items: awakeLogLive(...) }; }
+
+  <span class="dec">@AwakeStatus</span>()
+  status(ctx) { return awakeStatus(ctx.mac); }
+}</span></pre></div>
+<br>
+<div class="card"><div class="t">awake.view.ts — сторінки <span class="badge new">нове</span></div><pre><span class="a"><span class="dec">@AwakeUiModule</span>({ title: 'Awake',
+  icon: { symbol: 'cup.and.saucer.fill', tone: 'orange' } })
+@Injectable()
+export class AwakeView extends <span class="dec">UiModuleView</span> {
+  getSession(ctx) { ... }
+  pages(ctx) { return [buildSessionPage(ctx), ...]; }
+  view(ctx) { ... }
+  dockMenu(ctx) { ... }
+  onSettingChanged(key, value, ctx) { ... }
+}</span></pre></div>
+</div></div>
+
+<h2>3. Хто це читає</h2>
+<div class="cols c2">
+<div class="card"><div class="t">Загальні декоратори <span class="badge new">нове</span></div><pre>// declarations/settings.decorator.ts
+export const Settings =
+  createCapabilityDecorator&lt;SettingDefinition[]&gt;('settings');
+
+// declarations/data-source.decorator.ts
+export const DataSource =
+  createMethodCapability&lt;{ scope: UiScope }&gt;('data');</pre></div>
+<div class="card"><div class="t">modules.module.ts <span class="badge mv">тимчасово</span></div><pre>{ provide: MAC_MODULES,
+  useFactory: (declared, ...rest) =>
+    [...declared.modules(), ...handListed(rest)] }</pre>
+<div class="note">Читач збирає Awake з індексу. Сімнадцять інших ще в ручному списку з позначкою на видалення; коли всі перейдуть, список і старий тип зникнуть.</div></div>
+</div>
+
+<h2>Не впевнений</h2>
+<div class="card"><div class="note" style="padding:12px 14px">«Сповіщення» поки окремий декоратор поруч із «повідомленнями». Його прибере перехід модулів на повідомлення (окремий пункт списку). Назви декораторів — пропозиція, змінити легко.</div></div>
