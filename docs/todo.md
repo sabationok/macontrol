@@ -40,7 +40,12 @@ A node keeps one `bind` for its value.
       types, health })`). No manifest class fields, no `declaration()`. Live functions (`status()`, `confirmation()`)
       become decorated methods (`@Health('cloudflare.health')`); the manifest names the metadata key, and a key with no
       method or with two fails the start. Replaces the hand-written `inject` of 18 modules
-      (`modules/modules.module.ts`); menu order stays with `ModuleOrderService`
+      (`modules/modules.module.ts`); menu order stays with `ModuleOrderService`.
+      No separate manifest classes (owner, 2026-12-22): `@ModuleManifest({...})` goes on the module's own Nest
+      `@Module` class (`AwakeModule`), the decorated live methods on its existing services. What the `*MacModule`
+      classes do today besides the manifest (`onModuleInit` / `onModuleDestroy`, page builders) moves into those
+      services, and the classes are deleted. The discovery index therefore also reads module classes (kit:
+      `@my-nestjs-kit/discovery` gets a module-class scope; the shim first)
 - [ ] D3. `validateModuleManifest` also covers messaging, settings, data, proxies
 - [ ] D4. Consumers read the index: settings, guardChanges, permissions, proxies, notification sources, bot commands,
       data, dock menu. Live values are read through the decorated method
@@ -72,7 +77,7 @@ server owns logic and data. The name comes from the first version (2026-11-20). 
 Mac app as a client (page scope `mac`, `MacAppChannelService`) or the OS itself (macOS grants in the worker).
 
 - [ ] C1. `MacModule` → `ModuleManifest`, `MAC_MODULES` → `MODULE_MANIFESTS`, `mac-module.ts` → `module-manifest.ts`,
-      `AwakeMacModule` → `AwakeManifest` and the other 17 the same. Rename only. Together with D1–D3, which touch the
+      the 18 `*MacModule` classes are not renamed but removed (D2). Rename only. Together with D1–D3, which touch the
       same lines
 - [ ] C2. The rest of the server's `Mac*` names, by what the thing does: `mac-worker` → `worker`, `mac-sessions` →
       `sessions`, `mac-permissions` → `permissions`, `mac-bridge` split by meaning (worker state apart from the app's
