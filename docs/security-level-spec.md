@@ -18,7 +18,7 @@ gives only the **default level**; the owner picks the level as a setting.
   `passwordMinLength`). Nothing else holds a number.
 - One reader, `SecurityLevelService` in the security module: `level()` (stored or the stage default) and
   `passwordMinLength()`. web-auth (`DashboardPasswordService`) and web-ui (`WebUiBot.setPassword`, the password form in
-  `secret-row.ts` via `web-ui.mac-module.ts`) read the minimum from it instead of `AgentConfig`. Reading another
+  `secret-row.ts` via `web-ui.view.ts`) read the minimum from it instead of `AgentConfig`. Reading another
   module's exported service is fine; nobody writes the security branch but the security module.
 - The minimum applies when a password is **set**. A stored password stays valid when the level goes up (the server
   keeps only a public key and cannot know the length); `isSet` no longer compares lengths at all.

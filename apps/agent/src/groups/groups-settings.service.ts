@@ -5,6 +5,7 @@ import type { SettingDefinition } from '@macontrol/contracts';
 import { resolveSettingValue } from '../modules/helpers/resolve-setting-value';
 import { SettingsService } from '../settings/settings.service';
 import { GROUPS_MODULE } from './constants/groups-module';
+import { GroupsSettings } from './groups.decorators';
 import { GROUPS_COMMANDS_SETTING, GROUPS_DELIVERY_SETTING, GROUPS_FALLBACK_PRIVATE_SETTING, GROUPS_UI_SETTINGS } from './constants/groups-settings';
 import { groupsTopicSetting } from './helpers/groups-topic-setting';
 import type { GroupTopicSource } from './types/group-topic-row.types';
@@ -15,6 +16,7 @@ import type { GroupsDeliveryMode } from './types/groups-delivery.types';
  * збережені значення (`groups.<key>`). Ядро груп не може читати їх через ModulesService (той сам залежить від
  * маніфесту груп), тому читає сховище напряму, як Proximity. Запис іде лише через ModulesService.dispatch.
  */
+@GroupsSettings((owner) => (owner as GroupsSettingsService).definitions())
 @Injectable()
 export class GroupsSettingsService {
   constructor(

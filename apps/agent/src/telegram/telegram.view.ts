@@ -10,7 +10,8 @@ import type { SettingDefinition, SettingValue, UiChartPoint, UiPage } from '@mac
 import { BotCallsChartsService } from '../bot-journal';
 import { counterChartPoints, StatsService, sumChartPoints, type StatsPeriodWindow } from '../stats';
 import { TELEGRAM_COMMANDS_METRIC, TELEGRAM_EVENTS_STAT_NS } from './constants/telegram-metrics';
-import type { ModuleManifest, ModuleContext } from '../modules/types/module-manifest';
+import { UiModuleView } from '../modules/declarations';
+import type { ModuleContext } from '../modules/types/module-manifest';
 import { TELEGRAM_SETTINGS } from './constants/telegram-settings';
 import { telegramCommandSettings } from './helpers/telegram-command-settings';
 import { TelegramNotificationsService } from './notifications';
@@ -20,23 +21,26 @@ import { buildTelegramNotificationsPage } from './pages/telegram-notifications-p
 import { buildTelegramPage, buildTelegramSettingsPage, telegramPollingLive } from './pages/telegram-page';
 import { buildTelegramStatsPage } from './pages/telegram-stats-page';
 import { TelegramStateService } from './state/telegram-state.service';
+import { TELEGRAM_MODULE, TelegramSettings, TelegramUiModule } from './telegram.decorators';
 
 /**
  * Модуль Telegram у MaControl. Telegram тут у двох ролях: транспорт у нашого бота (Команди — що він приймає)
  * і центр сповіщень (Сповіщення — реєстр джерел). Дочірні вкладки: Команди, Сповіщення, Статистика.
  */
-@Injectable()
-export class TelegramMacModule implements ModuleManifest {
-  readonly id = 'telegram';
-  readonly title = 'Telegram';
-  readonly icon = { symbol: 'paperplane.fill', tone: 'accent' } as const;
-  readonly navigationSections = [
-    { id: TELEGRAM_BOT_SECTION, title: 'Бот', icon: this.icon },
-    { id: TELEGRAM_MANAGER_SECTION, title: 'Менеджер', icon: { symbol: 'person.3.fill', tone: 'accent' } as const },
-  ];
-  // Лише доставляє сповіщення; температуру читає модуль «Стан Mac».
-  readonly permissions: ModuleManifest['permissions'] = [];
+const TELEGRAM_ICON = { symbol: 'paperplane.fill', tone: 'accent' } as const;
 
+// Лише доставляє сповіщення; температуру читає модуль «Стан Mac» (тому без дозволів).
+@TelegramSettings((owner) => (owner as TelegramView).settings())
+@TelegramUiModule({
+  title: 'Telegram',
+  icon: TELEGRAM_ICON,
+  navigationSections: [
+    { id: TELEGRAM_BOT_SECTION, title: 'Бот', icon: TELEGRAM_ICON },
+    { id: TELEGRAM_MANAGER_SECTION, title: 'Менеджер', icon: { symbol: 'person.3.fill', tone: 'accent' } as const },
+  ],
+})
+@Injectable()
+export class TelegramView extends UiModuleView {
   constructor(
     // Lazy: BotCommandsService lives in TelegramModule, this manifest in ModulesModule.
     private readonly _moduleRef: ModuleRef,
@@ -46,10 +50,12 @@ export class TelegramMacModule implements ModuleManifest {
     private readonly _stats: StatsService,
     private readonly _profiles: LinkedProfilesService,
     private readonly _client: TelegramClientService,
-  ) {}
+  ) {
+    super();
+  }
 
   /** Перемикачі команд — з списку команд бота, сповіщень — з реєстру джерел: новий модуль одразу з'являється тут. */
-  get settings(): SettingDefinition[] {
+  settings(): SettingDefinition[] {
     return [
       ...TELEGRAM_SETTINGS,
       ...telegramCommandSettings(this._botCommands().list()),
@@ -61,16 +67,16 @@ export class TelegramMacModule implements ModuleManifest {
     return this._moduleRef.get(BotCommandsService, { strict: false });
   }
 
-  live(): TelegramState['live'] {
+  override live(): TelegramState['live'] {
     const { running, since } = this._state.state;
     return { running, since };
   }
 
-  botState(): TelegramState['bot'] {
+  override botState(): TelegramState['bot'] {
     return { username: this._state.state.username };
   }
 
-  view(): Record<string, unknown> {
+  override view(): Record<string, unknown> {
     const { username, running } = this._state.state;
     const owner = this._client.ownerId ?? this._client.configuredOwnerId;
     return {
@@ -86,12 +92,12 @@ export class TelegramMacModule implements ModuleManifest {
     };
   }
 
-  pages(ctx: ModuleContext): UiPage[] {
+  override pages(ctx: ModuleContext): UiPage[] {
     const overview = buildTelegramPage();
     const sources = this._notifications.sources();
     const chats: UiPage = {
       id: TELEGRAM_CHATS_PAGE,
-      module: this.id,
+      module: TELEGRAM_MODULE,
       title: 'Чати',
       icon: { symbol: 'bubble.left.and.bubble.right', tone: 'accent' },
       group: 'modules',
@@ -110,7 +116,7 @@ export class TelegramMacModule implements ModuleManifest {
         })), { scope: 'web' })],
     };
     return [
-      { ...overview, id: TELEGRAM_PAGE, title: this.title },
+      { ...overview, id: TELEGRAM_PAGE, title: 'Telegram' },
       ...[
         overview,
         chats,
@@ -133,7 +139,7 @@ export class TelegramMacModule implements ModuleManifest {
     return sumChartPoints(counterChartPoints(events, 'value', { [metric]: '' }), this._calls.legacy(window, { [metric]: '' }));
   }
 
-  onSettingChanged(key: string, value: SettingValue, ctx: ModuleContext) {
+  override onSettingChanged(key: string, value: SettingValue, ctx: ModuleContext) {
     // bot і commands.* обробляє TelegramBotListener; події агента (sleep, relay, bot) шле сам агент.
     // У telegram.env скрипта йдуть лише події, які шле скрипт (джерела з viaMac).
     const legacyKey = this._notifications.macSettingKey(key);

@@ -8,12 +8,12 @@ import { WebAuthEventsListener } from './listeners/web-auth-events.listener';
 import { WebUiAddressesService } from './services/web-ui-addresses.service';
 import { WebUiPinService } from './services/web-ui-pin.service';
 import { WebUiBot } from './web-ui.bot';
-import { WebUiMacModule } from './web-ui.mac-module';
+import { WebUiView } from './web-ui.view';
 
 /** Модуль «Web UI» зі своїми сторінками і діями. */
 @Module({
   imports: [BotModule, DevicesModule, WebAuthModule, SecurityModule, TelegramGroupsProviderModule],
-  providers: [WebUiMacModule, WebUiBot, WebAuthEventsListener, WebUiAddressesService, WebUiPinService],
-  exports: [WebUiMacModule, WebUiAddressesService],
+  providers: [WebUiView, WebUiBot, WebAuthEventsListener, WebUiAddressesService, WebUiPinService],
+  exports: [WebUiView, WebUiAddressesService],
 })
 export class WebUiModule {}

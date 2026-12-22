@@ -64,13 +64,14 @@ code and this file disagree, report it in your result.
 A module lives in `agent/src/modules/<id>/`, or in its own feature folder when it has services (`telegram`, `relay`,
 `tailscale`, `proximity`, `groups`, `web-ui`, `mac-permissions`). Layout:
 
-- `<id>.mac-module.ts`: the manifest class, `@Injectable() class <Feature>ModuleManifest implements ModuleManifest`;
+- `<id>.decorators.ts`: the module id once plus module-scoped wrappers (`<Feature>UiModule`, `<Feature>Settings`, …);
+- `<id>.view.ts`: `@<Feature>UiModule({ title, icon, … }) class <Feature>View extends UiModuleView` (pages, live, view); settings, permissions, messaging, notifications, proxies and status sit on the service that owns them (declare by role);
 - `<id>.bot.ts`: actions and screens, `@Bot(MACONTROL_BOT, { namespace: <id>, command?, description? })`;
 - `constants/<id>-settings.ts`, `constants/<id>-notifications.ts`, `constants/<id>-stats.ts`;
 - `pages/*-page.ts`: pure builders of `UiPage`;
 - `helpers/`, `listeners/`.
 
-`agent/src/groups/groups.mac-module.ts` is the most complete example of the declared form (description, `parent`,
+`agent/src/groups/groups.view.ts` (with `groups.decorators.ts`) is the most complete example of the declared form (description, `parent`,
 `notifications`, `stats`, hooks).
 
 ## `ModuleManifest`: what a module declares
@@ -118,7 +119,7 @@ Upstash directly.
 Rules:
 
 - If a value can be written as a literal, it is a literal (a `readonly` field or a constant), not computed.
-- The module in `modules/mac` has the id `system`, not `mac` (class `MacStateMacModule`).
+- The module in `modules/mac` has the id `system`, not `mac` (class `MacView`).
 - Fixed pages that share one read keep sharing it inside one `pages(ctx)` call; do not load the same state per page.
 
 ### AppState and `bind` (new, 2026-11-27)
@@ -136,10 +137,10 @@ you do, the state branch belongs to the server, never to a client.
 1. Folder and files by the layout above; the manifest class implements `ModuleManifest`.
 2. Registration (two lists, both required, see debt below):
    - the class is a provider: in `ModulesModule.providers`, or in its feature's own Nest module that exports it and is
-     imported by `ModulesModule` (`GroupsMacModule` in `GroupsModule`, `WebUiMacModule` in `WebUiModule`,
-     `PermissionsMacModule` in `MacPermissionsModule`);
-   - the class is in the `inject` array of the `MODULE_MANIFESTS` factory. Its position there is the default order; the
-     owner's stored order (`ModuleOrderService`, setting `host.moduleOrder`) wins, new ids go after it.
+     imported by `ModulesModule` (`GroupsView` in `GroupsModule`, `WebUiView` in `WebUiModule`,
+     `PermissionsView` in `MacPermissionsModule`);
+   - the view (and any service carrying a declaration) is in `DECLARING_PROVIDERS` so Nest creates it before the index is read;
+     the menu order is `constants/module-order.ts`; the owner's stored order (`ModuleOrderService`, setting `host.moduleOrder`) wins, new ids go after it.
 3. Actions and screens: a `@Bot(MACONTROL_BOT, { namespace: <id> })` class with `@BotAction(name)` per
    `UiAction.name` used on its pages and `@BotScreen(path)` per screen, listed in the providers next to the others
    (its place there is the order of Telegram commands).
@@ -166,8 +167,8 @@ into one module.
 - Registration is two parallel lists in `modules.module.ts` (providers and the `MODULE_MANIFESTS` `inject` array); a
   module present in one and missing in the other compiles and silently does not appear.
 - Only `groups` declares `notifications` and `stats` on the manifest. Others still register by hand:
-  `notifications.register(...)` in the constructors of `awake.mac-module.ts`, `mac.mac-module.ts`,
-  `bot.mac-module.ts`, and in listeners (`sleep-timer-events.listener.ts`, `tailscale-events.listener.ts`,
+  `notifications.register(...)` in the constructors of `awake.view.ts`, `mac.view.ts`,
+  `bot.view.ts`, and in listeners (`sleep-timer-events.listener.ts`, `tailscale-events.listener.ts`,
   `relay-events.listener.ts`, `session-ending.listener.ts`, `web-auth-events.listener.ts`). Stats pages of
   `telegram`, `bot`, `awake`, `sleep`, `relay` are built by hand with `buildStatsPage` and `statsPeriodSetting`.
 - The notification type is `TelegramNotificationSource`, so a second channel (Mac push) has no place to plug in.
@@ -187,7 +188,7 @@ agent's modules or what travels through it, and the Web UI knows nothing about t
 
 - Its title, description, labels and hints never mention the Web UI, a dashboard or Vercel. Wrong: «Керування з
   Web UI поза домашньою мережею». Right: «Канал зв'язку через webhooxy».
-- The channel's service has no UI code. Only its manifest class (`*.mac-module.ts`) knows that its settings are drawn
+- The channel's service has no UI code. Only its view (`*.view.ts`) knows that its settings are drawn
   somewhere.
 - The module id is the channel's own unique name: `webhooxy`, `tailscale`.
 - **The name «relay» is banned in our own names** (owner, 2026-11-23). The concepts are **proxy** (which mode,
@@ -343,7 +344,7 @@ Go contract-first, then every consumer, in one change. Clients render and click;
 
 ## Registration checklist (also the audit)
 
-For each `*.mac-module.ts`:
+For each `*.view.ts`:
 
 1. The class is a provider (of `ModulesModule` or of an imported feature module that exports it) and is in the
    `MODULE_MANIFESTS` `inject` array. A class in only one of the two is a failure.
@@ -374,7 +375,7 @@ validation, and rename with the IDE refactoring, never by search and replace.
   `pages(ctx)` stay plain methods. Rule of choice: who needs the part without running the module. A part comes from
   one source; a resolver is allowed only at marked slots (`select` options).
 - **`Ui` naming.** `ModuleManifest` → `UiModuleManifest`, `ModuleContext` → `UiModuleContext`, `<Feature>ModuleManifest` /
-  `*.mac-module.ts` → `<Feature>UiProvider` / `*.ui-provider.ts`, constants `<ID>_UI_SETTINGS` / `_UI_NOTIFICATIONS`
+  `*.view.ts` → `<Feature>UiProvider` / `*.ui-provider.ts`, constants `<ID>_UI_SETTINGS` / `_UI_NOTIFICATIONS`
   / `_UI_STATS` (already used by `groups`). Contract types (`UiShell`, `UiPage`, …) and Nest `@Module` classes keep
   their names.
 - **Groups and submodules.** `@UiGroup({ id, title, icon, order })` on a UI provider, a purely visual group with no

@@ -173,5 +173,5 @@ export interface ModuleManifest {
   onSettingChanged?(key: string, value: SettingValue, ctx: ModuleContext): void | Promise<void>;
 }
 
-/** Список модулів: { provide: MODULE_MANIFESTS, useFactory: (...m) => m, inject: [AwakeMacModule, …] } у ModulesModule. */
+/** Список модулів: { provide: MODULE_MANIFESTS, useFactory: (...m) => m, inject: [ModuleDeclarationsService, …] } у ModulesModule (модулі оголошуються ролями: @UiModule). */
 export const MODULE_MANIFESTS = Symbol('MODULE_MANIFESTS');

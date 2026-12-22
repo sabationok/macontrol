@@ -1,17 +1,19 @@
 import { Injectable } from '@nestjs/common';
-import type { GroupProviderManifest, SettingDefinition, SettingValue, UiPage } from '@macontrol/contracts';
+import type { GroupProviderManifest, SettingValue, UiPage } from '@macontrol/contracts';
 import type { Observable } from 'rxjs';
-import type { ModuleManifest, ModuleContext, StatusFields } from '../modules/types/module-manifest';
+import { UiModuleView } from '../modules/declarations';
+import type { ModuleContext, StatusFields } from '../modules/types/module-manifest';
 import { StatsService } from '../stats';
 import { TELEGRAM_MANAGER_SECTION, TELEGRAM_PAGE } from '../telegram/constants/telegram-pages';
 import { TelegramNotificationsService } from '../telegram/notifications';
 import { buildTelegramNotificationsPage } from '../telegram/pages/telegram-notifications-page';
-import { GROUPS_MODULE, GROUPS_PAGE } from './constants/groups-module';
+import { GROUPS_PAGE } from './constants/groups-module';
 import { GROUPS_UI_NOTIFICATIONS } from './constants/groups-notifications';
 import { GROUPS_COMMANDS_KEY } from './constants/groups-settings';
 import { GROUPS_UI_STATS } from './constants/groups-stats';
 import { GroupsBindingService } from './groups-binding.service';
 import { GroupsSettingsService } from './groups-settings.service';
+import { GroupsNotifications, GroupsStatus, GroupsUiModule } from './groups.decorators';
 import { GroupsService } from './groups.service';
 import { capabilityReason } from './helpers/capability-reason';
 import { groupTopicRows } from './helpers/group-topic-rows';
@@ -23,22 +25,23 @@ import { buildGroupsTopicsPage, groupsTopicsLive } from './pages/groups-topics-p
 import type { GroupsPageView } from './types/groups-page-view.types';
 
 /**
- * Маніфест модуля «Групи»: сповіщення агента MaControl по топіках прив'язаної групи. Ядро нейтральне до провайдера
+ * Модуль «Групи» (id `groups`): сповіщення агента MaControl по топіках прив'язаної групи. Ядро нейтральне до провайдера
  * (окремий модуль), а в меню сторінки стоять під своїм провайдером (`parent`), бо група — це група в Telegram.
  * Що вміє конектор, сторінки читають з його маніфесту (`GroupsService.supports`) і нічого не питають у нього по ходу.
  */
+@GroupsNotifications(GROUPS_UI_NOTIFICATIONS)
+@GroupsUiModule({
+  title: 'Групи',
+  navigation: false,
+  parent: TELEGRAM_PAGE,
+  description: 'Сповіщення агента MaControl по топіках групи, в яку ви дозволили публікацію. Зараз — Telegram.',
+  icon: { symbol: 'person.3.fill', tone: 'accent' },
+})
 @Injectable()
-export class GroupsMacModule implements ModuleManifest {
-  readonly id = GROUPS_MODULE;
-  readonly title = 'Групи';
-  readonly navigation = false;
-  readonly parent = TELEGRAM_PAGE;
-  readonly description = 'Сповіщення агента MaControl по топіках групи, в яку ви дозволили публікацію. Зараз — Telegram.';
-  readonly icon = { symbol: 'person.3.fill', tone: 'accent' } as const;
-  // Mac модулю нічого не дає.
-  readonly permissions: ModuleManifest['permissions'] = [];
-  readonly notifications = GROUPS_UI_NOTIFICATIONS;
-  readonly stats = GROUPS_UI_STATS;
+export class GroupsView extends UiModuleView {
+  override readonly stats = GROUPS_UI_STATS;
+  /** Група, запити, права, топіки: зміна в базі груп перезбирає `groups.view`. */
+  override readonly liveChanged$: Observable<void>;
 
   constructor(
     private readonly _groups: GroupsService,
@@ -46,20 +49,13 @@ export class GroupsMacModule implements ModuleManifest {
     private readonly _settings: GroupsSettingsService,
     private readonly _stats: StatsService,
     private readonly _notifications: TelegramNotificationsService,
-  ) {}
-
-  /** Статичні налаштування і `topic.<source>` на кожне джерело сповіщень: нове джерело одразу отримує перемикач. */
-  get settings(): SettingDefinition[] {
-    return this._settings.definitions();
-  }
-
-  /** Група, запити, права, топіки: зміна в базі груп перезбирає `groups.view`. */
-  get liveChanged$(): Observable<void> {
-    return this._groups.changed$;
+  ) {
+    super();
+    this.liveChanged$ = this._groups.changed$;
   }
 
   /** Сторінки груп у розділі «Менеджер» Telegram. */
-  pages(ctx: ModuleContext): UiPage[] {
+  override pages(ctx: ModuleContext): UiPage[] {
     const provider = this._provider();
     return [
       buildGroupsPage(ctx, provider, (capability) => this._groups.supports(provider.id, capability)),
@@ -71,7 +67,7 @@ export class GroupsMacModule implements ModuleManifest {
   }
 
   /** `groups.view.*`: група, запити, права, список груп і топіки. */
-  view(ctx: ModuleContext): Record<string, unknown> {
+  override view(ctx: ModuleContext): Record<string, unknown> {
     const view = this._view();
     return {
       ...groupsBindingLive(view),
@@ -80,13 +76,15 @@ export class GroupsMacModule implements ModuleManifest {
     };
   }
 
+  // TODO(cleanup): move to the service that owns the group once GroupsService and GroupsSettingsService can share one.
+  @GroupsStatus()
   status(): StatusFields | null {
     const group = this._groups.boundGroup();
     return { group: group?.title ?? null, delivery: this._settings.delivery(), topics: group ? this._groups.topics().length : null };
   }
 
   /** Незадекларовану конектором можливість увімкнути не можна: її ніхто не викличе. */
-  rejectSetting(key: string, value: SettingValue): string | null {
+  override rejectSetting(key: string, value: SettingValue): string | null {
     if (value !== true) return null;
     const provider = this._provider();
     if (key === GROUPS_COMMANDS_KEY && !this._groups.supports(provider.id, 'commands')) return capabilityReason(provider, 'commands');
@@ -95,7 +93,7 @@ export class GroupsMacModule implements ModuleManifest {
   }
 
   /** Джерелу ввімкнули свій топік: створюємо його одразу, якщо група це дозволяє. Меню команд і файл топіків оновлює конектор. */
-  onSettingChanged(key: string, value: SettingValue) {
+  override onSettingChanged(key: string, value: SettingValue) {
     if (groupsTopicSettingSource(key) === null || value !== true) return;
     if (this._groups.topicsBlocker() === null) void this._binding.ensureTopics().catch(() => undefined);
   }

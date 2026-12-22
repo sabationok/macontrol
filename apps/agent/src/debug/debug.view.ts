@@ -1,15 +1,15 @@
 import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { ModuleRef } from '@nestjs/core';
-import { Subject, type Subscription } from 'rxjs';
+import { Subject, type Observable, type Subscription } from 'rxjs';
 import type { UiMasterDetailItem, UiPage, UiScope } from '@macontrol/contracts';
 import { AppStateService } from '../app-state/services/app-state.service';
 import { DataStaleEvent } from '../common/events/data-stale.event';
 import { ModuleEventsService } from '../common/events/module-events.service';
-import type { ModuleDataSource } from '../modules/types/module-data';
+import { UiModuleView } from '../modules/declarations';
 import { DEBUG_DATA, debugDataSource, type DebugDataName } from './constants/debug-data';
 import { menuItem } from '../modules/helpers/menu-item';
-import type { ModuleManifest } from '../modules/types/module-manifest';
 import { DEBUG_AUDIENCES_EVERY_MS, DEBUG_MODULE } from './constants/debug';
+import { DebugDataSource, DebugUiModule } from './debug.decorators';
 import { stripDebugState } from './helpers/strip-debug-branch';
 import { buildDebugPages } from './pages/debug-pages';
 import { DebugRecorderService, type DebugLiveRecord } from './services/debug-recorder.service';
@@ -24,37 +24,49 @@ const ARROW = { in: '→', out: '←' } as const;
  * Модуль «Debug» (owner, 2026-12-10): сервер — єдиний журнал. Сторінки Події / Стейт / Сторінки (з індексом) у своїй групі
  * меню; стан запису — у `debug.live` і `debug.view.session`, записи і стейт аудиторій — джерела `debug.records.*` і `debug.audiences.*`.
  */
+@DebugUiModule({
+  title: 'Debug',
+  description: 'Що сервер отримав і надіслав кожному клієнту, стейт і сторінки, як їх бачить клієнт.',
+  icon: { symbol: 'ladybug', tone: 'orange' },
+})
 @Injectable()
-export class DebugMacModule implements ModuleManifest, OnModuleInit, OnModuleDestroy {
-  readonly id = DEBUG_MODULE;
-  readonly title = 'Debug';
-  readonly description = 'Що сервер отримав і надіслав кожному клієнту, стейт і сторінки, як їх бачить клієнт.';
-  readonly icon = { symbol: 'ladybug', tone: 'orange' } as const;
-  readonly permissions: ModuleManifest['permissions'] = [];
-  readonly settings: ModuleManifest['settings'] = [];
+export class DebugView extends UiModuleView implements OnModuleInit, OnModuleDestroy {
   private readonly _audiencesChanged$ = new Subject<void>();
   private _audiences: Partial<Record<UiScope, unknown>> = {};
   private _audiencesTimer?: NodeJS.Timeout;
   private readonly _subscriptions: Subscription[] = [];
+  override readonly liveChanged$: Observable<void>;
 
   constructor(
     private readonly _sessions: DebugSessionsService,
     private readonly _recorder: DebugRecorderService,
     private readonly _moduleRef: ModuleRef,
     private readonly _events: ModuleEventsService,
-  ) {}
-
-  get liveChanged$() {
-    return this._sessions.changed$;
+  ) {
+    super();
+    this.liveChanged$ = this._sessions.changed$;
   }
 
   /** Записи журналу і стейт аудиторій: за запитом вузла, не в стейті. Трафік Mac-аппки і аудиторії — лише Mac. */
-  readonly data: ModuleDataSource[] = [
-    { name: DEBUG_DATA.recordsLocal, scope: 'all', build: () => ({ items: this._recorder.recent.filter((record) => !MAC_ONLY_CLIENTS.has(record.client)).map(toItem) }) },
-    { name: DEBUG_DATA.recordsMac, scope: 'mac', build: () => ({ items: this._recorder.recent.map(toItem) }) },
-    { name: DEBUG_DATA.audiencesLocal, scope: 'mac', build: () => ({ value: this._audiences.local ?? null }) },
-    { name: DEBUG_DATA.audiencesAll, scope: 'mac', build: () => ({ value: this._audiences.all ?? null }) },
-  ];
+  @DebugDataSource(DEBUG_DATA.recordsLocal)
+  recordsLocal() {
+    return { items: this._recorder.recent.filter((record) => !MAC_ONLY_CLIENTS.has(record.client)).map(toItem) };
+  }
+
+  @DebugDataSource(DEBUG_DATA.recordsMac, 'mac')
+  recordsMac() {
+    return { items: this._recorder.recent.map(toItem) };
+  }
+
+  @DebugDataSource(DEBUG_DATA.audiencesLocal, 'mac')
+  audiencesLocal() {
+    return { value: this._audiences.local ?? null };
+  }
+
+  @DebugDataSource(DEBUG_DATA.audiencesAll, 'mac')
+  audiencesAll() {
+    return { value: this._audiences.all ?? null };
+  }
 
   private _stale(...names: DebugDataName[]) {
     for (const name of names) this._events.publish(DataStaleEvent.type, new DataStaleEvent(debugDataSource(name)));
@@ -74,17 +86,17 @@ export class DebugMacModule implements ModuleManifest, OnModuleInit, OnModuleDes
     clearInterval(this._audiencesTimer);
   }
 
-  pages(): UiPage[] {
+  override pages(): UiPage[] {
     return buildDebugPages();
   }
 
   /** `debug.live`: який клієнт зараз записується. */
-  live(): Record<string, unknown> {
+  override live(): Record<string, unknown> {
     return { recording: this._sessions.recording() };
   }
 
   /** `debug.view`: рядок сесії з діями. */
-  view(): Record<string, unknown> {
+  override view(): Record<string, unknown> {
     const active = this._sessions.active[0] ?? null;
     return {
       session: {

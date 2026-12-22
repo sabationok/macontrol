@@ -1,6 +1,5 @@
 import { Global, Module } from '@nestjs/common';
 import { BotModule } from '../bot';
-import { GroupsMacModule } from '../groups/groups.mac-module';
 import { TelegramGroupsProviderModule } from '../telegram/groups';
 import { GroupsModule } from '../groups/groups.module';
 import { DevicesModule } from '../devices/devices.module';
@@ -13,7 +12,6 @@ import { AwakeBot } from './awake/awake.bot';
 import { AwakeService } from './awake/awake.service';
 import { AwakeView } from './awake/awake.view';
 import { ModuleDeclarationsService } from './declarations';
-import { HAND_LISTED_MODULES } from './hand-listed-modules';
 import { AwakeSessionListener } from './awake/listeners/awake-session.listener';
 import { MacBot } from './mac/mac.bot';
 import { MacView } from './mac/mac.view';
@@ -24,7 +22,12 @@ import { KeepersView } from './keepers/keepers.view';
 import { KeepersService } from './keepers/keepers.service';
 import { KeepersBot } from './keepers/keepers.bot';
 import { SleepView } from './sleep/sleep.view';
-import { TelegramMacModule } from '../telegram/telegram.mac-module';
+import { TelegramView } from '../telegram/telegram.view';
+import { BotView } from './bot/bot.view';
+import { GroupsView } from '../groups/groups.view';
+import { GroupsSettingsService } from '../groups/groups-settings.service';
+import { WebUiView } from '../web-ui/web-ui.view';
+import { DebugView } from '../debug/debug.view';
 import { RelayBot } from '../relay/relay.bot';
 import { RelayView } from '../relay/relay.view';
 import { ProximityView } from '../proximity/proximity.view';
@@ -34,7 +37,6 @@ import { TrafficService } from '../traffic/services/traffic.service';
 import { MemoryBot, MemoryView, MemoryService } from '../memory';
 import { TailscaleView } from '../tailscale/tailscale.view';
 import { TailscaleService } from '../tailscale/services/tailscale';
-import { BotMacModule } from './bot/bot.mac-module';
 import { BotEventsListener } from './bot/listeners/bot-events.listener';
 import { BotJournalListener } from './bot/listeners/bot-journal.listener';
 import { SleepTimerEventsListener } from './sleep/listeners/sleep-timer-events.listener';
@@ -45,7 +47,6 @@ import { SecurityTreeListener } from '../security/listeners/security-tree.listen
 import { SecurityView } from '../security/security.view';
 import { SecurityModule } from '../security/security.module';
 import { WebUiTreeListener } from '../web-ui/listeners/web-ui-tree.listener';
-import { WebUiMacModule } from '../web-ui/web-ui.mac-module';
 import { WebUiModule } from '../web-ui/web-ui.module';
 import { ModulesService } from './modules.service';
 import { ModuleOrderService } from './services/module-order.service';
@@ -59,15 +60,15 @@ import { LiveChartsService } from './live-charts.service';
 import { MacUiListener } from './mac-ui.listener';
 import { UiController } from './ui.controller';
 import { MODULE_MANIFESTS, type ModuleManifest } from './types/module-manifest';
-import { DebugMacModule } from '../debug';
 import { GuardView } from '../guard/guard.view';
 import { sortByManifestsOrder } from './constants/module-order';
 
-/** Providers that carry declarations: injected so they exist before the factory reads the index. TODO(cleanup): D2 — goes with the hand list. */
+/** Providers that carry declarations (a `@UiModule` view, a service with `@Settings` and the like): injected so Nest creates them before the factory reads the discovery index. */
 export const DECLARING_PROVIDERS = [
   AwakeView, AwakeService,
   GuardView, MediaView, MacView, SecurityView, ProximityView, ProximityService, TailscaleView, TailscaleService, PermissionsView,
   SleepView, KeepersView, KeepersService, MemoryView, MemoryService, TrafficView, TrafficService, RelayView,
+  TelegramView, GroupsView, GroupsSettingsService, BotView, WebUiView, DebugView,
 ];
 
 @Global()
@@ -94,8 +95,8 @@ export const DECLARING_PROVIDERS = [
     WebUiTreeListener,
     MediaView,
     MacView,
-    TelegramMacModule,
-    BotMacModule,
+    TelegramView,
+    BotView,
     BotJournalListener,
     BotEventsListener,
     SleepTimerEventsListener,
@@ -115,11 +116,9 @@ export const DECLARING_PROVIDERS = [
     KeepersBot,
     {
       provide: MODULE_MANIFESTS,
-      // Declared modules (the discovery index, read once the declaring providers exist) and the hand-listed ones, in the menu order.
-      // GroupsMacModule і бот /groups живуть у GroupsModule (імпорт вище): тут лише місце модуля в списку.
-      useFactory: (declared: ModuleDeclarationsService, ...rest: unknown[]): ModuleManifest[] =>
-        sortByManifestsOrder([...declared.modules(), ...(rest.slice(DECLARING_PROVIDERS.length) as ModuleManifest[])]),
-      inject: [ModuleDeclarationsService, ...DECLARING_PROVIDERS, ...HAND_LISTED_MODULES],
+      // Declared modules (the discovery index, read once the declaring providers exist), in the menu order.
+      useFactory: (declared: ModuleDeclarationsService): ModuleManifest[] => sortByManifestsOrder(declared.modules()),
+      inject: [ModuleDeclarationsService, ...DECLARING_PROVIDERS],
     },
   ],
   exports: [ModulesService, LayoutUpdatesService, LiveChartsService, DataRegistryService, DataWatchService],

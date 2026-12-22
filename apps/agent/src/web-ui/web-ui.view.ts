@@ -8,14 +8,15 @@ import { PairingService } from '../devices/services/pairing.service';
 import { AppSecretsService } from '../secrets';
 import { SecurityLevelService } from '../security';
 import { OwnerProofService } from '../owner-proof';
-import { map, merge } from 'rxjs';
+import { map, merge, type Observable } from 'rxjs';
 import { jwtRowState, passwordRowState } from './helpers/secret-row';
-import type { ModuleManifest, ModuleContext } from '../modules/types/module-manifest';
+import { UiModuleView } from '../modules/declarations';
+import type { ModuleContext } from '../modules/types/module-manifest';
 import { readWebInfo } from '../server-info/helpers/read-web-info';
 import { DashboardPasswordService, EntryLoginSettingsService, WebSessionsService } from '../web-auth';
 import { WebStoreService } from '../web-store';
 import { WebUiAddressesService } from './services/web-ui-addresses.service';
-import { WEB_UI_ICON, WEB_UI_MODULE } from './constants/web-ui';
+import { WEB_UI_ICON } from './constants/web-ui';
 import { devicesView } from './helpers/devices-view';
 import { deviceDicts, deviceViews } from './helpers/device-page';
 import type { ModuleDictionaries } from '../modules/types/module-manifest';
@@ -29,21 +30,18 @@ import { buildLoginPage, sessionsView } from './pages/login-page';
 import { buildNetworksPage } from './pages/networks-page';
 import { buildOverviewPage, overviewView } from './pages/overview-page';
 import type { WebUiSnapshot, WebUiSessionRow } from './types/web-ui-snapshot.types';
+import { WebUiNotifications, WebUiUiModule } from './web-ui.decorators';
 
 /**
  * Модуль «Web UI»: усе про вебінтерфейс в одному місці — адреси, збірка, вхід і пристрої.
  * Нових даних не заводить: читає сервіси, які ними вже володіють.
  */
+@WebUiNotifications(WEB_AUTH_NOTIFICATIONS)
+@WebUiUiModule({ title: 'Web UI', description: 'Вебінтерфейс MaControl: де він відкривається, хто увійшов і які пристрої сполучені.', icon: WEB_UI_ICON })
 @Injectable()
-export class WebUiMacModule implements ModuleManifest {
-  readonly id = WEB_UI_MODULE;
-  readonly title = 'Web UI';
-  readonly description = 'Вебінтерфейс MaControl: де він відкривається, хто увійшов і які пристрої сполучені.';
-  readonly icon = WEB_UI_ICON;
-  readonly permissions: ModuleManifest['permissions'] = [];
-  readonly settings: ModuleManifest['settings'] = [];
-
-  readonly notifications = WEB_AUTH_NOTIFICATIONS;
+export class WebUiView extends UiModuleView {
+  /** Адреси або їхні версії змінилися (LAN, Tailscale, запис деплою): `webui.view.addresses` і меню Dock. */
+  override readonly liveChanged$: Observable<void>;
 
   constructor(
     @Inject(AGENT_CONFIG) private readonly _config: AgentConfig,
@@ -59,30 +57,28 @@ export class WebUiMacModule implements ModuleManifest {
     private readonly _connections: ConnectionsRegistry,
     private readonly _profiles: LinkedProfilesService,
     private readonly _level: SecurityLevelService,
-  ) {}
-
-  /** Адреси або їхні версії змінилися (LAN, Tailscale, запис деплою): `webui.view.addresses` і меню Dock. */
-  get liveChanged$() {
-    return merge(this._addresses.changed$, this._entryLogin.changed$, this._owner.changed$, this._secrets.changed$, this._level.changed$).pipe(map(() => undefined));
+  ) {
+    super();
+    this.liveChanged$ = merge(this._addresses.changed$, this._entryLogin.changed$, this._owner.changed$, this._secrets.changed$, this._level.changed$).pipe(map(() => undefined));
   }
 
-  pages(ctx: ModuleContext): UiPage[] {
+  override pages(ctx: ModuleContext): UiPage[] {
     const snapshot = this._snapshot(ctx);
     return [buildOverviewPage(snapshot.addresses, this._connections), buildLoginPage(), buildNetworksPage(snapshot), buildDevicesPage(), buildDevicePage()];
   }
 
   /** `webui.device.<id>.<поле>`: дії сторінки пристрою (назва, сесія, відкликання) — по одному пристрою. */
-  dicts(): ModuleDictionaries {
+  override dicts(): ModuleDictionaries {
     return deviceDicts(this._devicesBridge.snapshot().devices);
   }
 
   /** `webui.live`: підтвердження Touch ID для захищеної дії; Mac відкриває форму, коли воно з'явилось. */
-  live(): Record<string, unknown> {
+  override live(): Record<string, unknown> {
     return { proof: (this._owner.latest ? { id: this._owner.latest.id, action: this._owner.latest.action, expiresAt: this._owner.latest.expiresAt } : null) };
   }
 
   /** `webui.view.*`: адреси і збірка, пристрої, запити й код сполучення — без перезбирання сторінок. */
-  view(ctx: ModuleContext): Record<string, unknown> {
+  override view(ctx: ModuleContext): Record<string, unknown> {
     return {
       sessions: sessionsView(this._sessionRows(), (key) => this._connections.label(key)),
       ...overviewView(this._addresses.list(), this._entryLogin, this._connections),
@@ -94,7 +90,7 @@ export class WebUiMacModule implements ModuleManifest {
     };
   }
 
-  dockMenu(): UiNode[] {
+  override dockMenu(): UiNode[] {
     return webUiDockMenu(this._addresses.list());
   }
 

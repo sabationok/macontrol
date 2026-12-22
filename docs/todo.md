@@ -78,7 +78,7 @@ A node keeps one `bind` for its value.
       tailscale), Awake drops its second declaration; then `notifications` is deleted. Stored keys
       `events.<source>.<type>` keep working
 - [ ] D9. Bot commands of web, groups, relay, sleep, status, media move from `@Bot` to manifests with an explicit order
-- [ ] D10. `GroupsMacModule` stops injecting `TelegramNotificationsService`
+- [ ] D10. `GroupsView` stops injecting `TelegramNotificationsService`
 - [ ] D11. 13 modules move from `pages` to `layout`; then `pages` is deleted (with A6)
 - [ ] D12. `DataRegistryService`: a duplicate key fails instead of overwriting
 - [ ] D13. `state-shape-spec.md` still says `notifications.register` exists; it is gone

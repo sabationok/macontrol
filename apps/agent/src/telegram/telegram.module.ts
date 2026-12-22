@@ -14,7 +14,7 @@ import { TelegramPairService } from './services/telegram-pair';
 import { TelegramProfilesBot } from './telegram-profiles.bot';
 import { TelegramBot } from './telegram.bot';
 
-/** Telegram-бот MaControl: транспорт у нашого бота і доставка сповіщень з реєстру. Перемикачі — TelegramMacModule. */
+/** Telegram-бот MaControl: транспорт у нашого бота і доставка сповіщень з реєстру. Перемикачі — TelegramView. */
 @Module({
   // Ядро груп (прив'язка, топіки, адресати) і конектор груп із клієнтом Bot API; жоден із них не імпортує цей модуль.
   imports: [DevicesModule, GroupsModule, TelegramGroupsProviderModule, TelegramPinsModule],

@@ -2,7 +2,7 @@ import { Global, Module } from '@nestjs/common';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { BotModule } from '../bot';
 import { DebugBot } from './debug.bot';
-import { DebugMacModule } from './debug.mac-module';
+import { DebugView } from './debug.view';
 import { DebugHttpInterceptor } from './interceptors/debug-http.interceptor';
 import { DebugRecordsRepository } from './repositories/debug-records.repository';
 import { DebugSessionsRepository } from './repositories/debug-sessions.repository';
@@ -21,10 +21,10 @@ import { DebugSessionsService } from './services/debug-sessions.service';
     DebugRecordsRepository,
     DebugSessionsService,
     DebugRecorderService,
-    DebugMacModule,
+    DebugView,
     DebugBot,
     { provide: APP_INTERCEPTOR, useClass: DebugHttpInterceptor },
   ],
-  exports: [DebugRecorderService, DebugSessionsService, DebugMacModule],
+  exports: [DebugRecorderService, DebugSessionsService, DebugView],
 })
 export class DebugModule {}

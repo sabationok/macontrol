@@ -41,7 +41,7 @@ export interface WebUiDeviceRow {
   lastSeenAt: string | null;
 }
 
-/** Усе, з чого будуються сторінки модуля «Web UI». Збирає WebUiMacModule, сторінки лише малюють. */
+/** Усе, з чого будуються сторінки модуля «Web UI». Збирає WebUiView, сторінки лише малюють. */
 /** Remote KV Store: чи задано ключі і звідки сервер їх узяв (значення ніколи не йдуть у дерево). */
 export interface WebUiRemoteStore {
   configured: boolean;

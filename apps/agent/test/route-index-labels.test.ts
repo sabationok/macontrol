@@ -8,7 +8,7 @@ import { diffState } from '../src/app-state/helpers/diff-state';
 import { AppStateService } from '../src/app-state/services/app-state.service';
 import { DOCK_PAGE_ID } from '../src/modules/constants/dock-page';
 import { GroupsSettingsService } from '../src/groups/groups-settings.service';
-import { GroupsMacModule } from '../src/groups/groups.mac-module';
+import { GroupsView } from '../src/groups/groups.view';
 import { PermissionsView } from '../src/mac-permissions/permissions.view';
 import { GuardView } from '../src/guard/guard.view';
 import { MediaView } from '../src/modules/media/media.view';
@@ -21,7 +21,7 @@ import { TailscaleService } from '../src/tailscale/services/tailscale';
 import { sortByManifestsOrder } from '../src/modules/constants/module-order';
 import { AwakeService } from '../src/modules/awake/awake.service';
 import { AwakeView } from '../src/modules/awake/awake.view';
-import { HAND_LISTED_MODULES } from '../src/modules/hand-listed-modules';
+import { DebugView } from '../src/debug/debug.view';
 import { declaredModules } from './support/declared-fixtures';
 import { SleepView } from '../src/modules/sleep/sleep.view';
 import { RelayView } from '../src/relay/relay.view';
@@ -31,15 +31,15 @@ import { KeepersView } from '../src/modules/keepers/keepers.view';
 import { KeepersService } from '../src/modules/keepers/keepers.service';
 import { MemoryView } from '../src/memory/memory.view';
 import { MemoryService } from '../src/memory/services/memory';
-import { BotMacModule } from '../src/modules/bot/bot.mac-module';
+import { BotView } from '../src/modules/bot/bot.view';
 import { LiveChartsService } from '../src/modules/live-charts.service';
 import { ModulesService } from '../src/modules/modules.service';
 import { MODULE_MANIFESTS, type ModuleManifest } from '../src/modules/types/module-manifest';
 import type { StatsService } from '../src/stats';
 import { TELEGRAM_GROUPS_MANIFEST } from '../src/telegram/groups/constants/telegram-groups-manifest';
-import { TelegramMacModule } from '../src/telegram/telegram.mac-module';
+import { TelegramView } from '../src/telegram/telegram.view';
 import { DEVICE_PAGE } from '../src/web-ui/constants/device-page';
-import { WebUiMacModule } from '../src/web-ui/web-ui.mac-module';
+import { WebUiView } from '../src/web-ui/web-ui.view';
 
 type StubArguments<Args extends unknown[]> = { [K in keyof Args]?: Partial<Args[K]> };
 
@@ -80,35 +80,39 @@ function routeRegistry() {
   const tailscale = stub(TailscaleService, config);
 
   // Run the real page builders with empty stores. No application lifecycle hooks or external services.
-  const fixtures = new Map<Function, ModuleManifest>([
-    [BotMacModule, stub(BotMacModule, config, router, undefined, botCharts, { list: emptyList, proxies: emptyList })],
-    [GroupsMacModule, stub(
-      GroupsMacModule,
+  const groupsSettings = stub(GroupsSettingsService, undefined, moduleRef);
+  const views = [
+    stub(BotView, config, router, undefined, botCharts, { list: emptyList, proxies: emptyList }),
+    stub(
+      GroupsView,
       { boundGroup: () => null, manifests: () => [TELEGRAM_GROUPS_MANIFEST], supports: () => true },
       undefined,
-      stub(GroupsSettingsService, undefined, moduleRef),
+      groupsSettings,
       stats,
       { sources: emptyList },
-    )],
-    [TelegramMacModule, stub(TelegramMacModule, { get: () => ({ list: emptyList }) }, botCharts, undefined, { settings: emptyList, sources: emptyList }, stats, { list: emptyList }, { configuredOwnerId: null })],
-    [WebUiMacModule, stub(
-      WebUiMacModule,
+    ),
+    stub(TelegramView, { get: () => ({ list: emptyList }) }, botCharts, undefined, { settings: emptyList, sources: emptyList }, stats, { list: emptyList }, { configuredOwnerId: null }),
+    stub(
+      WebUiView,
       config,
       { isSet: false },
       { active: emptyList },
       { devices: emptyList, pendingRequests: emptyList },
-      { keys: [], timesOf: () => ({ setAt: null, changedAt: null }), get: () => null },
+      { keys: [], timesOf: () => ({ setAt: null, changedAt: null }), get: () => null, changed$: NEVER },
       undefined,
       webStore,
-      { list: emptyList },
-      undefined,
-      undefined,
+      { list: emptyList, changed$: NEVER },
+      { changed$: NEVER },
+      { changed$: NEVER },
       connections,
       undefined,
-      { passwordMinLength: () => 4 },
-    )],
-  ]);
+      { passwordMinLength: () => 4, changed$: NEVER },
+    ),
+    stub(DebugView, { changed$: NEVER }, undefined, undefined, undefined),
+  ];
   const declared = declaredModules(
+    ...views,
+    groupsSettings,
     stub(AwakeView, { chartPoints: emptyList }, undefined),
     stub(AwakeService, { changed$: NEVER, findMany: emptyList }, { changed$: NEVER, findMany: emptyList }, undefined),
     new GuardView(),
@@ -129,7 +133,7 @@ function routeRegistry() {
     stub(MemoryView, { changed$: { asObservable: () => NEVER } }),
     stub(MemoryService),
   );
-  const modules = sortByManifestsOrder([...declared, ...HAND_LISTED_MODULES.map((Provider) => fixtures.get(Provider) ?? new (Provider as new () => ModuleManifest)())]);
+  const modules = sortByManifestsOrder(declared);
   registry = stub(ModulesService, modules, config, undefined, undefined, { get: () => undefined }, undefined, undefined, new LiveChartsService(), undefined, {
     ensure: () => {},
     sort: (items) => items,
