@@ -50,6 +50,15 @@ A node keeps one `bind` for its value.
       - Button without a handler (owner, 2026-12-22): a click answers 404, and the start only warns in the log; it
         never fails the server. The check runs once after the pages are built: every action a node or bot screen names
         is looked up in the index of handlers. A handler with no button is fine (bot-only or terminal actions).
+      - Bot markup stays its own class (owner, 2026-12-22): `@BotScreen` per module, apart from `UiModuleView`. A
+        catch-up agent keeps it level with the module's pages: every page action has a bot button or is marked
+        app-only, and every module with pages has a bot screen. The start check above reports gaps as warnings.
+      - One list of bot commands (owner, 2026-12-22: Telegram navigation is broken, commands differ from the settings
+        list). Today three lists disagree: the menu and handlers read `messaging.commands` over the `@Bot` namespaces
+        (`manifest-bot-commands.ts`), the «Команди» settings page and its switches read the raw `@Bot` namespaces
+        (`telegram-command-settings.ts`, `telegram-commands-page.ts`), and `/start` reads a third filter. Fix: one
+        reader of the index gives the command list (name, label, places, module), and the menu, handlers, `/start`
+        and the settings page all render it.
       - The global `UiModule` is the one reader: it takes every declaration from the index, turns it into UI JSON
         (route index, pages, state scopes) and serves the pages. No module builds or serves UI JSON itself.
       - The 18 `*MacModule` classes, `MAC_MODULES` and the hand-written inject (`modules/modules.module.ts`) are removed;
