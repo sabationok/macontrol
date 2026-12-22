@@ -52,6 +52,23 @@ holders» anywhere below Keepers.
   відпустять» (default) | «Спати все одно». Waiting ends at the hold's `until`, so it is never endless.
 - An Awake session ends while a hold runs → the Mac simply stays awake by the hold; nothing to decide.
 
+## 4. Route for services (agreed with the Deploy Hub runner, 2026-12-22)
+
+A service holds the Mac by a heartbeat, so the route is idempotent by holder instead of POST + token:
+
+- `PUT /api/keepers/holds/:holder` `{ reason: 1..120 chars, ttlSeconds: 30..600 }` → `{ holder, status, until }`,
+  `status` = `allowed` | `waiting` | `denied`, `until` in epoch ms (only when `allowed`). A repeat renews the hold.
+  `waiting`: the Keepers rule for this app is «ask», the owner answers in Telegram or on the «Програми» page; the
+  caller keeps renewing and is not held yet. `denied`: stop renewing until the rule changes.
+- `DELETE /api/keepers/holds/:holder` → 204, also for an unknown holder.
+- `GET /api/keepers/holds` → `{ holds: [{ holder, reason, status, until }] }`, only this key's holds.
+- `holder`: `[a-z0-9_:-]{1,64}`, no dots, chosen by the caller (`deploy-hub:<host id>`). The app is the key's name.
+- Auth: `Authorization: Bearer mcs_<id>.<secret>`, scope `keepers`. 401 bad key, 403 no scope, 400 bad body,
+  503 the worker is unreachable. Responses use the agent's usual envelope `{ data, statusCode, message }`.
+- The owner's own actions win: «Заснути зараз», the Sleeper rules (§ 3), a closed lid on battery.
+- Expiry: a hold not renewed by `until` ends; the Deploy Hub runner renews every 60 s with `ttlSeconds` 180.
+- Status: not built. Waits on the owner's choice A / B in § 1.
+
 ## Not in this piece
 
 - The key page (mockup first), enrollment, callers on other hosts.
