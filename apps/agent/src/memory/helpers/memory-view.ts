@@ -52,14 +52,16 @@ export function memoryBars(view: MemoryView): { used: Record<string, unknown>; s
   };
 }
 
-/** Памʼять і процес програми на картці списку: значок памʼяті (росте — помаранчевий з «↑»; велика — червоний), значок процесора лише з показом, підпис з числом процесів. */
-export function memoryAppBadge(view: MemoryView, item: MemoryApp): { badges: UiStatusBadge[]; comment?: string } {
+/** Памʼять, процесор і процеси програми на картці списку: значок памʼяті (росте — помаранчевий з «↑»; велика — червоний), значок процесора лише з показом, сірий значок з числом процесів («сервер і воркер» для MaControl). */
+export function memoryAppBadge(view: MemoryView, item: MemoryApp): { badges: UiStatusBadge[] } {
   const grows = (view.trends[item.key] ?? 'flat') === 'up';
-  const comment = item.self ? 'сервер і воркер' : item.processes > 1 ? `${item.processes} ${pluralUk(item.processes, PROCESS_FORMS)}` : undefined;
+  const processes = item.self ? 'сервер і воркер' : item.processes > 1 ? `${item.processes} ${pluralUk(item.processes, PROCESS_FORMS)}` : undefined;
   const big = !item.self && toGb(item.bytes) >= BIG_APP_GB;
-  const memory: UiStatusBadge = { label: `${grows ? '↑ ' : ''}${formatGb(item.bytes)}`, tone: big ? 'red' : grows ? 'orange' : 'gray' };
+  const badges: UiStatusBadge[] = [{ label: `${grows ? '↑ ' : ''}${formatGb(item.bytes)}`, tone: big ? 'red' : grows ? 'orange' : 'gray' }];
   const cpu = formatCpu(item.cpu);
-  return { badges: cpu ? [memory, { label: cpu, tone: 'accent' }] : [memory], ...(comment ? { comment } : {}) };
+  if (cpu) badges.push({ label: cpu, tone: 'accent' });
+  if (processes) badges.push({ label: processes, tone: 'gray' });
+  return { badges };
 }
 
 /** Рядки «Історії»: події за 30 днів, найновіші першими. */

@@ -90,7 +90,7 @@ test('memory.overview: CPU top, all-apps drill row, apps list and system row; no
   const source = new MemoryMacModule(fakeMemory).data.find((item) => item.name === 'overview');
   const items = (part: string) => (source?.build({ part }) as { items: Array<{ id: string; title: string; open?: string; badges?: Array<{ label: string }>; data?: { cpu: number } }> }).items;
   assert.equal(source?.build({ part: 'top.cpu.web' }), null);
-  assert.equal(items('top.web')[0].badges?.at(-1)?.label, '42%');
+  assert.equal(items('top.web')[0].badges?.[1]?.label, '42%');
   assert.equal(items('top.web')[0].data?.cpu, 42.4);
   assert.equal(items('top.all.web')[0].open, 'memory.apps');
   assert.deepEqual(items('apps.web').map((item) => item.title), ['Claude']);

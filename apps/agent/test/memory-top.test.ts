@@ -31,14 +31,18 @@ test('lists: memory top honours the minimum, apps list too; memory and CPU badge
   assert.deepEqual(live.byMemory.web[0].data, { bytes: 2 * GB, cpu: 5, processes: 1, uptime: 0 });
 });
 
-test('trend is an orange badge with an arrow, CPU badge only with a reading, comment is the process count only', () => {
+test('trend is an orange badge with an arrow, CPU badge only with a reading, process count is a gray badge after them', () => {
   const view = { trends: { a: 'up', b: 'flat' } } as unknown as MemoryView;
   const many = { ...app('a', GB, null), processes: 38 };
-  assert.deepEqual(memoryAppBadge(view, many).badges, [{ label: `↑ ${formatted(GB)}`, tone: 'orange' }]);
-  assert.equal(memoryAppBadge(view, many).comment, '38 процесів');
+  assert.deepEqual(memoryAppBadge(view, many).badges, [
+    { label: `↑ ${formatted(GB)}`, tone: 'orange' },
+    { label: '38 процесів', tone: 'gray' },
+  ]);
   assert.deepEqual(memoryAppBadge(view, app('b', GB, null)).badges, [{ label: formatted(GB), tone: 'gray' }]);
-  assert.deepEqual(memoryAppBadge(view, app('b', GB, null, 12)).badges?.at(-1), { label: '12%', tone: 'accent' });
-  assert.equal(memoryAppBadge(view, app('b', GB, null)).comment, undefined);
+  assert.deepEqual(memoryAppBadge(view, app('b', GB, null, 12)).badges, [
+    { label: formatted(GB), tone: 'gray' },
+    { label: '12%', tone: 'accent' },
+  ]);
 });
 
 test('no system row when wired or compressed is unknown; count cuts the top lists', () => {

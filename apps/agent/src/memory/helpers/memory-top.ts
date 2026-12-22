@@ -16,7 +16,7 @@ export interface MemoryTopFilter {
 
 /**
  * `memory.overview` (частини `top.*`, `apps.*`): картки програм для web і для Mac, обидві з переходом на сторінку програми.
- * `badges` — значки памʼяті й процесора програми. `byMemory` — «Найбільше їдять» (порядок на клієнті — за `sorting`); `all` — уся вкладка «Програми»; `system` —
+ * `badges` — значки памʼяті, процесора й числа процесів програми. `byMemory` — «Найбільше їдять» (порядок на клієнті — за `sorting`); `all` — уся вкладка «Програми»; `system` —
  * її закривальний рядок.
  */
 export function memoryTopLive(
@@ -61,8 +61,8 @@ function allRow(prefix: string, count: number): UiItemEntry {
   return { id: `${prefix}-all`, title: 'Усі програми', subtitle: `${count} ${pluralUk(count, ['програма', 'програми', 'програм'])}`, open: MEMORY_APPS_PAGE };
 }
 
-/** Значки (памʼять, процесор) і підпис програми на картці. */
-type AppBadge = Pick<UiItemEntry, 'badges' | 'comment'>;
+/** Значки картки програми: памʼять, процесор, процеси. */
+type AppBadge = Pick<UiItemEntry, 'badges'>;
 
 /** Програма зі списку: розмір, тренд і процесор; «Закрити…» з підтвердженням, крім MaControl. */
 function appEntry(app: MemoryApp, scope: Scope, badge: AppBadge, close: MemoryClosePolicy, now: number): UiItemEntry {
@@ -70,9 +70,8 @@ function appEntry(app: MemoryApp, scope: Scope, badge: AppBadge, close: MemoryCl
   return {
     id: scope === 'web' ? `memory-top-${app.key}` : `memory-app-${app.key}`,
     title: app.title,
-    // Один рядок: назва, підпис, праворуч значки памʼяті й процесора; решта живих даних програми — на її сторінці.
+    // Один рядок: назва, підпис, праворуч значки памʼяті, процесора й процесів; решта живих даних програми — на її сторінці.
     ...(badge.badges ? { badges: badge.badges } : {}),
-    ...(badge.comment ? { comment: badge.comment } : {}),
     // Сирі числа для порядку списку на клієнті; закриття — очікування на всій картці.
     ...(scope === 'web' ? { data: { bytes: app.bytes, cpu: app.cpu ?? -1, processes: app.processes, uptime: memoryAppUptimeHours(app, now) ?? 0 }, pending: 'row' as const } : {}),
     ...(app.path ? { subtitle: app.path } : {}),
