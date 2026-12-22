@@ -138,6 +138,25 @@
       "path": "architecture/007-deploy-hub-awake-over-api.md"
     },
     {
+      "id": "d8",
+      "type": "decision",
+      "num": 8,
+      "title": "Awake pauses what plays when the lid closes",
+      "status": "active",
+      "code": "built",
+      "skill": "pending",
+      "category": "architecture",
+      "tags": [
+        "sessions",
+        "media"
+      ],
+      "modules": [
+        "server",
+        "worker"
+      ],
+      "path": "architecture/008-pause-media-on-lid-close.md"
+    },
+    {
       "id": "m:server",
       "type": "module",
       "slug": "server",
@@ -244,6 +263,16 @@
     {
       "from": "d7",
       "to": "m:server",
+      "type": "in-module"
+    },
+    {
+      "from": "d8",
+      "to": "m:server",
+      "type": "in-module"
+    },
+    {
+      "from": "d8",
+      "to": "m:worker",
       "type": "in-module"
     }
   ]

@@ -12,6 +12,8 @@ private struct AwakePlan: Decodable {
     let thermalStop: String?
     let displayOff: DisplayOff
     let lockOnLidClose: Bool
+    /// Optional so a plan from an older server still decodes.
+    let pauseOnLidClose: Bool?
     let batteryWarn: Int?
 
     var lease: String { String(rev) }
@@ -150,6 +152,12 @@ private final class AwakePlugin {
             link.notice(WorkerNotice(kind: "thermal", reading: reading))
         }
         if reading.lidClosed != previous.lidClosed {
+            // Pause first: sound stops even when the lock fails.
+            if reading.lidClosed && plan.pauseOnLidClose == true {
+                momentary("lidPause", under: plan) { [weak self] error in
+                    self?.link.notice(WorkerNotice(kind: "lidPause", reading: reading, ok: error == nil, error: error))
+                }
+            }
             if reading.lidClosed && plan.lockOnLidClose {
                 momentary("lidLock", under: plan) { [weak self] error in
                     self?.link.notice(WorkerNotice(kind: "lidLock", reading: reading, ok: error == nil, error: error))

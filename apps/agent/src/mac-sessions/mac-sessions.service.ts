@@ -532,6 +532,8 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy, Module
         return;
       case 'lidLock':
         return this._log(notice.ok ? 'Кришку закрито: екран заблоковано' : 'Кришку закрито: екран погашено, блокування недоступне');
+      case 'lidPause':
+        return this._log(notice.ok ? 'Кришку закрито: відтворення на паузі' : `Кришку закрито: паузу не поставлено: ${notice.error ?? 'невідома помилка'}`);
       case 'shortcut':
         return this._log(`Скорочення «${notice.name ?? '?'}» не запущено: ${notice.error ?? 'невідома помилка'}`);
       case 'power':
@@ -580,6 +582,7 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy, Module
         },
         awakeBatteryDim: this._effective(AWAKE_MODULE, 'battery.dim', 'battery') !== false,
         awakeLockOnLidClose: this._effective(AWAKE_MODULE, 'lock.lidClose', power) !== false,
+        awakePauseOnLidClose: this._effective(AWAKE_MODULE, 'pause.lidClose', power) !== false,
         sleeperBattery: this._number(this._effective(SLEEP_MODULE, 'sleepOnBattery', 'battery')),
         sleeperHeat: String(this._effective(SLEEP_MODULE, 'sleepOnHeat', power)),
         sleeperFade: this._effective(SLEEP_MODULE, 'fadeSound', power) !== false,

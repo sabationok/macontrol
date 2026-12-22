@@ -52,6 +52,8 @@ export interface WorkerSessionsSettings {
   awakeBatteryDim: boolean;
   /** Для поточного джерела живлення: зміна джерела — новий знімок. */
   awakeLockOnLidClose: boolean;
+  /** Для поточного джерела живлення. */
+  awakePauseOnLidClose: boolean;
   /** Відсоток; `null` — «Ні». */
   sleeperBattery: number | null;
   sleeperHeat: string;

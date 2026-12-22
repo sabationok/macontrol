@@ -141,6 +141,25 @@
       "code": "not-built",
       "skill": "pending",
       "file": "architecture/007-deploy-hub-awake-over-api.md"
+    },
+    {
+      "id": 8,
+      "title": "Awake pauses what plays when the lid closes",
+      "status": "active",
+      "category": "architecture",
+      "tags": [
+        "sessions",
+        "media"
+      ],
+      "modules": [
+        "server",
+        "worker"
+      ],
+      "date": "2026-12-22",
+      "relates": [],
+      "code": "built",
+      "skill": "pending",
+      "file": "architecture/008-pause-media-on-lid-close.md"
     }
   ],
   "edges": [
@@ -205,7 +224,11 @@
       7
     ],
     "sessions": [
-      7
+      7,
+      8
+    ],
+    "media": [
+      8
     ]
   },
   "categories": {
@@ -218,7 +241,8 @@
     ],
     "architecture": [
       4,
-      7
+      7,
+      8
     ],
     "android": [
       5,

@@ -50,6 +50,7 @@ export interface AwakeSettings {
   /** Секунди; `'system'` — як у системі. */
   display: { off: PowerPair<number | 'system'> };
   lock: { lidClose: PowerPair<boolean> };
+  pause: { lidClose: PowerPair<boolean> };
   stop: { thermal: PowerPair<ThermalStop>; battery: number };
   battery: { dim: boolean };
 }

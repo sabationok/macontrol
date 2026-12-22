@@ -130,6 +130,8 @@ export interface WorkerAwakeGuard {
   dimOnBattery: boolean;
   /** Закрили кришку — заблокувати екран (Mac не засне і сам пароля не спитає). */
   lockOnLidClose: boolean;
+  /** Закрили кришку — поставити на паузу те, що відтворюється (Now Playing). Після відкриття само не продовжує. */
+  pauseOnLidClose: boolean;
   /** Відсоток, з якого на батареї попередити (`notice` batteryLow, раз до заряджання чи нової сесії); null — ні. */
   batteryWarn: number | null;
 }
@@ -143,6 +145,8 @@ export type GuardPrimitive =
   | 'sleep.schedule'
   | 'sleep.cancel'
   | 'volume.set'
+  /** Пауза для того, що відтворюється зараз (Now Playing): Music, Spotify, вкладка браузера, відеоплеєр. */
+  | 'media.pause'
   /** Повертає гучність, яку Guard запам'ятав перед `up` цієї зміни. */
   | 'volume.restore';
 
@@ -260,6 +264,8 @@ export interface GuardEvent {
 export type WorkerNoticeKind =
   /** Кришку закрито, екран заблоковано (`ok: false` — лише погашено). */
   | 'lidLock'
+  /** Кришку закрито, відтворення поставлено на паузу (`ok: false`, `error` — не вдалося). */
+  | 'lidPause'
   /** Змінилось джерело живлення (`power`). */
   | 'power'
   /** Заряд на батареї впав до `batteryWarn`, але ще вище `batteryStop`. */

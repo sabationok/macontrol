@@ -9,6 +9,8 @@ enum GuardPrimitive: String {
     case scheduleSleep = "sleep.schedule"
     case cancelSleep = "sleep.cancel"
     case volume = "volume.set"
+    /// Pause for whatever plays now (Now Playing). One-shot: nothing to put back.
+    case mediaPause = "media.pause"
     /// Down of a fade: the guard puts back the volume it saw before `up` (kept in the lease).
     case volumeRestore = "volume.restore"
 
@@ -22,7 +24,7 @@ enum GuardPrimitive: String {
         case .volume:
             guard args.count == 1, let raw = args.first, let value = Int(raw) else { return false }
             return (0...100).contains(value) && String(value) == raw
-        case .displayOff, .lock, .scheduleSleep, .cancelSleep, .volumeRestore:
+        case .displayOff, .lock, .scheduleSleep, .cancelSleep, .volumeRestore, .mediaPause:
             return args.isEmpty
         }
     }
@@ -53,7 +55,7 @@ final class GuardPrimitives {
         var onlyShortcuts = true
         for command in changes {
             if let error = run(command, for: ref, restoring: restoring, previousVolume: previousVolume) {
-                if ![GuardPrimitive.shortcut, .volume, .volumeRestore].map(\.rawValue).contains(command.run) { onlyShortcuts = false }
+                if ![GuardPrimitive.shortcut, .volume, .volumeRestore, .mediaPause].map(\.rawValue).contains(command.run) { onlyShortcuts = false }
                 if !restoring { return Result(error: error, soft: onlyShortcuts) }
                 if result.error == nil { result.error = error }
             }
@@ -85,6 +87,8 @@ final class GuardPrimitives {
             return nil
         case .lock:
             return LockService.lockAndSleepDisplay() ? nil : "screen did not lock"
+        case .mediaPause:
+            return MediaService.pause()
         case .scheduleSleep:
             guard sleepActions[ref] == nil else { return nil }
             let action = DispatchWorkItem { [weak self] in

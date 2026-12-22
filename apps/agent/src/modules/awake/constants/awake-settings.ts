@@ -98,6 +98,16 @@ export const AWAKE_SETTINGS: SettingDefinition[] = [
     default: true,
   },
   {
+    type: 'switch',
+    key: 'pause.lidClose',
+    label: 'Пауза при закритті кришки',
+    hint: 'Музика і відео стають на паузу, коли кришку закрито під час сесії',
+    icon: { symbol: 'pause.circle.fill', tone: 'accent' },
+    page: AWAKE_SETTINGS_PAGE,
+    power: 'both',
+    default: true,
+  },
+  {
     type: 'select',
     key: 'stop.battery',
     label: 'Повернути сон при заряді',

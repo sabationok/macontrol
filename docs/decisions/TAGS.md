@@ -14,6 +14,7 @@ Line format: «- `tag` — what it means».
 - `catch-up` — keeping two markups or clients level
 - `integrations` — other services of the owner calling this server (Deploy Hub, Mia)
 - `sessions` — Awake and Sleeper sessions
+- `media` — what plays on the Mac (Now Playing, pause, volume)
 - `android` — the Android shell
 - `auth` — sign-in, proofs, locks
 - `biometric` — fingerprint / face unlock

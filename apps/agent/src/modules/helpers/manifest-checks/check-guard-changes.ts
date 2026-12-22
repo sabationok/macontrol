@@ -10,6 +10,7 @@ const PRIMITIVE_ARGS: Record<GuardCommand['run'], (args: string[]) => boolean> =
   'sleep.schedule': (args) => args.length === 0,
   'sleep.cancel': (args) => args.length === 0,
   'volume.restore': (args) => args.length === 0,
+  'media.pause': (args) => args.length === 0,
   'volume.set': (args) => args.length === 1 && Number.isInteger(Number(args[0])) && Number(args[0]) >= 0 && Number(args[0]) <= 100,
 };
 
