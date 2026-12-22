@@ -9,9 +9,9 @@ struct SectionNode: View {
     let node: UiSection
     let send: SendEvent
 
-    private var tiles: [UiRow]? {
+    private var tiles: [UiNode]? {
         guard node.kind == "summary" else { return nil }
-        let rows = node.children.compactMap { if case .row(let r) = $0 { r } else { nil } }
+        let rows = node.children.compactMap { if case .row = $0.content { $0 } else { nil } }
         return rows.count == node.children.count ? rows : nil
     }
 
@@ -24,7 +24,7 @@ struct SectionNode: View {
             Section(nil, footer: node.footer) {
                 Accordion(node.title ?? "", expanded: collapsible.expanded ?? false, locked: node.locked?.hint) {
                     ForEach(node.children) { child in
-                        switch child {
+                        switch child.content {
                         case .section: NodeView(node: child, send: send).padding(12)
                         case .notice: NodeView(node: child, send: send).padding(10)
                         default: NodeView(node: child, send: send)
@@ -59,7 +59,13 @@ struct SectionNode: View {
     @ViewBuilder
     private var inner: some View {
         if let tiles {
-            Tiles { ForEach(tiles, id: \.id) { TileNode(node: $0) } }
+            Tiles {
+                ForEach(tiles) { child in
+                    NodeGate(node: child, send: send) { node, _ in
+                        if case .row(let row) = node { TileNode(node: row) }
+                    }
+                }
+            }
         } else if !node.children.isEmpty {
             // As on the web (`SectionBlocks`): a list node is its own block, the other neighbours share one Panel, the section's card.
             // A `tabs` node is no block: its switch is the card's first row and the active tab's children are rows of the same card.
@@ -78,7 +84,7 @@ struct SectionNode: View {
 
     @ViewBuilder
     private func padded(_ child: UiNode) -> some View {
-        switch child {
+        switch child.content {
         // A modal section is a plain row of the card: no inset.
         case .section(let nested) where nested.modal != nil: NodeView(node: child, send: send)
         case .section: NodeView(node: child, send: send).padding(12)
@@ -99,7 +105,7 @@ struct SectionNode: View {
     }
 
     static func isList(_ node: UiNode) -> Bool {
-        switch node {
+        switch node.content {
         case .masterDetail, .items, .list: true
         default: false
         }

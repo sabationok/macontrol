@@ -6,6 +6,7 @@ import Foundation
 
 /// Вузол сторінки (id — id рядка з сервера). Невідомий тип стає `.unknown`, щоб нова версія агента не ламала старий рендерер.
 indirect enum UiNode: Decodable, Identifiable, Hashable {
+    case conditional(UiNode, visibleIf: [UiCondition]?, disableIf: [UiCondition]?)
     case section(UiSection)
     case row(UiRow)
     case status(UiStatus)
@@ -44,6 +45,7 @@ indirect enum UiNode: Decodable, Identifiable, Hashable {
              .buttons(let id, _), .text(let id, _, _), .tabs(let id, _, _, _, _), .separator(let id, _), .qr(let id, _, _, _),
              .unknown(let id):
             id
+        case .conditional(let node, _, _): node.id
         case .section(let section): section.id
         case .item(let item): item.id
         case .items(let items): items.id
@@ -64,6 +66,7 @@ indirect enum UiNode: Decodable, Identifiable, Hashable {
     }
 
     private enum Keys: String, CodingKey {
+        case visibleIf, disableIf
         case type, id, title, footer, children, word, expiresAt, imageUrl, label, hint, icon, module, key, value, options, custom, disabled, buttons, items, empty, text, tone, tabs, setting, target, power, marked
     }
 
@@ -143,5 +146,15 @@ indirect enum UiNode: Decodable, Identifiable, Hashable {
         default:
             self = .unknown(id: id)
         }
+        let visible = try? c.decode([UiCondition].self, forKey: .visibleIf)
+        let disable = try? c.decode([UiCondition].self, forKey: .disableIf)
+        if visible != nil || disable != nil {
+            self = .conditional(self, visibleIf: visible, disableIf: disable)
+        }
+    }
+
+    var content: UiNode {
+        if case .conditional(let node, _, _) = self { return node }
+        return self
     }
 }

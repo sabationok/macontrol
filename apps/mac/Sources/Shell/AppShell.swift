@@ -92,6 +92,8 @@ struct AppShell: View {
                 }
                 if let page, let current, let content = server.pages[current] {
                     PageNodes(nodes: content.nodes, send: server.send, pageId: page.id)
+                        .environmentObject(server.conditionState)
+                        .environment(\.conditionModule, page.module)
                     ForEach(PageBanner.forPage(page.id, in: server.appState)) { banner in
                         Notice(tone: banner.tone, symbol: banner.symbol, title: banner.text)
                     }

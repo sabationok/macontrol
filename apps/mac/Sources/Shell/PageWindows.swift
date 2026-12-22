@@ -87,6 +87,8 @@ struct PageWindowView: View {
                 SourceBanner(server: server)
                 if let page, let content = server.pages[page.id] {
                     PageNodes(nodes: content.nodes, send: server.send, pageId: page.id)
+                        .environmentObject(server.conditionState)
+                        .environment(\.conditionModule, page.module)
                 } else if let page, server.missing.contains(page.id) {
                     EmptyState("Сторінки вже немає", symbol: "questionmark")
                 } else if server.connected {

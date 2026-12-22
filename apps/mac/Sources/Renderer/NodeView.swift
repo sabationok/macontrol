@@ -9,6 +9,16 @@ import SwiftUI
 struct NodeView: View {
     let node: UiNode
     let send: SendEvent
+    var body: some View {
+        NodeGate(node: node, send: send) { node, send in
+            NodeContent(node: node, send: send)
+        }
+    }
+}
+
+struct NodeContent: View {
+    let node: UiNode
+    let send: SendEvent
     @Environment(\.sduiSkeleton) private var skeleton
 
     var body: some View {
@@ -44,6 +54,7 @@ struct NodeView: View {
         case .picker(let p): PickerNode(node: p, send: send)
         case .drillList(let d): DrillListNode(node: d, send: send)
         case .donut(let d): DonutNode(node: d)
+        case .conditional: EmptyView() // Unwrapped by NodeGate.
         case .unknown(let id): UnknownNode(id: id)
         }
     }
@@ -51,5 +62,5 @@ struct NodeView: View {
 
 extension UiNode {
     /// Everything but a section fades whole; a section hands its block to its head, rows and footer.
-    var fadesAsBlock: Bool { if case .section = self { false } else { true } }
+    var fadesAsBlock: Bool { if case .section = content { false } else { true } }
 }

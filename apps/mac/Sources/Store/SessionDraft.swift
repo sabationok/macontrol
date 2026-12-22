@@ -48,3 +48,36 @@ final class SessionDraft: ObservableObject {
         return Array(taken.values)
     }
 }
+
+extension SessionDraft {
+    /// Match the web moduleDraft precedence: explicit source, current, then unspecified.
+    func conditionDraft(module: String, state: JSONValue?) -> JSONValue {
+        let power: UiSettingPower = AppStateJSON.read(state, "mac.power.source") == .string("battery") ? .battery : .ac
+        var selected: [String: UiSettingChange] = [:]
+        for entry in changes.values where entry.module == module && entry.target == .session {
+            if let source = entry.power, source != .current && source != power { continue }
+            let path = entry.key.hasPrefix("draft.") ? String(entry.key.dropFirst(6)) : entry.key
+            if selected[path] == nil || entry.power == power || (selected[path]?.power == nil && entry.power != nil) {
+                selected[path] = entry
+            }
+        }
+        func inserting(_ value: JSONValue, at keys: ArraySlice<String>, into root: JSONValue?) -> JSONValue {
+            guard let key = keys.first else { return value }
+            var fields: [String: JSONValue] = [:]
+            if case .object(let existing) = root { fields = existing }
+            fields[key] = inserting(value, at: keys.dropFirst(), into: fields[key])
+            return .object(fields)
+        }
+        var root = JSONValue.object([:])
+        for (path, entry) in selected {
+            let value: JSONValue
+            switch entry.value {
+            case .bool(let b): value = .bool(b)
+            case .string(let s): value = .string(s)
+            case .number(let n): value = .number(n)
+            }
+            root = inserting(value, at: path.components(separatedBy: ".")[...], into: root)
+        }
+        return root
+    }
+}

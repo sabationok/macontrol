@@ -31,6 +31,7 @@ final class ServerConnection: ObservableObject {
     /// server pushes it on every change (it never drops it from the watched pages).
     var dockLayout: UiPageLayout?
     /// The app's AppState copy (raw JSON, the server owns its shape) and its `rev`.
+    let conditionState = ConditionState()
     var state: JSONValue?
     /// AppState for the Dock menu's `show` / `bind`.
     var appState: JSONValue? { state }
@@ -130,6 +131,7 @@ final class ServerConnection: ObservableObject {
     func setState(_ next: JSONValue) {
         guard next != state else { return }
         state = next
+        conditionState.value = next
         DebugReporter.shared.sync(next)
         let grant = Self.proofIn(next)
         if proof != grant { proof = grant }
