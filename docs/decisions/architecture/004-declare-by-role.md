@@ -21,7 +21,7 @@ Owner, 2026-12-10 and again 2026-12-21: a module owns its own branch and nothing
 
 ## Зараз у коді
 
-Discovery index shim and the temporary adapter `ModuleDeclarationsService` (builds `ModuleManifest`s, removed after D4). Eight modules moved (D2 pieces 1–2); the rest still hand-listed in `HAND_LISTED_MODULES`.
+Every module declares by role (D2 done); the hand list is gone. The temporary adapter `ModuleDeclarationsService` still builds `ModuleManifest`s for the readers; it goes with D4. `status()` sits on the view with a TODO where a module has no service.
 
 ## Підводні камені і факапи
 
@@ -30,3 +30,4 @@ none recorded
 ## Історія змін
 
 - 2026-12-22 — created
+- 2026-12-22 — all modules moved, hand list removed

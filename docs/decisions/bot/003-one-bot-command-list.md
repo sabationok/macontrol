@@ -22,7 +22,7 @@ Owner, 2026-12-22: commands in Telegram did not match the list on the settings p
 
 ## Зараз у коді
 
-In progress: `BotCommandsService` in `apps/agent/src/telegram/services/bot-commands`. Until every module declares commands in `messaging.commands` (D8), the reader falls back to `@Bot` command.
+Built: `BotCommandsService` in `apps/agent/src/telegram/services/bot-commands`. Until every module declares commands in `messaging.commands` (D8), the reader falls back to `@Bot` command.
 
 ## Підводні камені і факапи
 
@@ -31,3 +31,4 @@ none recorded
 ## Історія змін
 
 - 2026-12-22 — created
+- 2026-12-22 — one reader built; menu, /start and settings render it
