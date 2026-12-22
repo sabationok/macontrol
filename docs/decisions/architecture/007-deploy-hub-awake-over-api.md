@@ -48,3 +48,5 @@ list. Plan: `docs/service-keys-spec.md`.
 - 2026-12-22: recorded.
 - 2026-12-22 21:46: holds keep a closed lid awake.
 - 2026-12-22 22:04: Awake owns it with several sessions; Keepers is only a list (owner).
+- 2026-12-22 22:16: one integration route for every request kind; the decision goes back as a signed webhook to the
+  key's callback or the request's `callbackUrl`, nothing waits on the owner (owner, «як пейменти»).

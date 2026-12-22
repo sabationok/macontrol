@@ -28,7 +28,7 @@ for the key: skill `auth-identity` § 8 and `references/machines.md`.
 
 ## 2. Service key
 
-- A key per caller: `mcs_<id>.<secret>`; stored sha256 + first 8 chars, `name`, `scopes`, `createdAt`,
+- A key per caller: `mcs_<id>.<secret>`; stored sha256 + first 8 chars, `name`, `scopes`, `callbackUrl?`, `callbackOrigins`, webhook secret, `createdAt`,
   `lastUsedAt`, `revokedAt`. Bearer on this Mac only (local, non-LAN path, like the agent token).
 - Principal `{ kind: 'service', keyId, name, scopes }`; passes only routes that name it and carry its scope; else 403.
 - The app is the key's name, never the body.
@@ -37,24 +37,39 @@ for the key: skill `auth-identity` § 8 and `references/machines.md`.
 - Agreed deviation from `machines.md`: same-Mac callers send the key per request; no token exchange until a caller
   lives on another host.
 
-## 3. Route for services (sent to the Deploy Hub runner, 2026-12-22)
+## 3. One integration route, the answer as a webhook (owner, 2026-12-22 22:16)
 
-Idempotent by holder, for a heartbeat caller:
+Like payments: a request comes in, gets an immediate receipt, and the decision goes back later as a webhook. Nothing
+waits on an open request for the owner's answer.
 
-- `PUT /api/awake/sessions/:holder` `{ reason: 1..120 chars, ttlSeconds: 30..600 }` → `{ holder, status, until }`,
-  `status` = `allowed` | `waiting` | `denied`, `until` epoch ms (when `allowed`). A repeat renews; a renewal within
-  the granted end never asks again.
-- `DELETE /api/awake/sessions/:holder` → 204, also for an unknown holder.
-- `GET /api/awake/sessions` → `{ sessions: [{ holder, reason, status, until }] }`, this key's only.
-- `holder`: `[a-z0-9_:-]{1,64}`. Scope `awake`. 401 bad key, 403 no scope, 400 bad body, 503 worker unreachable.
-  Envelope `{ data, statusCode, message }`.
-- Sleeper gets the same shape later (`/api/sleeper/…`, scope `sleeper`) when a caller needs it.
+**In: one route for every kind of request**
+
+- `POST /api/integrations/requests` `{ kind, holder, reason?, durationSeconds, callbackUrl? }` → `202 { requestId,
+  kind, holder, status, until? }`.
+- `kind` is a key from the module registry, not a route per module: Awake declares `awake.session`, Sleeper later
+  `sleeper.session`. The integrations core knows no module; a module declares the kinds it takes in its manifest
+  and handles them (skill `provider-registry`). Unknown kind → 400.
+- `status` in the receipt: `allowed` (within the time already granted, or the rule is allow), `waiting` (asked of
+  the owner), `denied`.
+- The same `holder` again = the same session: it renews or extends it (a new end later than granted asks again).
+- `DELETE /api/integrations/requests/:requestId` ends it (204). `GET /api/integrations/requests?kind=` lists this
+  key's requests with their status, for a caller that lost a webhook.
+- Auth: service key (§ 2), scope = the kind's module (`awake`). 401 / 403 / 400; never 503 for an answer still to come.
+
+**Out: a webhook on every change**
+
+- Events: `<kind>.allowed`, `<kind>.denied`, `<kind>.ended` (by the owner, a guard or `macontrol stop`),
+  `<kind>.expired`. Body `{ eventId, event, requestId, holder, until?, reason?, at }`.
+- Target: the callback URL registered with the caller's key (its connection), or `callbackUrl` from the request only
+  when its origin is one the key allows (no free target: SSRF guard). No URL → no webhook; the caller polls `GET`.
+- Signed like any webhook we send (skill `webhooks` § 7): per-key secret, timestamp, `eventId` for idempotency,
+  retries with backoff, a failing mark after the cap, nothing secret in the body.
+- An outbound webhook never decides anything: Awake already changed the session, the webhook only tells the caller.
 
 ## Open (settings, not owner questions)
 
-- A heartbeat that renews by `ttlSeconds` keeps moving its end: «within the granted end» means within the end the
-  rule or the owner granted at the first ask, plus a per-app max hold (Awake setting, default 2 h). Past it → asked
-  again.
+- A renewal moves the end: «within the granted end» means within the end the rule or the owner granted, plus a
+  per-app max hold (Awake setting, default 2 h). Past it → asked again.
 - A closed lid on battery for service sessions: Awake setting per app, default «лише на зарядці».
 
 ## Not in this piece
