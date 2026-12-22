@@ -87,7 +87,7 @@ function routeRegistry() {
       { sources: emptyList },
     )],
     [RelayMacModule, stub(RelayMacModule, config, undefined, botCharts, { findActive: () => null }, { eventPoints: emptyList })],
-    [TelegramMacModule, stub(TelegramMacModule, router, botCharts, undefined, { settings: emptyList, sources: emptyList }, stats, { list: emptyList }, { configuredOwnerId: null })],
+    [TelegramMacModule, stub(TelegramMacModule, { get: () => ({ list: emptyList }) }, botCharts, undefined, { settings: emptyList, sources: emptyList }, stats, { list: emptyList }, { configuredOwnerId: null })],
     [TrafficMacModule, stub(TrafficMacModule, { points: emptyList }, { list: emptyList }, { list: emptyList }, { get: () => undefined })],
     [WebUiMacModule, stub(
       WebUiMacModule,

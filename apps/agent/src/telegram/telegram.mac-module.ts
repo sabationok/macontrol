@@ -5,16 +5,16 @@ import { drillListNode } from '../modules/helpers/drill-list-node';
 import { TELEGRAM_BOT_SECTION, TELEGRAM_CHATS_PAGE, TELEGRAM_MANAGER_SECTION, TELEGRAM_OVERVIEW_PAGE, TELEGRAM_PAGE } from './constants/telegram-pages';
 import { TelegramClientService } from './groups';
 import { Injectable } from '@nestjs/common';
+import { ModuleRef } from '@nestjs/core';
 import type { SettingDefinition, SettingValue, UiChartPoint, UiPage } from '@macontrol/contracts';
-import { BotRouterService } from '../bot';
 import { BotCallsChartsService } from '../bot-journal';
 import { counterChartPoints, StatsService, sumChartPoints, type StatsPeriodWindow } from '../stats';
 import { TELEGRAM_COMMANDS_METRIC, TELEGRAM_EVENTS_STAT_NS } from './constants/telegram-metrics';
-import { MACONTROL_BOT } from '../modules/constants/macontrol-bot';
 import type { ModuleManifest, ModuleContext } from '../modules/types/module-manifest';
 import { TELEGRAM_SETTINGS } from './constants/telegram-settings';
 import { telegramCommandSettings } from './helpers/telegram-command-settings';
 import { TelegramNotificationsService } from './notifications';
+import { BotCommandsService } from './services/bot-commands';
 import { buildTelegramCommandsPage } from './pages/telegram-commands-page';
 import { buildTelegramNotificationsPage } from './pages/telegram-notifications-page';
 import { buildTelegramPage, buildTelegramSettingsPage, telegramPollingLive } from './pages/telegram-page';
@@ -38,7 +38,8 @@ export class TelegramMacModule implements ModuleManifest {
   readonly permissions: ModuleManifest['permissions'] = [];
 
   constructor(
-    private readonly _router: BotRouterService,
+    // Lazy: BotCommandsService lives in TelegramModule, this manifest in ModulesModule.
+    private readonly _moduleRef: ModuleRef,
     private readonly _calls: BotCallsChartsService,
     private readonly _state: TelegramStateService,
     private readonly _notifications: TelegramNotificationsService,
@@ -47,13 +48,17 @@ export class TelegramMacModule implements ModuleManifest {
     private readonly _client: TelegramClientService,
   ) {}
 
-  /** Перемикачі команд — з реєстру `@Bot`, сповіщень — з реєстру джерел: новий модуль одразу з'являється тут. */
+  /** Перемикачі команд — з списку команд бота, сповіщень — з реєстру джерел: новий модуль одразу з'являється тут. */
   get settings(): SettingDefinition[] {
     return [
       ...TELEGRAM_SETTINGS,
-      ...telegramCommandSettings(this._router.namespaces(MACONTROL_BOT)),
+      ...telegramCommandSettings(this._botCommands().list()),
       ...this._notifications.settings(),
     ];
+  }
+
+  private _botCommands(): BotCommandsService {
+    return this._moduleRef.get(BotCommandsService, { strict: false });
   }
 
   live(): TelegramState['live'] {
@@ -109,7 +114,7 @@ export class TelegramMacModule implements ModuleManifest {
       ...[
         overview,
         chats,
-        buildTelegramCommandsPage(ctx, this._router.namespaces(MACONTROL_BOT)),
+        buildTelegramCommandsPage(ctx, this._botCommands().list()),
         buildTelegramNotificationsPage(ctx, sources, 'chat'),
         buildTelegramStatsPage(ctx, (metric, window) => this._statPoints(metric, window)),
         buildTelegramSettingsPage(ctx),

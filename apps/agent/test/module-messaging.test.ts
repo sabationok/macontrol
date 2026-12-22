@@ -9,7 +9,8 @@ import { enabledNotificationPlaces } from '../src/telegram/notifications/helpers
 import { moduleNotificationSources } from '../src/telegram/notifications/helpers/module-notification-sources';
 import type { SettingsService } from '../src/settings/settings.service';
 import { TelegramNotificationsService } from '../src/telegram/notifications';
-import { manifestBotCommands } from '../src/telegram/services/telegram-bot/helpers/manifest-bot-commands';
+import { BotCommandsService } from '../src/telegram/services/bot-commands';
+import type { BotRouterService } from '../src/bot';
 
 function registry(...manifests: ModuleManifest[]): ModuleRef {
   return {
@@ -38,7 +39,8 @@ test('maps Awake to the existing event ids and topic with both places enabled by
   for (const event of source.events) {
     assert.deepEqual(enabledNotificationPlaces(source, event.type, undefined), ['chat', 'topic']);
   }
-  const [entry] = manifestBotCommands(ref, [{ bot: 'MaControl', namespace: 'awake', command: 'awake' }]);
+  const router = { namespaces: () => [{ bot: 'MaControl', namespace: 'awake', command: 'awake' }] } as unknown as BotRouterService;
+  const [entry] = new BotCommandsService(router, ref).list();
   assert.equal(entry.namespace.command, 'awake');
   assert.deepEqual(entry.places, ['chat', 'topic']);
 });

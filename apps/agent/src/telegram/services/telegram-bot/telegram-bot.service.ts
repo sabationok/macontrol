@@ -2,7 +2,6 @@ import type { InlineKeyboardMarkup } from 'telegraf/types';
 import { Agent } from 'node:https';
 import { setTimeout as delay } from 'node:timers/promises';
 import { Inject, Injectable, Logger } from '@nestjs/common';
-import { ModuleRef } from '@nestjs/core';
 import { BindNode } from '@my-nestjs-kit/nodes';
 import { Context, Telegraf } from 'telegraf';
 import type { Chat, Message, User } from 'telegraf/types';
@@ -28,6 +27,7 @@ import { readTelegramEnv } from '../../helpers/read-telegram-env';
 import { telegramCommandSettingKey } from '../../helpers/telegram-command-setting-key';
 import { TelegramStateService } from '../../state/telegram-state.service';
 import type { TelegramEnv } from '../../types/telegram-env.types';
+import { BotCommandsService } from '../bot-commands';
 import { TelegramLastMessageService } from '../telegram-last-message.service';
 import { TelegramPairService } from '../telegram-pair';
 import { LinkedProfilesService } from '../../../devices';
@@ -43,7 +43,6 @@ import { buildMenuKeyboard } from './helpers/build-menu-keyboard';
 import { buildStartKeyboard } from './helpers/build-start-keyboard';
 import { decodeCallback } from './helpers/callback-data';
 import { decideUpdateAccess, type UpdateAccess } from './helpers/decide-update-access';
-import { manifestBotCommands } from './helpers/manifest-bot-commands';
 import { isOwnerChat, isOwnerUser } from './helpers/is-owner-chat';
 import { formatClockSeconds } from './helpers/format-clock-seconds';
 import { RefusalThrottle } from './helpers/refusal-throttle';
@@ -80,7 +79,7 @@ export class TelegramBotService {
     private readonly _pair: TelegramPairService,
     private readonly _profiles: LinkedProfilesService,
     private readonly _lastMessage: TelegramLastMessageService,
-    private readonly _moduleRef: ModuleRef,
+    private readonly _botCommands: BotCommandsService,
   ) {}
 
   status() {
@@ -429,7 +428,7 @@ export class TelegramBotService {
   }
 
   private _commands() {
-    return manifestBotCommands(this._moduleRef, this._modules.botNamespaces());
+    return this._botCommands.list();
   }
 
   private _commandAllowed(ctx: Context, moduleId: string, places: MessagingPlace[] | undefined): boolean {

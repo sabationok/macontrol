@@ -7,6 +7,7 @@ import { TelegramGroupsListener } from './groups/telegram-groups.listener';
 import { WebUiPinListener } from './listeners/web-ui-pin.listener';
 import { TelegramPinsModule } from './pins';
 import { TelegramStateListener } from './listeners/telegram-state.listener';
+import { BotCommandsService } from './services/bot-commands';
 import { TelegramBotListener, TelegramBotService, TelegramNotificationsListener } from './services/telegram-bot';
 import { TelegramLastMessageService } from './services/telegram-last-message.service';
 import { TelegramPairService } from './services/telegram-pair';
@@ -18,6 +19,7 @@ import { TelegramBot } from './telegram.bot';
   // Ядро груп (прив'язка, топіки, адресати) і конектор груп із клієнтом Bot API; жоден із них не імпортує цей модуль.
   imports: [DevicesModule, GroupsModule, TelegramGroupsProviderModule, TelegramPinsModule],
   providers: [
+    BotCommandsService,
     TelegramBotService,
     TelegramLastMessageService,
     TelegramPairService,

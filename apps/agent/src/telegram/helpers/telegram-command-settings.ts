@@ -1,15 +1,16 @@
 import { TELEGRAM_COMMANDS_PAGE } from '../constants/telegram-pages';
 import type { SettingDefinition } from '@macontrol/contracts';
-import type { BotNamespace } from '../../bot';
+import type { BotCommandEntry } from '../services/bot-commands';
 import { telegramCommandSettingKey } from './telegram-command-setting-key';
+import { uniqueCommandNamespaces } from './unique-command-namespaces';
 
 /** Перемикач на кожен namespace бота: вимкнений зникає з меню команд Telegram, /start і не приймає ні команд, ні кнопок. */
-export function telegramCommandSettings(namespaces: BotNamespace[]): SettingDefinition[] {
-  return namespaces.map((ns) => ({
+export function telegramCommandSettings(entries: BotCommandEntry[]): SettingDefinition[] {
+  return uniqueCommandNamespaces(entries).map((entry) => ({
     type: 'switch',
-    key: telegramCommandSettingKey(ns.namespace),
-    label: ns.command ? `/${ns.command}` : ns.namespace,
-    hint: ns.description ?? (ns.command ? undefined : 'Лише кнопками з /start'),
+    key: telegramCommandSettingKey(entry.namespace.namespace),
+    label: entry.name ? `/${entry.name}` : entry.label,
+    hint: entry.name ? entry.label : 'Лише кнопками з /start',
     page: TELEGRAM_COMMANDS_PAGE,
     default: true,
   }));
