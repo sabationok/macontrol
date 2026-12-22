@@ -55,6 +55,7 @@ import { ClampText } from '@/ui-shim/ClampText';
 import { MasterDetail } from '@/ui-shim/MasterDetail';
 import { Picker } from '@/ui-shim/Picker';
 import { reportDebug } from '@/live/debug-reporter';
+import { PageModuleContext, useNodeView } from './use-node-view';
 import { useDebugSources } from './debug-sources';
 import { JSON_LABELS, useJsonTextScale } from './json-prefs';
 import { appIndex, appTree, type AppPages } from './app-content';
@@ -140,10 +141,17 @@ const NodeSwitch = memo(function NodeSwitch({ node }: { node: UiNode }) {
  * Вузол зі своїм джерелом даних (`node.data`): значення поверх пропів, `null` — не малюється; поки значення немає —
  * вузол як прийшов. У хостованому вебі даних немає: заглушка. `filter` секції чи сторінки йде в запит вузлів усередині.
  */
-export const NodeView = memo(function NodeView({ node }: { node: UiNode }) {
+export const NodeView = memo(function NodeView({ node, pageTabs, panel }: { node: UiNode; pageTabs?: { pageId?: string }; panel?: boolean }) {
+  const { visible, disabled } = useNodeView(node);
+  if (!visible) return null;
   const filter = (node as { filter?: DataQuery }).filter;
-  const body = node.data ? <DataNode node={node as UiNode & { data: DataSpec }} /> : <NodeSwitch node={node} />;
-  return filter ? <DataFilter filter={filter}>{body}</DataFilter> : body;
+  const body = pageTabs && node.type === 'tabs' ? (
+    <PageTabsNode key={pageTabs.pageId} node={node} page periodPageId={node.id === 'period' && !node.setting ? pageTabs.pageId : undefined} />
+  ) : node.data ? <DataNode node={node as UiNode & { data: DataSpec }} /> : <NodeSwitch node={node} />;
+  const content = filter ? <DataFilter filter={filter}>{body}</DataFilter> : body;
+  const view = disabled ? <Lockable locked>{content}</Lockable> : content;
+  // Панель малюється тут, щоб прихований вузол не лишав порожньої рамки.
+  return panel ? <div className="u-panel">{view}</div> : view;
 });
 
 function DataNode({ node }: { node: UiNode & { data: DataSpec } }) {
@@ -299,8 +307,8 @@ function MasterDetailNode({ node }: { node: UiMasterDetail }) {
 const PageTabsNode = memo(TabsNode);
 
 /** Вузли верхнього рівня сторінки: секції — як є, решта — у власній панелі. */
-export function PageNodes({ nodes, pageId }: { nodes: UiNode[]; pageId?: string }) {
-  return (
+export function PageNodes({ nodes, pageId, module }: { nodes: UiNode[]; pageId?: string; module?: string }) {
+  const content = (
     <>
       {nodes.map((node) => (
         // Блок, що впав, не кладе сторінку: плашка на його місці і звіт у Debug.
@@ -309,16 +317,15 @@ export function PageNodes({ nodes, pageId }: { nodes: UiNode[]; pageId?: string 
             <NodeView node={node} />
           ) : node.type === 'tabs' ? (
             // Вкладки верхнього рівня (період статистики): кожна секція вкладки — окремий блок із проміжком, не одна панель.
-            <PageTabsNode key={pageId} node={node} page periodPageId={node.id === 'period' && !node.setting ? pageId : undefined} />
+            <NodeView node={node} pageTabs={{ pageId }} />
           ) : (
-            <div className="u-panel">
-              <NodeView node={node} />
-            </div>
+            <NodeView node={node} panel />
           )}
         </NodeBoundary>
       ))}
     </>
   );
+  return module ? <PageModuleContext.Provider value={module}>{content}</PageModuleContext.Provider> : content;
 }
 
 /* ---------- section ---------- */

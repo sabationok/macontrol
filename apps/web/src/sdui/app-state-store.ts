@@ -166,19 +166,24 @@ const NO_STORE = { subscribe: () => () => undefined, getSnapshot: () => undefine
  * це справжня зміна. Новий обʼєкт із селектора давав би перемальовування на кожен патч. Без провайдера або до
  * першого `state.full` стейт — `undefined`.
  */
-export function useStateSelector<T>(select: (state: BindState | undefined) => T): T {
+export function useStateSelector<T>(
+  select: (state: BindState | undefined) => T,
+  subscribeExtra?: (listener: () => void) => () => void,
+): T {
   const store = useContext(StoreContext) ?? NO_STORE;
   // Перемальовується і від стейту сервера, і від instance-значень (локальне сховище цього пристрою).
   const subscribe = useCallback(
     (listener: () => void) => {
+      const offExtra = subscribeExtra?.(listener);
       const offStore = store.subscribe(listener);
       const offInstance = subscribeInstanceState(listener);
       return () => {
+        offExtra?.();
         offStore();
         offInstance();
       };
     },
-    [store],
+    [store, subscribeExtra],
   );
   const read = () => select(withInstanceState(store.getSnapshot()));
   return useSyncExternalStore(subscribe, read, () => select(undefined));

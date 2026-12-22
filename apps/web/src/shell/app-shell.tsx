@@ -177,7 +177,7 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
         <div className="s-content u-vt-page" data-stagger key={current}>
           <ClientPageContent pageId={page?.id} />
           <DebugSourcesProvider value={debugSources}>
-            {layout === undefined && !isClientPage(page?.id) ? <Skeleton label="Завантаження сторінки" /> : <DataFilter filter={(layout?.nodes[layout.root]?.node as { filter?: DataQuery } | undefined)?.filter}><PageNodes nodes={nodes} pageId={page?.id} /></DataFilter>}
+            {layout === undefined && !isClientPage(page?.id) ? <Skeleton label="Завантаження сторінки" /> : <DataFilter filter={(layout?.nodes[layout.root]?.node as { filter?: DataQuery } | undefined)?.filter}><PageNodes nodes={nodes} module={page?.module} pageId={page?.id} /></DataFilter>}
           </DebugSourcesProvider>
           {(layout || isClientPage(pageId)) && banners?.filter((item) => item.page === pageId).map((item) => (
             <Notice key={item.id} tone={item.tone} icon={item.icon} text={item.text} />

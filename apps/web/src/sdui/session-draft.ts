@@ -1,5 +1,6 @@
 'use client';
-import type { UiSettingChange, UiSettingTarget } from '@macontrol/contracts';
+import { moduleDraft } from './node-conditions';
+import type { PowerVariant, UiSettingChange, UiSettingTarget } from '@macontrol/contracts';
 import { useSyncExternalStore } from 'react';
 
 /**
@@ -22,6 +23,12 @@ const subscribe = (listener: () => void) => {
   listeners.add(listener);
   return () => listeners.delete(listener);
 };
+
+export { subscribe as subscribeSessionDraft };
+
+export function readSessionDraft(module: string, power?: PowerVariant) {
+  return moduleDraft(draft.values(), module, power);
+}
 
 /** Чи пише рядок у чернетку сесії, а не на сервер. */
 export function isSessionTarget(target: UiSettingTarget | undefined): target is UiSettingTarget & { target: 'session' } {
