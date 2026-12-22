@@ -12,3 +12,12 @@ Line format: «- `tag` — what it means».
 - `settings` — settings and their pages
 - `navigation` — menus, crumbs, order of modules
 - `catch-up` — keeping two markups or clients level
+- `integrations` — other services of the owner calling this server (Deploy Hub, Mia)
+- `sessions` — Awake and Sleeper sessions
+- `android` — the Android shell
+- `auth` — sign-in, proofs, locks
+- `biometric` — fingerprint / face unlock
+- `dashboard` — the widget dashboard
+- `owner-proof` — proving the owner for critical actions
+- `screensaver` — the dimmed read-only dashboard on the charger
+- `widgets` — server-driven dashboard widgets

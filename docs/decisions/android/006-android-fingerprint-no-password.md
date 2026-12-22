@@ -7,7 +7,7 @@ tags: [android, auth, biometric, owner-proof]
 modules: [android, server]
 date: 2026-12-22
 relates: [5]
-code: none
+code: not-built
 skill: pending
 ---
 

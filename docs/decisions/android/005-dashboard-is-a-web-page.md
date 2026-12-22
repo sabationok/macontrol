@@ -7,7 +7,7 @@ tags: [android, dashboard, screensaver, widgets]
 modules: [web, server, android]
 date: 2026-12-22
 relates: [4]
-code: none
+code: not-built
 skill: pending
 ---
 

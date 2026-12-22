@@ -98,7 +98,7 @@
       ],
       "date": "2026-12-22",
       "relates": [],
-      "code": "none",
+      "code": "not-built",
       "skill": "pending",
       "file": "android/005-dashboard-is-a-web-page.md"
     },
@@ -119,9 +119,27 @@
       ],
       "date": "2026-12-22",
       "relates": [],
-      "code": "none",
+      "code": "not-built",
       "skill": "pending",
       "file": "android/006-android-fingerprint-no-password.md"
+    },
+    {
+      "id": 7,
+      "title": "Deploy Hub asks MaControl over the API to keep the Mac awake",
+      "status": "active",
+      "category": "architecture",
+      "tags": [
+        "integrations",
+        "sessions"
+      ],
+      "modules": [
+        "server"
+      ],
+      "date": "2026-12-22",
+      "relates": [],
+      "code": "not-built",
+      "skill": "pending",
+      "file": "architecture/007-deploy-hub-awake-over-api.md"
     }
   ],
   "edges": [
@@ -180,6 +198,12 @@
     ],
     "owner-proof": [
       6
+    ],
+    "integrations": [
+      7
+    ],
+    "sessions": [
+      7
     ]
   },
   "categories": {
@@ -191,7 +215,8 @@
       3
     ],
     "architecture": [
-      4
+      4,
+      7
     ],
     "android": [
       5,
