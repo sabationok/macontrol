@@ -45,7 +45,10 @@ A node keeps one `bind` for its value.
         own decorator on the service that owns it; live functions are decorated methods (`@Health('cloudflare.health')`),
         a key with no method or with two fails the start. Connection providers: `@ConnectionProvider({ id, label,
         types })` on the provider class.
-      - Controllers and action handlers declare their actions on themselves.
+      - Controllers and action handlers declare which buttons (actions) they listen to; a service declares which
+        state branch it gives to read or to write.
+      - The global `UiModule` is the one reader: it takes every declaration from the index, turns it into UI JSON
+        (route index, pages, state scopes) and serves the pages. No module builds or serves UI JSON itself.
       - The 18 `*MacModule` classes, `MAC_MODULES` and the hand-written inject (`modules/modules.module.ts`) are removed;
         lifecycle code moves into the services that own it. Menu order stays with `ModuleOrderService`.
 - [ ] D3. `validateModuleManifest` also covers messaging, settings, data, proxies
