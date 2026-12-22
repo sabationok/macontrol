@@ -1,14 +1,14 @@
 import { Inject, Injectable } from '@nestjs/common';
 import { DiscoveryIndexService } from '@my-nestjs-kit/discovery';
-import type { UiDataQuery } from '@macontrol/contracts';
+import type { SettingDefinition, UiDataQuery } from '@macontrol/contracts';
 import type { ModuleManifest, ModuleContext, StatusFields } from '../types/module-manifest';
 import type { ModuleDataSource } from '../types/module-data';
 import { DATA_SOURCE, type DataSourceOptions } from './data-source.decorator';
 import { GUARD_CHANGES } from './guard-changes.decorator';
 import { MESSAGING, NOTIFICATIONS } from './messaging.decorator';
 import { PERMISSIONS } from './permissions.decorator';
-import { PROXIES } from './proxies.decorator';
-import { SETTINGS } from './settings.decorator';
+import { PROXIES, type ProxiesFactory, type ProxyDeclaration } from './proxies.decorator';
+import { SETTINGS, type SettingsFactory } from './settings.decorator';
 import { STATUS } from './status.decorator';
 import { UI_MODULE, type UiModuleOptions } from './ui-module.decorator';
 import { UI_VIEW_FIELDS, UI_VIEW_METHODS } from './ui-module-view';
@@ -42,12 +42,14 @@ export class ModuleDeclarationsService {
       title: options.title,
       icon: options.icon,
       permissions: own(PERMISSIONS) ?? [],
-      settings: own(SETTINGS) ?? [],
     };
+    this._setSettings(module, id);
     for (const key of ['stateKey', 'parent', 'description', 'navigation', 'navigationSections'] as const) {
       if (options[key] !== undefined) module[key] = options[key];
     }
-    for (const [key, capability] of [['guardChanges', GUARD_CHANGES], ['proxies', PROXIES], ['messaging', MESSAGING], ['notifications', NOTIFICATIONS]] as const) {
+    const proxies = this._index.get<readonly ProxyDeclaration[] | ProxiesFactory>(PROXIES, id);
+    if (proxies) module.proxies = typeof proxies.value === 'function' ? proxies.value(proxies.instance as object) : proxies.value;
+    for (const [key, capability] of [['guardChanges', GUARD_CHANGES], ['messaging', MESSAGING], ['notifications', NOTIFICATIONS]] as const) {
       const value = own(capability);
       if (value !== undefined) module[key] = value;
     }
@@ -63,6 +65,17 @@ export class ModuleDeclarationsService {
       if (view[name] !== undefined) module[name] = view[name];
     }
     return module as unknown as ModuleManifest;
+  }
+
+  /** Static settings are a plain value; a factory is read through a getter, so live options show up on every read. */
+  private _setSettings(module: Record<string, unknown>, id: string) {
+    const declared = this._index.get<readonly SettingDefinition[] | SettingsFactory>(SETTINGS, id);
+    if (typeof declared?.value !== 'function') {
+      module.settings = declared?.value ?? [];
+      return;
+    }
+    const { value, instance } = declared as { value: SettingsFactory; instance: object };
+    Object.defineProperty(module, 'settings', { enumerable: true, get: () => value(instance) });
   }
 
   private _dataSources(id: string): ModuleDataSource[] {

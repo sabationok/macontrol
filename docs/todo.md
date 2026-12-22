@@ -47,6 +47,9 @@ A node keeps one `bind` for its value.
         types })` on the provider class.
       - Controllers and action handlers declare which buttons (actions) they listen to; a service declares which
         state branch it gives to read or to write.
+      - Button without a handler (owner, 2026-12-22): a click answers 404, and the start only warns in the log; it
+        never fails the server. The check runs once after the pages are built: every action a node or bot screen names
+        is looked up in the index of handlers. A handler with no button is fine (bot-only or terminal actions).
       - The global `UiModule` is the one reader: it takes every declaration from the index, turns it into UI JSON
         (route index, pages, state scopes) and serves the pages. No module builds or serves UI JSON itself.
       - The 18 `*MacModule` classes, `MAC_MODULES` and the hand-written inject (`modules/modules.module.ts`) are removed;

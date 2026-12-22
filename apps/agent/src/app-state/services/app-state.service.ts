@@ -3,7 +3,7 @@ import { Subject, merge, type Subscription } from 'rxjs';
 import { isSetOp, readStatePath } from '@macontrol/contracts';
 import type { AppState, MacState, StateFull, StatePatch, SettingDefinition, StatePatchOp, UiScope } from '@macontrol/contracts';
 import { MacBridgeService } from '../../mac-bridge/services/mac-bridge.service';
-import { PermissionsMacModule } from '../../mac-permissions/permissions.mac-module';
+import { PermissionsView } from '../../mac-permissions/permissions.view';
 import { MacPermissionsService } from '../../mac-permissions/mac-permissions.service';
 import { LiveChartsService } from '../../modules/live-charts.service';
 import { ModulesService } from '../../modules/modules.service';
@@ -43,7 +43,7 @@ export class AppStateService implements OnModuleInit, OnModuleDestroy {
     private readonly _bridge: MacBridgeService,
     private readonly _modules: ModulesService,
     private readonly _permissions: MacPermissionsService,
-    private readonly _permissionsManifest: PermissionsMacModule,
+    private readonly _permissionsManifest: PermissionsView,
     private readonly _server: ServerInfoService,
     private readonly _charts: LiveChartsService,
     private readonly _notices: NoticesService,

@@ -9,7 +9,16 @@ import { AppStateService } from '../src/app-state/services/app-state.service';
 import { DOCK_PAGE_ID } from '../src/modules/constants/dock-page';
 import { GroupsSettingsService } from '../src/groups/groups-settings.service';
 import { GroupsMacModule } from '../src/groups/groups.mac-module';
-import { PermissionsMacModule } from '../src/mac-permissions/permissions.mac-module';
+import { PermissionsView } from '../src/mac-permissions/permissions.view';
+import { GuardView } from '../src/guard/guard.view';
+import { MediaView } from '../src/modules/media/media.view';
+import { MacView } from '../src/modules/mac/mac.view';
+import { ProximityView } from '../src/proximity/proximity.view';
+import { ProximityService } from '../src/proximity/services/proximity';
+import { SecurityView } from '../src/security/security.view';
+import { TailscaleView } from '../src/tailscale/tailscale.view';
+import { TailscaleService } from '../src/tailscale/services/tailscale';
+import { sortByManifestsOrder } from '../src/modules/constants/module-order';
 import { AwakeService } from '../src/modules/awake/awake.service';
 import { AwakeView } from '../src/modules/awake/awake.view';
 import { HAND_LISTED_MODULES } from '../src/modules/hand-listed-modules';
@@ -19,9 +28,7 @@ import { BotMacModule } from '../src/modules/bot/bot.mac-module';
 import { LiveChartsService } from '../src/modules/live-charts.service';
 import { ModulesService } from '../src/modules/modules.service';
 import { MODULE_MANIFESTS, type ModuleManifest } from '../src/modules/types/module-manifest';
-import { ProximityMacModule } from '../src/proximity/proximity.mac-module';
 import { RelayMacModule } from '../src/relay/relay.mac-module';
-import { SecurityMacModule } from '../src/security/security.mac-module';
 import type { StatsService } from '../src/stats';
 import { TELEGRAM_GROUPS_MANIFEST } from '../src/telegram/groups/constants/telegram-groups-manifest';
 import { TelegramMacModule } from '../src/telegram/telegram.mac-module';
@@ -64,6 +71,9 @@ function routeRegistry() {
     get: ((token: unknown) => token === MODULE_MANIFESTS ? registry.list() : registry) as ModuleRef['get'],
   };
 
+  const proximity = Object.assign(stub(ProximityService), { deviceOptions: emptyList });
+  const tailscale = stub(TailscaleService, config);
+
   // Run the real page builders with empty stores. No application lifecycle hooks or external services.
   const fixtures = new Map<Function, ModuleManifest>([
     [SleepMacModule, stub(SleepMacModule, { findMany: emptyList })],
@@ -76,10 +86,7 @@ function routeRegistry() {
       stats,
       { sources: emptyList },
     )],
-    [PermissionsMacModule, stub(PermissionsMacModule, config, undefined, moduleRef)],
-    [ProximityMacModule, stub(ProximityMacModule, { deviceOptions: emptyList })],
     [RelayMacModule, stub(RelayMacModule, config, undefined, botCharts, { findActive: () => null }, { eventPoints: emptyList })],
-    [SecurityMacModule, stub(SecurityMacModule, { resolve: () => ({ value: 'allow', from: 'root' }), ownCount: () => 0, own: () => null }, { level: () => ({ value: 'low' }), defaultLevel: () => ({ label: 'Низький' }) }, connections)],
     [TelegramMacModule, stub(TelegramMacModule, router, botCharts, undefined, { settings: emptyList, sources: emptyList }, stats, { list: emptyList }, { configuredOwnerId: null })],
     [TrafficMacModule, stub(TrafficMacModule, { points: emptyList }, { list: emptyList }, { list: emptyList }, { get: () => undefined })],
     [WebUiMacModule, stub(
@@ -102,8 +109,17 @@ function routeRegistry() {
   const declared = declaredModules(
     stub(AwakeView, { chartPoints: emptyList }, undefined),
     stub(AwakeService, { changed$: NEVER, findMany: emptyList }, { changed$: NEVER, findMany: emptyList }, undefined),
+    new GuardView(),
+    new MediaView(),
+    new MacView(),
+    stub(SecurityView, { resolve: () => ({ value: 'allow', from: 'root' }), ownCount: () => 0, own: () => null }, { level: () => ({ value: 'low' }), defaultLevel: () => ({ label: 'Низький' }) }, connections),
+    stub(ProximityView, proximity),
+    proximity,
+    stub(TailscaleView, tailscale),
+    tailscale,
+    stub(PermissionsView, config, undefined, moduleRef),
   );
-  const modules = [...declared, ...HAND_LISTED_MODULES.map((Provider) => fixtures.get(Provider) ?? new (Provider as new () => ModuleManifest)())];
+  const modules = sortByManifestsOrder([...declared, ...HAND_LISTED_MODULES.map((Provider) => fixtures.get(Provider) ?? new (Provider as new () => ModuleManifest)())]);
   registry = stub(ModulesService, modules, config, undefined, undefined, { get: () => undefined }, undefined, undefined, new LiveChartsService(), undefined, {
     ensure: () => {},
     sort: (items) => items,

@@ -16,9 +16,9 @@ import { ModuleDeclarationsService } from './declarations';
 import { HAND_LISTED_MODULES } from './hand-listed-modules';
 import { AwakeSessionListener } from './awake/listeners/awake-session.listener';
 import { MacBot } from './mac/mac.bot';
-import { MacStateMacModule } from './mac/mac.mac-module';
+import { MacView } from './mac/mac.view';
 import { MediaBot } from './media/media.bot';
-import { MediaMacModule } from './media/media.mac-module';
+import { MediaView } from './media/media.view';
 import { SleepBot } from './sleep/sleep.bot';
 import { KeepersMacModule } from './keepers/keepers.mac-module';
 import { KeepersBot } from './keepers/keepers.bot';
@@ -26,19 +26,21 @@ import { SleepMacModule } from './sleep/sleep.mac-module';
 import { TelegramMacModule } from '../telegram/telegram.mac-module';
 import { RelayBot } from '../relay/relay.bot';
 import { RelayMacModule } from '../relay/relay.mac-module';
-import { ProximityMacModule } from '../proximity/proximity.mac-module';
+import { ProximityView } from '../proximity/proximity.view';
+import { ProximityService } from '../proximity/services/proximity';
 import { TrafficBot, TrafficMacModule } from '../traffic';
 import { MemoryBot, MemoryMacModule } from '../memory';
-import { TailscaleMacModule } from '../tailscale/tailscale.mac-module';
+import { TailscaleView } from '../tailscale/tailscale.view';
+import { TailscaleService } from '../tailscale/services/tailscale';
 import { BotMacModule } from './bot/bot.mac-module';
 import { BotEventsListener } from './bot/listeners/bot-events.listener';
 import { BotJournalListener } from './bot/listeners/bot-journal.listener';
 import { SleepTimerEventsListener } from './sleep/listeners/sleep-timer-events.listener';
 import { PermissionsTreeListener } from '../mac-permissions/listeners/permissions-tree.listener';
 import { MacPermissionsModule } from '../mac-permissions/mac-permissions.module';
-import { PermissionsMacModule } from '../mac-permissions/permissions.mac-module';
+import { PermissionsView } from '../mac-permissions/permissions.view';
 import { SecurityTreeListener } from '../security/listeners/security-tree.listener';
-import { SecurityMacModule } from '../security/security.mac-module';
+import { SecurityView } from '../security/security.view';
 import { SecurityModule } from '../security/security.module';
 import { WebUiTreeListener } from '../web-ui/listeners/web-ui-tree.listener';
 import { WebUiMacModule } from '../web-ui/web-ui.mac-module';
@@ -56,10 +58,14 @@ import { MacUiListener } from './mac-ui.listener';
 import { UiController } from './ui.controller';
 import { MODULE_MANIFESTS, type ModuleManifest } from './types/module-manifest';
 import { DebugMacModule } from '../debug';
-import { GuardMacModule } from '../guard/guard.mac-module';
+import { GuardView } from '../guard/guard.view';
+import { sortByManifestsOrder } from './constants/module-order';
 
 /** Providers that carry declarations: injected so they exist before the factory reads the index. TODO(cleanup): D2 — goes with the hand list. */
-export const DECLARING_PROVIDERS = [AwakeView, AwakeService];
+export const DECLARING_PROVIDERS = [
+  AwakeView, AwakeService,
+  GuardView, MediaView, MacView, SecurityView, ProximityView, ProximityService, TailscaleView, TailscaleService, PermissionsView,
+];
 
 @Global()
 @Module({
@@ -83,19 +89,17 @@ export const DECLARING_PROVIDERS = [AwakeView, AwakeService];
     PermissionsTreeListener,
     SecurityTreeListener,
     WebUiTreeListener,
-    MediaMacModule,
-    MacStateMacModule,
+    MediaView,
+    MacView,
     TelegramMacModule,
     BotMacModule,
     BotJournalListener,
     BotEventsListener,
     SleepTimerEventsListener,
     RelayMacModule,
-    ProximityMacModule,
     TrafficMacModule,
     MemoryMacModule,
-    TailscaleMacModule,
-    GuardMacModule,
+    GuardView,
     // Дії й екрани модулів: @Bot(MACONTROL_BOT, { namespace }). Порядок — порядок команд у Telegram.
     AwakeBot,
     SleepBot,
@@ -108,9 +112,10 @@ export const DECLARING_PROVIDERS = [AwakeView, AwakeService];
     KeepersBot,
     {
       provide: MODULE_MANIFESTS,
-      // Declared modules first (the discovery index, read once the declaring providers exist), then the hand-listed ones.
+      // Declared modules (the discovery index, read once the declaring providers exist) and the hand-listed ones, in the menu order.
       // GroupsMacModule і бот /groups живуть у GroupsModule (імпорт вище): тут лише місце модуля в списку.
-      useFactory: (declared: ModuleDeclarationsService, ...rest: unknown[]): ModuleManifest[] => [...declared.modules(), ...(rest.slice(DECLARING_PROVIDERS.length) as ModuleManifest[])],
+      useFactory: (declared: ModuleDeclarationsService, ...rest: unknown[]): ModuleManifest[] =>
+        sortByManifestsOrder([...declared.modules(), ...(rest.slice(DECLARING_PROVIDERS.length) as ModuleManifest[])]),
       inject: [ModuleDeclarationsService, ...DECLARING_PROVIDERS, ...HAND_LISTED_MODULES],
     },
   ],
