@@ -18,7 +18,7 @@ These override the research below where they differ.
   the MaControl server itself shares (local and LAN, `agent-dev/web` in dev), so every open shows the freshest build
   the server has, with no APK update for a web change. The shell adds only what a browser cannot: the camera for the
   QR, screen-on, the offline screen «сервер недоступний», later the native widgets.
-- **Widgets live inside the app, not on the Android home screen.** Android home screen and lock screen widgets
+- **Widgets live inside the app, not on the Android home screen.** (Superseded 2026-12-22 for the grid: the dashboard is a server web page, decision 005.) Android home screen and lock screen widgets
   are put off. The shell has its own dashboard screen: a grid where the person places widgets where they want,
   several pages of it (like launcher pages), swiped between.
 - **The dashboard doubles as a screensaver.** The same configurable grid is what shows on the charger, not a static

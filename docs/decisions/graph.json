@@ -76,6 +76,49 @@
       "path": "architecture/004-declare-by-role.md"
     },
     {
+      "id": "d5",
+      "type": "decision",
+      "num": 5,
+      "title": "Android dashboard is a server page drawn by the web",
+      "status": "active",
+      "code": "none",
+      "skill": "pending",
+      "category": "android",
+      "tags": [
+        "android",
+        "dashboard",
+        "screensaver",
+        "widgets"
+      ],
+      "modules": [
+        "web",
+        "server",
+        "android"
+      ],
+      "path": "android/005-dashboard-is-a-web-page.md"
+    },
+    {
+      "id": "d6",
+      "type": "decision",
+      "num": 6,
+      "title": "Android shell: fingerprint instead of a password",
+      "status": "active",
+      "code": "none",
+      "skill": "pending",
+      "category": "android",
+      "tags": [
+        "android",
+        "auth",
+        "biometric",
+        "owner-proof"
+      ],
+      "modules": [
+        "android",
+        "server"
+      ],
+      "path": "android/006-android-fingerprint-no-password.md"
+    },
+    {
       "id": "m:server",
       "type": "module",
       "slug": "server",
@@ -145,6 +188,31 @@
     },
     {
       "from": "d4",
+      "to": "m:server",
+      "type": "in-module"
+    },
+    {
+      "from": "d5",
+      "to": "m:web",
+      "type": "in-module"
+    },
+    {
+      "from": "d5",
+      "to": "m:server",
+      "type": "in-module"
+    },
+    {
+      "from": "d5",
+      "to": "m:android",
+      "type": "in-module"
+    },
+    {
+      "from": "d6",
+      "to": "m:android",
+      "type": "in-module"
+    },
+    {
+      "from": "d6",
       "to": "m:server",
       "type": "in-module"
     }

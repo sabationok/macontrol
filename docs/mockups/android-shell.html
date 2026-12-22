@@ -1,0 +1,212 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><title>MaControl (Android) — макет</title>
+<style>
+:root{--card:#161616;--line:#262626;--mut:#8a8a8a;--acc:#ff9f2e;--new:#3d8bff;--mov:#b46bff;--ok:#3ecf72}
+*{box-sizing:border-box}body{margin:0;background:#000;color:#f2f2f2;font:14px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;width:3690px}
+.wrap{display:grid;grid-template-columns:repeat(8,370px) 440px;gap:28px;padding:28px}
+h1{font-size:18px;margin:0 0 10px}h1 small{color:var(--mut);font-size:12px;font-weight:400;margin-left:8px}
+.phone{width:370px;height:780px;border-radius:34px;border:2px solid #2a2a2a;background:#0a0a0a;overflow:hidden;position:relative;display:flex;flex-direction:column}
+.sb{height:28px;display:flex;justify-content:space-between;padding:6px 20px;font-size:11px;color:#aaa}
+.card{background:var(--card);border-radius:12px;overflow:hidden;margin:0 14px 10px}
+.row{display:flex;align-items:center;gap:10px;padding:11px 14px;border-top:1px solid var(--line)}.row:first-child{border-top:0}
+.t{flex:1}.s{color:var(--mut);font-size:12px;margin-top:2px}
+.btn{border-radius:10px;padding:11px;text-align:center;background:#2a2a2a;margin:0 14px 10px}.btn.go{background:#8a5a2a}
+.qr{width:190px;height:190px;margin:18px auto;border:2px solid #444;border-radius:16px;display:flex;align-items:center;justify-content:center;color:#666;font-size:12px;position:relative}
+.qr:before,.qr:after{content:"";position:absolute;width:150px;height:2px;background:var(--acc);top:50%;left:20px;opacity:.7}
+.b{font-size:10px;border-radius:4px;padding:1px 5px;margin-left:6px;color:#fff;vertical-align:middle;background:var(--new)}
+.b.mov{background:var(--mov)}
+.hl{outline:2px solid var(--new);outline-offset:-2px}
+.hdr{display:flex;align-items:center;gap:10px;padding:8px 16px 10px;border-bottom:1px solid var(--line);margin-bottom:10px}
+.hdr .ttl{flex:1;font-weight:600}.burger{color:#aaa}
+.tabs{display:flex;gap:16px;padding:0 16px 8px;color:var(--mut);font-size:13px}.tabs .on{color:#fff;border-bottom:2px solid var(--acc);padding-bottom:4px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:0 14px}
+.w{background:var(--card);border-radius:14px;padding:12px;min-height:96px}.w.wide{grid-column:span 2}
+.w .k{color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.08em}.w .v{font:600 26px ui-monospace,monospace;margin-top:6px}.w .u{color:var(--mut);font-size:12px}
+.bar{height:6px;border-radius:3px;background:#2a2a2a;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--acc)}
+.timer{font:600 40px ui-monospace,monospace;color:#ff8a6a}
+.acts{display:flex;gap:8px;margin-top:8px}.acts span{flex:1;text-align:center;background:#2a2a2a;border-radius:8px;padding:7px;font-size:12px}
+.dots{display:flex;justify-content:center;gap:6px;margin:10px 0}.dots i{width:6px;height:6px;border-radius:3px;background:#444}.dots i.on{background:#ddd}
+.saver{background:#000}.saver .grid{opacity:.72}.saver .w{background:#0e0e0e}
+.clock{text-align:center;font:200 64px -apple-system,sans-serif;color:#ccc;margin:26px 0 6px}
+.asof{position:absolute;bottom:14px;left:0;right:0;text-align:center;color:#555;font-size:11px}
+.note{color:var(--mut);font-size:12px;margin:10px 2px;line-height:1.5}
+.panel{background:#0d0d0d;border-radius:12px;padding:14px 16px;line-height:1.55;font-size:13px}.panel ul{margin:4px 0 12px;padding-left:18px}.panel b{color:#fff}
+.lg{display:inline-block;width:14px;height:10px;border-radius:3px;vertical-align:middle;margin-right:6px}
+.lockbg{background:radial-gradient(circle at 30% 20%,#1f4a3a,#0b1220 55%,#2a1638)}
+.pinfield{margin-top:16px;padding:10px 34px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(18px);letter-spacing:6px;color:#eee}
+.pad{display:grid;grid-template-columns:repeat(3,76px);gap:12px;margin:22px 0 34px}
+.key{height:64px;border-radius:18px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.18);backdrop-filter:blur(18px);display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:300}
+.seg{display:flex;background:#1f1f1f;border-radius:10px;padding:3px}.seg span{flex:1;text-align:center;padding:7px;border-radius:8px;font-size:13px;color:#aaa}.seg .on{background:#3a3a3a;color:#fff}
+.tg{width:38px;height:22px;border-radius:11px;background:#444;position:relative}.tg.on{background:var(--ok)}.tg:after{content:"";position:absolute;width:18px;height:18px;border-radius:9px;background:#fff;top:2px;left:2px}.tg.on:after{left:18px}
+.kbd{height:210px;background:#262626;border-radius:0 0 30px 30px;margin:0 -16px;display:flex;align-items:center;justify-content:center;color:#666;font-size:12px}
+.gkb{width:100%;padding:8px 0 18px;display:flex;flex-direction:column;gap:9px}
+.gr{display:flex;gap:5px;justify-content:center}
+.gr span{flex:0 0 27px;height:42px;border-radius:9px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(18px);display:flex;align-items:center;justify-content:center;font-size:16px;color:#eee}
+.gr .w2{flex:0 0 46px;font-size:12px}.gr .sp{flex:0 0 150px;font-size:12px;color:#aaa}.gr .ok{background:rgba(62,207,114,.25);border-color:rgba(62,207,114,.5)}
+</style></head><body>
+<div class="wrap">
+
+<!-- SPLASH -->
+<div>
+ <h1>Аппка · Сплеш <small>поки вантажиться веб</small></h1>
+ <div class="phone hl" style="align-items:center;background:radial-gradient(circle at 50% 42%,#1d2a22,#0b0b0b 60%)">
+  <div class="sb" style="width:100%"><span>14:40</span><span>⚡ 82%</span></div>
+  <div style="margin-top:auto;width:96px;height:96px;border-radius:26px;background:linear-gradient(140deg,#3ecf72,#1f7a4a);box-shadow:0 0 40px #3ecf7255;display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:700">M</div>
+  <div style="margin-top:18px;font-size:20px;font-weight:600">MaControl</div>
+  <div style="margin-top:auto;margin-bottom:40px;display:flex;flex-direction:column;align-items:center;gap:10px">
+   <div style="width:120px;height:3px;border-radius:2px;background:#2a2a2a;overflow:hidden"><div style="width:45%;height:100%;background:var(--ok)"></div></div>
+   <div style="color:var(--mut);font-size:12px">Підключаюсь до MacBook Pro · Wi-Fi</div>
+  </div>
+ </div>
+ <p class="note">Нативний, з'являється одразу при запуску. Тримається, поки веб не скаже «готовий» (сторінка відмалювала перший екран); якщо не скаже — зникає сам після кількох секунд. Під лого — до якого Мака і якою дорогою підключаюсь (Wi-Fi, Tailscale…).</p>
+</div>
+
+<!-- OFFLINE -->
+<div>
+ <h1>Аппка · Сервер недоступний <small>замість помилки браузера</small></h1>
+ <div class="phone hl" style="align-items:center">
+  <div class="sb" style="width:100%"><span>14:40</span><span>⚡ 82%</span></div>
+  <div style="margin-top:auto;width:72px;height:72px;border-radius:20px;background:#1f1f1f;display:flex;align-items:center;justify-content:center;font-size:30px;color:#666">M</div>
+  <div style="margin-top:16px;font-size:17px;font-weight:600">Мак не відповідає</div>
+  <div style="margin-top:6px;color:var(--mut);font-size:12px;text-align:center">Пробував Wi-Fi і Tailscale<br>Наступна спроба через 10 с</div>
+  <div style="margin-top:auto;width:100%;padding:0 16px 30px;display:flex;flex-direction:column;gap:10px">
+   <div class="btn go" style="margin:0">Спробувати зараз</div>
+   <div class="btn" style="margin:0">Інше підключення</div>
+  </div>
+ </div>
+ <p class="note">Свій екран аппки, ніколи сторінка помилки WebView. Повторює сам (3, 5, 10, далі кожні 15 с) і одразу, коли телефон знову в мережі. Кнопки внизу під палець. На зарядці скрінсейвер показує останні значення з позначкою «станом на».</p>
+</div>
+
+<!-- 1. CONNECT -->
+<div>
+ <h1>Аппка · Підключення <small>нативний екран</small></h1>
+ <div class="phone hl" style="border-radius:34px">
+  <div class="sb"><span>14:40</span><span>●●● 82%</span></div>
+  <div style="padding:20px 18px 6px;font-size:22px;font-weight:600">MaControl</div>
+  <div style="padding:0 18px;color:var(--mut);font-size:13px">Скануй QR на сторінці «Пристрої» в MaControl на Маку</div>
+  <div class="qr">камера</div>
+  <div class="btn">Вставити посилання</div>
+  <div class="btn">Ввести адресу</div>
+  <div class="card" style="margin-top:14px">
+   <div class="row"><div class="t">MacBook Pro<div class="s">Wi-Fi · 192.168.1.20 · підключено раніше</div></div><span style="color:var(--ok)">●</span></div>
+  </div>
+ </div>
+ <p class="note">Є лише коли пристрій ще не підключено або сервер змінився. Три способи входу, як у вебі. Після підключення сервер бачить телефон як окремий мобільний клієнт.</p>
+</div>
+
+<!-- SETUP -->
+<div>
+ <h1>Аппка · Захист <small>перед першим входом</small></h1>
+ <div class="phone hl" style="padding:0 16px">
+  <div class="sb"><span>14:40</span><span>⚡ 82%</span></div>
+  <div style="margin-top:26px;font-size:20px;font-weight:600">Захист аппки</div>
+  <div style="color:var(--mut);font-size:12px;margin-top:4px">Питатиме при запуску і після паузи</div>
+  <div style="margin-top:auto"></div>
+  <div class="seg"><span class="on">Пароль</span><span>PIN</span></div>
+  <div class="pinfield" style="margin:12px 0 0;text-align:left;letter-spacing:0;color:#888">Новий пароль</div>
+  <div class="pinfield" style="margin:10px 0 0;text-align:left;letter-spacing:0;color:#888">Ще раз</div>
+  <div class="card" style="margin:14px 0 0"><div class="row"><div class="t">Вхід відбитком</div><span class="tg on"></span></div></div>
+  <div class="btn go" style="margin:16px 0 10px">Далі</div>
+  <div class="gkb"><div class="gr"><span class="">q</span><span class="">w</span><span class="">e</span><span class="">r</span><span class="">t</span><span class="">y</span><span class="">u</span><span class="">i</span><span class="">o</span><span class="">p</span></div><div class="gr"><span class="">a</span><span class="">s</span><span class="">d</span><span class="">f</span><span class="">g</span><span class="">h</span><span class="">j</span><span class="">k</span><span class="">l</span></div><div class="gr"><span class="w2">⇧</span><span class="">z</span><span class="">x</span><span class="">c</span><span class="">v</span><span class="">b</span><span class="">n</span><span class="">m</span><span class="w2">⌫</span></div><div class="gr"><span class="w2">123</span><span class="sp">пробіл</span><span class="w2 ok">Готово</span></div></div>
+ </div>
+ <p class="note">Нативний екран, один раз після підключення. Пароль із літер або PIN — на вибір; відбиток — дозволити чи ні. Поля внизу, над своєю прозорою клавіатурою аппки.</p>
+</div>
+
+<!-- LOCK -->
+<div>
+ <h1>Аппка · Блокування <small>пароль або PIN + відбиток</small></h1>
+ <div class="phone hl lockbg" style="align-items:center">
+  <div class="sb" style="width:100%"><span>14:41</span><span>⚡ 82%</span></div>
+  <div style="margin-top:40px;font-size:18px;font-weight:600">MaControl</div>
+  <div style="margin-top:auto;width:76px;height:76px;border-radius:38px;background:#3ecf72;box-shadow:0 0 36px #3ecf7299;display:flex;align-items:center;justify-content:center;font-size:34px">☝︎</div>
+  <div style="margin-top:12px;color:#ddd;font-size:13px">Приклади палець або введи пароль</div>
+  <div class="pinfield" style="width:300px;text-align:center;letter-spacing:4px">●●●●●</div>
+  <div class="gkb" style="margin-top:16px"><div class="gr"><span class="">q</span><span class="">w</span><span class="">e</span><span class="">r</span><span class="">t</span><span class="">y</span><span class="">u</span><span class="">i</span><span class="">o</span><span class="">p</span></div><div class="gr"><span class="">a</span><span class="">s</span><span class="">d</span><span class="">f</span><span class="">g</span><span class="">h</span><span class="">j</span><span class="">k</span><span class="">l</span></div><div class="gr"><span class="w2">⇧</span><span class="">z</span><span class="">x</span><span class="">c</span><span class="">v</span><span class="">b</span><span class="">n</span><span class="">m</span><span class="w2">⌫</span></div><div class="gr"><span class="w2">123</span><span class="sp">пробіл</span><span class="w2 ok">Готово</span></div></div>
+ </div>
+ <p class="note">Як у HRunner: зелене коло з відбитком (якщо дозволено). Пароль — скляне поле і своя прозора клавіатура аппки з літерами (реф «скляна клавіатура пароля», ui-learning/components/2026-12-18-glass-password-keyboard): кожна клавіша окрема скляна плитка, внизу під палець. Якщо вибрано PIN — ті самі скляні клавіші, лише цифри. Невірно — поле трусне й очиститься.</p>
+</div>
+
+<!-- 2. WEB IN SHELL: DASHBOARD PAGE -->
+<div>
+ <h1>Віджети <small>окремий лояут, лише в Android-аппці</small></h1>
+ <div class="phone">
+  <div class="sb"><span>14:41</span><span>⚡ 82%</span></div>
+  <div style="height:14px"></div>
+  <div class="grid">
+   <div class="w wide hl"><div class="k">Awake <span class="b">лише коли йде</span></div><div class="timer">1:24:07</div><div class="acts"><span>+30 хв</span><span>Стоп</span></div></div>
+   <div class="w"><div class="k">Батарея</div><div class="v">82<span class="u">%</span></div><div class="bar"><i style="width:82%;background:var(--ok)"></i></div></div>
+   <div class="w hl"><div class="k">Sleeper <span class="b">лише коли йде</span></div><div class="v">0:42</div><div class="u">до сну</div></div>
+   <div class="w"><div class="k">CPU</div><div class="v">23<span class="u">%</span></div><div class="bar"><i style="width:23%"></i></div></div>
+   <div class="w"><div class="k">Памʼять</div><div class="v">11.2<span class="u"> ГБ</span></div><div class="bar"><i style="width:70%"></i></div></div>
+   <div class="w wide"><div class="k">Мережа</div><div class="v" style="font-size:18px">↓ 4.1 МБ/с · ↑ 0.3</div><div class="u">Home Wi-Fi</div></div>
+   <div class="dots" style="grid-column:span 2"><i class="on"></i><i></i><i></i></div><div class="w wide" style="display:none"><div class="acts" style="margin:0"><span>Заблокувати</span><span>Погасити екран</span><span>Без звуку</span></div></div>
+  </div>
+ </div>
+ <p class="note">Без меню, шапки і вкладок — лише віджети на весь екран, сторінки свайпом. Є тільки коли веб відкритий в Android-аппці (є її брідж). Ресурси і заряд — завжди. Awake і Sleeper — лише поки сесія йде; нема сесії — сітка стискається. Значення-заглушки.</p>
+</div>
+
+<!-- 3. SCREENSAVER -->
+<div>
+ <h1>Скрінсейвер <small>ті самі віджети, приглушено</small></h1>
+ <div class="phone saver">
+  <div class="clock">14:52</div>
+  <div style="text-align:center;color:#777;font-size:12px;margin-bottom:16px">середа, 22 грудня</div>
+  <div class="grid">
+   <div class="w wide"><div class="k">Awake</div><div class="timer" style="color:#c8735a">1:12:55</div></div>
+   <div class="w"><div class="k">Батарея</div><div class="v">83<span class="u">%</span></div></div>
+   <div class="w"><div class="k">CPU</div><div class="v">18<span class="u">%</span></div></div>
+   <div class="w wide"><div class="k">Мережа</div><div class="v" style="font-size:18px">↓ 1.2 МБ/с · ↑ 0.1</div></div>
+  </div>
+  <div class="dots"><i class="on"></i><i></i><i></i></div>
+  <div class="asof">станом на 14:52 · дотик — вийти</div>
+ </div>
+ <p class="note">Вмикає сама аппка: на зарядці після кількох хвилин без дотиків. Без шапки і меню, приглушено, вночі темніше, раз на кілька хвилин зсув на пару пікселів проти вигорання. Що показувати — вкладка дашборда, вибрана в налаштуваннях аппки.</p>
+</div>
+
+<!-- WEB SIDEBAR SECTION FROM BRIDGE -->
+<div>
+ <h1>Веб · Аппка <small>секція з бриджа</small></h1>
+ <div class="phone">
+  <div class="sb"><span>14:44</span><span>⚡ 82%</span></div>
+  <div style="display:flex;flex:1">
+   <div style="width:150px;border-right:1px solid var(--line);padding:10px 12px;font-size:13px;line-height:2.1;color:#bbb">
+    <div>Awake</div><div>Sleeper</div><div>Ресурси</div><div>Налаштування</div>
+    <div style="margin-top:12px;color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.08em">Аппка <span class="b">нове</span></div>
+    <div style="color:#fff">Захист</div><div>Віджети</div>
+   </div>
+   <div style="flex:1;padding:10px 0">
+    <div style="padding:0 12px 10px;font-weight:600">Захист</div>
+    <div class="card" style="margin:0 8px 10px">
+     <div class="row"><div class="t">Спосіб<div class="s">Пароль</div></div><span style="color:var(--acc);font-size:12px">Змінити</span></div>
+     <div class="row"><div class="t">Відбиток</div><span class="tg on"></span></div>
+     <div class="row"><div class="t">Блокувати<div class="s">через 15 хв</div></div></div>
+    </div>
+    <div class="card" style="margin:0 8px">
+     <div class="row"><div class="t">Скрінсейвер<div class="s">після 3 хв на зарядці</div></div><span class="tg on"></span></div>
+    </div>
+   </div>
+  </div>
+ </div>
+ <p class="note">Веб той самий, що в браузері. Аппка через брідж віддає свій стан і сторінки як SDUI (вузли, значення, дії). Веб малює їх окремою секцією «Аппка» в сайдбарі; кліки йдуть назад в аппку, сервер про це не знає. Немає бриджа — немає секції. «Змінити» відкриває нативний екран з відбитком.</p>
+</div>
+
+<!-- PANEL -->
+<div class="panel">
+ <b>Легенда</b><br>
+ <span class="lg" style="background:var(--new)"></span>нове · синя рамка — нативний екран аппки, решта — веб із сервера<br><br>
+ <b>Правило</b>
+ <ul><li>Аппка лише обгортка: усі сторінки — веб твого сервера, оновлюються без нової APK.</li>
+ <li>Сама аппка тримає тільки: підключення з камерою, ключ пристрою, екран увімкнений, скрінсейвер, екран «сервер недоступний».</li>
+ <li>Віджети — свій лояут без навігації; у браузері і на Маку його немає.</li></ul>
+ <b>Назва</b> MaControl (Android)<br><br>
+ <b>Пізніше</b>
+ <ul><li>Сторінка з метриками.</li><li>Віджети на робочий стіл Android.</li></ul>
+ <b>Вирішено</b>
+ <ul><li>Запасний телефон на зарядці: екран не гасне, скрінсейвер сам.</li>
+ <li>Доступ — як у вебу: QR несе всі адреси, аппка бере ту, що відповідає.</li>
+ <li>Свій пароль або PIN аппки (вибір перед першим входом) + відбиток, якщо дозволено. Не пароль сервера.</li><li>Налаштування аппки — з бриджа як SDUI, секція «Аппка» в сайдбарі вебу.</li></ul>
+ <b>Не впевнений</b>
+ <ul><li>Годинник зверху на скрінсейвері — лишати?</li></ul>
+</div>
+
+</div></body></html>

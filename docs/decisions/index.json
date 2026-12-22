@@ -79,6 +79,49 @@
       "code": "partial",
       "skill": "pending",
       "file": "architecture/004-declare-by-role.md"
+    },
+    {
+      "id": 5,
+      "title": "Android dashboard is a server page drawn by the web",
+      "status": "active",
+      "category": "android",
+      "tags": [
+        "android",
+        "dashboard",
+        "screensaver",
+        "widgets"
+      ],
+      "modules": [
+        "web",
+        "server",
+        "android"
+      ],
+      "date": "2026-12-22",
+      "relates": [],
+      "code": "none",
+      "skill": "pending",
+      "file": "android/005-dashboard-is-a-web-page.md"
+    },
+    {
+      "id": 6,
+      "title": "Android shell: fingerprint instead of a password",
+      "status": "active",
+      "category": "android",
+      "tags": [
+        "android",
+        "auth",
+        "biometric",
+        "owner-proof"
+      ],
+      "modules": [
+        "android",
+        "server"
+      ],
+      "date": "2026-12-22",
+      "relates": [],
+      "code": "none",
+      "skill": "pending",
+      "file": "android/006-android-fingerprint-no-password.md"
     }
   ],
   "edges": [
@@ -115,6 +158,28 @@
     ],
     "discovery": [
       4
+    ],
+    "android": [
+      5,
+      6
+    ],
+    "dashboard": [
+      5
+    ],
+    "screensaver": [
+      5
+    ],
+    "widgets": [
+      5
+    ],
+    "auth": [
+      6
+    ],
+    "biometric": [
+      6
+    ],
+    "owner-proof": [
+      6
     ]
   },
   "categories": {
@@ -127,6 +192,10 @@
     ],
     "architecture": [
       4
+    ],
+    "android": [
+      5,
+      6
     ]
   }
 }
