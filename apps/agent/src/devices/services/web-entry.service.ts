@@ -26,6 +26,9 @@ export class WebEntryService {
    * і клієнт отримує звичний `next`.
    */
   tailnetEnter(req: Request, res: Response, principal: Principal | null): Principal | null {
+    // Чужий сайт у браузері власника не відкриває йому сесію і не заводить пристрій (CSRF): лише свій origin,
+    // пряма навігація або не-браузерний клієнт (без заголовка).
+    if (!isOwnFetch(req)) return principal;
     if (principal?.kind === 'web-device') return this._open(req, res, principal.deviceId);
     if (principal || !this.newDevicesAllowed(req)) return principal;
     const { deviceId, token } = this._pairing.tailnetOwnerDevice(req.headers['user-agent'] ?? null);
@@ -58,4 +61,11 @@ export class WebEntryService {
   private _open(req: Request, res: Response, deviceId: number): Principal {
     return { kind: 'web', deviceId, sessionId: this.startSession(req, res, deviceId) };
   }
+}
+
+const OWN_FETCH_SITES = new Set(['same-origin', 'none']);
+
+function isOwnFetch(req: Request): boolean {
+  const site = req.headers['sec-fetch-site'];
+  return typeof site !== 'string' || OWN_FETCH_SITES.has(site);
 }
