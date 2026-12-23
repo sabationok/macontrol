@@ -33,8 +33,9 @@ export function SessionGate({ children }: { children: (logout: () => void) => Re
   }, [leave]);
 
   const logout = useCallback(() => {
-    void webAuthApi.logout().finally(() => router.replace(pathForNext({ type: 'auth', action: 'login' }, location.pathname)));
-  }, [router]);
+    // Куди далі, каже сервер (tailnet — вхід без пароля, LAN — пароль), а не клієнт.
+    void webAuthApi.logout().finally(() => webAuthApi.session().then((session) => setState({ status: 'ready', session }), leave));
+  }, [leave]);
   const touch = useCallback(() => void webAuthApi.touch().catch(leave), [leave]);
 
   useSessionIdle(state.status === 'ready' ? state.session.idleMinutes : null, { touch, expire: logout });
