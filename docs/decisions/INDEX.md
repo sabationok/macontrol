@@ -65,8 +65,8 @@ graph LR
 
 | id | title | status | code | skill | tags |
 |---|---|---|---|---|---|
-| [009](auth/009-tailnet-owner-enters-without-confirmation.md) | The tailnet owner enters the Web UI without any confirmation | active | built | pending | auth, tailscale, pwa |
-| [010](auth/010-tailnet-session-in-guard-web-route-access.md) | Tailnet session is opened by the auth guard; the web has one route table with access kinds | active | built | pending | auth, tailscale, routing, web |
+| [009](auth/009-tailnet-owner-enters-without-confirmation.md) | The tailnet owner enters the Web UI without any confirmation | active | built | auth-identity#9 | auth, tailscale, pwa |
+| [010](auth/010-tailnet-session-in-guard-web-route-access.md) | Tailnet session is opened by the auth guard; the web has one route table with access kinds | active | built | route-access; auth-identity#9 | auth, tailscale, routing, web |
 
 ```mermaid
 graph LR

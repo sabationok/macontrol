@@ -8,7 +8,7 @@ modules: [server, web]
 date: 2026-12-23
 relates: [9]
 code: built
-skill: pending
+skill: route-access; auth-identity#9
 ---
 
 ## Рішення

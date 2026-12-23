@@ -163,7 +163,7 @@
       "title": "The tailnet owner enters the Web UI without any confirmation",
       "status": "active",
       "code": "built",
-      "skill": "pending",
+      "skill": "auth-identity#9",
       "category": "auth",
       "tags": [
         "auth",
@@ -183,7 +183,7 @@
       "title": "Tailnet session is opened by the auth guard; the web has one route table with access kinds",
       "status": "active",
       "code": "built",
-      "skill": "pending",
+      "skill": "route-access; auth-identity#9",
       "category": "auth",
       "tags": [
         "auth",

@@ -8,7 +8,7 @@ modules: [server, web]
 date: 2026-12-22
 relates: []
 code: built
-skill: pending
+skill: auth-identity#9
 ---
 
 ## Рішення

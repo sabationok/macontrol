@@ -178,7 +178,7 @@
       "date": "2026-12-22",
       "relates": [],
       "code": "built",
-      "skill": "pending",
+      "skill": "auth-identity#9",
       "file": "auth/009-tailnet-owner-enters-without-confirmation.md"
     },
     {
@@ -199,7 +199,7 @@
       "date": "2026-12-23",
       "relates": [],
       "code": "built",
-      "skill": "pending",
+      "skill": "route-access; auth-identity#9",
       "file": "auth/010-tailnet-session-in-guard-web-route-access.md"
     }
   ],
