@@ -1549,11 +1549,13 @@ function ItemCard({ node, busy: cardBusy }: { node: UiItem; busy?: boolean }) {
   return (
     <div className="u-item" data-open={open ? 'true' : undefined} onClick={onClick}>
       <div className="u-item-head">
-        {node.icon ? <SymbolIcon symbol={node.icon.symbol} tone={node.icon.tone} /> : null}
-        <span className="u-item-title">{node.title}</span>
-        {cardBusy ? <Spinner label={node.title} /> : null}
-        {node.status ? <Badge {...node.status} /> : null}
-        {node.badges?.length ? <ItemBadges badges={node.badges} /> : null}
+        <div className="u-item-main">
+          {node.icon ? <SymbolIcon symbol={node.icon.symbol} tone={node.icon.tone} /> : null}
+          <span className="u-item-title">{node.title}</span>
+          {cardBusy ? <Spinner label={node.title} /> : null}
+          {node.status ? <Badge {...node.status} /> : null}
+          {node.badges?.length ? <ItemBadges badges={node.badges} /> : null}
+        </div>
         {node.control ? <ControlView id={node.id} control={node.control} label={node.title} /> : null}
         {linkTools.length || node.gear || actions.length ? (
           <div className="u-item-actions">

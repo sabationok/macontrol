@@ -32,12 +32,20 @@ stream chunks come back the same way. Without the shell the UI works as now (bro
 - **Same-site cookies**: the shell's cookie is first-party on the tailnet origin; the frame holds none, so Safari / iOS
   third-party cookie rules do not matter.
 
+## Status (owner, 2026-12-23)
+
+Not built yet: until it is, the agent keeps serving the static build on the tailnet as it is now.
+
 ## Open (owner)
 
 1. **Where the UI is deployed for the phone.** It must be HTTPS and reachable from the phone. Recommended now: the
    runner's web service of this repo exposed on the tailnet as its own HTTPS port (needs a `tailscale serve` change,
    owner's yes); later Vercel once its pause ends. Not: the agent itself (that is the build we drop).
-2. The Mac app keeps its bundled web for now; whether it moves onto the same shell is a separate question.
+2. **Offline and cold start** (owner, 2026-12-23): with a thin shell the service worker may still cache what the
+   frame shows. Options: nothing (shell only, the frame needs the network); the UI's hashed static files and the route
+   index plus page layouts (structure, by ETag, revalidated on use, sdui «Client node cache»), never state or `/api`
+   answers; or the last pages too, read-only with their age shown. Recommended: the structure only.
+3. The Mac app keeps its bundled web for now; whether it moves onto the same shell is a separate question.
 
 ## Steps (after the answer)
 

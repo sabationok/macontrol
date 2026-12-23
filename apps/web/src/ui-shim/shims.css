@@ -76,3 +76,13 @@ a.u-icon-btn { text-decoration: none; }
 /* Перемикач періодів у графіку: малий (xs), а не sm.
    TEMP umbra-ui shim — target: @sabationok/umbra-ui ChartBlock (period ButtonGroup size="xs"). */
 .u-block-head:has(.u-chart-title) .u-seg { --seg-min: calc(var(--ui-seg-xs-min) * var(--ui-k)); --seg-px: calc(var(--ui-seg-xs-px) * var(--ui-k)); --seg-text: calc(var(--ui-seg-xs-text) * var(--ui-k) * var(--ui-f)); }
+
+/* Item card head: three fixed columns — text block (title, status, badges; wraps inside itself) | control and actions |
+   chevron. The chevron is always the last column, centred, and never wraps onto its own line (owner, 2026-12-23: on a
+   phone the chevron jumped between rows). TEMP umbra-ui shim — target: @sabationok/umbra-ui `.u-item-head`. */
+.u-item-head { display: grid; grid-auto-flow: column; grid-template-columns: minmax(0, 1fr); grid-auto-columns: auto; align-items: center; gap: 12px; }
+.u-item-main { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-width: 0; }
+.u-item-main > .u-item-badges { flex: 0 1 auto; min-width: 0; flex-wrap: wrap; }
+/* Narrow card: the title takes its own line, the badges go under it — the same on every card. */
+@container (max-width: 419px) { .u-item-main > .u-item-title { flex-basis: 100%; } }
+.u-item-head > .u-item-actions { margin-left: 0; }
