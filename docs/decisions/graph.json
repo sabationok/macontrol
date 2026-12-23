@@ -177,6 +177,27 @@
       "path": "auth/009-tailnet-owner-enters-without-confirmation.md"
     },
     {
+      "id": "d10",
+      "type": "decision",
+      "num": 10,
+      "title": "Tailnet session is opened by the auth guard; the web has one route table with access kinds",
+      "status": "active",
+      "code": "built",
+      "skill": "pending",
+      "category": "auth",
+      "tags": [
+        "auth",
+        "tailscale",
+        "routing",
+        "web"
+      ],
+      "modules": [
+        "server",
+        "web"
+      ],
+      "path": "auth/010-tailnet-session-in-guard-web-route-access.md"
+    },
+    {
       "id": "m:server",
       "type": "module",
       "slug": "server",
@@ -302,6 +323,16 @@
     },
     {
       "from": "d9",
+      "to": "m:web",
+      "type": "in-module"
+    },
+    {
+      "from": "d10",
+      "to": "m:server",
+      "type": "in-module"
+    },
+    {
+      "from": "d10",
       "to": "m:web",
       "type": "in-module"
     }

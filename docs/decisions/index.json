@@ -180,6 +180,27 @@
       "code": "built",
       "skill": "pending",
       "file": "auth/009-tailnet-owner-enters-without-confirmation.md"
+    },
+    {
+      "id": 10,
+      "title": "Tailnet session is opened by the auth guard; the web has one route table with access kinds",
+      "status": "active",
+      "category": "auth",
+      "tags": [
+        "auth",
+        "tailscale",
+        "routing",
+        "web"
+      ],
+      "modules": [
+        "server",
+        "web"
+      ],
+      "date": "2026-12-23",
+      "relates": [],
+      "code": "built",
+      "skill": "pending",
+      "file": "auth/010-tailnet-session-in-guard-web-route-access.md"
     }
   ],
   "edges": [
@@ -233,7 +254,8 @@
     "auth": [
       6,
       7,
-      9
+      9,
+      10
     ],
     "biometric": [
       6
@@ -252,10 +274,17 @@
       8
     ],
     "tailscale": [
-      9
+      9,
+      10
     ],
     "pwa": [
       9
+    ],
+    "routing": [
+      10
+    ],
+    "web": [
+      10
     ]
   },
   "categories": {
@@ -276,7 +305,8 @@
       6
     ],
     "auth": [
-      9
+      9,
+      10
     ]
   }
 }

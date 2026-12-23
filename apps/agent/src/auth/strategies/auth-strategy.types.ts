@@ -1,4 +1,4 @@
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import type { AppNextStep } from '@macontrol/contracts';
 import type { AuthStrategyId, Principal } from '../types/principal.types';
 
@@ -12,7 +12,8 @@ export interface AuthStrategy {
   matches(req: Request): boolean;
   /** Браузер входить сесією цим шляхом: без principal клієнт отримує `next` (вхід або сполучення), а не просто 401. */
   signsIn(req: Request): boolean;
-  authenticate(req: Request): Principal | null;
+  /** `res` — щоб канал, який сам відкриває сесію (tailnet), поставив кукі на цю ж відповідь. */
+  authenticate(req: Request, res: Response): Principal | null;
   /** Куди слати браузер без сесії. Нема — сполучений пристрій іде на вхід паролем, несполучений на сполучення. */
   entryStep?(principal: Principal | null): AppNextStep;
 }

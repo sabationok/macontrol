@@ -11,8 +11,8 @@ import { webAuthApi } from './web-auth-api';
 type GateState = { status: 'checking' } | { status: 'ready'; session: WebSessionInfo } | { status: 'offline' };
 
 /**
- * Gate tailnet-входу: до рендеру дітей питає агента про сесію. Немає сесії → крок із відповіді (`auth/login` чи
- * `pair/scan`) → сторінка з мапи. Агент недоступний → «Сервер недоступний», запасного входу немає.
+ * Gate приватних сторінок (`private` у таблиці доступу): до рендеру дітей питає агента про сесію. Через Tailscale
+ * сервер відкриває її сам; немає сесії → крок із відповіді (`auth/login` чи `pair/scan`) → сторінка з мапи. Агент недоступний → «Сервер недоступний», запасного входу немає.
  * Бездіяльність довше за вибраний при вході час — вихід.
  */
 export function SessionGate({ children }: { children: (logout: () => void) => ReactNode }) {
@@ -33,14 +33,14 @@ export function SessionGate({ children }: { children: (logout: () => void) => Re
   }, [leave]);
 
   const logout = useCallback(() => {
-    // Куди далі, каже сервер (tailnet — вхід без пароля, LAN — пароль), а не клієнт.
-    // Діти знімаються одразу; після виходу сесії вже немає, тож session() має відмовити з кроком.
-    // Вихід не вдався або сесія ще жива — не повертаємось у застосунок, показуємо «недоступний».
+    // Куди далі, каже сервер, а не клієнт. Діти знімаються одразу. Після виходу session() або відмовляє з кроком
+    // (LAN — вхід паролем), або дає нову сесію: через Tailscale сервер відкриває її сам (рішення 010).
+    // Сам вихід не вдався — у застосунок не повертаємось: крок від сервера або «недоступний».
     setState({ status: 'checking' });
-    webAuthApi
-      .logout()
-      .then(() => webAuthApi.session())
-      .then(() => setState({ status: 'offline' }), leave);
+    webAuthApi.logout().then(
+      () => webAuthApi.session().then((session) => setState({ status: 'ready', session }), leave),
+      leave,
+    );
   }, [leave]);
   const touch = useCallback(() => void webAuthApi.touch().catch(leave), [leave]);
 
