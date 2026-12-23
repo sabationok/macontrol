@@ -62,7 +62,7 @@ function allRow(prefix: string, count: number): UiItemEntry {
 }
 
 /** Значки картки програми: памʼять, процесор, процеси. */
-type AppBadge = Pick<UiItemEntry, 'badges'>;
+type AppBadge = Pick<UiItemEntry, 'badges' | 'metrics'>;
 
 /** Програма зі списку: розмір, тренд і процесор; «Закрити…» з підтвердженням, крім MaControl. */
 function appEntry(app: MemoryApp, scope: Scope, badge: AppBadge, close: MemoryClosePolicy, now: number): UiItemEntry {
@@ -71,6 +71,7 @@ function appEntry(app: MemoryApp, scope: Scope, badge: AppBadge, close: MemoryCl
     id: scope === 'web' ? `memory-top-${app.key}` : `memory-app-${app.key}`,
     title: app.title,
     // Один рядок: назва, підпис, праворуч значки памʼяті, процесора й процесів; решта живих даних програми — на її сторінці.
+    ...(badge.metrics ? { metrics: badge.metrics } : {}),
     ...(badge.badges ? { badges: badge.badges } : {}),
     // Сирі числа для порядку списку на клієнті; закриття — очікування на всій картці.
     ...(scope === 'web' ? { data: { bytes: app.bytes, cpu: app.cpu ?? -1, processes: app.processes, uptime: memoryAppUptimeHours(app, now) ?? 0 }, pending: 'row' as const } : {}),

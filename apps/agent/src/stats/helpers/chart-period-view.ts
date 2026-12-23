@@ -1,4 +1,4 @@
-import type { UiChartInsight, UiChartMetric, UiChartPoint, UiChartView } from '@macontrol/contracts';
+import type { UiChartInsight, UiMetric, UiChartPoint, UiChartView } from '@macontrol/contracts';
 import { dayTimeLabel } from '../../memory/helpers/day-time-label';
 
 /** Як рахувати період графіка однієї серії: формат чисел, що вважати стрибком, які метрики показати. */
@@ -13,7 +13,7 @@ export interface ChartPeriodOptions {
   /** Підпис середнього під графіком і в метриках («Середнє», «Середнє / год»). */
   averageLabel: string;
   /** Метрики понад середнє / пік / мінімум / стрибки: наприклад «За тиждень». */
-  extra?: UiChartMetric[];
+  extra?: UiMetric[];
   /** Без мінімуму (для трафіку він завжди нуль). */
   noMin?: boolean;
   /** Найбільше інсайтів. */
@@ -45,7 +45,7 @@ export function chartPeriodView(points: UiChartPoint[], options: ChartPeriodOpti
     if (spike) spikes.push({ point, jump });
     return spike ? { ...point, mark: true } : point;
   });
-  const metrics: UiChartMetric[] = [
+  const metrics: UiMetric[] = [
     { label: options.averageLabel, value: options.format(average) },
     { label: 'Пік', value: options.format(peak) },
     ...(options.noMin ? [] : [{ label: 'Мінімум', value: options.format(min) }]),

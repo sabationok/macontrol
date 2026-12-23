@@ -39,24 +39,12 @@ export function memorySummaryNodes(source: MemoryDataName, actions?: string, wit
   ];
 }
 
-/** Статистика програми: чистий клієнтський перемикач «Памʼять» | «Процесор» (без `setting`), два графіки з тими самими періодами. Перемикач — перший у блоці. */
-function memoryAppStatsSection(): UiNode {
-  return {
-    id: 'stats.section',
-    type: 'section',
-    title: 'Статистика',
-    children: [
-      {
-        id: 'stats.view',
-        type: 'tabs',
-        value: 'memory',
-        tabs: [
-          { id: 'memory', label: 'Памʼять', children: [{ id: 'stats', type: 'chart', title: 'Памʼять', unit: 'minute', points: [], format: 'number', tone: 'yellow', data: memoryData('app', 'stats') }] },
-          { id: 'cpu', label: 'Процесор', children: [{ id: 'stats.cpu', type: 'chart', title: 'Процесор', unit: 'minute', points: [], format: 'percent', tone: 'accent', data: memoryData('app', 'stats.cpu') }] },
-        ],
-      },
-    ],
-  };
+/**
+ * Статистика програми: один графік із показниками «Памʼять» | «Процесор» і тими самими періодами. Перемикач міняє
+ * дані графіка, а не сам блок, тож нічого не зникає й не стрибає (owner, 2026-12-23).
+ */
+function memoryAppStatsChart(): UiNode {
+  return { id: 'stats', type: 'chart', title: 'Статистика', unit: 'minute', points: [], format: 'number', tone: 'yellow', data: memoryData('app', 'stats') };
 }
 
 /**
@@ -80,7 +68,7 @@ export function buildMemoryAppPage(): UiPage {
     bind: defineProps<UiPageInfo>({ title: 'memory.view.names.{key}.title' }),
     children: [
       ...memorySummaryNodes(MEMORY_DATA.app, `${MEMORY_MODULE}.${MEMORY_APP_DICT('{key}')}`, true).filter((node) => node.id !== 'stats'),
-      memoryAppStatsSection(),
+      memoryAppStatsChart(),
       {
         id: 'groups',
         type: 'section',

@@ -1,5 +1,5 @@
-import type { UiDonutSlice, UiList, UiStatusBadge, UiTone } from '@macontrol/contracts';
-import { MEMORY_CPU_ALERT_PERCENT, MEMORY_CPU_HIGH_PERCENT, MEMORY_OTHERS_TITLE, MEMORY_TOP_COUNT, memoryAppRoute, memoryGroupRoute } from '../constants/memory';
+import type { UiDonutSlice, UiList, UiMetric, UiStatusBadge, UiTone } from '@macontrol/contracts';
+import { MEMORY_CPU_ALERT_PERCENT, MEMORY_CPU_HIGH_PERCENT, MEMORY_OTHERS_PAGE, MEMORY_OTHERS_TITLE, MEMORY_TOP_COUNT, memoryAppRoute, memoryGroupRoute } from '../constants/memory';
 import { memoryGroupView, memorySummaryTile, memoryUptimeHours, sortData, type MemoryRowTrendLookup } from './memory-group-view';
 import { formatHhmm } from '../../common/format-hhmm';
 import type { MemoryEventEntity } from '../entities/memory-event.entity';
@@ -52,16 +52,25 @@ export function memoryBars(view: MemoryView): { used: Record<string, unknown>; s
   };
 }
 
-/** Памʼять, процесор і процеси програми на картці списку: значок памʼяті (росте — помаранчевий з «↑»; велика — червоний), значок процесора лише з показом, сірий значок з числом процесів («сервер і воркер» для MaControl). */
-export function memoryAppBadge(view: MemoryView, item: MemoryApp): { badges: UiStatusBadge[] } {
+/**
+ * Памʼять, процесор і процеси програми на картці списку: сітка метрик (памʼять росте — помаранчева з «↑», велика —
+ * червона; процесор лише з показом; процеси — число або «сервер і воркер» для MaControl).
+ * TODO(cleanup): `badges` — те саме значками для Mac-аппки, поки вона не малює `metrics`.
+ */
+export function memoryAppBadge(view: MemoryView, item: MemoryApp): { metrics: UiMetric[]; badges: UiStatusBadge[] } {
   const grows = (view.trends[item.key] ?? 'flat') === 'up';
-  const processes = item.self ? 'сервер і воркер' : item.processes > 1 ? `${item.processes} ${pluralUk(item.processes, PROCESS_FORMS)}` : undefined;
   const big = !item.self && toGb(item.bytes) >= BIG_APP_GB;
-  const badges: UiStatusBadge[] = [{ label: `${grows ? '↑ ' : ''}${formatGb(item.bytes)}`, tone: big ? 'red' : grows ? 'orange' : 'gray' }];
+  const memory = `${grows ? '↑ ' : ''}${formatGb(item.bytes)}`;
+  const memoryTone: UiTone | undefined = big ? 'red' : grows ? 'orange' : undefined;
   const cpu = formatCpu(item.cpu);
+  const processes = item.self ? 'сервер і воркер' : String(item.processes);
+  const metrics: UiMetric[] = [{ label: 'Памʼять', value: memory, ...(memoryTone ? { tone: memoryTone } : {}) }];
+  if (cpu) metrics.push({ label: 'Процесор', value: cpu, tone: 'accent' });
+  metrics.push({ label: 'Процеси', value: processes });
+  const badges: UiStatusBadge[] = [{ label: memory, tone: memoryTone ?? 'gray' }];
   if (cpu) badges.push({ label: cpu, tone: 'accent' });
-  if (processes) badges.push({ label: processes, tone: 'gray' });
-  return { badges };
+  if (item.self || item.processes > 1) badges.push({ label: item.self ? processes : `${item.processes} ${pluralUk(item.processes, PROCESS_FORMS)}`, tone: 'gray' });
+  return { metrics, badges };
 }
 
 /** Рядки «Історії»: події за 30 днів, найновіші першими. */
@@ -84,7 +93,7 @@ export function memoryDonut(view: MemoryView): unknown {
     hint: app.processes > 1 ? String(app.processes) : undefined,
   }));
   const rest = sample.usedBytes - shown.reduce((sum, app) => sum + app.bytes, 0);
-  if (rest > 0) slices.push({ id: 'rest', label: 'Інші й система', value: rest, valueLabel: formatGb(rest), tone: 'gray' });
+  if (rest > 0) slices.push({ id: 'rest', label: 'Інші й система', value: rest, valueLabel: formatGb(rest), tone: 'gray', open: MEMORY_OTHERS_PAGE });
   return {
     slices: slices,
     total: sample.totalBytes,

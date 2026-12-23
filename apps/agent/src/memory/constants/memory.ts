@@ -23,6 +23,8 @@ export const memoryResourceRoute = (kind: MemoryResourceKind) => pageRoute(memor
 export const MEMORY_APPS_PAGE = pageId(MEMORY_MODULE, 'apps');
 /** Детальна сторінка закривального рядка «Система» під списком програм. */
 export const MEMORY_SYSTEM_PAGE = pageId(MEMORY_MODULE, 'system');
+/** Детальна сторінка шматка кола «Інші й система»: решта зайнятої памʼяті — система й програми поза колом. */
+export const MEMORY_OTHERS_PAGE = pageId(MEMORY_MODULE, 'others');
 /** Адреса сторінки програми: `memory.app/<key>`. */
 export const memoryAppRoute = (key: string) => pageRoute(MEMORY_APP_PAGE, MEMORY_APP_PARAMS, { key });
 /** Адреса сторінки групи: `memory.app.group/<key>/<group>`. */

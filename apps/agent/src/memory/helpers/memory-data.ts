@@ -1,10 +1,11 @@
-import type { UiDataQuery, UiItemEntry } from '@macontrol/contracts';
+import type { UiChartMeasure, UiChartPeriod, UiDataQuery, UiItemEntry } from '@macontrol/contracts';
 import { formatCpu } from './format-cpu';
 import { memoryAppBadge, memoryAppDetail, memoryBars, memoryCpuBar, memoryDonut, memoryEventItems, memoryGroupDetail, memoryNotice } from './memory-view';
 import type { MemoryRowTrendLookup } from './memory-group-view';
 import { formatGb } from './format-gb';
 import { memoryTopLive, type MemoryTopLive, type MemoryTopFilter } from './memory-top';
 import type { MemoryClosePolicy, MemoryView } from '../types/memory-view.types';
+import { MEMORY_TOP_COUNT } from '../constants/memory';
 
 /**
  * Значення джерела — пропи одного вузла, а вузол обирає свою частину запитом `part`: клієнт кладе `value` у вузол як є.
@@ -75,11 +76,43 @@ export function memoryOverviewParts({ view, close, filter, totalStats, cpuStats,
     // kernel_task, якщо він є в замірі: єдина програма, що належить системі.
     'system.kernel.web': kernelEntries('web'),
     'system.kernel.mac': kernelEntries('mac'),
+    ...memoryOthersParts(view, top),
     'top.donut': () => {
       if (!view.sample) return null;
       const donut = memoryDonut(view) as { slices: unknown[]; total: number; center: string; caption: string; free: string };
       return { slices: donut.slices, total: donut.total, center: donut.center, caption: donut.caption, restValueLabel: donut.free };
     },
+  };
+}
+
+/**
+ * «Інші й система» (шматок кола без своєї програми): плитки решти зайнятої памʼяті й списки — програми, що не влізли в
+ * коло, тим самим порядком і картками, що й «Програми». Системна частина — частини `system.*` вище.
+ */
+function memoryOthersParts(view: MemoryView, top: (everything?: boolean) => MemoryTopLive | null): MemoryParts {
+  const shown = () => new Set((view.sample?.top ?? []).slice(0, MEMORY_TOP_COUNT).map((app) => app.key));
+  const rest = () => (view.sample?.top ?? []).filter((app) => !shown().has(app.key));
+  const others = (scope: 'web' | 'mac') => () => {
+    const live = top(true);
+    if (!live) return null;
+    const prefix = scope === 'web' ? 'memory-top-' : 'memory-app-';
+    const keep = new Set(rest().map((app) => `${prefix}${app.key}`));
+    return { items: live.all[scope].filter((entry) => keep.has(entry.id)) };
+  };
+  return {
+    'others.tile.bytes': () => {
+      const sample = view.sample;
+      if (!sample) return null;
+      const used = [...shown()].reduce((sum, key) => sum + (sample.top.find((app) => app.key === key)?.bytes ?? 0), 0);
+      return { value: formatGb(Math.max(0, sample.usedBytes - used)).replace(' ГБ', '') };
+    },
+    'others.tile.processes': () => (view.sample ? { value: String(rest().reduce((sum, app) => sum + app.processes, 0)) } : null),
+    'others.tile.cpu': () => {
+      const cpu = rest().reduce((sum, app) => sum + (app.cpu ?? 0), 0);
+      return view.sample ? { value: formatCpu(cpu) ?? '0%' } : null;
+    },
+    'others.web': others('web'),
+    'others.mac': others('mac'),
   };
 }
 
@@ -100,8 +133,15 @@ export function memoryAppParts(view: MemoryView, query: UiDataQuery, now: number
   const detail = memoryAppDetail(app, view.sample?.totalBytes ?? 0, now);
   return {
     ...summaryParts(detail),
-    stats: () => ({ periods: stats(app.key, now) }),
-    'stats.cpu': () => ({ periods: cpuStats(app.key, now) }),
+    stats: () => {
+      const memory = stats(app.key, now) as UiChartPeriod[];
+      const measures: UiChartMeasure[] = [
+        { id: 'memory', label: 'Памʼять', format: 'number', tone: 'yellow', periods: memory },
+        { id: 'cpu', label: 'Процесор', format: 'percent', tone: 'accent', periods: cpuStats(app.key, now) as UiChartPeriod[] },
+      ];
+      // TODO(cleanup): `periods` — памʼять для Mac-аппки, поки вона не малює `measures`; потім прибрати.
+      return { measures, periods: memory };
+    },
     'groups.footer': () => ({ footer: detail.footer }),
     'groups.list': () => ({ items: detail.groups }),
     'groups.donut': () => ({ slices: detail.slices, center: detail.total, caption: detail.totalHint }),

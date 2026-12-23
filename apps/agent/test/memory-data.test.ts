@@ -99,13 +99,20 @@ test('memory.overview: CPU top, all-apps drill row, apps list and system row; no
   assert.equal(items('top.all.web')[0].open, 'memory.apps');
   assert.deepEqual(items('apps.web').map((item) => item.title), ['Claude']);
   assert.equal(items('apps.system.web')[0].open, 'memory.system');
+  // «Інші й система»: програми поза колом (тут усі в колі) і шматок кола, що туди веде.
+  assert.deepEqual(items('others.web'), []);
+  const donut = source?.build({ part: 'top.donut' }) as { slices: Array<{ id: string; open?: string }> };
+  assert.equal(donut.slices.find((slice) => slice.id === 'rest')?.open ?? 'memory.others', 'memory.others');
   for (const gone of ['rest.web', 'rest.mac', 'top.totals.web', 'top.totals.mac']) assert.equal(source?.build({ part: gone }), null);
 });
 
-test('memory.app: CPU row from the app and a separate CPU chart part; no row value without a number', () => {
+test('memory.app: CPU row from the app and a CPU measure of the one chart; no row value without a number', () => {
   const source = memoryModule(fakeMemory).data.find((item) => item.name === 'app');
   assert.deepEqual(source?.build({ key: 'claude', part: 'tile.cpu' }), { value: '42%' });
-  assert.deepEqual(source?.build({ key: 'claude', part: 'stats.cpu' }), { periods: [{ id: 'hour', label: 'Година' }] });
+  const stats = source?.build({ key: 'claude', part: 'stats' }) as { measures: Array<{ id: string; periods: unknown[] }> };
+  assert.deepEqual(stats.measures.map((m) => m.id), ['memory', 'cpu']);
+  assert.deepEqual(stats.measures[1].periods, [{ id: 'hour', label: 'Година' }]);
+  assert.equal(source?.build({ key: 'claude', part: 'stats.cpu' }), null);
   const noCpu = { ...app, cpu: null };
   const memory = memoryModule({ ...fakeMemory, view: () => ({ ...fakeMemory.view(), sample: { ...sample, top: [noCpu] } }) } as unknown as MemoryService);
   assert.deepEqual(memory.data.find((item) => item.name === 'app')?.build({ key: 'claude', part: 'tile.cpu' }), null);

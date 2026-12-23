@@ -6,6 +6,7 @@ import type {
   UiButton,
   UiButtons,
   UiChart,
+  UiChartPeriod,
   UiControl,
   UiDonut,
   UiDrillList,
@@ -45,11 +46,13 @@ import { TimeField, DurationWheelModal } from '@/ui-shim/TimeField';
 import { EmptyState } from '@/ui-shim/EmptyState';
 import { IconLink } from '@/ui-shim/IconLink';
 import { ItemBadges } from '@/ui-shim/ItemBadges';
+import { Metrics } from '@/ui-shim/Metrics';
+import { ChartBlock, type ChartMeasure } from '@/ui-shim/ChartBlock';
 import { Fragment, createContext, memo, useContext, useEffect, useState, useMemo, type MouseEvent, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Notice } from '@/ui-shim/Notice';
 import { findSymbolIcon } from '@/lib/icons';
-import { Accordion, Badge, Button, ChartBlock, Chip, Dot, DotMenu, FlipText, IconButton, LinkButton, ListLayout, RollingText, Select, Slider, Lockable, SectionHint, Spinner, Switch, SymbolIcon, toneStyle, toneVar, type ChartView, type ListFilter, type MenuEntry, type SortField, type SortKey } from '@sabationok/umbra-ui';
+import { Accordion, Badge, Button, Chip, Dot, DotMenu, FlipText, IconButton, LinkButton, ListLayout, RollingText, Select, Slider, Lockable, SectionHint, Spinner, Switch, SymbolIcon, toneStyle, toneVar, type ChartView, type ListFilter, type MenuEntry, type SortField, type SortKey } from '@sabationok/umbra-ui';
 import { Modal } from '@/ui-shim/Modal';
 import { ClampText } from '@/ui-shim/ClampText';
 import { MasterDetail } from '@/ui-shim/MasterDetail';
@@ -625,7 +628,9 @@ function TileNode({ node }: { node: UiRow }) {
           <small>минулий: {compare.previous}</small>
         </span>
       ) : null}
-      <b className="u-tile-value tnum">{node.value ?? '—'}</b>
+      <b className="u-tile-value tnum">
+        <RollingText value={node.value == null ? '—' : String(node.value)} />
+      </b>
     </div>
   );
 }
@@ -1271,17 +1276,19 @@ const SERIES_FALLBACK = ['accent', 'indigo', 'green', 'yellow', 'red'] as const;
  * періодів уже в вузлі. Метрики й інсайти — графіка, за його період, під ним; плитки сторінки — окремо.
  */
 function ChartNode({ node }: { node: UiChart }) {
+  const toViews = (periods: UiChartPeriod[]): ChartView[] =>
+    periods.map((p) => ({
+      id: p.id,
+      label: p.label,
+      points: p.points,
+      average: p.average,
+      metrics: p.metrics,
+      insights: p.insights?.map((i) => ({ id: i.id, title: i.title, text: i.text, color: toneVar(i.tone ?? 'red') })),
+      empty: p.empty ? <EmptyState icon={Inbox} text={p.empty} /> : undefined,
+    }));
   const periods = node.periods ?? [];
   const views: ChartView[] = periods.length
-    ? periods.map((p) => ({
-        id: p.id,
-        label: p.label,
-        points: p.points,
-        average: p.average,
-        metrics: p.metrics,
-        insights: p.insights?.map((i) => ({ id: i.id, title: i.title, text: i.text, color: toneVar(i.tone ?? 'red') })),
-        empty: p.empty ? <EmptyState icon={Inbox} text={p.empty} /> : undefined,
-      }))
+    ? toViews(periods)
     : [{
         id: 'all',
         points: node.points,
@@ -1289,9 +1296,11 @@ function ChartNode({ node }: { node: UiChart }) {
         metrics: node.metrics,
         insights: node.insights?.map((i) => ({ id: i.id, title: i.title, text: i.text, color: toneVar(i.tone ?? 'red') })),
       }];
-  const units = new Map<string, UiChart['unit']>(periods.length ? periods.map((p) => [p.id, p.unit]) : []);
-  const series = [...new Set(views.flatMap((v) => v.points.map((p) => p.series ?? '')))].filter(Boolean);
+  const allPeriods = node.measures?.length ? node.measures.flatMap((m) => m.periods) : periods;
+  const units = new Map<string, UiChart['unit']>(allPeriods.map((p) => [p.id, p.unit]));
+  const series = [...new Set([...views, ...toViews(allPeriods)].flatMap((v) => v.points.map((p) => p.series ?? '')))].filter(Boolean);
   const colors = Object.fromEntries(series.map((s, i) => [s, toneVar(node.tones?.[s] ?? SERIES_FALLBACK[i % SERIES_FALLBACK.length])]));
+  const formatBucketOf = (start: string, view: ChartView) => formatBucket(start, units.get(view.id) ?? node.unit);
   if (node.mirror) {
     return (
       <MirrorChartBlock
@@ -1303,20 +1312,29 @@ function ChartNode({ node }: { node: UiChart }) {
         colors={colors}
         limit={node.limit}
         formatValue={(value) => formatValue(value, node.format)}
-        formatBucket={(start, view) => formatBucket(start, units.get(view.id) ?? node.unit)}
+        formatBucket={formatBucketOf}
       />
     );
   }
+  // Показники (памʼять, процесор) — дані одного графіка, не окремі графіки: блок лишається змонтованим.
+  const measures: ChartMeasure[] = node.measures?.length
+    ? node.measures.map((m) => ({
+        id: m.id,
+        label: m.label,
+        views: toViews(m.periods),
+        color: toneVar(m.tone ?? node.tone ?? 'accent'),
+        formatValue: (value: number) => formatValue(value, m.format ?? node.format),
+      }))
+    : [{ id: 'value', label: node.title, views, color: toneVar(node.tone ?? 'accent'), formatValue: (value: number) => formatValue(value, node.format) }];
   return (
     <ChartBlock
       title={node.title}
-      views={views}
+      measures={measures}
+      measure={node.measure}
       view={node.period}
-      color={toneVar(node.tone ?? 'accent')}
       colors={colors}
       limit={node.limit}
-      formatValue={(value) => formatValue(value, node.format)}
-      formatBucket={(start, view) => formatBucket(start, units.get(view.id) ?? node.unit)}
+      formatBucket={formatBucketOf}
     />
   );
 }
@@ -1569,7 +1587,7 @@ function ItemCard({ node, busy: cardBusy }: { node: UiItem; busy?: boolean }) {
           <span className="u-item-title">{node.title}</span>
           {cardBusy ? <Spinner label={node.title} /> : null}
           {node.status ? <Badge {...node.status} /> : null}
-          {node.badges?.length ? <ItemBadges badges={node.badges} /> : null}
+          {node.badges?.length && !node.metrics?.length ? <ItemBadges badges={node.badges} /> : null}
         </div>
         {node.control ? <ControlView id={node.id} control={node.control} label={node.title} /> : null}
         {linkTools.length || node.gear || actions.length ? (
@@ -1590,6 +1608,7 @@ function ItemCard({ node, busy: cardBusy }: { node: UiItem; busy?: boolean }) {
         {open ? <ChevronRight className="u-item-chevron" aria-hidden /> : null}
       </div>
       {node.subtitle ? <MiddleTruncate text={node.subtitle} className="u-item-subtitle" /> : null}
+      {node.metrics?.length ? <Metrics items={node.metrics} className="u-item-metrics" /> : null}
       {node.tags?.length ? (
         <div className="u-item-tags">
           {node.tags.map((tag) => (

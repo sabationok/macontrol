@@ -463,10 +463,14 @@ export interface UiChartPoint {
   mark?: boolean;
 }
 
-/** Метрика графіка за його період (середнє, пік): назва і вже відформатоване значення. Не метрика сторінки. */
-export interface UiChartMetric {
+/**
+ * Метрика: назва і вже відформатоване значення, клітинка в сітці метрик (під графіком за період; на картці `item`
+ * замість значків). `tone` — колір значення лише там, де є стан (велика, росте); без нього — звичайний текст.
+ */
+export interface UiMetric {
   label: string;
   value: string;
+  tone?: UiTone;
 }
 
 /** Інсайт графіка: подія за його період (стрибок), рядок під метриками. */
@@ -483,7 +487,7 @@ export interface UiChartView {
   points: UiChartPoint[];
   /** Пунктир середнього з підписом («середнє»). */
   average?: { value: number; label: string };
-  metrics?: UiChartMetric[];
+  metrics?: UiMetric[];
   insights?: UiChartInsight[];
   /** Текст, коли за період немає жодної точки. */
   empty?: string;
@@ -518,13 +522,30 @@ export interface UiChart extends UiNodeBase {
    */
   mirror?: { below: string[] };
   /** Метрики графіка за період: рядок клітинок під ним (не плитки сторінки). */
-  metrics?: UiChartMetric[];
+  metrics?: UiMetric[];
   /** Інсайти графіка за період: рядки під метриками. */
   insights?: UiChartInsight[];
   /** Періоди: сегмент над графіком; вибраний період замінює `unit`, `points`, `average`, `metrics`, `insights`. */
   periods?: UiChartPeriod[];
   /** З якого періоду почати; без нього — перший. */
   period?: string;
+  /**
+   * Показники одного графіка (памʼять, процесор): сегмент над ним; вибраний замінює `format`, `tone` і `periods`.
+   * Графік лишається на місці, міняються дані, тож стовпчики й числа плавно переходять до нових значень (owner,
+   * 2026-12-23). Дотик до стовпчика показує в підказці й значення інших показників за той самий проміжок.
+   */
+  measures?: UiChartMeasure[];
+  /** З якого показника почати; без нього — перший. */
+  measure?: string;
+}
+
+/** Показник графіка: свої формат, колір і періоди над тими самими проміжками часу, що й в інших показників. */
+export interface UiChartMeasure {
+  id: string;
+  label: string;
+  format?: UiChart['format'];
+  tone?: UiTone;
+  periods: UiChartPeriod[];
 }
 
 /**
@@ -659,6 +680,12 @@ export interface UiItem extends Omit<UiNodeBase, 'data'> {
    * програми). Відсутнє значення не малюється: сервер просто не кладе значок, прочерків немає. Другого рядка тегів не треба.
    */
   badges?: UiStatusBadge[];
+  /**
+   * Метрики картки сіткою клітинок під заголовком, як під графіком (памʼять, процесор, процеси програми). Клієнт, що
+   * малює `metrics`, не малює `badges`.
+   * TODO(cleanup): сервер шле поруч і старі `badges`, поки Mac-аппка не малює `metrics`; потім `badges` прибрати.
+   */
+  metrics?: UiMetric[];
   tags?: UiTag[];
   /** Значення лише для читання (адреса, ID) під заголовком з кнопкою «Копіювати». */
   copy?: { value: string; label?: string };
