@@ -577,7 +577,7 @@ function SectionBody({ node, error }: { node: UiSection; error: string | null })
       {hint ? <SectionHint>{hint}</SectionHint> : null}
       {node.kind === 'summary' && children.every((child) => child.type === 'row') ? (
         <div className="u-tiles">
-          {children.map((child) => (child.type === 'row' ? <TileNode key={child.id} node={child} /> : null))}
+          {children.map((child) => (child.type === 'row' ? <SummaryTile key={child.id} node={child} /> : null))}
         </div>
       ) : children.length ? (
         <Lockable locked={locked}>
@@ -587,6 +587,21 @@ function SectionBody({ node, error }: { node: UiSection; error: string | null })
       {foot}
     </section>
   );
+}
+
+/**
+ * Плитка підсумку проходить той самий шлях, що й будь-який вузол (`NodeView`): `show` і своє джерело `data`. Раніше
+ * секція малювала плитку напряму, і плитки з `data` лишались із прочерками.
+ */
+function SummaryTile({ node }: { node: UiRow }) {
+  const { visible } = useNodeView(node);
+  if (!visible) return null;
+  return node.data ? <DataTile node={node as UiRow & { data: DataSpec }} /> : <TileNode node={node} />;
+}
+
+function DataTile({ node }: { node: UiRow & { data: DataSpec } }) {
+  const merged = useDataNode(node) as UiRow | null;
+  return merged ? <TileNode node={merged} /> : null;
 }
 
 /**

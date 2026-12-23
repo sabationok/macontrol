@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><title>Ресурси — плитки, графік, «Інші й система»</title>
+<style>
+:root{--bg:#000;--card:#161616;--s2:#1d1d1d;--line:#262626;--tx:#f2f2f2;--mut:#8a8a8a;--acc:#4f8bff;--yel:#f5c542;--red:#ff5a4e;--grn:#4cd964;--new:#3d8bff;--mv:#a77bff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;width:1900px}
+.wrap{display:grid;grid-template-columns:400px 400px 400px 1fr;gap:28px;padding:28px;align-items:start}
+.ttl{font-size:12px;color:var(--mut);margin:0 0 8px}h1{font-size:20px;margin:0 0 12px}
+h2{font-size:11px;letter-spacing:.12em;color:var(--mut);margin:20px 0 8px;text-transform:uppercase}
+.card{background:var(--card);border-radius:12px;padding:12px 14px;margin-bottom:10px}
+.head{display:flex;align-items:center;gap:10px}.head b{flex:1}.chev{color:var(--mut)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.chip{font-size:11px;padding:2px 8px;border-radius:20px;background:#262626;color:#bbb;font-weight:600}
+.chip.r{background:#3a1512;color:var(--red)}.chip.a{background:#13233f;color:#7fb0ff}
+.m{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border-radius:8px;overflow:hidden;margin-top:10px}
+.m>div{background:var(--s2);padding:7px 10px;display:grid;gap:3px}.m small{color:var(--mut);font-size:10px}.m b{font-size:15px;font-variant-numeric:tabular-nums}
+.m b.r{color:var(--red)}.m b.a{color:#7fb0ff}
+.m2{grid-template-columns:repeat(2,1fr)}
+.seg{display:flex;background:#0b0b0b;border-radius:8px;padding:3px}.seg span{flex:1;text-align:center;padding:5px 8px;border-radius:6px;color:#bbb;font-size:12px}.seg .on{background:#2c2c2c;color:#fff}
+.chart{position:relative;height:130px;margin-top:10px}.chart svg{width:100%;height:100%}
+.pop{position:absolute;left:150px;top:6px;background:#262626;border:1px solid #333;border-radius:10px;padding:8px 10px;font-size:12px;line-height:1.45;width:190px;box-shadow:0 6px 20px #000a}
+.pop b{display:block;font-size:13px}.pop .mut{color:var(--mut)}
+.row{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.row:first-child{border-top:0}.row .t{flex:1}.row .s{color:var(--mut);font-size:12px}.v{font-variant-numeric:tabular-nums;color:#ddd}
+.new{font-size:10px;background:var(--new);color:#fff;border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:middle;font-weight:600}
+.mvb{font-size:10px;background:var(--mv);color:#fff;border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:middle;font-weight:600}
+.isnew{outline:2px solid var(--new);outline-offset:2px;border-radius:10px}
+.ismv{outline:2px dashed var(--mv);outline-offset:2px;border-radius:10px}
+.gone{opacity:.4;text-decoration:line-through}
+.note{color:var(--mut);font-size:12px;margin:8px 2px;line-height:1.5}
+.panel{background:#0d0d0d;border-radius:12px;padding:14px 18px;line-height:1.55;margin-bottom:14px}.panel ul{margin:4px 0 8px;padding-left:18px}.panel b{color:#fff}
+.lg{display:flex;align-items:center;gap:8px;margin:4px 0}.lg i{display:inline-block;width:26px;height:14px;border-radius:4px}
+.slice{display:flex;align-items:center;gap:8px;padding:6px 0}.slice i{width:10px;height:10px;border-radius:3px;display:inline-block}.slice .t{flex:1}
+</style></head><body><div class="wrap">
+
+<div>
+ <div class="ttl">Ресурси · Огляд</div><h1>Ресурси</h1>
+ <h2>Найбільше їдять</h2>
+ <div class="card"><div class="head"><b>Claude</b><span class="chev">›</span></div>
+  <div class="chips gone"><span class="chip r">↑ 21,3 ГБ</span><span class="chip a">34 %</span><span class="chip">12 процесів</span></div>
+  <div class="m isnew"><div><small>Памʼять</small><b class="r">↑ 21,3 ГБ</b></div><div><small>Процесор</small><b class="a">34 %</b></div><div><small>Процеси</small><b>12</b></div></div>
+ </div>
+ <div class="card"><div class="head"><b>Google Chrome</b><span class="chev">›</span></div>
+  <div class="m"><div><small>Памʼять</small><b>3,1 ГБ</b></div><div><small>Процесор</small><b class="a">8 %</b></div><div><small>Процеси</small><b>42</b></div></div>
+ </div>
+ <div class="card"><div class="head"><b>MaControl</b><span class="chev">›</span></div>
+  <div class="m"><div><small>Памʼять</small><b>0,4 ГБ</b></div><div><small>Процесор</small><b class="a">1 %</b></div><div><small>Процеси</small><b>сервер і воркер</b></div></div>
+ </div>
+ <h2>Коло</h2>
+ <div class="card">
+  <div class="slice"><i style="background:#f5c542"></i><span class="t">Claude</span><span class="v">2,8 ГБ</span><span class="chev">›</span></div>
+  <div class="slice"><i style="background:#4f8bff"></i><span class="t">Google Chrome</span><span class="v">1,1 ГБ</span><span class="chev">›</span></div>
+  <div class="slice isnew"><i style="background:#666"></i><span class="t">Інші й система <span class="new">відкривається</span></span><span class="v">5,0 ГБ</span><span class="chev">›</span></div>
+ </div>
+ <p class="note">Чіпи на картці програми стають такими ж плитками, як під графіками: підпис дрібно, число великим, колір лишається. «Інші й система» в колі тепер відкривається.</p>
+</div>
+
+<div>
+ <div class="ttl">Ресурси · Програма</div><h1>Claude</h1>
+ <h2>Зараз</h2>
+ <div class="card ismv"><div class="m" style="margin-top:0;grid-template-columns:repeat(4,1fr)"><div><small>Займає, ГБ</small><b>2,8</b></div><div><small>Процеси</small><b>12</b></div><div><small>Процесор</small><b class="a">34 %</b></div><div><small>Працює, год</small><b>5,2</b></div></div></div>
+ <p class="note">Тут були прочерки: плитки з власними даними веб не підтягував. Виправлено. Самі плитки — того ж виду, що під графіком; числа плавно перекочуються при зміні.</p>
+ <h2>Статистика</h2>
+ <div class="card ismv">
+  <div class="seg" style="margin-bottom:8px"><span class="on">Памʼять</span><span>Процесор</span></div>
+  <div class="seg" style="width:240px;margin-left:auto"><span class="on">Година</span><span>День</span><span>Тиждень</span></div>
+  <div class="chart"><svg viewBox="0 0 360 130" preserveAspectRatio="none">
+   <g fill="#f5c542">
+   <rect x="4" y="70" width="14" height="60"/><rect x="26" y="64" width="14" height="66"/><rect x="48" y="60" width="14" height="70"/><rect x="70" y="66" width="14" height="64"/><rect x="92" y="58" width="14" height="72"/><rect x="114" y="52" width="14" height="78"/><rect x="136" y="48" width="14" height="82"/>
+   <rect x="158" y="30" width="14" height="100" fill="#ffd96b" stroke="#fff" stroke-width="1"/>
+   <rect x="180" y="44" width="14" height="86" opacity=".45"/><rect x="202" y="50" width="14" height="80" opacity=".45"/><rect x="224" y="56" width="14" height="74" opacity=".45"/><rect x="246" y="60" width="14" height="70" opacity=".45"/><rect x="268" y="54" width="14" height="76" opacity=".45"/><rect x="290" y="50" width="14" height="80" opacity=".45"/><rect x="312" y="46" width="14" height="84" opacity=".45"/><rect x="334" y="42" width="14" height="88" opacity=".45"/></g>
+   <line x1="0" x2="360" y1="62" y2="62" stroke="#777" stroke-dasharray="4 3"/></svg>
+   <div class="pop isnew"><b>01:40–01:45 · 3,4 ГБ</b><span class="mut">на 0,6 ГБ вище середнього</span><br>Процесів: 14 · процесор 41 %<br><span class="mut">Найбільший: Claude Helper (Renderer) 1,9 ГБ</span></div>
+  </div>
+  <div class="m"><div><small>Середнє</small><b>2,8 ГБ</b></div><div><small>Пік</small><b>3,4 ГБ</b></div><div><small>Зараз</small><b>2,8 ГБ</b></div></div>
+ </div>
+ <p class="note">Один графік на обидві метрики: при перемиканні Памʼять / Процесор чи періоду блок не зникає й не стрибає — стовпчики й плитки плавно переходять до нових значень. Дотик до стовпчика відкриває підказку з деталями.</p>
+</div>
+
+<div class="isnew" style="padding:2px">
+ <div class="ttl">Ресурси · Інші й система <span class="new">нове</span></div><h1>Інші й система</h1>
+ <h2>Зараз</h2>
+ <div class="card"><div class="m m2" style="margin-top:0;grid-template-columns:repeat(3,1fr)"><div><small>Займає, ГБ</small><b>5,0</b></div><div><small>Процеси</small><b>412</b></div><div><small>Процесор</small><b class="a">6 %</b></div></div></div>
+ <h2>Система</h2>
+ <div class="card">
+  <div class="row"><div class="t">Ядро (wired)<div class="s">памʼять, яку не можна вивантажити</div></div><span class="v">2,1 ГБ</span></div>
+  <div class="row"><div class="t">kernel_task</div><span class="v">1,2 ГБ</span><span class="chev">›</span></div>
+  <div class="row"><div class="t">WindowServer</div><span class="v">0,6 ГБ</span><span class="chev">›</span></div>
+ </div>
+ <h2>Інші програми</h2>
+ <div class="card">
+  <div class="row"><div class="t">Telegram<div class="s">3 процеси</div></div><span class="v">0,4 ГБ</span><span class="chev">›</span></div>
+  <div class="row"><div class="t">Finder</div><span class="v">0,2 ГБ</span><span class="chev">›</span></div>
+  <div class="row"><div class="t">… ще 38 програм</div><span class="chev">›</span></div>
+ </div>
+ <p class="note">Нова сторінка, на яку веде шматок кола «Інші й система»: спершу системна частина, далі програми, що не влізли в «Найбільше їдять». Сортування — як у списку програм.</p>
+</div>
+
+<div>
+ <div class="panel"><b>Легенда</b>
+  <div class="lg"><i style="outline:2px solid var(--new)"></i>нове</div>
+  <div class="lg"><i style="outline:2px dashed var(--mv)"></i>змінюється на місці</div>
+  <div class="lg"><i style="background:#333;opacity:.4"></i><span class="gone">прибирається</span></div>
+ </div>
+ <div class="panel"><b>Правило</b><br>Числа програми — завжди плитками одного виду (як під графіком), і на картці, і на сторінці. Перемикач над графіком міняє дані, а не сам блок.</div>
+ <div class="panel"><b>Чому так було</b><ul>
+  <li>Прочерки: веб малював плитки «Зараз» в обхід своїх даних.</li>
+  <li>Графік зникав: Памʼять і Процесор — два окремі графіки, кожен вантажився заново.</li>
+  <li>«Інші й система» — шматок кола без сторінки.</li></ul></div>
+ <div class="panel"><b>Не впевнений</b><ul>
+  <li>«Чіпи» — це значки на картках програм? Так я зрозумів.</li>
+  <li>Що показувати в підказці стовпчика: я взяв значення, різницю з середнім, процеси й процесор у той момент, найбільший процес. Найбільший процес на минулі години сервер зараз не зберігає — це окрема доробка.</li>
+  <li>Значення на макеті — заглушки.</li></ul></div>
+</div>
+</div></body></html>

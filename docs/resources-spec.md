@@ -90,3 +90,29 @@ Mockup: `docs/mockups/resources-split.png` (second round, waits for the owner's 
 Owner's yes on the mockup, 2026-12-18, with one remark: the period switch of a chart (Година / День / Тиждень) is
 small, step `xs`, at the right of the chart head; never a big control inside the chart. Applies to every chart with
 periods, on web and Mac. The lib change (umbra-ui `ChartBlock`, Umbra `Chart.swift`) goes as a TEMP shim first.
+
+## App page: tiles, one chart, «Інші й система» (owner, 2026-12-23)
+
+Owner, from the phone: the «Зараз» tiles show dashes; switching Памʼять / Процесор makes the chart vanish and the page
+jump; «Інші й система» in the donut does not open; a tap on a bar should show more; the chips on app cards should be
+the same tiles as under the charts. Mockup: `docs/mockups/resources-app-tiles.png`.
+
+Root causes:
+- **Dashes** (fixed 2026-12-23): the web section drew `summary` tiles straight from the node, bypassing `NodeView`, so a
+  tile's own `data` source was never fetched. Tiles now go through `show` and `data` like any node (the Mac already did).
+- **Chart vanishes**: «Памʼять» and «Процесор» are two chart nodes in a client `tabs` node; `ViewSwitch` keys the
+  content by tab, so each switch mounts a new chart that starts empty and fetches its data. The period switch inside
+  `ChartBlock` keys columns by bucket start, so a period change remounts every bar too.
+- **«Інші й система»**: the rest slice of `memoryDonut` carries no `open`; there is no page for it.
+
+Fixes, not built (wait for the owner's yes on the mockup):
+1. **Card chips → metric tiles.** App entries send `metrics: [{ label, value, tone }]` instead of `badges`; the item card
+   draws them as the chart's metric grid (`.u-chart-metrics` look, as a lib component `Metrics`, shim first). Contract +
+   server + web + Mac. «Зараз» tiles take the same look.
+2. **One chart, two metrics.** The app page sends one chart node with metric views (`metrics: [{ id, label, periods }]`)
+   instead of two charts in tabs; `ChartBlock` gets a second switch and keeps `Chart` mounted, columns keyed by index so
+   bars transition; metric tile values roll (`RollingText`). Lib shim, contract, server, Mac.
+3. **Tap on a bar**: a popover with the bucket range, value, difference from the average, processes and CPU at that
+   moment. The biggest process per bucket is not stored today: a separate server piece, later.
+4. **Page «Інші й система»** (`memory-others`): tiles, the system part (wired, kernel_task, WindowServer), then the apps
+   outside the top, sorted like the app list; the rest slice gets `open`.
