@@ -34,7 +34,13 @@ export function SessionGate({ children }: { children: (logout: () => void) => Re
 
   const logout = useCallback(() => {
     // Куди далі, каже сервер (tailnet — вхід без пароля, LAN — пароль), а не клієнт.
-    void webAuthApi.logout().finally(() => webAuthApi.session().then((session) => setState({ status: 'ready', session }), leave));
+    // Діти знімаються одразу; після виходу сесії вже немає, тож session() має відмовити з кроком.
+    // Вихід не вдався або сесія ще жива — не повертаємось у застосунок, показуємо «недоступний».
+    setState({ status: 'checking' });
+    webAuthApi
+      .logout()
+      .then(() => webAuthApi.session())
+      .then(() => setState({ status: 'offline' }), leave);
   }, [leave]);
   const touch = useCallback(() => void webAuthApi.touch().catch(leave), [leave]);
 
