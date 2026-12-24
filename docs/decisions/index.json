@@ -183,7 +183,7 @@
     },
     {
       "id": 10,
-      "title": "Tailnet session is opened by the auth guard; the web has one route table with access kinds",
+      "title": "Tailnet session is opened by the auth guard; the web guards access per zone",
       "status": "active",
       "category": "auth",
       "tags": [

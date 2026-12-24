@@ -180,7 +180,7 @@
       "id": "d10",
       "type": "decision",
       "num": 10,
-      "title": "Tailnet session is opened by the auth guard; the web has one route table with access kinds",
+      "title": "Tailnet session is opened by the auth guard; the web guards access per zone",
       "status": "active",
       "code": "built",
       "skill": "route-access; auth-identity#9",
