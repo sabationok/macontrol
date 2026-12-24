@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8">
+<style>
+:root{--accent:#ff9b2f;--ok:#3fcf8e;--blue:#4c9dff;--violet:#a98bff;--danger:#ff5b5b}
+*{box-sizing:border-box}
+body{margin:0;padding:28px;background:#0e0e10;font-family:-apple-system,"SF Pro Text",Inter,sans-serif;color:#ededef;display:flex;gap:26px;align-items:flex-start}
+.col{width:340px}
+.col h3{margin:0 0 4px;font-size:15px;font-weight:600}
+.col .sub{font-size:12px;color:#8a8a92;margin:0 0 12px}
+.phone{position:relative;width:340px;height:720px;border-radius:34px;overflow:hidden;border:1px solid #2a2a2e}
+.wall{position:absolute;inset:0;background:radial-gradient(120% 70% at 85% 10%,#6b3fa0 0%,transparent 55%),radial-gradient(90% 60% at 10% 90%,#a0522d 0%,transparent 60%),#120d14}
+.page{position:absolute;inset:0;background:rgba(6,4,3,.42)}
+.page .card{position:absolute;left:24px;right:24px;height:110px;border-radius:16px;background:rgba(40,40,44,.6);border:1px solid rgba(255,255,255,.06)}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.40)}
+.g{width:20px;text-align:center;color:#a8a8b0;font-size:15px;flex:none}
+/* ---- before: as built ---- */
+.before .drawer{position:absolute;left:0;top:0;bottom:0;width:286px;display:flex;flex-direction:column;border-right:1px solid rgba(255,255,255,.08);background:rgba(44,44,48,.62);backdrop-filter:blur(28px) saturate(160%)}
+.before .host{margin:12px 10px 10px;padding:10px 12px;border-radius:12px;background:rgba(30,30,33,.8);border:1px solid rgba(255,255,255,.08);display:flex;gap:10px;align-items:center}
+.before .host .ic{width:30px;height:30px;border-radius:9px;background:#333338}
+.before .host b{font-size:14px;display:block}.before .host small{font-size:12px;color:#8a8a92}
+.before .host .x{margin-left:auto;color:#a8a8b0}
+.before .it{display:flex;gap:10px;align-items:center;height:30px;margin:0 8px;padding:0 8px;font-size:13.5px;color:rgba(237,237,239,.85);border-radius:8px}
+.before .it .g{font-size:13px;width:14px}
+.before .it.on{background:rgba(237,237,239,.11)}
+.before .it.on .g{color:var(--accent)}
+.before .sb{height:27px;line-height:27px;padding-left:42px;font-size:13px;color:#8a8a92;margin:0 8px}
+.before .gt{font-size:11px;color:#8a8a92;padding:12px 16px 6px;letter-spacing:.06em;border-top:1px solid rgba(255,255,255,.08);margin:8px 8px 0}
+.before .build{margin-top:auto;padding:10px 14px 14px;font-size:11px;color:#8a8a92}
+/* ---- after ---- */
+.after .drawer{position:absolute;left:10px;top:44px;bottom:12px;width:288px;display:flex;flex-direction:column;border-radius:24px;
+  background:rgba(44,44,48,.55);backdrop-filter:blur(28px) saturate(160%);border:1px solid rgba(255,255,255,.14);box-shadow:0 20px 50px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08)}
+.after .host{flex:none;margin:12px 12px 8px;padding:10px 12px;border-radius:16px;display:flex;gap:12px;align-items:center}
+.after .host .ic{width:36px;height:36px;border-radius:11px;background:#2c2c31;box-shadow:inset 0 0 0 1px rgba(255,155,47,.45);display:grid;place-items:center;color:var(--accent);font-size:16px}
+.after .host b{font-size:16px;display:block}.after .host small{font-size:13px;color:#a2a2aa}
+.after .host small i{display:inline-block;width:7px;height:7px;border-radius:4px;background:var(--ok);margin-right:5px;font-style:normal}
+.after .host .x{margin-left:auto;width:30px;height:30px;border-radius:15px;background:#f2f2f4;color:#111;display:grid;place-items:center;font-size:15px;font-weight:700}
+.after .mid{flex:1;min-height:0;overflow:hidden;position:relative;padding:0 10px;-webkit-mask:linear-gradient(#000 90%,transparent)}
+.after .gt{font-size:12px;color:#9a9aa2;padding:10px 10px 4px}
+.after .it{position:relative;display:flex;gap:12px;align-items:center;height:44px;padding:0 10px;font-size:16px;color:#f2f2f4;border-radius:14px;border:1px solid transparent}
+.after .it .ch{margin-left:auto;color:#9a9aa2;font-size:18px;width:32px;height:32px;display:grid;place-items:center;border-radius:10px}
+.after .it.on{background:linear-gradient(rgba(255,255,255,.16),rgba(255,255,255,.08));border-color:rgba(255,255,255,.22);box-shadow:inset 0 1px 0 rgba(255,255,255,.18)}
+.after .it.on .g,.after .it.in .g{color:var(--accent)}
+.after .it.on::before{content:'';position:absolute;left:-9px;top:11px;width:4px;height:22px;border-radius:2px;background:var(--accent)}
+.after .sb{height:40px;line-height:40px;padding-left:44px;font-size:15px;color:#a2a2aa;border-radius:12px}
+.after .sb.on{color:#f2f2f4}
+.after .sb.on::before{content:'';display:inline-block;width:6px;height:6px;border-radius:3px;background:var(--accent);margin:0 8px 2px -14px}
+.after .hr{height:1px;background:rgba(255,255,255,.09);margin:8px 10px}
+.after .foot{flex:none;padding:10px 12px 12px;display:grid;gap:8px}
+.after .banner{padding:9px 12px;border-radius:12px;background:rgba(63,207,142,.12);color:var(--ok);font-size:14px}
+.after .banner small{display:block;font-size:12.5px;color:#a2a2aa}
+.after .seg{display:flex;padding:3px;border-radius:12px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.08)}
+.after .seg span{flex:1;text-align:center;height:34px;line-height:34px;font-size:14px;color:#a2a2aa;border-radius:9px}
+.after .seg span.on{background:rgba(255,255,255,.14);color:#f2f2f4;box-shadow:inset 0 1px 0 rgba(255,255,255,.15)}
+.edge{position:absolute;left:0;top:300px;width:6px;height:120px;border-radius:0 4px 4px 0;background:rgba(169,139,255,.5)}
+.hand{position:absolute;font-size:12px;color:#ededef;background:rgba(169,139,255,.25);border:1px dashed var(--violet);padding:3px 8px;border-radius:8px}
+.mark{outline:2px solid var(--blue);outline-offset:2px;position:relative}
+.badge{position:absolute;right:6px;top:-9px;font-size:10px;background:var(--blue);color:#fff;padding:1px 6px;border-radius:6px;z-index:2;line-height:14px}
+.mv{outline:2px dashed var(--violet);outline-offset:2px;position:relative}
+.mv .badge{background:var(--violet)}
+.gone{text-decoration:line-through;opacity:.45}
+.note{font-size:12px;color:#8a8a92;margin-top:10px;line-height:1.45}
+.panel{width:340px;background:#141415;border:1px solid #222225;border-radius:16px;padding:18px;font-size:13px;line-height:1.5}
+.panel h4{margin:14px 0 6px;font-size:13px}.panel h4:first-child{margin-top:0}
+.panel table{width:100%;border-collapse:collapse;font-size:12px}
+.panel td{padding:4px 0;vertical-align:top;border-top:1px solid #222225}
+.panel td:last-child{color:#8fbfff;text-align:right;padding-left:8px;white-space:nowrap}
+.lg{display:flex;gap:8px;align-items:center;margin:4px 0}
+.sw{width:22px;height:14px;border-radius:4px}
+</style></head><body>
+
+<!-- ===== before ===== -->
+<div class="col before">
+  <h3>Веб · меню на телефоні — зараз</h3>
+  <p class="sub">як зібрано, прев'ю на 375 px</p>
+  <div class="phone">
+    <div class="wall"></div><div class="page"><div class="card" style="top:120px;left:296px"></div></div><div class="scrim"></div>
+    <div class="drawer">
+      <div class="host"><span class="ic"></span><div><b>MaControl</b><small>MacBook Air · онлайн</small></div><span class="x">✕</span></div>
+      <div class="it on"><span class="g">◎</span>Агент</div>
+      <div class="sb">Журнал</div><div class="sb">Статистика</div>
+      <div class="it"><span class="g">☀</span>Awake</div>
+      <div class="it"><span class="g">☾</span>Sleeper</div>
+      <div class="it"><span class="g">⛨</span>Keepers</div>
+      <div class="it"><span class="g">✈</span>Telegram</div>
+      <div class="it"><span class="g">◁</span>Медіа</div>
+      <div class="it"><span class="g">⇅</span>Трафік</div>
+      <div class="it"><span class="g">▤</span>Ресурси</div>
+      <div class="gt">СИСТЕМА</div>
+      <div class="it"><span class="g">☰</span>Журнал</div>
+      <div class="it"><span class="g">∿</span>Стан Mac</div>
+      <div class="it"><span class="g">⚙</span>Налаштування</div>
+      <div class="it"><span class="g">✱</span>Debug</div>
+      <div class="build">Web UI 1.3.0 (521) · e802743</div>
+    </div>
+  </div>
+  <p class="note">Скло вже є, але меню стоїть на весь лівий край, рядки дрібні (30 px, текст 13.5 px), як на компʼютері. Підпункти видно лише в розділі, де ти зараз. Внизу номер збірки, банера сервера немає. Закривається тапом по тіні чи «✕»; Esc і свайпу немає.</p>
+</div>
+
+<!-- ===== after ===== -->
+<div class="col after">
+  <h3>Веб · меню на телефоні — пропозиція</h3>
+  <p class="sub">за рефом «скляний сайдбар»; значення — заготовки</p>
+  <div class="phone">
+    <div class="wall"></div><div class="page"><div class="card" style="top:120px"></div><div class="card" style="top:250px"></div></div><div class="scrim"></div>
+    <div class="drawer mark" style="border-radius:24px"><span class="badge">нове · плаває</span>
+      <div class="host"><span class="ic">⏻</span><div><b>MaControl</b><small><i></i>MacBook Air</small></div><span class="x">‹</span></div>
+      <div class="mid">
+        <div class="gt">Модулі</div>
+        <div class="it on mark"><span class="badge">нове · скляна пігулка</span><span class="g">◎</span>Агент<span class="ch">⌄</span></div>
+        <div class="sb">Журнал</div><div class="sb">Статистика</div>
+        <div class="it"><span class="g">☀</span>Awake</div>
+        <div class="it"><span class="g">☾</span>Sleeper</div>
+        <div class="it"><span class="g">⛨</span>Keepers</div>
+        <div class="it"><span class="g">✈</span>Telegram<span class="ch mark">›<span class="badge" style="right:-8px">нове</span></span></div>
+        <div class="it"><span class="g">◁</span>Медіа</div>
+        <div class="it"><span class="g">⇅</span>Трафік</div>
+        <div class="it"><span class="g">▤</span>Ресурси</div>
+        <div class="hr"></div>
+        <div class="gt">Система</div>
+        <div class="it"><span class="g">☰</span>Журнал</div>
+      </div>
+      <div class="foot">
+        <div class="banner mv"><span class="badge">переїжджає з Mac-аппки</span>Сервер активний<small>Зміни видно одразу</small></div>
+        <div class="seg mark"><b class="badge" style="right:auto;left:8px;top:-12px;font-weight:400">нове</b><span>☀ Світла</span><span class="on">☾ Темна</span></div>
+      </div>
+    </div>
+  </div>
+  <p class="note">Меню — окрема скляна панель з відступом від країв і круглими кутами. Рядки 44 px, текст 16 px. Відкритий пункт — скляна пігулка з акцентною рискою на краю; вона переїжджає між пунктами. Шапка й футер стоять, скролиться середина. Номер збірки йде в «Налаштування».</p>
+</div>
+
+<!-- ===== after: children + gesture ===== -->
+<div class="col after">
+  <h3>Пропозиція · підпункти й свайп</h3>
+  <p class="sub">«›» розгортає пункт на місці, без переходу</p>
+  <div class="phone">
+    <div class="wall"></div><div class="page"><div class="card" style="top:120px"></div><div class="card" style="top:250px"></div></div><div class="scrim"></div>
+    <div class="drawer">
+      <div class="host"><span class="ic">⏻</span><div><b>MaControl</b><small><i></i>MacBook Air</small></div><span class="x">‹</span></div>
+      <div class="mid">
+        <div class="gt">Модулі</div>
+        <div class="it in"><span class="g">◎</span>Агент<span class="ch">›</span></div>
+        <div class="it"><span class="g">☀</span>Awake</div>
+        <div class="it"><span class="g">☾</span>Sleeper</div>
+        <div class="it"><span class="g">⛨</span>Keepers</div>
+        <div class="it mark"><span class="badge">нове · акордеон</span><span class="g">✈</span>Telegram<span class="ch">⌄</span></div>
+        <div class="sb">Бот</div><div class="sb on">Менеджер</div>
+        <div class="it"><span class="g">◁</span>Медіа</div>
+        <div class="it"><span class="g">⇅</span>Трафік</div>
+        <div class="it"><span class="g">▤</span>Ресурси</div>
+        <div class="hr"></div>
+        <div class="gt">Система</div>
+      </div>
+      <div class="foot">
+        <div class="banner">Сервер активний<small>Зміни видно одразу</small></div>
+        <div class="seg"><span>☀ Світла</span><span class="on">☾ Темна</span></div>
+      </div>
+    </div>
+    <div class="hand" style="right:10px;top:560px">← тягни, щоб закрити</div>
+  </div>
+  <p class="note">Тап по рядку відкриває сторінку й закриває меню, як зараз. «›» лише розгортає підпункти на місці (на компʼютері це було б віконце збоку; на телефоні — акордеон). Свайп від лівого краю екрана відкриває меню, панель іде за пальцем; тягни вліво — закривається.</p>
+</div>
+
+<!-- ===== panel ===== -->
+<div class="panel">
+  <h4>Легенда</h4>
+  <div class="lg"><span class="sw" style="outline:2px solid var(--blue)"></span>нове</div>
+  <div class="lg"><span class="sw" style="outline:2px dashed var(--violet)"></span>переїжджає</div>
+  <h4>Правило</h4>
+  Одна панель меню і на компʼютері, і на телефоні; телефон лише відкриває її інакше (плаває поверх, з тінню) і має свій розмір кроків — рядки ростуть усі разом.
+  <h4>Налаштування (розділ «Вигляд», вибір у клієнті)</h4>
+  <table>
+    <tr><td>Меню на телефоні: «Плаваюче» / «На весь край»</td><td>Плаваюче</td></tr>
+    <tr><td>Відкривати меню свайпом від лівого краю</td><td>так</td></tr>
+    <tr><td>Підпункти: «›» розгортає на місці / лише в розділі, де ти</td><td>розгортає</td></tr>
+    <tr><td>Перемикач теми внизу меню</td><td>показувати</td></tr>
+  </table>
+  <h4>Вирішено раніше, входить у цю роботу</h4>
+  Рядки 44 px і текст 16 px; банер сервера внизу; версія — у «Налаштування»; закриття на Esc, фокус лишається в меню, сторінка під ним неактивна.
+  <h4>Не входить (окремо)</h4>
+  Іконкова смужка замість меню — лише для компʼютера. Лічильники на рядках (червоні числа з рефа) — сервер їх поки не дає. Пошук у меню — сторінок мало.
+  <h4>Реф</h4>
+  ui-learning/components/2026-12-18-glassy-sidebar
+  <h4>Не впевнений</h4>
+  • Чи кнопка «‹» у шапці меню, як у рефі, чи лишити «✕»? Поставив «‹» — вона ж згортає панель.
+</div>
+
+</body></html>
