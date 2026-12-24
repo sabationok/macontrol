@@ -123,6 +123,42 @@ question to the owner.
 Pieces: (1) web: `navOf` with tests, `NavHeader`, sidebar one level, drop `tab` from contract and server; (2) Mac port
 (build only with the owner's yes). Mockup: `docs/mockups/navigation.png`.
 
+### Phone drawer: what is built, decided, missing (inventory 2026-12-24)
+
+The owner reviews on a phone through the static web, so the drawer gets its own round; a new reference is coming and
+the next step is a before / after mockup (`docs/mockups/phone-drawer-2.html`), then the build.
+
+Built (web, `apps/web/src/shell/app-shell.tsx` + `shell.css`, checked on preview at 375 px):
+- Below 820 px the desktop sidebar becomes an overlay drawer, the same markup (`.s-side` fixed, `translateX`, 0.2 s
+  ease), width `min(300px, 86vw)`, a scrim that closes it, a «×» in the host card, the burger in `NavHeader`'s leading
+  slot. Choosing an item (or the current one) closes it.
+- Glass: surface-2 at 62 % with blur 28 / saturate 1.6, the page shows through (decided 2026-12-16 17:27).
+- Host card pinned at the top, the menu the only part that scrolls, side note (server status, when a page passes one)
+  and the build label pinned at the bottom; safe-area insets top and bottom; the page under it does not scroll.
+- Folding (only the top item holding the open page shows its children) and the sliding highlight, as on desktop.
+
+Decided, not built:
+- Phone rows 44 px and text 16 px through a phone density step, the whole menu grows together, no per-row sizes
+  (`phone-drawer.png`, 2026-12-15 proposal). Now: rows 30 px, children 27 px, text 13.5 / 13 px.
+- The build label leaves the menu for a «Версія» row in «Налаштування» (web and Mac) (same proposal).
+- A server banner in the footer reading the client's link state (`platform-sync` row 22.12 built it on the Mac only).
+- Secondary text lighter (`#8f8f97`), graphite instead of near-black for the dark theme (same proposal; open there
+  whether for the whole theme).
+- The drawer as an overlay shell from the lib (`ui-architecture` § shell): closes on Esc, on the backdrop, on a route
+  change and on the menu button; focus trapped inside, the rest of the screen inert. Now: no Esc, no focus trap, the
+  page is not inert, no `aria-modal`.
+- Mac: drawer background «Графіт» | «Скло» as a client setting (above, 2026-12-16 17:57).
+
+Missing (no decision yet; the reference decides, then settings with defaults):
+- Which of the eight ways on a phone (`layouts` § Side navigation): today a plain overlay; reveal and floating are the
+  other phone candidates.
+- Gestures: swipe from the left edge to open, drag the panel to close, following the finger.
+- Head of the drawer: identity of the place (status dot + address) is there; no search, no switcher.
+- Children of a top item on a phone: today indented rows; the `layouts` rule says a flyout becomes an accordion there.
+- Counts / badges on rows, a footer with the theme switch or user row (the reference pack has them; MaControl has no
+  user row).
+- The drawer is not a lib component yet: it lives in the app shell's CSS, not in `apps/web/src/ui` / ui-shim.
+
 ### Sidebar highlight (owner, 2026-12-19)
 
 The active item's highlight is one sliding indicator per sidebar list (`ui-shim/SlidingIndicator`), lying under the
