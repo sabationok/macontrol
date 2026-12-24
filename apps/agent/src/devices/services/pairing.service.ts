@@ -294,9 +294,12 @@ export class PairingService {
       }));
   }
 
-  /** «Дозволити»: заводить пристрій, токен чекає, поки пристрій його забере. Touch ID питає роутер бота (`approvePairing`). */
-  approve(id: string): void {
-    this._answer(id, true);
+  /**
+   * «Дозволити»: заводить пристрій, токен чекає, поки пристрій його забере. Touch ID питає роутер бота (`approvePairing`).
+   * `grantControl: false` — відповідь без Touch ID (з вебу): пристрій заводиться без «Керування», його дає лише Mac.
+   */
+  approve(id: string, grantControl = true): void {
+    this._answer(id, true, undefined, grantControl);
   }
 
   claim(dto: ClaimPairingDto): ClaimPairingResult {
@@ -341,7 +344,7 @@ export class PairingService {
     this._answer(id, false);
   }
 
-  private _answer(id: string, approve: boolean, ownerClaimant?: PairingClaimant): boolean {
+  private _answer(id: string, approve: boolean, ownerClaimant?: PairingClaimant, grantControl = true): boolean {
     this._prune();
     const request = this._requests.find((candidate) => candidate.id === id && candidate.status === 'pending');
     if (!request) return false;
@@ -356,7 +359,7 @@ export class PairingService {
         userAgent: request.userAgent,
         createdAt,
         via: request.via,
-        controlAllowedAt: ownerClaimant || !claimant ? createdAt : null,
+        controlAllowedAt: grantControl && (ownerClaimant || !claimant) ? createdAt : null,
         pairedBy: claimant?.adapter ?? 'mac',
         externalId: claimant?.externalId ?? null,
         publicKey: request.publicKey,

@@ -20,7 +20,9 @@ skill: state-design#8
    `signed-in`. The server checks it on every read and answer; the first answer wins, from any client.
 3. «Це ви?» is one global dialog over every private page of the web, not a page; the QR is the private page
    «Пристрої · Сполучити новий» with the link of the entry the browser came through.
-4. Such choices are never put to the owner as questions: they become a setting with a default, and the session picks
+4. A device approved from the web comes in **without «Керування»**: only the Mac asks Touch ID, so only the Mac (or
+   its toggle on the device) grants control. A stolen web session can then let a device in, but not one that controls the Mac.
+5. Such choices are never put to the owner as questions: they become a setting with a default, and the session picks
    where the setting lives.
 
 ## Чому

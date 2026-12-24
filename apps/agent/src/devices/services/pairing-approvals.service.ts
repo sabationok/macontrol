@@ -51,7 +51,8 @@ export class PairingApprovalsService {
     this._require(req);
     const pending = this._pairing.pendingRequests().some((request) => request.id === requestId);
     if (!pending) throw new AppException(API_ERROR_CODES.pairingExpired, 'Pairing request is gone', HttpStatus.NOT_FOUND);
-    if (approve) this._pairing.approve(requestId);
+    // Лише Mac питає Touch ID; з вебу пристрій заходить без «Керування», його вмикає Mac.
+    if (approve) this._pairing.approve(requestId, false);
     else this._pairing.deny(requestId);
   }
 

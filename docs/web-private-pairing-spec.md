@@ -11,6 +11,8 @@ Mockup: `docs/mockups/web-private-pairing.png`.
 The entry-point setting `devices.approve` («Хто дозволяє», section «Нові пристрої» of the entry settings):
 `off` · `control` (default: devices with «Керування») · `signed-in`. The local entry is always `signed-in`.
 `PairingApprovalsService.allowed(req)` checks it; the Mac (`agent` principal) always may. First answer wins.
+A device approved through this route gets no «Керування» (`approve(id, false)`): control needs Touch ID, which only
+the Mac asks; the owner turns it on for the device there.
 
 ## Server
 

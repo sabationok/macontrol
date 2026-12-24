@@ -15,7 +15,7 @@ function service(mode: Mode, opts: { control?: boolean; link?: DevicePairing } =
   const pairing = {
     controlAllowed: () => opts.control ?? false,
     pendingRequests: () => [{ id: 'r1' }],
-    approve: (id: string) => answered.push(`approve:${id}`),
+    approve: (id: string, grantControl?: boolean) => answered.push(`approve:${id}:${grantControl}`),
     deny: (id: string) => answered.push(`deny:${id}`),
     resetCodes: () => answered.push('reset'),
   };
@@ -54,7 +54,7 @@ test('snapshot: not allowed gives a note and nothing else; no channel gives the 
 test('answer: pending request goes to PairingService, a gone one is 404, a forbidden browser is 403', () => {
   const { svc, answered } = service('signed-in');
   svc.answer(lanRequest(web), 'r1', true);
-  assert.deepEqual(answered, ['approve:r1']);
+  assert.deepEqual(answered, ['approve:r1:false']);
   assert.throws(() => svc.answer(lanRequest(web), 'gone', false), (error: { status: number }) => error.status === 404);
   assert.throws(() => service('off').svc.answer(lanRequest(web), 'r1', true), (error: { status: number }) => error.status === 403);
 });
