@@ -1,7 +1,11 @@
 #!/bin/bash
 # Сервер stage preview (owner, 2026-12-09): той самий сервер MaControl, але з мок-воркером замість справжнього
 # (apps/agent/preview/mock-worker.mjs) і окремо від dev у всьому: свої порти, база, ключі, сокет і папка
-# ~/Library/Application Support/MaControl/preview. Без Telegram-бота, сховища Vercel, webhooxy, Envify і Tailscale.
+# ~/Library/Application Support/MaControl/preview. Без Telegram-бота, webhooxy, Envify і Tailscale.
+# Сховище (owner, 2026-12-16, spec 4б.13): як dev-сервер у dev-веб, цей публікує у сховище прев'ю-вебу через його
+# `/api/store/exec`. Адресу вебу, пароль входу і ключ резерву дає лише виклик (раннер): `MACONTROL_WEB_URL`,
+# `MACONTROL_WEB_STORE_PASSWORD`, `MACONTROL_WEB_STORE_RESERVE_KEY`; їх передано в чисте оточення, лише коли задані й
+# не порожні. Без пароля сервер працює, а сховище вимкнене.
 # Працює поруч із dev-сервером і аппкою, нічого в них не чіпає. Його читає Web UI прев'ю (`pnpm dev:web:preview`).
 #   scripts/server-preview.sh          зібрати сервер і запустити
 #   scripts/server-preview.sh nobuild  запустити вже зібраний
@@ -24,8 +28,13 @@ if lsof -nP -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1; then
 fi
 [ "${1:-}" = nobuild ] || pnpm --filter @macontrol/agent build
 chmod +x apps/agent/preview/mock-worker.mjs
-# Чисте оточення: жоден ключ dev (Telegram, Upstash, webhooxy) з терміналу сюди не потрапляє.
-exec env -i HOME="$HOME" PATH="$PATH" USER="${USER:-}" TMPDIR="${TMPDIR:-/tmp}" \
+# Чисте оточення: жоден ключ dev (Telegram, Upstash, webhooxy) з терміналу сюди не потрапляє; крім трьох ключів
+# сховища прев'ю-вебу, і то лише заданих.
+STORE_ENV=()
+for name in MACONTROL_WEB_URL MACONTROL_WEB_STORE_PASSWORD MACONTROL_WEB_STORE_RESERVE_KEY; do
+  [ -n "${!name:-}" ] && STORE_ENV+=("$name=${!name}")
+done
+exec env -i ${STORE_ENV[@]+"${STORE_ENV[@]}"} HOME="$HOME" PATH="$PATH" USER="${USER:-}" TMPDIR="${TMPDIR:-/tmp}" \
   MACONTROL_STAGE=preview \
   MACONTROL_STANDALONE=1 \
   MACONTROL_WORKER="$PWD/apps/agent/preview/mock-worker.mjs" \

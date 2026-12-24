@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><title>Ресурси — розділення</title>
+<style>
+:root{--bg:#000;--card:#161616;--line:#262626;--tx:#f2f2f2;--mut:#8a8a8a;--acc:#ff9f2e;--yel:#f5c542;--red:#ff5a4e;--grn:#4cd964;--new:#3d8bff;--mv:#a77bff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;width:2060px}
+.wrap{display:grid;grid-template-columns:190px 430px 430px 400px 1fr;gap:24px;padding:28px;align-items:start}
+.ttl{font-size:12px;color:var(--mut);margin:0 0 8px}
+h1{font-size:20px;margin:0 0 12px}h2{font-size:11px;letter-spacing:.12em;color:var(--mut);margin:20px 0 8px;text-transform:uppercase}
+.side{background:#0d0d0d;border-radius:12px;padding:12px}.side div{padding:8px 10px;border-radius:8px;color:#cfcfcf}.side .on{background:#262626;color:#fff}
+.card{background:var(--card);border-radius:12px;overflow:hidden}
+.row{display:flex;align-items:center;gap:12px;padding:12px 16px;border-top:1px solid var(--line)}.row:first-child{border-top:0}
+.row .t{flex:1;min-width:0}.row .s{color:var(--mut);font-size:12px;margin-top:2px}.v{color:#ddd;font-variant-numeric:tabular-nums}
+.vals{display:flex;gap:14px;align-items:center}.vals .v{width:54px;text-align:right}.vals .v.dim{color:var(--mut)}
+.chev{color:var(--mut)}
+.seg{display:flex;background:#0b0b0b;border-radius:8px;padding:3px}.seg span{flex:1;text-align:center;padding:5px 10px;border-radius:6px;color:#bbb;font-size:13px}.seg .on{background:#2c2c2c;color:#fff}
+.seghead{padding:12px 16px 0}
+.tabs{display:flex;gap:22px;border-bottom:1px solid var(--line);margin-bottom:6px}.tabs span{padding:8px 0;color:var(--mut)}.tabs .on{color:#fff;border-bottom:2px solid var(--acc)}
+.bar{height:8px;border-radius:4px;background:#2a2a2a;overflow:hidden;width:150px}.bar i{display:block;height:100%}
+.badge{font-size:11px;padding:2px 8px;border-radius:20px;font-weight:600}
+.b-ok{background:#16301f;color:var(--grn)}.b-wa{background:#3a3110;color:var(--yel)}.b-re{background:#3a1512;color:var(--red)}.b-gr{background:#262626;color:#bbb}
+.new{font-size:10px;background:var(--new);color:#fff;border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:middle}
+.mvb{font-size:10px;background:var(--mv);color:#fff;border-radius:4px;padding:1px 5px;margin-left:6px;vertical-align:middle}
+.isnew{outline:2px solid var(--new);outline-offset:-2px;border-radius:10px}
+.ismv{outline:2px dashed var(--mv);outline-offset:-2px;border-radius:10px}
+.gone{opacity:.4;text-decoration:line-through}
+.note{color:var(--mut);font-size:12px;margin:8px 2px;line-height:1.5}
+.search{display:flex;gap:8px;margin-bottom:10px}.search .f{flex:1;background:#161616;border:1px solid var(--line);border-radius:8px;padding:7px 10px;color:var(--mut)}.search .x{background:#161616;border:1px solid var(--line);border-radius:8px;padding:7px 10px;color:#ddd}
+.colh{display:flex;padding:8px 16px;color:var(--mut);font-size:11px;text-transform:uppercase;letter-spacing:.08em}.colh .t{flex:1}.colh span.c{width:54px;text-align:right;margin-left:14px}.colh .on{color:#fff}
+.chart{height:120px;padding:12px 16px;position:relative}
+.chart svg{width:100%;height:100%}
+.panel{background:#0d0d0d;border-radius:12px;padding:14px 18px;line-height:1.55;margin-bottom:14px}.panel ul{margin:4px 0 8px;padding-left:18px}.panel b{color:#fff}
+.lg{display:flex;align-items:center;gap:8px;margin:4px 0}.lg i{display:inline-block;width:26px;height:14px;border-radius:4px}
+
+.wrap{grid-template-columns:440px 440px 440px 1fr}
+.acc{border-top:1px solid var(--line)}.acc:first-child{border-top:0}.acc .row{border-top:0}.arrow{color:var(--mut);width:14px}.inner{padding:0 16px 12px 42px}.inner .chart{padding:6px 0;height:90px}.more{display:flex;justify-content:flex-end;padding-top:4px}.more a{color:var(--acc);text-decoration:none;font-size:13px}
+.chart{height:110px}
+.stats{display:flex;gap:22px;padding:4px 16px 14px}.stats div{font-size:11px;color:var(--mut)}.stats b{display:block;font-size:15px;color:#fff;margin-top:2px}
+.ch{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 0}.ch .seg{width:200px}
+</style></head><body>
+<div class="wrap">
+<div>
+ <div class="ttl">Ресурси · Огляд</div><h1>Ресурси</h1>
+ <div class="tabs"><span class="on">Огляд</span><span>Програми</span><span>Історія</span><span>Налаштування</span></div>
+ <h2>Зараз</h2>
+ <div class="card">
+  <div class="seghead gone"><div class="seg"><span class="on">Смужки</span><span>Графік</span></div></div>
+  <div class="acc isnew"><div class="row"><span class="arrow">⌄</span><div class="t">Процесор <span class="new">акордеон</span><div class="s">10 ядер</div></div><span class="badge b-ok">спокійно</span><div class="bar"><i style="width:23%;background:var(--grn)"></i></div><span class="v">23%</span></div>
+   <div class="inner"><div class="seg" style="width:220px"><span class="on">Година</span><span>День</span><span>Тиждень</span></div><div class="chart"><svg viewBox="0 0 360 90" preserveAspectRatio="none"><polyline fill="none" stroke="#4cd964" stroke-width="2" points="0,70 30,62 60,66 90,40 120,55 150,30 180,58 210,64 240,20 270,50 300,60 330,45 360,52"/></svg></div><div class="more"><a>Деталі ›</a></div></div></div>
+  <div class="acc isnew"><div class="row"><span class="arrow">›</span><div class="t">Памʼять<div class="s">19,8 з 24 ГБ</div></div><span class="badge b-wa">жовтий</span><div class="bar"><i style="width:82%;background:var(--yel)"></i></div><span class="v">82%</span></div></div>
+  <div class="acc isnew"><div class="row"><span class="arrow">›</span><div class="t">Своп<div class="s">8,2 з 9 ГБ</div></div><span class="badge b-re">росте</span><div class="bar"><i style="width:91%;background:var(--red)"></i></div><span class="v">91%</span></div></div>
+ </div>
+ <div class="card gone" style="margin-top:10px"><div class="row"><div class="t">Стиснуто</div><span class="v">6,0 ГБ</span></div></div>
+ <p class="note">Кожна смужка — акордеон: розгортається графік за годину, день, тиждень і посилання «Деталі» на сторінку ресурсу. Перемикач «Смужки / Графік» іде. «Стиснуто» — на сторінку памʼяті.</p>
+ <h2>Найбільше їдять</h2>
+ <div class="card">
+  <div class="row"><div class="t">Claude<div class="s">12 процесів</div></div><div class="vals"><span class="v">21,3 ГБ</span><span class="v" style="color:#7fb0ff">34%</span></div></div>
+  <div class="row"><div class="t">Google Chrome<div class="s">42 процеси</div></div><div class="vals"><span class="v">3,1 ГБ</span><span class="v" style="color:#7fb0ff">8%</span></div></div>
+  <div class="row"><div class="t">Усі програми<div class="s">143 програми</div></div><span class="chev">›</span></div>
+ </div>
+ <p class="note">Програми — окремий блок, як зараз.</p>
+</div>
+
+<div>
+ <div class="ttl">Ресурси · Процесор — шаблон сторінки ресурсу</div><h1>Процесор</h1>
+ <h2>Зараз</h2>
+ <div class="card"><div class="row"><div class="t">Завантаження<div class="s">10 ядер · 6 продуктивних</div></div><span class="badge b-ok">спокійно</span><div class="bar"><i style="width:23%;background:var(--grn)"></i></div><span class="v">23%</span></div></div>
+ <h2>Статистика</h2>
+ <div class="card isnew">
+  <div class="ch"><b>Завантаження</b><div class="seg"><span class="on">Година</span><span>День</span><span>Тиждень</span></div></div>
+  <div class="chart"><svg viewBox="0 0 360 90" preserveAspectRatio="none"><polyline fill="none" stroke="#4cd964" stroke-width="2" points="0,70 30,62 60,66 90,40 120,55 150,30 180,58 210,64 240,20 270,50 300,60 330,45 360,52"/></svg></div>
+  <div class="stats"><div>Середнє<b>24%</b></div><div>Пік<b>81%</b></div><div>Мінімум<b>6%</b></div></div>
+ </div>
+ <h2>Найбільше їдять</h2>
+ <div class="card"><div class="row"><div class="t">Claude</div><span class="v">34%</span></div><div class="row"><div class="t">node</div><span class="v">12%</span></div><div class="row"><div class="t">Усі програми</div><span class="chev">›</span></div></div>
+ <p class="note">Одна сторінка-шаблон на всі ресурси, як сторінка програми: «Зараз», «Статистика» з середнім, піком і мінімумом, нижче своє для ресурсу. Тут — топ програм за процесором.</p>
+</div>
+
+<div>
+ <div class="ttl">Той самий шаблон · Памʼять і Своп</div><h1>Памʼять</h1>
+ <h2>Зараз</h2>
+ <div class="card"><div class="row"><div class="t">Зайнято<div class="s">19,8 з 24 ГБ</div></div><div class="bar"><i style="width:82%;background:var(--yel)"></i></div><span class="v">82%</span></div>
+  <div class="row ismv"><div class="t">Стиснуто <span class="mvb">переїжджає з Огляду</span></div><span class="v">6,0 ГБ</span></div></div>
+ <h2>Статистика</h2>
+ <div class="card ismv"><div class="ch"><b>Уся памʼять</b><div class="seg"><span class="on">Година</span><span>День</span><span>Тиждень</span></div></div><div class="chart"><svg viewBox="0 0 360 90" preserveAspectRatio="none"><polyline fill="none" stroke="#f5c542" stroke-width="2" points="0,30 40,28 80,26 120,24 160,27 200,22 240,25 280,20 320,22 360,19"/></svg></div></div>
+ <h1 style="margin-top:28px">Своп</h1>
+ <h2>Статистика</h2>
+ <div class="card isnew"><div class="ch"><b>На диску <span class="new">нове</span></b><div class="seg"><span class="on">Година</span><span>День</span><span>Тиждень</span></div></div><div class="chart"><svg viewBox="0 0 360 90" preserveAspectRatio="none"><polyline fill="none" stroke="#ff5a4e" stroke-width="2" points="0,80 40,78 80,75 120,70 160,66 200,60 240,52 280,45 320,30 360,22"/></svg></div></div>
+ <p class="note">Памʼять і своп — той самий шаблон, інший ресурс. Статистика свопу нова: сервер починає її записувати з оновлення.</p>
+</div>
+
+<div>
+ <div class="panel"><b>Легенда</b>
+  <div class="lg"><i style="outline:2px solid var(--new)"></i> нове</div>
+  <div class="lg"><i style="outline:2px dashed var(--mv)"></i> переїжджає</div>
+  <div class="lg"><i style="background:#333;opacity:.4"></i> прибирається</div></div>
+ <div class="panel"><b>Правило</b><br>Смужка — акордеон з коротким графіком; повна картина — на сторінці ресурсу, одна сторінка-шаблон на всі.</div>
+ <div class="panel"><b>Вирішено</b><ul><li>Акордеон-рядок — новий загальний вузол у бібліотеці, не лише для Ресурсів.</li><li>Статистика процесора і свопу записується сервером.</li><li>Відкритий акордеон — стан вигляду клієнта.</li></ul></div>
+ <div class="panel"><b>Не впевнений</b><ul><li>Числа — заглушки.</li><li>Чи розгорнутий перший акордеон на старті — зараз усі згорнуті.</li></ul></div>
+</div>
+</div></body></html>

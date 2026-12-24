@@ -1,9 +1,10 @@
-import { MIN_PASSWORD_LENGTH } from '../../web-auth';
 import type { SecretSource, UiNode, UiPage } from '@macontrol/contracts';
 import { menuItem } from '../../modules/helpers/menu-item';
 import { MAC_ONLY_HINT, WEB_UI_MODULE, WEB_UI_NETWORKS_PAGE } from '../constants/web-ui';
 import { webUiAction } from '../helpers/web-ui-action';
+import { formatClock } from '../../mac-sessions/helpers/format-clock';
 import type { WebStoreState } from '../../web-store';
+import { WEB_STORE_MIN_PASSWORD } from '../../web-store/constants/web-store';
 import type { WebUiRemoteStore, WebUiSnapshot } from '../types/web-ui-snapshot.types';
 
 /**
@@ -76,6 +77,7 @@ const WEB_STORE_STATUS: Record<WebStoreState['status'], { label: string; tone: '
   off: { label: 'Немає для цього stage', tone: 'gray' },
   connecting: { label: 'Підключення…', tone: 'orange' },
   connected: { label: 'Підключено', tone: 'green' },
+  retrying: { label: 'Повтор підключення', tone: 'orange' },
 };
 
 /** Збій підключення — `off` з причиною (`error`): червоним «Не підключено», а не «Немає для цього stage». */
@@ -85,6 +87,14 @@ const WEB_STORE_FAILED = { label: 'Не підключено', tone: 'red' } as 
  * Сховище Web UI на Vercel: сервер підключає себе сам (свій префікс, згенерований пароль, токен). Тут лише стан і
  * зміна пароля префікса — у діалозі, лише на Mac. Значення пароля в дерево не йде.
  */
+/** «Повтор 2 з 5 о 19:58: <причина>» поки йде автоповтор; інакше null. */
+function retryComment(store: WebStoreState): string | null {
+  if (store.status !== 'retrying' || !store.retry) return null;
+  const at = new Date(store.retry.at);
+  const when = Number.isNaN(at.getTime()) ? '' : ` о ${formatClock(at)}`;
+  return `Повтор ${store.retry.attempt} з ${store.retry.of}${when}${store.error ? `: ${store.error}` : ''}`;
+}
+
 function webStoreSection(store: WebStoreState): UiNode {
   const site = store.site?.replace(/^https:\/\//, '') ?? null;
   const actions = [
@@ -97,14 +107,14 @@ function webStoreSection(store: WebStoreState): UiNode {
         title: 'Пароль префікса',
         submit: 'Зберегти',
         fields: [
-          { name: 'password', label: 'Новий пароль', kind: 'password', required: true, minLength: MIN_PASSWORD_LENGTH },
+          { name: 'password', label: 'Новий пароль', kind: 'password', required: true, minLength: WEB_STORE_MIN_PASSWORD },
           { name: 'repeat', label: 'Ще раз', kind: 'password', required: true },
         ],
       },
     }),
   ];
-  if (store.status === 'off' && store.error) {
-    actions.push(menuItem('webui-web-store-reconnect', 'Підключити знову', webUiAction('reconnectStore', {}), { scope: 'mac', hint: MAC_ONLY_HINT }));
+  if ((store.status === 'off' && store.error) || store.status === 'retrying') {
+    actions.push(menuItem('webui-web-store-reconnect', 'Підключити знову', webUiAction('reconnectStore', {})));
   }
   return {
     id: 'web-store',
@@ -119,7 +129,7 @@ function webStoreSection(store: WebStoreState): UiNode {
         icon: { symbol: 'tray.full.fill', tone: 'indigo' },
         status: store.status === 'off' && store.error ? WEB_STORE_FAILED : WEB_STORE_STATUS[store.status],
         ...(site ? { tags: [{ label: site, tone: 'gray' as const }] } : {}),
-        comment: store.error ?? (store.status === 'connected' ? 'Токен отримано.' : site ? 'Префікс на сайті.' : 'Для цього stage сайту немає.'),
+        comment: retryComment(store) ?? store.error ?? (store.status === 'connected' ? 'Токен отримано.' : site ? 'Префікс на сайті.' : 'Для цього stage сайту немає.'),
         actions,
       },
     ],

@@ -1,6 +1,6 @@
 import { MEMORY_REPORT_INTERVAL_MS, pageRoute, pageId } from '@macontrol/contracts';
 
-/** Id модуля «Памʼять»: префікс налаштувань, namespace бота, джерело сповіщень. */
+/** Id модуля «Ресурси» (памʼять і процесор): префікс налаштувань, namespace бота, джерело сповіщень. */
 export const MEMORY_MODULE = 'memory';
 
 export const MEMORY_PAGE = 'memory';
@@ -12,10 +12,28 @@ export const MEMORY_APP_PARAMS = ['key'] as const;
 /** Шаблон сторінки групи процесів програми (проєкт node, назва процесу): параметри `key` і `group`. */
 export const MEMORY_GROUP_PAGE = pageId(MEMORY_MODULE, 'app', 'group');
 export const MEMORY_GROUP_PARAMS = ['key', 'group'] as const;
+/** Ресурси зі своєю сторінкою (смужка огляду → «Деталі»): один будівник, id сторінки — `memory.resource.<kind>`. */
+export const MEMORY_RESOURCE_KINDS = ['cpu', 'memory', 'swap'] as const;
+export type MemoryResourceKind = (typeof MEMORY_RESOURCE_KINDS)[number];
+export const MEMORY_RESOURCE_PAGE = pageId(MEMORY_MODULE, 'resource');
+export const memoryResourcePage = (kind: MemoryResourceKind) => pageId(MEMORY_MODULE, 'resource', kind);
+/** Адреса сторінки ресурсу: роут сторінки без параметрів, тобто її id. */
+export const memoryResourceRoute = (kind: MemoryResourceKind) => pageRoute(memoryResourcePage(kind));
+/** Вкладка «Програми»: усі програми з памʼяттю й процесором. */
+export const MEMORY_APPS_PAGE = pageId(MEMORY_MODULE, 'apps');
+/** Детальна сторінка закривального рядка «Система» під списком програм. */
+export const MEMORY_SYSTEM_PAGE = pageId(MEMORY_MODULE, 'system');
+/** Детальна сторінка шматка кола «Інші й система»: решта зайнятої памʼяті — система й програми поза колом. */
+export const MEMORY_OTHERS_PAGE = pageId(MEMORY_MODULE, 'others');
 /** Адреса сторінки програми: `memory.app/<key>`. */
 export const memoryAppRoute = (key: string) => pageRoute(MEMORY_APP_PAGE, MEMORY_APP_PARAMS, { key });
 /** Адреса сторінки групи: `memory.app.group/<key>/<group>`. */
 export const memoryGroupRoute = (key: string, group: string) => pageRoute(MEMORY_GROUP_PAGE, MEMORY_GROUP_PARAMS, { key, group });
+
+/** Процесор Mac разом (% усіх ядер) від цього — «високий»: смужка жовтіє, підпис «високе». */
+export const MEMORY_CPU_HIGH_PERCENT = 80;
+/** Від цього — «критичний»: смужка червоніє. */
+export const MEMORY_CPU_ALERT_PERCENT = 95;
 
 /** Немає нового звіту воркера стільки часу — заміру немає, сторінка каже «немає даних». */
 export const MEMORY_STALE_MS = 3 * MEMORY_REPORT_INTERVAL_MS;
@@ -25,6 +43,10 @@ export const MEMORY_TOTAL_STAT_NS = 'memory.total';
 export const MEMORY_TOTAL_SERIES = 'mac';
 /** Namespace статистики програм: заміри розміру (`recordGaugeSample`), серія — ключ програми. */
 export const MEMORY_APP_STAT_NS = 'memory.apps';
+/** Програми менші за це не мають своєї серії історії: їх сума — одна серія `rest`. */
+export const MEMORY_TRACK_MIN_BYTES = 10 * 1024 * 1024;
+/** Серія в `MEMORY_APP_STAT_NS`: сума програм менших за `MEMORY_TRACK_MIN_BYTES`. */
+export const MEMORY_APP_REST_SERIES = 'rest';
 export const MEMORY_GROUP_STAT_NS = 'memory.groups';
 export const memoryGroupSeriesKey = (appKey: string, groupKey: string) => `${appKey}/${groupKey}`;
 export const MEMORY_ROW_STAT_NS = 'memory.rows';
@@ -53,7 +75,7 @@ export const MEMORY_STAT_KINDS = {
   [MEMORY_ROW_STAT_NS]: 'gauge',
 } as const;
 
-/** Джерела даних модуля (`MacModule.data`): сторінки просять їх за запитом, у стейті цих чисел немає. */
+/** Джерела даних модуля (`ModuleManifest.data`): сторінки просять їх за запитом, у стейті цих чисел немає. */
 export const MEMORY_DATA = { overview: 'overview', app: 'app', group: 'group', events: 'events' } as const;
 export type MemoryDataName = (typeof MEMORY_DATA)[keyof typeof MEMORY_DATA];
 /** Id джерела для `UiDataSpec.source` і `DataStaleEvent`: `memory.overview`. */

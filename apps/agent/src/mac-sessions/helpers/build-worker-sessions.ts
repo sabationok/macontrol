@@ -17,6 +17,7 @@ export function buildWorkerSessions({ rev, awake, sleeper, settings }: WorkerSes
           displayOff: { ac: secondsOrNull(settings.awakeDisplayOff.ac), battery: secondsOrNull(settings.awakeDisplayOff.battery) },
           dimOnBattery: settings.awakeBatteryDim,
           lockOnLidClose: settings.awakeLockOnLidClose,
+          pauseOnLidClose: settings.awakePauseOnLidClose,
           batteryWarn: percentOrNull(settings.awakeBatteryWarn),
         }
       : null,

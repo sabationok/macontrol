@@ -1,7 +1,7 @@
 import 'server-only';
 import { REDIS_KEY_PREFIX } from '@macontrol/contracts';
 import { DEFAULT_WEB_CONFIG, isGlassBlur, type WebConfig, type WebConfigPatch } from '@/shell/web-config';
-import { webStore } from './store/store-provider.vercel';
+import { getStoreClient } from './store/store-provider.vercel';
 import { readStage } from './stage-config.vercel';
 
 /**
@@ -12,13 +12,13 @@ import { readStage } from './stage-config.vercel';
 const configKey = () => `${REDIS_KEY_PREFIX}web:${readStage()}:config`;
 
 export async function readWebConfig(): Promise<WebConfig> {
-  const raw = await webStore.command<string | null>(['GET', configKey()]);
+  const raw = await getStoreClient().command<string | null>(['GET', configKey()]);
   const parsed = raw ? (JSON.parse(raw) as Partial<WebConfig>) : {};
   return { glassBlur: isGlassBlur(parsed.glassBlur) ? parsed.glassBlur : DEFAULT_WEB_CONFIG.glassBlur };
 }
 
 export async function updateWebConfig(patch: WebConfigPatch): Promise<WebConfig> {
   const next = { ...(await readWebConfig()), ...patch };
-  await webStore.command(['SET', configKey(), JSON.stringify(next)]);
+  await getStoreClient().command(['SET', configKey(), JSON.stringify(next)]);
   return next;
 }

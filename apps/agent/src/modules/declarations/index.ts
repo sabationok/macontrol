@@ -1,0 +1,10 @@
+export { UiModule, UI_MODULE, type UiModuleOptions } from './ui-module.decorator';
+export { UiModuleView, UI_VIEW_FIELDS, UI_VIEW_METHODS } from './ui-module-view';
+export { Settings, SETTINGS, type SettingsFactory } from './settings.decorator';
+export { Permissions, PERMISSIONS } from './permissions.decorator';
+export { Messaging, Notifications, MESSAGING, NOTIFICATIONS, type NotificationsFactory, type NotificationsValue } from './messaging.decorator';
+export { GuardChanges, GUARD_CHANGES } from './guard-changes.decorator';
+export { Proxies, PROXIES, type ProxiesFactory, type ProxyDeclaration } from './proxies.decorator';
+export { DataSource, DATA_SOURCE, type DataSourceOptions } from './data-source.decorator';
+export { Status, STATUS } from './status.decorator';
+export { ModuleDeclarationsService } from './module-declarations.service';

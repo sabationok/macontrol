@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><title>Web UI · сполучення з приватної зони — макет</title>
+<style>
+:root{--card:#161616;--line:#262626;--mut:#8a8a8a;--acc:#ff9f2e;--new:#3d8bff;--mov:#b46bff;--del:#ff5a4e;--ok:#34c759}
+*{box-sizing:border-box}
+body{margin:0;background:#000;color:#f2f2f2;font:14px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;width:2128px;height:900px;overflow:hidden}
+.wrap{display:grid;grid-template-columns:repeat(4,500px);gap:24px;padding:28px}
+h1{font-size:19px;margin:0 0 12px}h1 small{color:var(--mut);font-size:12px;font-weight:400;margin-left:8px}
+h2{font-size:11px;letter-spacing:.12em;color:var(--mut);margin:18px 0 8px;text-transform:uppercase}
+.card{background:var(--card);border-radius:12px;overflow:hidden}
+.row{display:flex;align-items:center;gap:10px;padding:11px 14px;border-top:1px solid var(--line)}.row:first-child{border-top:0}
+.t{flex:1;min-width:0}.s{color:var(--mut);font-size:12px;margin-top:2px}
+.b{font-size:10px;border-radius:4px;padding:1px 5px;margin-left:6px;color:#fff;vertical-align:middle;white-space:nowrap}
+.new{background:var(--new)}.mov{background:var(--mov)}
+.hl-new{outline:2px solid var(--new);outline-offset:-2px;border-radius:12px}
+.hl-mov{outline:2px dashed var(--mov);outline-offset:-2px;border-radius:12px}
+.note{color:var(--mut);font-size:12px;margin:10px 2px;line-height:1.5}
+.gbtn{border-radius:7px;background:#2a2a2a;padding:5px 11px;font-size:12.5px;white-space:nowrap}
+.go{background:#8a5a2a;color:#fff}
+.tabs{display:flex;gap:4px;margin-bottom:10px}.tabs span{padding:6px 12px;border-radius:7px;color:#bbb;font-size:13px}.tabs .on{background:#2a2a2a;color:#fff}
+.qr{width:180px;height:180px;margin:16px auto;background:repeating-conic-gradient(#eee 0 25%,#111 0 50%) 0 0/18px 18px;border:10px solid #eee;border-radius:8px}
+.code{font:600 30px ui-monospace,Menlo,monospace;letter-spacing:.2em;text-align:center;padding:18px 0}
+.stage{position:relative;border-radius:12px;overflow:hidden;height:640px;background:#050505;padding:14px}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.62)}
+.modal{position:absolute;left:20px;right:20px;top:120px;background:#1a1a1a;border-radius:14px;overflow:hidden;box-shadow:0 18px 50px rgba(0,0,0,.6);outline:2px solid var(--new)}
+.m-h{padding:16px 16px 6px;font-size:16px;font-weight:600}
+.m-t{padding:0 16px 8px;color:#ccc;font-size:13px;line-height:1.5}
+.m-foot{display:flex;justify-content:flex-end;gap:8px;padding:12px 14px;border-top:1px solid var(--line);background:#161616}
+.danger{border:1px solid #6a2e28;color:var(--del);border-radius:7px;padding:5px 11px;font-size:12.5px}
+.panel p,.panel li{color:#ccc;font-size:12.5px;line-height:1.55}.panel ul{padding-left:18px;margin:6px 0}
+.lg{display:flex;align-items:center;gap:8px;font-size:12px;color:#ccc;margin:6px 0}.sw{width:26px;height:14px;border-radius:4px}
+</style></head><body><div class="wrap">
+
+<div><h1>Вхід · Сполучення <small>гостьова, вже зроблено</small></h1>
+ <div class="card"><div class="row"><div class="t">Підтверди вхід<div class="s">Звір код на Mac або на іншому твоєму пристрої і натисни «Дозволити».</div></div><span class="gbtn">Скасувати</span></div>
+ <div class="code">482 913</div></div>
+ <h2>Увійти через</h2><div class="card"><div class="row"><div class="t">Telegram</div></div></div>
+ <p class="note">Новий пристрій без сесії. Код бачить і Mac, і кожен уже ввійдений пристрій — підтвердити можна будь-де (див. третю колонку).</p></div>
+
+<div><h1>Пристрої · Сполучити новий <small>приватна, /app/devices/pair</small></h1>
+ <div class="tabs"><span>Список</span><span class="on">Сполучити новий</span></div>
+ <div class="card hl-mov"><div class="row"><div class="t">QR <span class="b mov">переїжджає з Mac</span><div class="s">Відскануй з нового пристрою в тій самій мережі.</div></div></div>
+  <div class="qr"></div>
+  <div class="row"><div class="t">Код діє<div class="s">Одноразовий. Пристрій отримає ключ лише після «Дозволити».</div></div><span>2:41</span><span class="gbtn">Новий код</span></div>
+  <div class="row"><div class="t">Посилання</div><span class="gbtn">Копіювати</span></div></div>
+ <p class="note">Та сама секція, що й у Mac-аппці, тепер і у вебі для ввійденого пристрою. QR — значення-заглушка.</p></div>
+
+<div><h1>Будь-яка сторінка · «Це ви?» <small>оверлей приватної зони</small></h1>
+ <div class="stage"><div class="card"><div class="row"><div class="t">Awake</div></div><div class="row"><div class="t">Ресурси</div></div><div class="row"><div class="t">Пристрої</div></div></div>
+  <div class="scrim"></div>
+  <div class="modal"><div class="m-h">Це ви? <span class="b new">нове</span></div>
+   <div class="m-t">Пристрій «iPhone · Safari» просить доступ через LAN.<br>Код на ньому: <b>482 913</b></div>
+   <div class="m-foot"><span class="danger">Відхилити</span><span class="gbtn go">Дозволити</span></div></div></div>
+ <p class="note">Запит приходить у стан сервера; веб показує діалог поверх будь-якої сторінки приватної зони, не лише «Пристроїв». Хто перший натиснув — той і вирішив, у решти діалог зникає.</p></div>
+
+<div class="panel"><h1>Панель</h1>
+ <div class="lg"><span class="sw" style="outline:2px solid var(--new)"></span>нове</div>
+ <div class="lg"><span class="sw" style="outline:2px dashed var(--mov)"></span>переїжджає з Mac-аппки</div>
+ <h2>Правило</h2><p>Гостьова зона сполучає новий пристрій; приватна показує QR і підтверджує. Підтвердження — один глобальний діалог, бо інакше його не побачиш.</p>
+ <h2>Що змінюється в доступі</h2><p>Зараз QR і «Дозволити» є лише на Mac. Після зміни ввійдений веб-пристрій (LAN або Tailscale) теж зможе пускати нові пристрої.</p>
+ <h2>Не впевнений</h2><ul>
+  <li>Чи всім ввійденим пристроям можна підтверджувати, чи лише тим, що мають «Керування».</li>
+  <li>Чи пускати підтвердження з Tailscale, чи лише з LAN і Mac.</li></ul></div>
+</div></body></html>

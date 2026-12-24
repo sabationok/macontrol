@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import type { UiModuleInfo, UiPageInfo } from '@macontrol/contracts';
-import { labelOf, navOf } from '../src/shell/nav/nav-of.ts';
+import { labelOf, navOf, titleModeOf } from '../src/shell/nav/nav-of.ts';
 
 const icon = { symbol: 'circle' };
 const page = (id: string, module: string, extra: Partial<UiPageInfo> = {}): UiPageInfo => ({ id, module, title: `t:${id}`, icon, group: 'modules', ...extra }) as UiPageInfo;
@@ -104,13 +104,32 @@ describe('navOf', () => {
   });
 });
 
+describe('titleModeOf', () => {
+  it('big title only on a top item own page; nested owner, tab and detail get crumbs', () => {
+    const mode = (id: string) => titleModeOf(navOf(pages, modules, id), pages.find((p) => p.id === id)?.detail);
+    assert.equal(mode('telegram'), true);
+    assert.equal(mode('telegram.bot.overview'), false);
+    assert.equal(mode('telegram.bot.commands'), false);
+    assert.equal(mode('telegram.groups.app'), false);
+  });
+});
+
 describe('sidebar', () => {
   it('top items and one level of children, nothing deeper', () => {
     const [modulesSection, system] = navOf(pages, modules, 'telegram').sidebar;
     assert.deepEqual(modulesSection.nodes.map((n) => n.page.id), ['awake.session', 'telegram']);
     const telegram = modulesSection.nodes[1];
     assert.deepEqual(ids(telegram.children), ['telegram.bot.overview', 'telegram.groups']);
-    assert.deepEqual(system.nodes.map((n) => [n.page.id, ids(n.children)]), [['settings', ['settings.look']], ['about', []]]);
+    assert.deepEqual(system.nodes.map((n) => [n.page.id, ids(n.children)]), [['settings', []], ['about', []]]);
+  });
+
+  it('children only under the top item that holds the open page; the others are one line', () => {
+    const inSettings = navOf(pages, modules, 'settings.look').sidebar[1];
+    assert.deepEqual(inSettings.nodes.map((n) => [n.page.id, ids(n.children)]), [['settings', ['settings.look']], ['about', []]]);
+    const inBot = navOf(pages, modules, 'telegram.bot.chats').sidebar[0];
+    assert.deepEqual(inBot.nodes.map((n) => [n.page.id, ids(n.children).length]), [['awake.session', 0], ['telegram', 2]]);
+    const onHome = navOf(pages, modules, undefined).sidebar[0];
+    assert.ok(onHome.nodes.every((n) => n.children.length === 0));
   });
 });
 

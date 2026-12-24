@@ -151,33 +151,40 @@ from the branch `dev` only. Decided by the owner, 2026-12-05:
 
 - **dev** (`macontrol-dev.vercel.app`): login, then a read-only view of what the dev server published to the store. No
   preview mode, no mocks, no «Прев'ю» button. The Mac's local Web UI has no preview either.
-- **preview** (`macontrol-preview.vercel.app`): a stage with no login. The Web UI always runs through the preview interceptor
-  (`apps/web/src/mocks/preview-interceptor.ts`), today over a frozen snapshot of dev (owner, 2026-12-06): the Vercel
-  server copies dev's `ui:shell` / `ui:page:*` / `ui:state` from the store into `macontrol:mock:preview:snapshot:*`
-  with a TTL (`src/server/mock/dev-snapshot.vercel.ts`) and serves it on `/api/ui/*`; no snapshot means an empty
-  index. The mock modules sit on top and give their pages and state; simple settings become a local state patch; actions with a mock route get its reply; any other
-  action gets `INTERCEPTOR_UNSUPPORTED` and a toast.
+- **preview** (`macontrol-preview.vercel.app`): a stage with no login for reads. It has its own store and reads it like
+  dev (owner, 2026-12-16, `docs/state-shape-spec.md` 4б.13): the preview server publishes pages, index, state patches
+  and pulse into the preview web's store (prefix `macontrol-preview`, via the web's `/api/store/exec`), and the preview
+  web serves them on `/api/ui/*` and SSE like dev. There is no frozen dev snapshot any more. The Web UI runs through the
+  preview interceptor (`apps/web/src/mocks/preview-interceptor.ts`): the mock modules sit on top and give their pages and
+  state; simple settings become a local state patch; actions with a mock route get its reply; any other action gets
+  `INTERCEPTOR_UNSUPPORTED` and a toast (the dev web has no action path either, it only reads). With no preview server,
+  or no prefix yet (hosted Vercel preview), the index is empty with the reason «префікса ще немає» and only the mocks.
 - Mock statistics belong to the Vercel server, not the browser: `/api/mock/stats/<name>` (only on stage preview) reads
   `macontrol:mock:preview:stats:<name>` from Upstash, or generates it (`src/server/mock/mock-stats.vercel.ts`) and
   stores it with a TTL. A mock module declares `stats: [{ name, path }]`; the interceptor only fetches and puts the
   value into the state at `path`; the node reads it through `bind: { props: … }`.
-- Only the mock modules exist on preview. A real server module shows up there only once it has a mock.
+- A real server module shows up on preview once the preview server publishes it; without a server only mock modules exist.
 - **Preview server** (owner, 2026-12-09): `pnpm server:preview` runs the same server with `MACONTROL_STAGE=preview`
   and a mock worker (`apps/agent/preview/mock-worker.mjs`: invented Mac state, memory / traffic / CPU reports, requests
   change only that state, the guard ends sessions on time). Fully apart from dev: ports 47810–47812, its own folder
-  `~/Library/Application Support/MaControl/preview` (DB, token, socket, empty secret files), no Telegram bot, store,
-  webhooxy, Envify or Tailscale; channel policy allows everything there. Preview web uses the snapshot and mocks independently.
+  `~/Library/Application Support/MaControl/preview` (DB, token, socket, empty secret files), no Telegram bot,
+  webhooxy, Envify or Tailscale; channel policy allows everything there. It does publish to the preview web's store: the
+  runner passes `MACONTROL_WEB_URL`, `MACONTROL_WEB_STORE_PASSWORD` and `MACONTROL_WEB_STORE_RESERVE_KEY` (only when set;
+  `scripts/server-preview.sh` lets just these three into its clean environment). The preview web on the runner uses
+  Redis `REDIS_URL` with prefix `macontrol-web-preview:` (`scripts/web-preview-build.sh`).
 
 ### Where each stage is published now (2026-12-09)
 
 - **dev Web UI**: `macontrol-dev.vercel.app` (`pnpm deploy:web`); the dev server is the one the app runs (or
   `pnpm agent:dev` / `pnpm server:dev`).
-- **preview, hosted**: `macontrol-preview.vercel.app` (`pnpm deploy:web:preview`), no server, the snapshot path.
+- **preview, hosted**: `macontrol-preview.vercel.app` (`pnpm deploy:web:preview`), no server: its store has no prefix yet, so the «no prefix yet» reason plus the mocks.
 - **preview, local**: the preview server and the preview Web UI run on the Deploy Hub runner, Web UI at
   `http://macontrol-web-preview.localhost:3173`. The runner gives `PORT`. Before starting
   `pnpm server:preview` / `pnpm dev:web:preview` by hand, check whether the runner already runs them: the same data
   folder and agent port, so a second copy fails, or a session kills the runner's server while freeing the port.
   Without the runner the scripts fall back to ports 47810–47812 and 3219.
+- **preview, home Wi-Fi** (owner, 2026-12-16): `http://<the Mac's LAN IP>:3182` from a phone. It is a `[[router.lan]]`
+  entry in the runner's `runner.toml` pinned to `macontrol-web-preview.localhost`; no login for reads, test data only.
 
 ## Static web first, then the app (owner, 2026-12-15)
 
@@ -208,6 +215,13 @@ running server writes.
   (`sleepDisabled`, `sleepNow`, lock, display off). The bash script `Resources/awake` belonged to the old app.
 - Wi-Fi name and «Поруч» work without the app once the grants are given: the dialogs show «MaControl Helper» and
   appear only after «Надати…» on the page «Дозволи» in the Mac app.
+
+## Decisions log
+
+Decisions live in `docs/decisions/`, one file each (global skill `decisions-log`; commands
+`node ~/.claude/skills/decisions-log/scripts/decisions.ts <cmd>`). A new owner decision goes there in the same task;
+`docs/todo.md` keeps only the build steps and points at the decision. `review` at the end of a work area lifts the
+pending ones into skills.
 
 ## Context notes
 

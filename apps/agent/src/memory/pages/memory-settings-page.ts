@@ -1,9 +1,9 @@
 import type { UiPage } from '@macontrol/contracts';
-import type { ModulePagesContext } from '../../modules/types/mac-module';
+import type { ModulePagesContext } from '../../modules/types/module-manifest';
 import { MEMORY_MODULE, MEMORY_SETTINGS_PAGE } from '../constants/memory';
 import { MEMORY_SETTING } from '../constants/memory-settings';
 
-/** «Памʼять · Налаштування»: коли модуль вважає, що є привід попередити. */
+/** «Ресурси · Налаштування»: коли модуль вважає, що є привід попередити. */
 export function buildMemorySettingsPage(ctx: ModulePagesContext): UiPage {
   return {
     id: MEMORY_SETTINGS_PAGE,
@@ -22,7 +22,7 @@ export function buildMemorySettingsPage(ctx: ModulePagesContext): UiPage {
         type: 'section',
         title: 'Коли попереджати',
         footer:
-          'Що Памʼять вважає приводом попередити. Автоматично нічого не закривається: лише попередження і кнопка «Закрити». Які з цих попереджень отримувати, обирає кожен месенджер у своїх сповіщеннях.',
+          'Що модуль вважає приводом попередити. Автоматично нічого не закривається: лише попередження і кнопка «Закрити». Які з цих попереджень отримувати, обирає кожен месенджер у своїх сповіщеннях.',
         children: [MEMORY_SETTING.alertLevel, MEMORY_SETTING.bigApp, MEMORY_SETTING.swapAlert, MEMORY_SETTING.repeat].map((key) => ctx.settingNode(key)),
       },
       {

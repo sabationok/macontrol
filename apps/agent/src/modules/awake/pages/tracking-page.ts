@@ -1,7 +1,7 @@
 import type { UiChartPoint, UiPage } from '@macontrol/contracts';
 import { buildStatsPage } from '../../helpers/build-stats-page';
 import { formatDuration } from '../../helpers/format-duration';
-import type { ModuleContext } from '../../types/mac-module';
+import type { ModuleContext } from '../../types/module-manifest';
 import type { StatsPeriodWindow } from '../../../stats';
 import { AWAKE_TRACKING_PAGE } from '../constants/awake-pages';
 

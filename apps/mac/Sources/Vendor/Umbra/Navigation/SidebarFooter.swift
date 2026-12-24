@@ -35,12 +35,10 @@ public struct SidebarSource: View {
         let color = tone.color(theme.palette)
         HStack(spacing: 8) {
             Image(systemName: symbol).font(.system(size: 12)).frame(width: 14, height: 14)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(title)
-                if let detail { Text(detail) }
+            VStack(alignment: .leading, spacing: 2) {
+                Text(title).font(.system(size: 12, weight: .medium)).lineLimit(1)
+                if let detail { Text(detail).font(.system(size: 10.5)).opacity(0.75).lineLimit(2) }
             }
-            .font(.system(size: 12))
-            .lineLimit(2)
             Spacer(minLength: 0)
         }
         .foregroundStyle(color)

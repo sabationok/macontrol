@@ -6,7 +6,7 @@ export { GroupsModule } from './groups.module';
 export { GroupsService } from './groups.service';
 export { GroupsBindingService } from './groups-binding.service';
 export { GroupsSettingsService } from './groups-settings.service';
-export { GroupsMacModule } from './groups.mac-module';
+export { GroupsView } from './groups.view';
 export { GROUP_PROVIDERS } from './constants/group-providers';
 export { GROUPS_MODULE } from './constants/groups-module';
 export { GROUPS_NOTIFICATION } from './constants/groups-notifications';

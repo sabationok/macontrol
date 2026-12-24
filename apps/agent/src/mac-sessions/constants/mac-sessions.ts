@@ -32,6 +32,7 @@ export const GUARD_SETTING_KEYS: readonly string[] = [
   'awake.stop.battery',
   'awake.display.off',
   'awake.lock.lidClose',
+  'awake.pause.lidClose',
   'awake.stop.thermal',
   'system.battery.warn',
   'sleep.fadeSound',

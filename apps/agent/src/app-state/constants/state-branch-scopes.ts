@@ -15,6 +15,7 @@ export const STATE_BRANCH_SCOPES: Readonly<Record<string, UiScope>> = {
   // Назви пристроїв і запити — лише Mac і локальний Web UI; посилання з одноразовим кодом з Mac не виходить.
   'webui.view.channel': 'local',
   'webui.view.devices': 'local',
+  'webui.view.approvals': 'local',
   'webui.view.sessions': 'local',
   'webui.view.pairing': 'mac',
   'webui.view.addresses': 'local',

@@ -4,7 +4,10 @@ import { Subject } from 'rxjs';
 import { API_ERROR_CODES, AppException } from '../../common/app-exception';
 import { SettingsService } from '../../settings/settings.service';
 import {
+  APPROVE_DEVICES_DEFAULT,
+  APPROVE_DEVICES_MODES,
   DEFAULT_STRATEGY,
+  DEVICES_APPROVE_KEY,
   DEVICES_NEW_KEY,
   ENTRY_LOGIN_MODULE,
   IDLE_DEFAULT_MINUTES,
@@ -18,6 +21,7 @@ import {
   REMEMBER_DEFAULT_MINUTES,
   REMEMBER_MAX_MINUTES,
   REMEMBER_MIN_MINUTES,
+  type ApproveDevicesMode,
   type EntryLoginKey,
   type LoginStrategy,
   type NewDevicesMode,
@@ -49,6 +53,7 @@ export class EntryLoginSettingsService {
       rememberMinutes: Number(this.settingFor(LOGIN_REMEMBER_KEY, context)),
       idleMinutes: Number(this.settingFor(LOGIN_IDLE_KEY, context)),
       newDevices: this.settingFor(DEVICES_NEW_KEY, context) as NewDevicesMode,
+      approveDevices: context.entry === 'local' ? 'signed-in' : (this.settingFor(DEVICES_APPROVE_KEY, context) as ApproveDevicesMode),
     };
   }
 
@@ -84,6 +89,11 @@ export class EntryLoginSettingsService {
       if (dto.entry === 'local') throw this._invalid('Для цього Mac нові пристрої не діють');
       this._settings.set(ENTRY_LOGIN_MODULE, `${DEVICES_NEW_KEY}.${variant}`, dto.newDevices);
     }
+    if (dto.approveDevices !== undefined) {
+      if (!(APPROVE_DEVICES_MODES as readonly string[]).includes(dto.approveDevices)) throw this._invalid('Невідомо, хто дозволяє нові пристрої');
+      if (dto.entry === 'local') throw this._invalid('З цього Mac дозволити можна завжди');
+      this._settings.set(ENTRY_LOGIN_MODULE, `${DEVICES_APPROVE_KEY}.${variant}`, dto.approveDevices);
+    }
     this.changed$.next();
   }
 
@@ -95,6 +105,8 @@ export class EntryLoginSettingsService {
         return REMEMBER_DEFAULT_MINUTES;
       case LOGIN_IDLE_KEY:
         return IDLE_DEFAULT_MINUTES;
+      case DEVICES_APPROVE_KEY:
+        return context.entry === 'local' ? 'signed-in' : APPROVE_DEVICES_DEFAULT;
       default:
         return context.entry === 'local' ? 'off' : 'code';
     }

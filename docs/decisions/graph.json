@@ -1,0 +1,370 @@
+{
+  "nodes": [
+    {
+      "id": "d1",
+      "type": "decision",
+      "num": 1,
+      "title": "Button without a handler answers 404 and only warns at start",
+      "status": "active",
+      "code": "not-built",
+      "skill": "pending",
+      "category": "sdui",
+      "tags": [
+        "actions",
+        "errors"
+      ],
+      "modules": [
+        "server"
+      ],
+      "path": "sdui/001-button-without-handler-404.md"
+    },
+    {
+      "id": "d2",
+      "type": "decision",
+      "num": 2,
+      "title": "Bot markup stays its own class, a catch-up agent keeps it level with pages",
+      "status": "active",
+      "code": "partial",
+      "skill": "pending",
+      "category": "bot",
+      "tags": [
+        "bot-markup",
+        "catch-up"
+      ],
+      "modules": [
+        "telegram",
+        "modules"
+      ],
+      "path": "bot/002-bot-markup-own-class.md"
+    },
+    {
+      "id": "d3",
+      "type": "decision",
+      "num": 3,
+      "title": "One list of bot commands for menu, handlers, /start and settings",
+      "status": "active",
+      "code": "partial",
+      "skill": "pending",
+      "category": "bot",
+      "tags": [
+        "commands",
+        "navigation",
+        "settings"
+      ],
+      "modules": [
+        "telegram"
+      ],
+      "path": "bot/003-one-bot-command-list.md"
+    },
+    {
+      "id": "d4",
+      "type": "decision",
+      "num": 4,
+      "title": "Modules declare by role through the discovery index",
+      "status": "active",
+      "code": "partial",
+      "skill": "pending",
+      "category": "architecture",
+      "tags": [
+        "declarations",
+        "discovery"
+      ],
+      "modules": [
+        "modules",
+        "server"
+      ],
+      "path": "architecture/004-declare-by-role.md"
+    },
+    {
+      "id": "d5",
+      "type": "decision",
+      "num": 5,
+      "title": "Android dashboard is a server page drawn by the web",
+      "status": "active",
+      "code": "not-built",
+      "skill": "pending",
+      "category": "android",
+      "tags": [
+        "android",
+        "dashboard",
+        "screensaver",
+        "widgets"
+      ],
+      "modules": [
+        "web",
+        "server",
+        "android"
+      ],
+      "path": "android/005-dashboard-is-a-web-page.md"
+    },
+    {
+      "id": "d6",
+      "type": "decision",
+      "num": 6,
+      "title": "Android shell: fingerprint instead of a password",
+      "status": "active",
+      "code": "not-built",
+      "skill": "pending",
+      "category": "android",
+      "tags": [
+        "android",
+        "auth",
+        "biometric",
+        "owner-proof"
+      ],
+      "modules": [
+        "android",
+        "server"
+      ],
+      "path": "android/006-android-fingerprint-no-password.md"
+    },
+    {
+      "id": "d7",
+      "type": "decision",
+      "num": 7,
+      "title": "Deploy Hub asks Awake over the API for a session; Keepers is only the list",
+      "status": "active",
+      "code": "not-built",
+      "skill": "pending",
+      "category": "architecture",
+      "tags": [
+        "integrations",
+        "sessions",
+        "auth"
+      ],
+      "modules": [
+        "server"
+      ],
+      "path": "architecture/007-deploy-hub-awake-over-api.md"
+    },
+    {
+      "id": "d8",
+      "type": "decision",
+      "num": 8,
+      "title": "Awake pauses what plays when the lid closes",
+      "status": "active",
+      "code": "built",
+      "skill": "pending",
+      "category": "architecture",
+      "tags": [
+        "sessions",
+        "media"
+      ],
+      "modules": [
+        "server",
+        "worker"
+      ],
+      "path": "architecture/008-pause-media-on-lid-close.md"
+    },
+    {
+      "id": "d9",
+      "type": "decision",
+      "num": 9,
+      "title": "The tailnet owner enters the Web UI without any confirmation",
+      "status": "active",
+      "code": "built",
+      "skill": "auth-identity#9",
+      "category": "auth",
+      "tags": [
+        "auth",
+        "tailscale",
+        "pwa"
+      ],
+      "modules": [
+        "server",
+        "web"
+      ],
+      "path": "auth/009-tailnet-owner-enters-without-confirmation.md"
+    },
+    {
+      "id": "d10",
+      "type": "decision",
+      "num": 10,
+      "title": "Tailnet session is opened by the auth guard; the web guards access per zone",
+      "status": "active",
+      "code": "built",
+      "skill": "route-access; auth-identity#9",
+      "category": "auth",
+      "tags": [
+        "auth",
+        "tailscale",
+        "routing",
+        "web"
+      ],
+      "modules": [
+        "server",
+        "web"
+      ],
+      "path": "auth/010-tailnet-session-in-guard-web-route-access.md"
+    },
+    {
+      "id": "d11",
+      "type": "decision",
+      "num": 11,
+      "title": "Web approves new devices; who may answer is an entry-point setting",
+      "status": "active",
+      "code": "built",
+      "skill": "state-design#8",
+      "category": "auth",
+      "tags": [
+        "auth",
+        "settings",
+        "owner-proof"
+      ],
+      "modules": [
+        "server",
+        "web"
+      ],
+      "path": "auth/011-web-approves-new-devices.md"
+    },
+    {
+      "id": "m:server",
+      "type": "module",
+      "slug": "server",
+      "title": "the NestJS server (`apps/agent`) as a whole"
+    },
+    {
+      "id": "m:modules",
+      "type": "module",
+      "slug": "modules",
+      "title": "module registry, declarations, manifests"
+    },
+    {
+      "id": "m:telegram",
+      "type": "module",
+      "slug": "telegram",
+      "title": "the Telegram transport and bot"
+    },
+    {
+      "id": "m:web",
+      "type": "module",
+      "slug": "web",
+      "title": "the Web UI (`apps/web`)"
+    },
+    {
+      "id": "m:mac",
+      "type": "module",
+      "slug": "mac",
+      "title": "the SwiftUI Mac app (`apps/mac`)"
+    },
+    {
+      "id": "m:worker",
+      "type": "module",
+      "slug": "worker",
+      "title": "the Swift worker and guard"
+    },
+    {
+      "id": "m:android",
+      "type": "module",
+      "slug": "android",
+      "title": "the Android WebView shell (`apps/android`)"
+    }
+  ],
+  "edges": [
+    {
+      "from": "d3",
+      "to": "d2",
+      "type": "depends-on"
+    },
+    {
+      "from": "d1",
+      "to": "m:server",
+      "type": "in-module"
+    },
+    {
+      "from": "d2",
+      "to": "m:telegram",
+      "type": "in-module"
+    },
+    {
+      "from": "d2",
+      "to": "m:modules",
+      "type": "in-module"
+    },
+    {
+      "from": "d3",
+      "to": "m:telegram",
+      "type": "in-module"
+    },
+    {
+      "from": "d4",
+      "to": "m:modules",
+      "type": "in-module"
+    },
+    {
+      "from": "d4",
+      "to": "m:server",
+      "type": "in-module"
+    },
+    {
+      "from": "d5",
+      "to": "m:web",
+      "type": "in-module"
+    },
+    {
+      "from": "d5",
+      "to": "m:server",
+      "type": "in-module"
+    },
+    {
+      "from": "d5",
+      "to": "m:android",
+      "type": "in-module"
+    },
+    {
+      "from": "d6",
+      "to": "m:android",
+      "type": "in-module"
+    },
+    {
+      "from": "d6",
+      "to": "m:server",
+      "type": "in-module"
+    },
+    {
+      "from": "d7",
+      "to": "m:server",
+      "type": "in-module"
+    },
+    {
+      "from": "d8",
+      "to": "m:server",
+      "type": "in-module"
+    },
+    {
+      "from": "d8",
+      "to": "m:worker",
+      "type": "in-module"
+    },
+    {
+      "from": "d9",
+      "to": "m:server",
+      "type": "in-module"
+    },
+    {
+      "from": "d9",
+      "to": "m:web",
+      "type": "in-module"
+    },
+    {
+      "from": "d10",
+      "to": "m:server",
+      "type": "in-module"
+    },
+    {
+      "from": "d10",
+      "to": "m:web",
+      "type": "in-module"
+    },
+    {
+      "from": "d11",
+      "to": "m:server",
+      "type": "in-module"
+    },
+    {
+      "from": "d11",
+      "to": "m:web",
+      "type": "in-module"
+    }
+  ]
+}

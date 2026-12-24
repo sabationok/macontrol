@@ -7,7 +7,7 @@ import type { AgentError } from '@/live/pairing/agent-api';
 import { pathForNext } from '@/live/redirects/next-step';
 import { safeNextPath } from '@/live/redirects/safe-next';
 import { SoloPage } from '@/shell/solo-page';
-import { Button, Field, Panel, Section, Select, TextInput } from '@sabationok/umbra-ui';
+import { Button, Field, Panel, Row, Section, Select, TextInput } from '@sabationok/umbra-ui';
 import { deviceKeys } from '@/live/protection/device-keys';
 import { isTailnetHost } from '@/live/tailnet-host';
 import { webAuthApi } from './web-auth-api';
@@ -57,10 +57,10 @@ const AGENT_TARGET: LoginTarget = {
   },
   idle: true,
   home: '/app',
-  footer: 'Пароль задається на Mac у «Ключах аппки», щонайменше 12 символів.',
+  footer: 'Пароль задається на Mac у «Ключах аппки».',
 };
 
-const IDLE_OPTIONS = WEB_SESSION_IDLE_OPTIONS.map((minutes) => ({ value: String(minutes), label: `Вийти після ${minutes} хв` }));
+const IDLE_OPTIONS = WEB_SESSION_IDLE_OPTIONS.map((minutes) => ({ value: String(minutes), label: `${minutes} хв` }));
 
 /**
  * `/app/login/`: вхід паролем. За замовчуванням — сполучений пристрій (LAN чи tailnet): агент перевіряє підпис і
@@ -109,17 +109,22 @@ export function LoginFormPage({ target = AGENT_TARGET }: { target?: LoginTarget 
                   onChange={(event) => setPassword(event.target.value)}
                 />
               </Field>
-              {target.idle && (
-              <Field id="login-idle" label="Після бездіяльності" hint="Після цього часу без дій вхід гасне.">
-                <Select
-                  id="login-idle"
-                  label="Вийти після бездіяльності"
-                  value={String(idleMinutes)}
-                  options={IDLE_OPTIONS}
-                  onChange={(value) => setIdleMinutes(Number(value) as WebSessionIdleMinutes)}
-                />
-              </Field>
-              )}
+            </div>
+            {target.idle && (
+              <Row
+                label="Вихід без дій"
+                value={
+                  <Select
+                    id="login-idle"
+                    label="Вийти після бездіяльності"
+                    value={String(idleMinutes)}
+                    options={IDLE_OPTIONS}
+                    onChange={(value) => setIdleMinutes(Number(value) as WebSessionIdleMinutes)}
+                  />
+                }
+              />
+            )}
+            <div style={{ display: 'grid', gap: 14, padding: 14 }}>
               <Button type="submit" variant="accent" busy={pending} disabled={!password}>
                 Увійти
               </Button>

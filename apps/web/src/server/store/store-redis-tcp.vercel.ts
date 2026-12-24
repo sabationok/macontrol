@@ -1,6 +1,6 @@
 import 'server-only';
 import Redis from 'ioredis';
-import { StoreUnavailableError, type StoreRedis } from './store-redis.vercel';
+import { StoreUnavailableError, type StoreDriver, type StoreRedis } from './store-client';
 
 type Command = (string | number)[];
 let connection: Promise<Redis> | undefined;
@@ -51,10 +51,7 @@ function unpack(op: string, value: unknown, prefix: string): unknown {
   return [cursor, keys.filter((key) => key.startsWith(prefix)).map((key) => key.slice(prefix.length))];
 }
 
-export const tcpRedisStore: StoreRedis = {
-  get isConfigured() {
-    return Boolean(process.env.REDIS_URL);
-  },
+const tcpRedisStore: StoreRedis = {
   subscribe(channel, onMessage, onEnd) {
     let closed = false;
     let subscriber: Redis | undefined;
@@ -106,4 +103,10 @@ export const tcpRedisStore: StoreRedis = {
       throw error;
     }
   },
+};
+
+export const storeDriver: StoreDriver = {
+  provider: 'redis',
+  isConfigured: () => Boolean(process.env.REDIS_URL),
+  create: () => tcpRedisStore,
 };

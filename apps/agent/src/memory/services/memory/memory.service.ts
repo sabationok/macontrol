@@ -13,10 +13,12 @@ import { ModuleNotifyEvent } from '../../../common/events/module-notify.event';
 import { TelegramNoticeDedupeService } from '../../../telegram/notifications';
 import { gaugeChartPoints, statGaugeAverage, statPeriodStart, StatsService } from '../../../stats';
 import { MEMORY_REPORT_INTERVAL_MS, StatGranularity, type MemoryFastReport, type MemoryPlan, type MemoryReportPressure, type SettingValue, type UiChartPeriod } from '@macontrol/contracts';
-import { MEMORY_DATA, memoryDataSource, type MemoryDataName, MEMORY_APP_STAT_NS, MEMORY_APP_STATS_TTL_MS, MEMORY_EVENTS_KEEP_DAYS, MEMORY_EVENTS_SHOWN, MEMORY_GROUP_STAT_NS, MEMORY_MODULE, MEMORY_OTHERS_TITLE, MEMORY_QUIT_GRACE_SECONDS, MEMORY_ROW_STAT_NS, MEMORY_STALE_MS, MEMORY_TOTAL_SERIES, MEMORY_TOTAL_STAT_NS, MEMORY_TREND_WINDOW_MS, memoryGroupSeriesKey, memoryRowSeriesKey } from '../../constants/memory';
-import { MEMORY_NOTIFICATION, type MemoryNotificationType } from '../../constants/memory-notifications';
+import { MEMORY_DATA, memoryDataSource, type MemoryDataName, MEMORY_APP_REST_SERIES, MEMORY_APP_STAT_NS, MEMORY_APP_STATS_TTL_MS, MEMORY_EVENTS_KEEP_DAYS, MEMORY_EVENTS_SHOWN, MEMORY_GROUP_STAT_NS, MEMORY_MODULE, MEMORY_OTHERS_TITLE, MEMORY_QUIT_GRACE_SECONDS, MEMORY_ROW_STAT_NS, MEMORY_STALE_MS, MEMORY_TOTAL_SERIES, MEMORY_TOTAL_STAT_NS, MEMORY_TRACK_MIN_BYTES, MEMORY_TREND_WINDOW_MS, memoryGroupSeriesKey, memoryRowSeriesKey } from '../../constants/memory';
+import { MEMORY_NOTIFICATION, MEMORY_NOTIFICATIONS, type MemoryNotificationType } from '../../constants/memory-notifications';
+import { MemoryNotifications, MemorySettings, MemoryStatus } from '../../memory.decorators';
+import type { StatusFields } from '../../../modules/types/module-manifest';
 import { MEMORY_ALERT_DISABLED, MEMORY_SETTING, MEMORY_SETTINGS } from '../../constants/memory-settings';
-import { memoryAppStats, memoryGroupStats } from '../../helpers/memory-app-stats';
+import { memoryAppCpuStats, memoryAppStats, memoryCpuTotalStats, memoryGroupStats, memorySwapStats, memoryTotalStats } from '../../helpers/memory-app-stats';
 import { CreateMemoryEventDto } from '../../dto/create-memory-event.dto';
 import { appTrend, type AppPoint } from '../../helpers/app-trend';
 import { formatGb } from '../../helpers/format-gb';
@@ -38,10 +40,12 @@ const TOTAL_FIELDS = {
 const SOURCE_LABEL: Record<ModuleSource, string> = { mac: 'Mac', web: 'Web UI', telegram: 'Telegram' };
 
 /**
- * «Памʼять»: бере звіт воркера (`memory`: тиск, зайнято, своп, хто найбільше їсть), пише події в історію і
+ * «Ресурси» (памʼять і процесор): бере звіт воркера (`memory`: тиск, зайнято, своп, хто найбільше їсть), пише події в історію і
  * попереджає месенджери за налаштуваннями модуля. Сам нічого не закриває: лише кнопка «Закрити…» власника, яку
  * виконує воркер (`quitApp`).
  */
+@MemorySettings(MEMORY_SETTINGS)
+@MemoryNotifications(MEMORY_NOTIFICATIONS)
 @Injectable()
 export class MemoryService implements OnModuleInit, OnModuleDestroy {
   /** Змінились живі значення (новий замір, подія): стейт перезбирається. */
@@ -54,6 +58,8 @@ export class MemoryService implements OnModuleInit, OnModuleDestroy {
   /** Звіт застарів (воркер не працює чи ще не вміє `memory`): замір прибирається. */
   private _staleTimer: NodeJS.Timeout | null = null;
   private _sample: MemorySample | null = null;
+  /** Останній звіт процесора воркера: лише читається для рядка «Процесор» огляду, нічиєї гілки стейту не пише. */
+  private _cpu: MemoryView['cpu'] = null;
   /** Ключ програми → заміри за вікно тренду. `swap` — окремий ряд для свопу. */
   private readonly _points = new Map<string, AppPoint[]>();
   private readonly _swapPoints: AppPoint[] = [];
@@ -65,8 +71,12 @@ export class MemoryService implements OnModuleInit, OnModuleDestroy {
   private readonly _lastNotified = new Map<string, number>();
   private _events: MemoryView['events'] = [];
   /** Графіки програм: ключ → періоди й коли пораховано (`MEMORY_APP_STATS_TTL_MS`). */
+  private _totalStats: { at: number; periods: UiChartPeriod[] } | null = null;
+  private _cpuStats: { at: number; periods: UiChartPeriod[] } | null = null;
+  private _swapStats: { at: number; periods: UiChartPeriod[] } | null = null;
   private readonly _groupStats = new Map<string, { at: number; periods: UiChartPeriod[] }>();
   private readonly _appStats = new Map<string, { at: number; periods: UiChartPeriod[] }>();
+  private readonly _appCpuStats = new Map<string, { at: number; periods: UiChartPeriod[] }>();
   private readonly _rowTrends = new Map<string, { at: number; trend: MemoryRowTrend | null }>();
 
   constructor(
@@ -93,6 +103,13 @@ export class MemoryService implements OnModuleInit, OnModuleDestroy {
       if (isCompleteMemorySample(sample)) this._onReport(sample);
     }));
     this._subscription.add(this._worker.memoryFast$.subscribe((report) => this._onFastReport(report)));
+    this._subscription.add(this._worker.cpu$.subscribe(({ total, cores }) => {
+      this._cpu = { total, cores };
+      if (this._tracking && Number.isFinite(total)) {
+        this._stats.recordGaugeSample({ namespace: MEMORY_TOTAL_STAT_NS, seriesKey: MEMORY_TOTAL_SERIES, at: new Date(), values: { cpu: total } });
+      }
+      this._publishStale(MEMORY_DATA.overview);
+    }));
     this.configureTracking();
   }
 
@@ -121,10 +138,18 @@ export class MemoryService implements OnModuleInit, OnModuleDestroy {
     this._worker.configurePlugin({ id: MEMORY_MODULE, enabled: this._tracking, config });
   }
 
+  /** /status → `memory`: тиск, зайнято і своп. */
+  @MemoryStatus()
+  status(): StatusFields | null {
+    const { sample } = this.view();
+    if (!sample) return null;
+    return { pressure: sample.pressure, used: formatGb(sample.usedBytes), swap: formatGb(sample.swapUsedBytes) };
+  }
+
   view(): MemoryView {
     const trends: MemoryView['trends'] = {};
     for (const app of this._sample?.top ?? []) trends[app.key] = appTrend(this._points.get(app.key) ?? []);
-    return { sample: this._sample, trends, warnedAt: this._warnedAt, swapTrend: appTrend(this._swapPoints), events: this._events };
+    return { sample: this._sample, trends, warnedAt: this._warnedAt, swapTrend: appTrend(this._swapPoints), events: this._events, cpu: this._cpu };
   }
 
   /** Програми з останнього заміру: з них сторінка будує вузли «Найбільше їдять». */
@@ -145,6 +170,39 @@ export class MemoryService implements OnModuleInit, OnModuleDestroy {
     if (cached && now - cached.at < MEMORY_APP_STATS_TTL_MS) return cached.periods;
     const periods = memoryAppStats(this._stats, key, new Date(now));
     this._appStats.set(key, { at: now, periods });
+    return periods;
+  }
+
+  /** Графік процесора програми за періоди; той самий TTL. */
+  appCpuStats(key: string, now = Date.now()): UiChartPeriod[] {
+    const cached = this._appCpuStats.get(key);
+    if (cached && now - cached.at < MEMORY_APP_STATS_TTL_MS) return cached.periods;
+    const periods = memoryAppCpuStats(this._stats, key, new Date(now));
+    this._appCpuStats.set(key, { at: now, periods });
+    return periods;
+  }
+
+  /** Графік усієї памʼяті за періоди; той самий TTL, що й у програм. */
+  totalStats(now = Date.now()): UiChartPeriod[] {
+    if (this._totalStats && now - this._totalStats.at < MEMORY_APP_STATS_TTL_MS) return this._totalStats.periods;
+    const periods = memoryTotalStats(this._stats, new Date(now));
+    this._totalStats = { at: now, periods };
+    return periods;
+  }
+
+  /** Графік процесора всього Мака за періоди; той самий TTL. */
+  cpuStats(now = Date.now()): UiChartPeriod[] {
+    if (this._cpuStats && now - this._cpuStats.at < MEMORY_APP_STATS_TTL_MS) return this._cpuStats.periods;
+    const periods = memoryCpuTotalStats(this._stats, new Date(now));
+    this._cpuStats = { at: now, periods };
+    return periods;
+  }
+
+  /** Графік свопу за періоди; той самий TTL. */
+  swapStats(now = Date.now()): UiChartPeriod[] {
+    if (this._swapStats && now - this._swapStats.at < MEMORY_APP_STATS_TTL_MS) return this._swapStats.periods;
+    const periods = memorySwapStats(this._stats, new Date(now));
+    this._swapStats = { at: now, periods };
     return periods;
   }
 
@@ -251,8 +309,20 @@ export class MemoryService implements OnModuleInit, OnModuleDestroy {
     for (const [key, cached] of this._rowTrends) {
       if (at.getTime() - cached.at >= MEMORY_APP_STATS_TTL_MS) this._rowTrends.delete(key);
     }
+    // Ті самі кеші графіків програм і груп: протухлі записи не копляться, поки список довгий.
+    for (const cache of [this._appStats, this._appCpuStats, this._groupStats]) {
+      for (const [key, cached] of cache) if (at.getTime() - cached.at >= MEMORY_APP_STATS_TTL_MS) cache.delete(key);
+    }
+    let restBytes = 0;
+    let restCpu: number | null = null;
     for (const app of sample.top) {
-      this._stats.recordGaugeSample({ namespace: MEMORY_APP_STAT_NS, seriesKey: app.key, at, values: { bytes: app.bytes } });
+      // Дрібні програми не мають серій: їх сума — одна серія `rest`, щоб довгий список не роздував історію.
+      // Процесор пишемо полем `cpu` тієї ж серії, що й памʼять, лише коли воркер його прислав (повний скан).
+      if (app.bytes >= MEMORY_TRACK_MIN_BYTES) this._stats.recordGaugeSample({ namespace: MEMORY_APP_STAT_NS, seriesKey: app.key, at, values: { bytes: app.bytes, ...(app.cpu !== null ? { cpu: app.cpu } : {}) } });
+      else {
+        restBytes += app.bytes;
+        if (app.cpu !== null) restCpu = (restCpu ?? 0) + app.cpu;
+      }
       for (const group of app.groups) {
         if (group.title === MEMORY_OTHERS_TITLE) continue;
         this._stats.recordGaugeSample({ namespace: MEMORY_GROUP_STAT_NS, seriesKey: memoryGroupSeriesKey(app.key, group.key), at, values: { bytes: group.bytes } });
@@ -261,6 +331,7 @@ export class MemoryService implements OnModuleInit, OnModuleDestroy {
         }
       }
     }
+    if (restBytes > 0) this._stats.recordGaugeSample({ namespace: MEMORY_APP_STAT_NS, seriesKey: MEMORY_APP_REST_SERIES, at, values: { bytes: restBytes, ...(restCpu !== null ? { cpu: restCpu } : {}) } });
     this._evaluate(sample);
     this._setSample(sample);
   }
@@ -337,7 +408,7 @@ export class MemoryService implements OnModuleInit, OnModuleDestroy {
       if (app.self || app.bytes < bytes) continue;
       const sent = this._due(`app:${app.key}`, now) && this._send(MEMORY_NOTIFICATION.bigApp, `app:${app.key}`, now, {
         title: `🐘 ${app.title} їсть ${formatGb(app.bytes)}`,
-        body: `Більше за ${limit} ГБ. Закрити можна на сторінці «Памʼять».`,
+        body: `Більше за ${limit} ГБ. Закрити можна на сторінці «Ресурси».`,
         fields: { app: app.title, size: formatGb(app.bytes), processes: app.processes },
       });
       if (sent) this._record('bigApp', app, 'попередження надіслано', sample);

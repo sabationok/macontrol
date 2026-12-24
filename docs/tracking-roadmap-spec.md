@@ -18,23 +18,38 @@ large module catalog with an onboarding that lets the user pick features.
 
 - Each new metric is a module with its manifest (stats, notifications, permissions, pages); the worker reads, the
   server owns data and alerts, clients render.
-- Cadence is set by the server's tracking and attention rules, never by whether a client is looking (owner,
-  2026-12-15): programs keep running when nobody watches.
+- Cadence is set by the server: a slow base step always runs (programs keep running when nobody watches). The step
+  gets shorter while a client has the module's page open or attention mode is on; attention can be pinned to one app
+  (owner, 2026-12-17, replaces the 2026-12-15 «never by whether a client is looking»).
 - Alerts go through one neutral alert engine on the server (metric, threshold, hold time on fresh reads, cooldown,
   channels Telegram / web / Mac).
 - Every new page starts with a mockup; every owner-visible change gets a row in `docs/platform-sync.md`.
 
-## Proposed order
+## Checklist from their source (owner, 2026-12-17)
 
-1. Memory (in progress, `docs/memory-spec.md`).
-2. Worker metrics foundation: the server tells the worker which metrics at which interval; read timestamps and
-   gap-safe counters.
-3. Power, extended (watts, adapter, health, cycles, time left).
-4. GPU load and CPU per core (lib component for the core matrix first: web `src/ui`, Umbra).
-5. Thermal: SMC temperatures and fan speed, read only.
-6. Alert engine on the server, first alerts on temperature, battery, disk, sustained CPU.
-7. Disk module. 8. Live network speed. 9. Process list and kill behind owner proof and a module permission.
-10. Accessory batteries and USB. 11. Keep-awake automation conditions on keepers.
-12. Onboarding: pick modules, then their grants, on the Mac app (needs its own mockup).
-Later, only on the owner's word: fan control (as a guard lease with restore). Skipped: audio mixer, clipboard,
-cleaner, notch, Homebrew, port manager.
+The full feature list is taken from Vorssaint's source as a checklist only (`docs/references/vorssaint-features.md`):
+behaviour, not code; every implementation, layout and name is ours. Idea from the owner, not decided yet: a feature
+may first land as UI only (its section and rows, controls disabled with «Недоступно.»), and the function is built
+later step by step, as done for the keyboard backlight in «Медіа» (`docs/media-spec.md`). First comes this spec and
+the roadmap; the UI-first step waits for the owner's word per wave.
+
+## Proposed order (updated 2026-12-17 from their source, `docs/references/vorssaint-features.md`)
+
+0. Now: memory full list with paths (piece A), then helpers grouped by owner app (piece B), then the watched /
+   attention cadence (`docs/memory-spec.md`). Keyboard backlight row in «Медіа» as UI only (`docs/media-spec.md`).
+1. Wave 1, the worker we have, no new grants (each S–M): microphone mute next to sound · CPU total and per core ·
+   live battery and power (watts, health, cycles, time left) · disk free space and speed · live network speed ·
+   GPU load · SMC temperatures read only (our own sensor table per chip) · speed test on request.
+   Prerequisite: the worker metrics foundation (the server tells the worker which metrics at which step; the step
+   follows the cadence rule above).
+2. Wave 2, new modules: alert engine on the server (metric, threshold, hold time, cooldown; Telegram / web / Mac) ·
+   processes and ports with kill behind owner proof (secure actions) · accessory batteries and USB · keepers
+   automation conditions (apps running, on power, external display) · AI agent limits (Claude / Codex sessions and
+   limits from local logs, to Telegram) · quit all apps with exceptions · module catalog and onboarding (Mac app,
+   own mockup).
+3. Wave 3, new grant or more risk, only on the owner's word: screenshot on request (Screen Recording, owner proof) ·
+   external monitor brightness by DDC · fan control as a guard lease with restore · Bluetooth off on sleep · now
+   playing and calendar.
+Skipped: local desktop tweaks with no remote use (windows, Dock, spaces, mouse and keyboard tweaks, snippets,
+clipboard history, Finder extras, screen recorder, OCR, colour picker, notch, cleaner, Homebrew, audio mixer, port
+manager UI apart from wave 2).

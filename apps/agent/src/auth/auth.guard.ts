@@ -1,5 +1,6 @@
 import { CanActivate, ExecutionContext, HttpStatus, Injectable } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
+import type { Response } from 'express';
 import { BOT_CONTEXT_TYPE } from '../bot';
 import { API_ERROR_CODES, AppException } from '../common/app-exception';
 import { DEFAULT_PRINCIPALS, PRINCIPALS } from './decorators/principals.decorator';
@@ -31,11 +32,12 @@ export class AuthGuard implements CanActivate {
     if (context.getType<string>() === BOT_CONTEXT_TYPE) return true;
     // Інші типи (ws, rpc) тут ще не мають своєї перевірки: закрито, доки її не додадуть.
     if (context.getType() !== 'http') return false;
-    const req = context.switchToHttp().getRequest<AuthedRequest>();
+    const http = context.switchToHttp();
+    const req = http.getRequest<AuthedRequest>();
     const targets = [context.getHandler(), context.getClass()];
     const strategy = this._strategies.find((candidate) => candidate.matches(req));
     if (!strategy) return false;
-    const principal = strategy.authenticate(req);
+    const principal = strategy.authenticate(req, http.getResponse<Response>());
     req.auth = { strategy: strategy.id, principal };
 
     if (this._reflector.getAllAndOverride<boolean>(PUBLIC_ROUTE, targets)) return true;
@@ -43,7 +45,7 @@ export class AuthGuard implements CanActivate {
     if (principal && allowed.includes(principal.kind)) return true;
 
     if (strategy.signsIn(req) && (!principal || principal.kind === 'web-device')) {
-      const next = principal ? ({ type: 'auth', action: 'login' } as const) : ({ type: 'pair', action: 'scan' } as const);
+      const next = strategy.entryStep?.(req, principal) ?? (principal ? ({ type: 'auth', action: 'login' } as const) : ({ type: 'pair', action: 'scan' } as const));
       throw new AppException(API_ERROR_CODES.authRequired, 'Sign in required', HttpStatus.UNAUTHORIZED, next);
     }
     if (principal) throw new AppException(API_ERROR_CODES.unauthorized, 'Not allowed for this client', HttpStatus.FORBIDDEN);

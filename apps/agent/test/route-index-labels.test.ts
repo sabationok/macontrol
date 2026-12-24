@@ -1,31 +1,45 @@
 import 'reflect-metadata';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { MODULE_METADATA } from '@nestjs/common/constants';
+import { NEVER } from 'rxjs';
 import type { ModuleRef } from '@nestjs/core';
 import type { StatePatch, StatTimeline, UiPageInfo, UiScope, UiShell } from '@macontrol/contracts';
 import { diffState } from '../src/app-state/helpers/diff-state';
 import { AppStateService } from '../src/app-state/services/app-state.service';
 import { DOCK_PAGE_ID } from '../src/modules/constants/dock-page';
 import { GroupsSettingsService } from '../src/groups/groups-settings.service';
-import { GroupsMacModule } from '../src/groups/groups.mac-module';
-import { PermissionsMacModule } from '../src/mac-permissions/permissions.mac-module';
-import { AwakeMacModule } from '../src/modules/awake/awake.mac-module';
-import { SleepMacModule } from '../src/modules/sleep/sleep.mac-module';
-import { BotMacModule } from '../src/modules/bot/bot.mac-module';
+import { GroupsView } from '../src/groups/groups.view';
+import { PermissionsView } from '../src/mac-permissions/permissions.view';
+import { GuardView } from '../src/guard/guard.view';
+import { MediaView } from '../src/modules/media/media.view';
+import { MacView } from '../src/modules/mac/mac.view';
+import { ProximityView } from '../src/proximity/proximity.view';
+import { ProximityService } from '../src/proximity/services/proximity';
+import { SecurityView } from '../src/security/security.view';
+import { TailscaleView } from '../src/tailscale/tailscale.view';
+import { TailscaleService } from '../src/tailscale/services/tailscale';
+import { sortByManifestsOrder } from '../src/modules/constants/module-order';
+import { AwakeService } from '../src/modules/awake/awake.service';
+import { AwakeView } from '../src/modules/awake/awake.view';
+import { DebugView } from '../src/debug/debug.view';
+import { declaredModules } from './support/declared-fixtures';
+import { SleepView } from '../src/modules/sleep/sleep.view';
+import { RelayView } from '../src/relay/relay.view';
+import { TrafficView } from '../src/traffic/traffic.view';
+import { TrafficService } from '../src/traffic/services/traffic.service';
+import { KeepersView } from '../src/modules/keepers/keepers.view';
+import { KeepersService } from '../src/modules/keepers/keepers.service';
+import { MemoryView } from '../src/memory/memory.view';
+import { MemoryService } from '../src/memory/services/memory';
+import { BotView } from '../src/modules/bot/bot.view';
 import { LiveChartsService } from '../src/modules/live-charts.service';
-import { ModulesModule } from '../src/modules/modules.module';
 import { ModulesService } from '../src/modules/modules.service';
-import { MAC_MODULES, type MacModule } from '../src/modules/types/mac-module';
-import { ProximityMacModule } from '../src/proximity/proximity.mac-module';
-import { RelayMacModule } from '../src/relay/relay.mac-module';
-import { SecurityMacModule } from '../src/security/security.mac-module';
+import { MODULE_MANIFESTS, type ModuleManifest } from '../src/modules/types/module-manifest';
 import type { StatsService } from '../src/stats';
 import { TELEGRAM_GROUPS_MANIFEST } from '../src/telegram/groups/constants/telegram-groups-manifest';
-import { TelegramMacModule } from '../src/telegram/telegram.mac-module';
-import { TrafficMacModule } from '../src/traffic/traffic.mac-module';
+import { TelegramView } from '../src/telegram/telegram.view';
 import { DEVICE_PAGE } from '../src/web-ui/constants/device-page';
-import { WebUiMacModule } from '../src/web-ui/web-ui.mac-module';
+import { WebUiView } from '../src/web-ui/web-ui.view';
 
 type StubArguments<Args extends unknown[]> = { [K in keyof Args]?: Partial<Args[K]> };
 
@@ -59,46 +73,67 @@ function routeRegistry() {
   };
   let registry: ModulesService;
   const moduleRef = {
-    get: ((token: unknown) => token === MAC_MODULES ? registry.list() : registry) as ModuleRef['get'],
+    get: ((token: unknown) => token === MODULE_MANIFESTS ? registry.list() : registry) as ModuleRef['get'],
   };
 
+  const proximity = Object.assign(stub(ProximityService), { deviceOptions: emptyList });
+  const tailscale = stub(TailscaleService, config);
+
   // Run the real page builders with empty stores. No application lifecycle hooks or external services.
-  const fixtures = new Map<Function, MacModule>([
-    [AwakeMacModule, stub(AwakeMacModule, { chartPoints: emptyList })],
-    [SleepMacModule, stub(SleepMacModule, { findMany: emptyList })],
-    [BotMacModule, stub(BotMacModule, config, router, undefined, botCharts, { list: emptyList, proxies: emptyList })],
-    [GroupsMacModule, stub(
-      GroupsMacModule,
+  const groupsSettings = stub(GroupsSettingsService, undefined, moduleRef);
+  const views = [
+    stub(BotView, config, router, undefined, botCharts, { list: emptyList, proxies: emptyList }),
+    stub(
+      GroupsView,
       { boundGroup: () => null, manifests: () => [TELEGRAM_GROUPS_MANIFEST], supports: () => true },
       undefined,
-      stub(GroupsSettingsService, undefined, moduleRef),
+      groupsSettings,
       stats,
       { sources: emptyList },
-    )],
-    [PermissionsMacModule, stub(PermissionsMacModule, config, undefined, moduleRef)],
-    [ProximityMacModule, stub(ProximityMacModule, { deviceOptions: emptyList })],
-    [RelayMacModule, stub(RelayMacModule, config, undefined, botCharts, { findActive: () => null }, { eventPoints: emptyList })],
-    [SecurityMacModule, stub(SecurityMacModule, { resolve: () => ({ value: 'allow', from: 'root' }), ownCount: () => 0, own: () => null }, connections)],
-    [TelegramMacModule, stub(TelegramMacModule, router, botCharts, undefined, { settings: emptyList, sources: emptyList }, stats, { list: emptyList }, { configuredOwnerId: null })],
-    [TrafficMacModule, stub(TrafficMacModule, { points: emptyList }, { list: emptyList }, { list: emptyList }, { get: () => undefined })],
-    [WebUiMacModule, stub(
-      WebUiMacModule,
+    ),
+    stub(TelegramView, { get: () => ({ list: emptyList }) }, botCharts, undefined, { settings: emptyList, sources: emptyList }, stats, { list: emptyList }, { configuredOwnerId: null }),
+    stub(
+      WebUiView,
       config,
       { isSet: false },
       { active: emptyList },
       { devices: emptyList, pendingRequests: emptyList },
-      { keys: [], timesOf: () => ({ setAt: null, changedAt: null }), get: () => null },
+      { keys: [], timesOf: () => ({ setAt: null, changedAt: null }), get: () => null, changed$: NEVER },
       undefined,
       webStore,
-      { list: emptyList },
-      undefined,
-      undefined,
+      { list: emptyList, changed$: NEVER },
+      { changed$: NEVER },
+      { changed$: NEVER },
       connections,
-    )],
-  ]);
-  const providers = Reflect.getMetadata(MODULE_METADATA.PROVIDERS, ModulesModule);
-  const registered: (new () => MacModule)[] = providers.find((provider: { provide?: symbol }) => provider.provide === MAC_MODULES).inject;
-  const modules = registered.map((Provider) => fixtures.get(Provider) ?? new Provider());
+      undefined,
+      { passwordMinLength: () => 4, changed$: NEVER },
+    ),
+    stub(DebugView, { changed$: NEVER }, undefined, undefined, undefined),
+  ];
+  const declared = declaredModules(
+    ...views,
+    groupsSettings,
+    stub(AwakeView, { chartPoints: emptyList }, undefined),
+    stub(AwakeService, { changed$: NEVER, findMany: emptyList }, { changed$: NEVER, findMany: emptyList }, undefined),
+    new GuardView(),
+    new MediaView(),
+    new MacView(),
+    stub(SecurityView, { resolve: () => ({ value: 'allow', from: 'root' }), ownCount: () => 0, own: () => null }, { level: () => ({ value: 'low' }), defaultLevel: () => ({ label: 'Низький' }) }, connections),
+    stub(ProximityView, proximity),
+    proximity,
+    stub(TailscaleView, tailscale),
+    tailscale,
+    stub(PermissionsView, config, undefined, moduleRef),
+    stub(SleepView, { findMany: emptyList }),
+    stub(RelayView, config, undefined, botCharts, { findActive: () => null }, { eventPoints: emptyList }),
+    stub(TrafficView, { points: emptyList, changed$: NEVER }, { list: emptyList, changed$: NEVER }, { list: emptyList, currentChanged$: NEVER }, { get: () => undefined }),
+    stub(TrafficService),
+    stub(KeepersView, { changed$: NEVER }),
+    stub(KeepersService),
+    stub(MemoryView, { changed$: { asObservable: () => NEVER } }),
+    stub(MemoryService),
+  );
+  const modules = sortByManifestsOrder(declared);
   registry = stub(ModulesService, modules, config, undefined, undefined, { get: () => undefined }, undefined, undefined, new LiveChartsService(), undefined, {
     ensure: () => {},
     sort: (items) => items,
@@ -226,4 +261,22 @@ test('server banners follow page visibility in full state and patches', async ()
     assert.deepEqual(state.patchFor(patch, scope).ops, [{ path: 'server.banners', value: banners }]);
   }
   assert.deepEqual(diffState(source, source.slice(1), 'server.banners'), [{ path: 'server.banners', value: source.slice(1) }]);
+});
+
+test('Awake and Sleeper session pages carry the «Додати» row and a time plan field', async () => {
+  const { pages } = await routeRegistry().buildAll('web');
+  for (const module of ['awake', 'sleep']) {
+    const page = pages.find(({ id }) => id === (module === 'sleep' ? 'sleep.timer' : module));
+    assert.ok(page, `${module}: page`);
+    const row = (id: string) => page.nodes[`${page.id}.${id}`];
+    assert.equal(Object.hasOwn(page.nodes, `${page.id}.add.chips`), false, `${module}: no sibling chips node`);
+    assert.equal(row('until'), undefined);
+    const add = row('add').node;
+    assert.equal(add.type === 'row' && add.control?.type, 'choice', `${module}: «Додати» is a choice control`);
+    const planTime = page.nodes[`${page.id}.plan.draft.until`];
+    assert.equal(planTime?.parentId, `${page.id}.plan.until`, `${module}: plan time field sits in the «Час» tab`);
+    const input = planTime.node;
+    assert.ok(input.type === 'input');
+    assert.deepEqual([input.kind, input.module, input.key, input.confirmLabel], ['time', module, 'draft.until', 'Зберегти']);
+  }
 });

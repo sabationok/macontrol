@@ -80,6 +80,7 @@ swiftc -swift-version 5 -O \
   System/LockService.swift \
   System/ShortcutService.swift \
   System/SoundService.swift \
+  System/MediaService.swift \
   PluginKit/GuardLeaseModels.swift \
   Plugins/Guard/*.swift \
   -o "$APP/Contents/MacOS/plugins/mc-guard"

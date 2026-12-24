@@ -1,6 +1,9 @@
 import { DEBUG_CORRELATION_HEADER, type LiveMessage, type UiEvent, type UiPageLayout, type UiShell } from '@macontrol/contracts';
+import { tabClientId } from './client-id';
+import { dataPath, type DataQuery } from '@/sdui/node-data';
+import type { DataTransport } from '@/sdui/data-sources';
 import { newCorrelationId } from './debug-reporter';
-import { callAgent, callAgentTagged, streamAgent, type AgentError, type Tagged } from './pairing/agent-api';
+import { callAgent, callAgentNoContent, callAgentTagged, streamAgent, type AgentError, type Tagged } from './pairing/agent-api';
 
 /**
  * Звідки Web UI бере індекс роутів і сторінки і куди шле події. `tag` — ETag попередньої відповіді: `null` у
@@ -14,6 +17,8 @@ export interface UiSource {
    * Живий канал стейту й тостів: повідомлення в `onMessage`, поки не обірветься або не скасують `signal`.
    * `onMessage` повертає `false` на пропуск `rev` — тоді канал закривається, і наступне підключення дає повний стейт.
    */
+  /** Дані вузлів за запитом. Немає — джерело не вміє (хостований веб): вузли з `data` показують заглушку. */
+  data?: DataTransport;
   live?(onMessage: (message: LiveMessage, from?: number) => boolean, signal: AbortSignal): Promise<void>;
 }
 
@@ -52,8 +57,7 @@ export async function readLines(res: Response, onLine: (line: string) => boolean
 
 /**
  * Web UI на Mac: `GET /api/ui/shell`, `GET /api/ui/pages/:pageId` і `POST /api/ui/events`. Як іде запит (кукі
- * Tailscale чи шифрований канал), вирішує `callAgent`. `base` — проксі перед сервером (Web UI прев'ю:
- * `/api/server`, ключ додає сервер Next), порожній — сам сервер.
+ * Tailscale чи шифрований канал), вирішує `callAgent`. `base` — адреса перед сервером, порожній — сам сервер.
  */
 export function localSource(base = ''): UiSource {
   return {
@@ -70,9 +74,21 @@ export function localSource(base = ''): UiSource {
       const correlationId = event.correlationId ?? newCorrelationId();
       await callAgent<unknown>('/api/ui/events', { method: 'POST', body: JSON.stringify({ ...event, correlationId }), headers: { [DEBUG_CORRELATION_HEADER]: correlationId } }, base);
     },
-    /** `GET /api/ui/live`: першим рядком `state.full`, далі патчі й тости. */
+    data: {
+      async fetch(source, query: DataQuery, tag) {
+        const reply = await callAgentTagged<{ value: unknown }>(dataPath(source, query), tag, base);
+        return reply ? { tag: reply.tag, value: reply.data.value } : null;
+      },
+      async watch(sources) {
+        await callAgentNoContent('/api/ui/live/watch', { client: tabClientId(), sources }, base);
+      },
+      async unwatch(sources) {
+        await callAgentNoContent('/api/ui/live/unwatch', { client: tabClientId(), sources }, base);
+      },
+    },
+    /** `GET /api/ui/live?client=<id>`: першим рядком `state.full`, далі патчі й тости. */
     async live(onMessage, signal) {
-      const res = await streamAgent('/api/ui/live', signal, base);
+      const res = await streamAgent(`/api/ui/live?client=${tabClientId()}`, signal, base);
       await readLines(res, (line) => onMessage(JSON.parse(line) as LiveMessage));
     },
   };

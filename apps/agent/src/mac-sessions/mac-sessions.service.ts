@@ -41,6 +41,7 @@ import { AWAKE_CHANGES } from '../modules/awake/constants/awake-guard-changes';
 import { SLEEP_CHANGES } from '../modules/sleep/constants/sleep-guard-changes';
 import { durationSeconds } from './helpers/duration-seconds';
 import { guardReasonText } from './helpers/guard-reason-text';
+import { ExtendSessionDto } from './dto/extend-session.dto';
 import type { AwakeSession, SessionCommon, SessionOverrides, SleepRestoreResult, SleeperSession, StateNoticeEntry } from './types/mac-session.types';
 
 /** Сесія скрипта `awake` з термінала: її сон сервер не чіпає. */
@@ -54,7 +55,7 @@ const SCRIPT_PID_FILE = join(homedir(), '.config/awake/session.pid');
  * Назовні сесії йдуть тими самими потоками моста, що й від аппки: стан, `sessions$`, `sleepTimers$`, `logs$`.
  * Пауза знімає сесію зі знімка охорони (сон повертається, Mac поводиться як без MaControl), але зберігає залишок часу
  * і перевизначення; «Продовжити» повертає її з рештою часу. Перевизначення налаштувань для сесії (акордеон
- * «Розширені налаштування») сервер приймає без сесії (чернетка наступної) і на паузі, але не поки сесія йде.
+ * «Більше») сервер приймає без сесії (чернетка наступної) і на паузі, але не поки сесія йде.
  */
 @Injectable()
 export class MacSessionsService implements OnModuleInit, OnModuleDestroy, ModuleSessionsPort {
@@ -305,6 +306,50 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy, Module
     this._publish();
   }
 
+  // MARK: зміна часу сесії
+
+  /** Хибні хвилини — `INVALID_VALUE` одразу, до черги: черга ковтає помилки команд. */
+  async extend(module: string, minutes: number, source: ModuleSource) {
+    const dto = ExtendSessionDto.parse({ minutes });
+    return this._serial(() => this._extend(module, dto.minutes, source));
+  }
+
+  private _extend(module: string, minutes: number, source: ModuleSource) {
+    const session = this._sessionForTimeChange(module);
+    if (!session) return;
+
+    const seconds = minutes * 60;
+    const end = isPaused(session)
+      ? (session.remainingSeconds ?? 0) + seconds
+      : new Date(Date.parse(sessionEnd(session)) + seconds * 1000).toISOString();
+    const fields = this._saveSessionTime(module, session, end);
+    this._log(`⏱ ${moduleTitle(module)}: додано ${minutes} хв (${fieldsText({ event: `${eventPrefix(module)}extend`, ...fields, minutes, source })})`);
+    this._publish();
+  }
+
+  private _sessionForTimeChange(module: string): AwakeSession | SleeperSession | null {
+    const session = this._sessionOf(module);
+    if (!session) {
+      this._log(`⏱ ${moduleTitle(module)}: немає сесії для зміни часу`);
+      return null;
+    }
+    if (module === AWAKE_MODULE && !this._permissions.allowed('awake', 'sleepControl')) {
+      this._log('Керування сном вимкнено для модуля Awake або не видано дозвіл');
+      return null;
+    }
+    return session;
+  }
+
+  /** Залишок у секундах на паузі або ISO кінця для сесії, що йде. */
+  private _saveSessionTime(module: string, session: AwakeSession | SleeperSession, end: number | string): Record<string, string | number> {
+    session.guardRev = this._nextGuardRev();
+    if (typeof end === 'number') session.remainingSeconds = end;
+    else if ('until' in session) session.until = end;
+    else session.sleepAt = end;
+    this._saveSession(module);
+    return typeof end === 'number' ? { remaining: end } : { until: formatHhmm(end) ?? '—' };
+  }
+
   // MARK: перевизначення для сесії (ModuleSessionsPort)
 
   session(module: string): ModuleSessionView | null {
@@ -487,6 +532,8 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy, Module
         return;
       case 'lidLock':
         return this._log(notice.ok ? 'Кришку закрито: екран заблоковано' : 'Кришку закрито: екран погашено, блокування недоступне');
+      case 'lidPause':
+        return this._log(notice.ok ? 'Кришку закрито: відтворення на паузі' : `Кришку закрито: паузу не поставлено: ${notice.error ?? 'невідома помилка'}`);
       case 'shortcut':
         return this._log(`Скорочення «${notice.name ?? '?'}» не запущено: ${notice.error ?? 'невідома помилка'}`);
       case 'power':
@@ -535,6 +582,7 @@ export class MacSessionsService implements OnModuleInit, OnModuleDestroy, Module
         },
         awakeBatteryDim: this._effective(AWAKE_MODULE, 'battery.dim', 'battery') !== false,
         awakeLockOnLidClose: this._effective(AWAKE_MODULE, 'lock.lidClose', power) !== false,
+        awakePauseOnLidClose: this._effective(AWAKE_MODULE, 'pause.lidClose', power) !== false,
         sleeperBattery: this._number(this._effective(SLEEP_MODULE, 'sleepOnBattery', 'battery')),
         sleeperHeat: String(this._effective(SLEEP_MODULE, 'sleepOnHeat', power)),
         sleeperFade: this._effective(SLEEP_MODULE, 'fadeSound', power) !== false,

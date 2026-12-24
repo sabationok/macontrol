@@ -1,6 +1,6 @@
-import { defineProps, type UiSwitch, type UiNode, type UiPage } from '@macontrol/contracts';
+import type { UiNode, UiPage } from '@macontrol/contracts';
 import { drillListNode } from '../../modules/helpers/drill-list-node';
-import type { ModulePagesContext } from '../../modules/types/mac-module';
+import type { ModulePagesContext } from '../../modules/types/module-manifest';
 import type { MessagingPlace } from '../../modules/types/module-messaging';
 import { TELEGRAM_NOTIFICATIONS_PAGE, TELEGRAM_TOPIC_NOTIFICATIONS_PAGE } from '../constants/telegram-pages';
 import type { TelegramNotificationSource } from '../notifications';
@@ -25,11 +25,7 @@ export function buildTelegramNotificationsPage(ctx: ModulePagesContext, sources:
     for (const key of ordered([...keys.keys()])) {
       const tab = source.tabOf?.[key] ?? source.id;
       const settingKey = keys.get(key)!;
-      const node = ctx.settingNode(settingKey, 'telegram');
-      const bind = settingKey !== key
-        ? defineProps<UiSwitch>({ hint: `telegram.view.notificationHints.${settingKey.replaceAll('.', '_')}` })
-        : undefined;
-      (rows.get(tab) ?? rows.get(source.id))!.push(bind ? { ...node, bind } : node);
+      (rows.get(tab) ?? rows.get(source.id))!.push(ctx.settingNode(settingKey, 'telegram'));
     }
   }
   const items = sources
@@ -44,16 +40,7 @@ export function buildTelegramNotificationsPage(ctx: ModulePagesContext, sources:
     children: [{
       id: 'events',
       type: 'section',
-      children: [
-        drillListNode('events.sources', items, { scope: 'web' }),
-        {
-          id: 'events.tabs',
-          type: 'tabs',
-          scope: 'mac',
-          sticky: true,
-          tabs: items.map(({ title, ...item }) => ({ ...item, label: title })),
-        },
-      ],
+      children: [drillListNode('events.sources', items)],
     }],
   };
 }

@@ -14,12 +14,18 @@ export interface Tagged<T> {
 
 /**
  * Запит до API агента: успіх — data, помилка — виняток з кодом і HTTP-статусом.
- * base — проксі перед сервером (Web UI прев'ю: `/api/server`); порожній — сам агент на тому ж сайті: Tailscale —
+ * base — адреса перед сервером; порожній — сам агент на тому ж сайті: Tailscale —
  * HttpOnly-кукі `mc_*`, будь-яка інша адреса (LAN, цей Mac) — `protectedFetch`: режим кожного маршруту (відкрито, підпис, шифр) дає
  * конфіг сервера.
  */
 export async function callAgent<T>(path: string, init: RequestInit = {}, base = ''): Promise<T> {
   return parse<T>(await request(path, init, base));
+}
+
+/** POST без тіла відповіді (`204`): не 2xx — виняток зі статусом. */
+export async function callAgentNoContent(path: string, body: unknown, base = ''): Promise<void> {
+  const res = await request(path, { method: 'POST', body: JSON.stringify(body) }, base);
+  if (!res.ok) throw Object.assign(new Error(res.statusText || 'Сервер недоступний'), { status: res.status }) as AgentError;
 }
 
 /**

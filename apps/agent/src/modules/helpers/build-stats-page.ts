@@ -1,7 +1,7 @@
 import { defineProps } from '@macontrol/contracts';
 import type { StatePath, UiChart, UiChartPoint, UiIcon, UiNode, UiPage, UiRow, UiTone } from '@macontrol/contracts';
 import { STATS_PAGE_PERIODS, STATS_PERIOD_DEFAULT, statsPeriodWindow, type StatsPagePeriod, type StatsPeriodWindow } from '../../stats';
-import type { ModuleContext } from '../types/mac-module';
+import type { ModuleContext } from '../types/module-manifest';
 import { formatDuration } from './format-duration';
 
 /** Графік сторінки статистики: опис вузла і точки для вікна періоду вкладки. */
@@ -63,6 +63,7 @@ export function buildStatsPage(ctx: ModuleContext, spec: StatsPageSpec): UiPage 
         id: 'period',
         type: 'tabs',
         sticky: true,
+        label: 'Період',
         // Вкладка періоду — стан вигляду клієнта (owner, 2026-12-10): вузол несе лише початкове значення.
         value: STATS_PERIOD_DEFAULT,
         tabs: STATS_PAGE_PERIODS.map(({ value, label }) => ({ id: value, label, children: periodNodes(ctx, spec, value) })),

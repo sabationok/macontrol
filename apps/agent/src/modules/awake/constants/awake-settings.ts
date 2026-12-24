@@ -1,6 +1,6 @@
 import type { SettingDefinition, UiOption } from '@macontrol/contracts';
-import { UNTIL_OPTIONS } from '../../constants/until-options';
 import { AWAKE_PAGE, AWAKE_SETTINGS_PAGE, AWAKE_TRACKING_PAGE } from './awake-pages';
+import { CUSTOM_DURATION } from '../../helpers/custom-duration';
 
 /** Тривалість сесії, хвилини. */
 export const DURATION_OPTIONS: UiOption[] = [
@@ -21,6 +21,7 @@ export const AWAKE_SETTINGS: SettingDefinition[] = [
     page: AWAKE_SETTINGS_PAGE,
     power: 'both',
     options: DURATION_OPTIONS,
+    custom: CUSTOM_DURATION,
   },
   {
     type: 'select',
@@ -34,12 +35,11 @@ export const AWAKE_SETTINGS: SettingDefinition[] = [
     ],
   },
   {
-    type: 'select',
+    type: 'time',
     key: 'draft.until',
     label: 'Не спати до',
     default: '08:00',
     page: AWAKE_PAGE,
-    options: UNTIL_OPTIONS,
   },
   {
     type: 'switch',
@@ -53,7 +53,6 @@ export const AWAKE_SETTINGS: SettingDefinition[] = [
     type: 'switch',
     key: 'draft.start.lock',
     label: 'Заблокувати',
-    hint: 'Лише для цієї сесії: після неї вимикається',
     icon: { symbol: 'lock.fill', tone: 'accent' },
     page: AWAKE_PAGE,
     default: false,
@@ -99,6 +98,16 @@ export const AWAKE_SETTINGS: SettingDefinition[] = [
     default: true,
   },
   {
+    type: 'switch',
+    key: 'pause.lidClose',
+    label: 'Пауза при закритті кришки',
+    hint: 'Музика і відео стають на паузу, коли кришку закрито під час сесії',
+    icon: { symbol: 'pause.circle.fill', tone: 'accent' },
+    page: AWAKE_SETTINGS_PAGE,
+    power: 'both',
+    default: true,
+  },
+  {
     type: 'select',
     key: 'stop.battery',
     label: 'Повернути сон при заряді',
@@ -111,7 +120,9 @@ export const AWAKE_SETTINGS: SettingDefinition[] = [
       { value: '10', label: '10%' },
       { value: '15', label: '15%' },
       { value: '20', label: '20%' },
+      { value: '25', label: '25%' },
     ],
+    custom: { label: 'Свій…', title: 'Свій відсоток', field: 'Заряд', variant: { kind: 'number', min: 1, max: 99, unit: '%' } },
   },
   // Був сталим рядком «Критичний» (AWAKE_THERMAL_STOP); тепер налаштування з тим самим значенням за замовчуванням.
   {

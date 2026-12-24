@@ -1,6 +1,6 @@
 import { defineProps, showUnless, showWhen } from '@macontrol/contracts';
-import type { SessionCardState, SessionPlan, SessionStartState, StatePath, UiButton, UiButtons, UiNotice, UiTimer, UiTimerSource, UiTone } from '@macontrol/contracts';
-import type { ModuleContext } from '../types/mac-module';
+import type { SessionCardState, SessionPlan, SessionStartState, StatePath, UiButton, UiButtons, UiNode, UiNotice, UiRow, UiTimer, UiTimerSource, UiTone } from '@macontrol/contracts';
+import type { ModuleContext } from '../types/module-manifest';
 
 /**
  * Гілка сесії в AppState і шляхи її кінця й початку. Таймер і кнопки перемикаються за нею через `show` / `bind`,
@@ -16,11 +16,14 @@ export interface SessionStatePaths {
 export function sessionPhasePaths(session: SessionStatePaths['session']) {
   return session === 'awake.session'
     ? {
+        /** Сесія є: йде або на паузі. */
+        active: showWhen('awake.session.phase', 'running', 'paused'),
         running: showWhen('awake.session.phase', 'running'),
         paused: showWhen('awake.session.phase', 'paused'),
         remaining: 'awake.session.remainingSeconds' as const,
       }
     : {
+        active: showWhen('sleep.session.phase', 'running', 'paused'),
         running: showWhen('sleep.session.phase', 'running'),
         paused: showWhen('sleep.session.phase', 'paused'),
         remaining: 'sleep.session.remainingSeconds' as const,
@@ -136,6 +139,25 @@ export function sessionTimerNodes(card: SessionCard): UiTimer[] {
   return [{ id, type: 'timer', value: '—', sources }];
 }
 
+/** «Додати» продовжує активну або призупинену сесію на 15, 20 чи 30 хвилин. */
+export function sessionTimeRows(card: SessionCard): UiNode[] {
+  const { module, paths } = card;
+  const show = sessionPhasePaths(paths.session).active;
+  const option = (id: string, label: string, minutes: number) => ({ id, label, action: { module, name: 'extend', params: { minutes } } });
+  const add: UiRow = {
+    id: 'add',
+    type: 'row',
+    label: 'Додати',
+    icon: { symbol: 'plus.circle', tone: card.tone },
+    show,
+    control: {
+      type: 'choice',
+      options: [option('m15', '+15 хв', 15), option('m20', '+20 хв', 20), option('m30', '+30 хв', 30)],
+    },
+  };
+  return [add];
+}
+
 /** «Старт» без сесії і сірий «Старт», поки Mac офлайн або бракує дозволу (недоступне видно сірим, не ховається). */
 export function sessionStartButtons(module: string, id: string): UiButtons[] {
   // Вибори рядків сесії (тривалість, розширені) до старту живуть у клієнті й ідуть разом зі «Старт» (`draft`).
@@ -178,4 +200,3 @@ export function sessionRunButtons(spec: SessionRunButtons): UiButtons[] {
     { id: `${spec.id}.paused`, type: 'buttons', buttons: [stop, resume], show: phase.paused },
   ];
 }
-

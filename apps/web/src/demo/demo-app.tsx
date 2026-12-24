@@ -1,9 +1,9 @@
 'use client';
 import { UI_PULSE_TIMEOUT_MS, type StateFull, type UiPageLayout, type UiStoreEvent } from '@macontrol/contracts';
 import { Activity } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { Tagged } from '@/live/pairing/agent-api';
-import { holdUntilAbort, localSource, type UiSource } from '@/live/sources';
+import { holdUntilAbort, type UiSource } from '@/live/sources';
 import { useUiLayout } from '@/live/use-ui-layout';
 import { interceptorNotice, withPreview } from '@/mocks/preview-interceptor';
 import { isPreviewStage } from '@/mocks/preview-stage';
@@ -105,73 +105,47 @@ function vercelSource(onMeta: (meta: ShellResponse) => void, unavailable: (value
   };
 }
 
-/**
- * Stage preview (owner, 2026-12-05/06): свого сервера немає. Індекс, сторінки й стейт — застиглий знімок dev з
- * `/api/ui/*` (сервер Vercel копіює його зі сховища з TTL), мок-модулі інтерцептора зверху, статистика моків — мок-API
- * (`/api/mock/stats/<name>`). Знімка немає чи запит упав — те саме, що без сервера: порожній індекс і лише моки.
- */
-function snapshotSource(): UiSource {
-  return {
-    async shell() {
-      try {
-        const res = await fetch('/api/ui/shell', { cache: 'no-store' });
-        const meta = res.ok ? ((await res.json()) as ShellResponse) : null;
-        return { tag: 'snapshot', data: meta?.shell ?? null };
-      } catch {
-        return { tag: 'none', data: null };
-      }
-    },
-    async page(pageId, tag): Promise<Tagged<UiPageLayout> | null | undefined> {
-      try {
-        const res = await fetch(`/api/ui/pages/${encodeURIComponent(pageId)}`, { headers: tag ? { 'If-None-Match': tag } : {} });
-        if (res.status === 304) return null;
-        if (!res.ok) return undefined;
-        return { tag: res.headers.get('ETag'), data: (await res.json()) as UiPageLayout };
-      } catch {
-        return undefined;
-      }
-    },
-    /** Знімок стейту один раз: він застиглий, опитувати нічого. */
-    async live(onMessage, signal) {
-      const res = await fetch('/api/ui/state', { signal }).catch(() => null);
-      if (res?.ok) onMessage({ type: 'state.full', ...((await res.json()) as StateFull) });
-      await holdUntilAbort(signal);
-    },
-  };
-}
-
 async function fetchMockStat(name: string): Promise<unknown> {
   const res = await fetch(`/api/mock/stats/${encodeURIComponent(name)}`, { cache: 'no-store' });
   return res.ok ? ((await res.json()) as unknown) : undefined;
 }
 
 export function DemoApp() {
-  return isPreviewStage() ? <StageApp /> : <LiveApp />;
+  return isPreviewStage() ? <StageView /> : <LiveApp />;
 }
 
-/** Проксі сервера Next до сервера прев'ю (`app/api/server`): ключ додає Next, браузер його не бачить. */
-const PREVIEW_SERVER_BASE = '/api/server';
-
-/** Чи є сервер прев'ю: проксі відповів індексом. Немає (404) чи недоступний (502) — прев'ю на знімку dev. */
-async function hasPreviewServer(): Promise<boolean> {
-  const res = await fetch(`${PREVIEW_SERVER_BASE}/api/ui/shell`, { cache: 'no-store' }).catch(() => null);
-  return !!res?.ok;
-}
-
-/** Stage preview: зі своїм сервером (мок-воркер, `pnpm server:preview`), якщо він є, інакше на знімку dev. */
-function StageApp() {
-  const [server, setServer] = useState<boolean | null>(null);
-  useEffect(() => {
-    void hasPreviewServer().then(setServer);
+/**
+ * Stage preview (owner, 2026-12-16, spec 4б.13): джерело те саме, що в dev (`vercelSource`: індекс, сторінки й стейт зі
+ * сховища прев'ю-вебу, куди пише прев'ю-сервер), мок-модулі інтерцептора зверху. Сховища чи опублікованого індексу
+ * немає, або запит упав — порожній індекс і лише моки, не екран помилки. Дії без мок-маршруту — `INTERCEPTOR_UNSUPPORTED`:
+ * у dev-вебі шляху дій теж немає (він лише читає), тож прев'ю його не вигадує.
+ */
+function StageView() {
+  const [meta, setMeta] = useState<ShellResponse | null>(null);
+  const [unavailable, setUnavailable] = useState(false);
+  const source = useMemo<UiSource>(() => {
+    const store = vercelSource(setMeta, setUnavailable);
+    return {
+      ...store,
+      async shell(tag) {
+        try {
+          return await store.shell(tag);
+        } catch {
+          return { tag: 'none', data: null };
+        }
+      },
+      async page(pageId, tag) {
+        try {
+          return await store.page(pageId, tag);
+        } catch {
+          return undefined;
+        }
+      },
+    };
   }, []);
-  if (server === null) return <div className="s-loading">MaControl…</div>;
-  return <StageView server={server} />;
-}
-
-function StageView({ server }: { server: boolean }) {
-  const source = useMemo(() => withPreview(server ? localSource(PREVIEW_SERVER_BASE) : snapshotSource(), fetchMockStat), [server]);
-  const state = useLiveState(source);
-  const { shell, pages, error, loaded, send, reload } = useUiLayout(source, state);
+  const withMocks = useMemo(() => withPreview(source, fetchMockStat), [source]);
+  const state = useLiveState(withMocks);
+  const { shell, pages, error, loaded, send, reload } = useUiLayout(withMocks, state);
   if (loaded && !shell && error) {
     return (
       <div className="s-loading">
@@ -184,7 +158,7 @@ function StageView({ server }: { server: boolean }) {
   return (
     <AppStateProvider value={state}>
       <ServerRuntimeProvider mode="live" send={send} notifyError={interceptorNotice}>
-        <Shell shell={shell} pages={pages} sideNote={<StageNote />} />
+        <Shell shell={shell} pages={pages} sideNote={<StageNote published={Boolean(meta?.shell)} unavailable={unavailable} />} />
       </ServerRuntimeProvider>
     </AppStateProvider>
   );
@@ -252,14 +226,16 @@ function ServerNote({ offline }: { offline: boolean }) {
   );
 }
 
-function StageNote() {
+function StageNote({ published, unavailable }: { published: boolean; unavailable: boolean }) {
+  const state = !published ? 'Сервера немає' : unavailable ? 'Не відповідає' : 'Онлайн';
+  const tone = !published ? 'warn' : unavailable ? 'danger' : 'ok';
   return (
-    <div className="s-server" data-tone="off">
+    <div className="s-server" data-tone={tone}>
       <Activity />
       <span>
-        Сервера немає
+        {state}
         <br />
-        <small>Stage preview · тестові дані</small>
+        <small>Прев'ю</small>
       </span>
     </div>
   );

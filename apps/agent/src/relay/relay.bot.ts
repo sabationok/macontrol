@@ -2,7 +2,7 @@ import { Bot, BotAction, BotCtx, BotScreen, BotSource, type BotMenu } from '../b
 import { escapeHtml } from '../common/escape-html';
 import { MACONTROL_BOT } from '../modules/constants/macontrol-bot';
 import { ModulesService } from '../modules/modules.service';
-import type { ModuleContext } from '../modules/types/mac-module';
+import type { ModuleContext } from '../modules/types/module-manifest';
 import type { ModuleSource } from '../modules/types/module-source';
 import { RELAY_STATUS_VIEW } from './helpers/relay-status-label';
 import { RelayStateService } from './state/relay-state.service';

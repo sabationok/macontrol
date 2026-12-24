@@ -1,5 +1,5 @@
 import type { MacState } from '@macontrol/contracts';
-import type { StatusFields } from '../../types/mac-module';
+import type { StatusFields } from '../../types/module-manifest';
 
 /** /status → `media`. */
 export function mediaStatus(mac: MacState | null): StatusFields | null {

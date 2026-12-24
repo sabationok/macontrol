@@ -6,8 +6,11 @@ import { WebStoreService } from '../src/web-store/services/web-store.service';
 
 type Command = [string, ...(string | number)[]];
 
-function setup(initialRev: string | null) {
-  let storedShellRev = initialRev;
+const current = { shell: 'shell-1', pages: [{ id: 'a', rev: 'a-1' }, { id: 'b', rev: 'b-1' }] };
+
+function setup(initial: unknown = current) {
+  const values = new Map<string, string>();
+  if (initial !== null) values.set('ui:revs', JSON.stringify(initial));
   const commands: Command[] = [];
   const batches: Command[][] = [];
   const changed$ = new Subject<void>();
@@ -17,11 +20,12 @@ function setup(initialRev: string | null) {
     exec: async (batch: Command[]) => {
       batches.push(batch);
       commands.push(...batch);
-      for (const command of batch) if (command[0] === 'SET' && command[1] === 'ui:shell') storedShellRev = JSON.parse(String(command[2])).rev;
       return {
-        results: batch.map((command) => ({
-          result: command[0] === 'GET' && storedShellRev ? JSON.stringify({ rev: storedShellRev }) : null,
-        })),
+        results: batch.map(([name, key, value]) => {
+          if (name === 'SET') values.set(String(key), String(value));
+          if (name === 'DEL') values.delete(String(key));
+          return { result: name === 'GET' ? values.get(String(key)) ?? null : null };
+        }),
       };
     },
   };
@@ -50,8 +54,8 @@ function setup(initialRev: string | null) {
 
 const writes = (commands: Command[]) => commands.filter(([name]) => name !== 'GET');
 
-test('same stored index rev: only state is written, also after a reconnect', async () => {
-  const { service, commands, changed$, store } = setup('shell-1');
+test('same stored shell and page revs: only state is written, also after a reconnect', async () => {
+  const { service, commands, changed$, store } = setup();
   service.onModuleInit();
   await service.sync();
   assert.deepEqual(writes(commands).map((cmd) => cmd[1]), ['ui:state']);
@@ -66,10 +70,34 @@ test('same stored index rev: only state is written, also after a reconnect', asy
   service.onModuleDestroy();
 });
 
-test('different stored index rev: pages then index are written once, unchanged revs are not rewritten', async () => {
-  const { service, commands, layoutChanged$ } = setup('old');
+test('same shell with one stale page updates only that page before notifying clients', async () => {
+  const { service, commands } = setup({ ...current, pages: [{ id: 'a', rev: 'old' }, { id: 'b', rev: 'b-1' }] });
   await service.sync();
-  assert.deepEqual(writes(commands).map(([name, key]) => `${name} ${key}`), ['SET ui:page:a', 'SET ui:page:b', 'SET ui:shell', 'PUBLISH dev:ui:events']);
+  assert.deepEqual(commands, [
+    ['GET', 'ui:revs'],
+    ['SET', 'ui:page:a', JSON.stringify({ id: 'a', rev: 'a-1' })],
+    ['SET', 'ui:revs', JSON.stringify(current)],
+    ['PUBLISH', 'dev:ui:events', JSON.stringify({ type: 'layout.changed', rev: 'shell-1' })],
+  ]);
+});
+
+test('a removed page is deleted before saving the new revisions', async () => {
+  const { service, commands } = setup({ ...current, pages: [...current.pages, { id: 'gone', rev: 'old' }] });
+  await service.sync();
+  assert.deepEqual(commands[1], ['DEL', 'ui:page:gone']);
+  assert.deepEqual(commands[2], ['SET', 'ui:revs', JSON.stringify(current)]);
+});
+
+test('invalid page revisions invalidate the entire record', async () => {
+  const { service, commands } = setup({ ...current, pages: [{ id: 'a', rev: 'a-1' }, { id: 'b', rev: 2 }] });
+  await service.sync();
+  assert.deepEqual(writes(commands).map((cmd) => cmd[1]), ['ui:page:a', 'ui:page:b', 'ui:shell', 'ui:revs', 'dev:ui:events']);
+});
+
+test('missing ui:revs: pages then index are written once, unchanged revs are not rewritten', async () => {
+  const { service, commands, layoutChanged$ } = setup(null);
+  await service.sync();
+  assert.deepEqual(writes(commands).map(([name, key]) => `${name} ${key}`), ['SET ui:page:a', 'SET ui:page:b', 'SET ui:shell', 'SET ui:revs', 'PUBLISH dev:ui:events']);
   assert.deepEqual(JSON.parse(String(commands.at(-1)?.[2])), { type: 'layout.changed', rev: 'shell-1' });
   commands.length = 0;
   service.onModuleInit();
@@ -82,7 +110,7 @@ test('different stored index rev: pages then index are written once, unchanged r
 
 test('debounces filtered patches, pairs each event with its snapshot and stops on disconnect', async (t) => {
   t.mock.timers.enable({ apis: ['setInterval', 'setTimeout'] });
-  const { service, batches, patches$, changed$, store } = setup('shell-1');
+  const { service, batches, patches$, changed$, store } = setup();
   t.after(() => service.onModuleDestroy());
   const flush = () => new Promise((resolve) => setImmediate(resolve));
   service.onModuleInit();
@@ -116,14 +144,14 @@ test('debounces filtered patches, pairs each event with its snapshot and stops o
   assert.deepEqual(batches, []);
 });
 
-test('only one 30s pulse interval and no retries on failed connect', async () => {
+test('only one 30s pulse interval; a failed connect schedules one retry timer, cleared on destroy', async () => {
   const timeout = mock.method(globalThis, 'setTimeout');
   const interval = mock.method(globalThis, 'setInterval');
   const fetchMock = mock.method(globalThis, 'fetch', async () => {
     throw new Error('offline');
   });
   try {
-    const { service, changed$ } = setup('shell-1');
+    const { service, changed$ } = setup();
     service.onModuleInit();
     changed$.next();
     await service.sync();
@@ -131,9 +159,12 @@ test('only one 30s pulse interval and no retries on failed connect', async () =>
     const config = { webUrl: 'https://example.invalid', webStorePrefix: 'macontrol-test' };
     const store = new WebStoreService(config as never, secrets as never);
     assert.equal(await store.connect(), null);
-    assert.equal(store.state.status, 'off');
+    assert.equal(store.state.status, 'retrying');
+    assert.equal(store.state.retry?.attempt, 1);
     service.onModuleDestroy();
-    assert.equal(timeout.mock.callCount(), 0);
+    store.onModuleDestroy();
+    assert.equal(timeout.mock.callCount(), 1);
+    assert.equal(timeout.mock.calls[0].arguments[1], 5_000);
     assert.equal(interval.mock.callCount(), 1);
     assert.equal(interval.mock.calls[0].arguments[1], 30_000);
   } finally {
@@ -143,7 +174,7 @@ test('only one 30s pulse interval and no retries on failed connect', async () =>
   }
 });
 
-test('after one failure the link is off and later writes make no request', async () => {
+test('after one failure the link is retrying and later writes make no request', async () => {
   let requests = 0;
   const fetchMock = mock.method(globalThis, 'fetch', async () => {
     requests += 1;
@@ -161,18 +192,19 @@ test('after one failure the link is off and later writes make no request', async
     assert.equal(await store.connect(), 'token');
     assert.equal(store.state.status, 'connected');
     await assert.rejects(store.exec([['SET', 'k', 'v']]));
-    assert.equal(store.state.status, 'off');
+    assert.equal(store.state.status, 'retrying');
     assert.ok(store.state.error);
     const before = requests;
     await assert.rejects(store.exec([['SET', 'k', 'v']]));
     await assert.rejects(store.exec([['SET', 'k', 'v']]));
     assert.equal(requests, before);
+    store.onModuleDestroy();
   } finally {
     fetchMock.mock.restore();
   }
 });
 
-test('a Redis command error inside a successful HTTP response switches the link off', async (t) => {
+test('a Redis command error inside a successful HTTP response takes the link out of connected', async (t) => {
   const request = t.mock.method(globalThis, 'fetch', async () => Response.json({ results: [{ error: 'failed' }] }));
   request.mock.mockImplementationOnce(async () => Response.json({ results: [{ result: 1 }] }));
   const secrets = { get: () => 'token', keys: [] };
@@ -180,5 +212,6 @@ test('a Redis command error inside a successful HTTP response switches the link 
   await store.connect();
   assert.equal(store.state.status, 'connected');
   await assert.rejects(store.exec([['SET', 'ui:pulse', 'now', 'EX', 90]]), /failed/);
-  assert.equal(store.state.status, 'off');
+  assert.equal(store.state.status, 'retrying');
+  store.onModuleDestroy();
 });

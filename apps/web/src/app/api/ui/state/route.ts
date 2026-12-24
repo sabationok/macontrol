@@ -1,7 +1,7 @@
 import { sessionRoute, UiNotFoundException } from '@/server/api';
 import { STORE_UI_KEYS, type StateFull } from '@macontrol/contracts';
 import { NextResponse } from 'next/server';
-import { readStage, readUi } from '@/server/stage-config.vercel';
+import { readUi } from '@/server/stage-config.vercel';
 
 export const dynamic = 'force-dynamic';
 
@@ -11,7 +11,7 @@ export const dynamic = 'force-dynamic';
  * малюються як прийшли.
  */
 export const GET = sessionRoute().handle(async ({ req: request }) => {
-  const read = await readUi(readStage() === 'preview' ? [STORE_UI_KEYS.state] : [STORE_UI_KEYS.state, STORE_UI_KEYS.pulse]);
+  const read = await readUi([STORE_UI_KEYS.state, STORE_UI_KEYS.pulse]);
   if (!read.values) throw new UiNotFoundException(read.reason);
   const [raw, pulseAt = null] = read.values;
   if (!raw) throw new UiNotFoundException('стейту немає');

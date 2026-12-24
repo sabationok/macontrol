@@ -1,6 +1,6 @@
 import type { DeviceInfo, UiFormField, UiItemEntry, UiMenuItem } from '@macontrol/contracts';
 import { menuItem } from '../../modules/helpers/menu-item';
-import type { ModuleDictionaries } from '../../modules/types/mac-module';
+import type { ModuleDictionaries } from '../../modules/types/module-manifest';
 import type { DeviceSessionKey } from '../../devices/types/device-session.types';
 import type { EntryContext, EntryLogin } from '../../web-auth';
 import { DEVICE_SESSION_OPTIONS, deviceSessionLabel } from '../constants/device-session';

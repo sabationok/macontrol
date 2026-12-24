@@ -12,14 +12,14 @@ struct TimerSection: View {
         Section("Таймер") {
             Panel {
                 Row("Анімація", hint: "Як міняються цифри відліку") {
-                    Segmented(selection: $style, options: TimerStyle.allCases.map { Option($0, $0.label) })
+                    ChoiceSwitch(fill: false, selection: $style, options: TimerStyle.allCases.map { Option($0, $0.label) })
                 }
                 Row("Звук", hint: "Навели курсор або клікнули по таймеру — він тікає, потім сам замовкає") {
-                    Segmented(selection: $sound, options: TimerSoundKind.allCases.map { Option($0, $0.label) })
+                    ChoiceSwitch(fill: false, selection: $sound, options: TimerSoundKind.allCases.map { Option($0, $0.label) })
                 }
                 if sound != .off {
                     Row("Скільки грати") {
-                        Segmented(selection: $seconds, options: [Option(30, "30 с"), Option(60, "1 хв")])
+                        ChoiceSwitch(fill: false, selection: $seconds, options: [Option(30, "30 с"), Option(60, "1 хв")])
                     }
                     Row("Гучність") {
                         Slider("Гучність", value: $volume, in: 0...100, step: 1).frame(width: 160)

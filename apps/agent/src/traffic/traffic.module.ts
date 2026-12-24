@@ -7,7 +7,7 @@ import { TrafficAppLimitsRepository } from './repositories/traffic-app-limits.re
 import { TrafficLimitsService } from './services/traffic-limits.service';
 import { TrafficService } from './services/traffic.service';
 
-/** Дані «Трафіку»: лічильник програм, ліміти й реєстр мереж. Сторінки й дії (`TrafficMacModule`, `TrafficBot`) — у ModulesModule. */
+/** Дані «Трафіку»: лічильник програм, ліміти й реєстр мереж. Сторінки й дії (`TrafficView`, `TrafficBot`) — у ModulesModule. */
 @Global()
 @Module({
   providers: [

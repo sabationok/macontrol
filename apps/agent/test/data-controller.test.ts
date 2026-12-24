@@ -6,7 +6,7 @@ import { DataRegistryService } from '../src/modules/data-registry.service';
 import { DataWatchService } from '../src/modules/data-watch.service';
 import { DataStaleEvent } from '../src/common/events/data-stale.event';
 import { ModuleEventsService } from '../src/common/events/module-events.service';
-import type { MacModule } from '../src/modules/types/mac-module';
+import type { ModuleManifest } from '../src/modules/types/module-manifest';
 
 class FakeRes {
   statusCode = 200;
@@ -18,7 +18,7 @@ class FakeRes {
   end() {}
 }
 
-const module = { id: 'demo', data: [{ name: 'top', scope: 'local', build: (query: Record<string, unknown>) => ({ period: query.period ?? 'day' }) }] } as unknown as MacModule;
+const module = { id: 'demo', data: [{ name: 'top', scope: 'local', build: (query: Record<string, unknown>) => ({ period: query.period ?? 'day' }) }] } as unknown as ModuleManifest;
 
 test('declared data source is served with ETag, then 304 on If-None-Match', async () => {
   const controller = new DataController(new DataRegistryService([module]), new DataWatchService(new ModuleEventsService()));

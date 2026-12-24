@@ -1,11 +1,23 @@
 /* Shim-стилі (ui-shim): зникнуть, коли їх дасть umbra-ui. */
 
-/* ClampText: два рядки, далі «…»; «Більше…» / «Менше» розкриває на місці. */
-.u-clamp-block { display: grid; gap: 4px; min-width: 0; }
-.u-clamp:not([data-open]) { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* ClampText: до двох рядків, у кінці «… Більше»; повний текст — popover (десктоп) або шторка знизу (телефон). */
+.u-clamp { position: relative; display: block; min-width: 0; }
+.u-clamp-probe { position: absolute; inset: 0 0 auto 0; visibility: hidden; pointer-events: none; }
 .u-clamp-more {
-  justify-self: start; padding: 0; border: 0; background: none; font: inherit; font-size: 13px;
-  color: inherit; opacity: 0.75; text-decoration: underline; cursor: pointer;
+  padding: 0; border: 0; background: none; font: inherit; color: inherit; opacity: 0.8;
+  text-decoration: underline; cursor: pointer;
+}
+.u-clamp-more:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+.u-clamp-panel {
+  position: fixed; z-index: 60; width: min(360px, calc(100vw - 16px)); max-height: 50vh; overflow-y: auto; box-sizing: border-box;
+  padding: 10px 12px; border-radius: var(--r-md); background: var(--surface-float); border: 1px solid var(--line-strong);
+  box-shadow: 0 16px 40px var(--shadow); color: var(--fg-2); font-size: var(--fs-sm); line-height: 1.5; outline: none;
+  overflow-wrap: anywhere; white-space: pre-wrap;
+}
+.u-clamp-sheet { place-items: end stretch; padding: 0; }
+.u-clamp-sheet .u-clamp-panel {
+  position: static; width: auto; max-height: 70vh; border-radius: var(--r-lg) var(--r-lg) 0 0; border-bottom: 0;
+  padding: 18px 16px calc(18px + env(safe-area-inset-bottom)); animation: u-rise .18s var(--ease);
 }
 
 /* CodeDisplay: код сполучення для звірки. */
@@ -23,4 +35,54 @@
 .u-check { display: flex; align-items: center; gap: 8px; margin-top: 12px; font-size: 13px; cursor: pointer; }
 
 a.u-icon-btn { text-decoration: none; }
+.u-item-badges { display: flex; align-items: center; gap: 6px; flex: none; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .u-item-actions { display: flex; align-items: center; gap: 2px; flex: none; margin-left: auto; }
+
+/* Перемикач міряє власну ширину (useFitSwitch): вузол не росте від вмісту й не виходить за вікно. */
+.u-switch-fit { min-width: 0; max-width: 100%; display: flex; }
+.u-page-tabs { display: flex; width: 100%; justify-content: center; background: transparent; }
+.u-page-tabs[data-sticky="true"] { position: sticky; top: 0; z-index: 2; }
+.u-page-tabs > .u-switch-fit { justify-content: center; }
+/* Рядок фільтра: без власного фону, підпис зліва, вкладки справа. */
+.u-page-tabs.u-filter-row { align-items: center; justify-content: space-between; gap: 12px; padding: 8px 14px; }
+.u-filter-label { color: var(--fg-2); font-size: var(--fs-sm); flex: none; }
+.u-page-tabs.u-filter-row > .u-switch-fit { justify-content: flex-end; flex: 0 1 auto; width: auto; }
+/* ViewSwitch, розкладка panel: перемикач — перший рядок картки секції (відступи як у рядка; лінія під ним — `.u-panel > * + *`). */
+.u-tabs-node-head { padding: 8px 14px; }
+.u-tabs-node-head > .u-switch-fit { width: 100%; justify-content: center; }
+/* Сітка без явної колонки росте від найширшого вмісту (min-content). Колонка завжди minmax(0, 1fr): вміст стискається. */
+.u-section-blocks, .u-md { grid-template-columns: minmax(0, 1fr); }
+.u-md-row { grid-template-columns: minmax(0, 1fr) auto; }
+
+/* MiddleTruncate: один рядок, середина «…»; початок стискається, хвіст завжди видно. */
+.u-mid { display: flex; min-width: 0; white-space: nowrap; }
+.u-mid-start { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.u-mid-end { flex: 0 0 auto; }
+.u-item-subtitle { font-size: 12px; color: var(--fg-3, var(--fg)); opacity: 0.7; margin-top: -4px; }
+
+/* AccordionRow: рядок з шевроном на початку і тілом, що розгортається.
+   TEMP umbra-ui shim — target: @sabationok/umbra-ui Accordion (row head). */
+.u-accrow-head { display: flex; align-items: stretch; }
+.u-accrow-toggle { flex: none; display: flex; align-items: center; padding: 0 2px 0 12px; border: 0; background: none; color: var(--fg-3); cursor: pointer; }
+.u-accrow-toggle:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.u-accrow-chevron { transition: transform 0.2s var(--ease); transform: rotate(-90deg); }
+.u-accrow[data-expanded] .u-accrow-chevron { transform: none; }
+.u-accrow-row { flex: 1; min-width: 0; }
+.u-accrow-row > .u-row { padding-left: 8px; }
+.u-accrow-body { border-top: 1px solid var(--line); }
+.u-accrow-body[hidden] { display: none; }
+.u-accrow-body > * + * { border-top: 1px solid var(--line); }
+
+/* Перемикач періодів у графіку: малий (xs), а не sm.
+   TEMP umbra-ui shim — target: @sabationok/umbra-ui ChartBlock (period ButtonGroup size="xs"). */
+.u-block-head:has(.u-chart-title) .u-seg { --seg-min: calc(var(--ui-seg-xs-min) * var(--ui-k)); --seg-px: calc(var(--ui-seg-xs-px) * var(--ui-k)); --seg-text: calc(var(--ui-seg-xs-text) * var(--ui-k) * var(--ui-f)); }
+
+/* Item card head: three fixed columns — text block (title, status, badges; wraps inside itself) | control and actions |
+   chevron. The chevron is always the last column, centred, and never wraps onto its own line (owner, 2026-12-23: on a
+   phone the chevron jumped between rows). TEMP umbra-ui shim — target: @sabationok/umbra-ui `.u-item-head`. */
+.u-item-head { display: grid; grid-auto-flow: column; grid-template-columns: minmax(0, 1fr); grid-auto-columns: auto; align-items: center; gap: 12px; }
+.u-item-main { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; min-width: 0; }
+.u-item-main > .u-item-badges { flex: 0 1 auto; min-width: 0; flex-wrap: wrap; }
+/* Narrow card: the title takes its own line, the badges go under it — the same on every card. */
+@container (max-width: 419px) { .u-item-main > .u-item-title { flex-basis: 100%; } }
+.u-item-head > .u-item-actions { margin-left: 0; }

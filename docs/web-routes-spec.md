@@ -77,7 +77,7 @@ Status: waits for the owner's look on the mockup; lib work goes through umbra-ui
   what is left. Same on every page with a wide control in a row, not only this one.
 - Fix (lib, umbra-ui, shim first): `Row` gets a `control` slot; the row is a container
   (`container-type: inline-size`); below a width where text min (~160 px) + control do not fit, the control goes
-  under the text, full width. Then the local `Row` in `apps/web/src/shell/timer-section.tsx` / `preview-section.tsx`
+  under the text, full width. Then the local `Row` in `apps/web/src/shell/timer-section.tsx`
   and the SDUI row renderer use the lib `Row` and their hand-built markup goes.
 
 Dev indicator: not a bug (owner, 20:10): the owner moves it himself. No work on it.
@@ -101,7 +101,7 @@ Design (umbra-ui, shim first in `apps/web/src/ui-shim`):
   a tooltip behind an ⓘ next to the label (tap opens it). Desktop keeps the hint under the label.
 - The SDUI renderer passes nothing about screens: the server never knows the viewport; layout per screen is the
   client lib's job.
-- Pages stop building rows by hand (`timer-section.tsx`, `preview-section.tsx`, the SDUI row renderer use lib `Row`).
+- Pages stop building rows by hand (`timer-section.tsx`, the SDUI row renderer use lib `Row`).
 - Checked by the `responsive-reviewer` agent at phone / tablet / desktop widths before a web build is shown.
 
 ## Server status banner on the web (owner, again 20:10)

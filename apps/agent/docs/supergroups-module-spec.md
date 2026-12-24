@@ -45,7 +45,7 @@ Telegram); отримати повний список учасників (є л�
 | Команди | з реєстру `@Bot(MACONTROL_BOT, { namespace, command })`; `setMyCommands` без scope (тобто для всіх чатів); перемикачі `telegram.commands.<ns>` | `telegram-bot.service.ts:82,156`, `bot/services/bot-router.service.ts` [код] |
 | Кнопки | `callback_data` `nav|do|act|menu:<module>:…`, після дії меню редагується | `telegram-bot.service.ts:164` [код] |
 | Сповіщення | реєстр джерел `TelegramNotificationsService` (`notify$`), listener перевіряє перемикач `telegram.events.<source>.<type>` і шле `bot.notify(html)` → `sendMessage(env.chatId, …)`. Поки бот не піднявся — тримає 10 останніх | `notifications/telegram-notifications.service.ts`, `services/telegram-bot/telegram-notifications.listener.ts:10,42`, `telegram-bot.service.ts:89` [код] |
-| Джерела, які шле скрипт Mac (`viaMac`) | `awake`, `system`: їх шле `Resources/awake` функцією `say()` через `curl … sendMessage chat_id=$TG_CHAT_ID`; перемикачі агент пересилає в Mac, а Swift пише їх у `TG_EVENTS` у `telegram.env` | `Resources/awake:74-91`, `telegram.mac-module.ts:68`, `modules/awake/constants/awake-notifications.ts:7` [код] |
+| Джерела, які шле скрипт Mac (`viaMac`) | `awake`, `system`: їх шле `Resources/awake` функцією `say()` через `curl … sendMessage chat_id=$TG_CHAT_ID`; перемикачі агент пересилає в Mac, а Swift пише їх у `TG_EVENTS` у `telegram.env` | `Resources/awake:74-91`, `telegram.view.ts:68`, `modules/awake/constants/awake-notifications.ts:7` [код] |
 | Хто пише `telegram.env` | Swift `TelegramSettingsStore.save` перезаписує файл цілком лише трьома ключами (`TG_BOT_TOKEN`, `TG_CHAT_ID`, `TG_EVENTS`) | `Sources/Features/Telegram/TelegramSettingsStore.swift:47-56` [код] |
 | Транспорт | `TransportsService.register({ id: 'telegram', … })`; `ModuleSource = 'mac' \| 'telegram' \| 'web'` | `transports/transports.service.ts`, `modules/types/module-source.ts` [код] |
 
@@ -340,7 +340,7 @@ DTO / query класи (без inline-типів): `CreateGroupChatDto`, `Update
 | `agent/src/telegram/telegram.module.ts` | провайдер адаптера груп |
 | нове `agent/src/groups/` | `groups.module.ts`, `groups.ui-provider.ts` (маніфест), `groups.bot.ts`, `entities/`, `dto/`, `query/`, `repositories/`, `services/`, `constants/groups-settings.ts`, `constants/groups-notifications.ts`, `constants/groups-stats.ts`, `pages/` |
 | нове `agent/src/telegram/groups/` | `TelegramGroupProvider` |
-| `agent/src/modules/modules.module.ts` | реєстрація модуля (поки `MAC_MODULES` — у обох списках) |
+| `agent/src/modules/modules.module.ts` | реєстрація модуля (поки `MODULE_MANIFESTS` — у обох списках) |
 | `agent/src/database/migrations/index.ts` + новий файл міграції | дві таблиці |
 | `contracts/` | нічого (вузли й налаштування існуючі) |
 | Swift, `Resources/awake` | нічого в першій ітерації; лише якщо власник вибере шлях (б) у §6.2 |

@@ -50,6 +50,7 @@ export interface AwakeSettings {
   /** Секунди; `'system'` — як у системі. */
   display: { off: PowerPair<number | 'system'> };
   lock: { lidClose: PowerPair<boolean> };
+  pause: { lidClose: PowerPair<boolean> };
   stop: { thermal: PowerPair<ThermalStop>; battery: number };
   battery: { dim: boolean };
 }
@@ -182,12 +183,13 @@ export interface MemoryState extends ModuleBranches {
   /** `plan.*`, `close.*`, `top.*`: числа; слова — `'all'` (`top.count`). */
   settings: { plan: Record<string, number | boolean>; close: Record<string, number | boolean>; top: Record<string, number | boolean | 'all'> };
   /** Сирий тиск; `none` — заміру ще немає. */
-  live: { pressure: 'normal' | 'yellow' | 'red' | 'none' };
+  live: { pressure: 'normal' | 'yellow' | 'red' | 'none'; /** Є звіт про процесор: рядок «Процесор» у «Зараз» видно лише з ним. */ cpu: 'yes' | 'none' };
   /**
-   * Лише назви для заголовків сторінок-шаблонів: за ключем програми, групи — за ключем групи. Цифри, графіки й списки
+   * Лише назви для заголовків сторінок-шаблонів: за ключем програми, групи — за ключем групи; `cpu` — чи є показ процесора
+   * програми за ключем (рядок «Процесор» сторінки програми без нього не показується). Цифри, графіки й списки
    * не стейт: джерела даних `memory.overview`, `memory.app`, `memory.group`, `memory.events`.
    */
-  view: { names: Record<string, { title: string; groups: Record<string, string> }> };
+  view: { names: Record<string, { title: string; groups: Record<string, string> }>; cpu: Record<string, 'yes' | 'none'> };
 }
 
 export interface TelegramState extends ModuleBranches {

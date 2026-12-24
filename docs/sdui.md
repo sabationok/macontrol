@@ -18,11 +18,11 @@
 | що | де |
 |---|---|
 | Контракт UI на дроті (`UiShell`, `UiPageLayout`, `UiNodeRow`, scope, actions) | `contracts/src/ui.ts`; ключі сховища `STORE_STAGE_PREFIX` / `STORE_UI_KEYS` — `contracts/src/store.ts`; повідомлення Mac — `contracts/src/index.ts`; relay — `contracts/src/relay.ts` |
-| Збирання: індекс і сторінка за `id` + scope-фільтр | `agent/src/modules/modules.service.ts` (`buildShell`, `buildPage`, `buildAll`); модулі пишуть вкладені `UiPage` / `UiNode` у `MacModule.pages(ctx)`, на дріт вони йдуть лише через `normalizePage` (`agent/src/modules/helpers/normalize-page.ts`: id рядка `<сторінка>.<вузол>`, `rev` = sha1 рядків) |
+| Збирання: індекс і сторінка за `id` + scope-фільтр | `agent/src/modules/modules.service.ts` (`buildShell`, `buildPage`, `buildAll`); модулі пишуть вкладені `UiPage` / `UiNode` у `ModuleManifest.pages(ctx)`, на дріт вони йдуть лише через `normalizePage` (`agent/src/modules/helpers/normalize-page.ts`: id рядка `<сторінка>.<вузол>`, `rev` = sha1 рядків) |
 | HTTP локально | `agent/src/modules/ui.controller.ts`: `GET /api/ui/shell`, `GET /api/ui/pages/:pageId` (ETag `"local:<rev>"`, `304`, `private, no-cache` — `helpers/send-cached.ts`), `POST /api/ui/events` |
 | Роутер (дії, екрани бота) | `agent/src/bot/` (`@Bot`, `@BotAction`, `@BotScreen`, `BotRouterService`) |
 | Канал Mac | `agent/src/modules/mac-ui.listener.ts` + `agent/src/mac-bridge/`: `shell` при підключенні й зміні; `layout.get {pageId, ifRev}` → `layout.page` / `layout.notModified` / `layout.notFound`; останні 4 відкриті сторінки отримують зміни |
-| Меню Dock (Mac) | сторінка `dock` (scope mac, не в індексі й не в Upstash): `MacModule.dockMenu(ctx)` → секція на модуль у `ModulesService._dockPage`; `MacUiListener` не витісняє її з відкритих; аппка — `mac/Sources/Dock/DockMenu.swift` (`timer` / `row` → сірий рядок, кнопка → пункт; кнопка-посилання `UiLinkButton.href` відкриває браузер, агентові нічого не йде; адресу дає лише сервер, тільки http(s) — `isLinkHref`) плюс своя секція «Інфо» (паспорт збірки, сервер) |
+| Меню Dock (Mac) | сторінка `dock` (scope mac, не в індексі й не в Upstash): `ModuleManifest.dockMenu(ctx)` → секція на модуль у `ModulesService._dockPage`; `MacUiListener` не витісняє її з відкритих; аппка — `mac/Sources/Dock/DockMenu.swift` (`timer` / `row` → сірий рядок, кнопка → пункт; кнопка-посилання `UiLinkButton.href` відкриває браузер, агентові нічого не йде; адресу дає лише сервер, тільки http(s) — `isLinkHref`) плюс своя секція «Інфо» (паспорт збірки, сервер) |
 | Канал Web UI | `agent/src/web-ui/` |
 | Upstash: публікація + пульс | `agent/src/presence/services/ui-sync.service.ts`: `macontrol:ui:shell` + `macontrol:ui:page:<id>`, пишуться лише сторінки зі зміненим `rev`, зниклі видаляються |
 | Relay (webhooxy) | `agent/src/relay/services/relay-host/`: viewer просить `shell` / `page`, host розсилає `revs` |
@@ -45,8 +45,8 @@
 - **Вкладки «Налаштувань» від сервера, вміст «Вигляду» від клієнта** (owner, 2026-12-08; правило «one subject per
   page» зі скіла `sdui`): сервер дає `settings` і дочірню системну сторінку `settings.appearance`
   «Вигляд» (`parent: 'settings'`, без вузлів). Її вміст (тема, акцент, фон, скло, таймер) малює кожен клієнт сам за id
-  (web `apps/web/src/shell/client-pages.tsx`, Mac `AppShell.swift`). На stage preview інтерцептор так само додає
-  `settings.preview` «Прев'ю» (`apps/web/src/mocks/preview-settings-page.ts`). Назви вкладок клієнт не вигадує.
+  (web `apps/web/src/shell/client-pages.tsx`, Mac `AppShell.swift`). Вкладки «Прев'ю» на stage preview більше немає (2026-12-16, 4б.13).
+  Назви вкладок клієнт не вигадує.
 - **Vercel тільки читає**: дій звідти немає; пульсу агента (`ui:alive`, налаштування «Пульс для Vercel») немає — прибрано 4б.8, 2026-12-15.
 - Назви від сервера: `shell.modules[].title`, `page.title` (`CLAUDE.md`).
 - **Індекс і сторінки під `/api/ui/…`**, не `/ui/…`: решта API агента теж під `/api`.
@@ -64,7 +64,7 @@
   Модуль тримає свої `settings`, `live`, `view`, динамічні `options` та `actions`. Поточні сесії лежать у
   `awake.session` і `sleep.session`, а `sessions.active` вказує, чия сесія триває.
 - Контрол читає `<модуль>.settings.<ключ>`. Для сесії він бере `session.settings` або `draft.settings` до старту;
-  підказку дає `view.settings.<ключ>.hint`. Крапка означає вкладеність, варіанти живлення мають сегменти
+  підказку дає `view.settings.<ключ>.hint` (старий спосіб: прапорці вигляду у стейті замінені умовами вузла `visibleIf` / `disableIf`, див. [sdui-conditions-spec.md](sdui-conditions-spec.md)). Крапка означає вкладеність, варіанти живлення мають сегменти
   `ac` та `battery`, а `current` визначає `mac.power.source`. Деталі контракту в [специфікації AppState](state-shape-spec.md).
 - Перемикач періоду статистики починає зі значення вузла. Веб зберігає вибір у `macontrol:stats.period:<pageId>`,
   Mac у `stats.period.<pageId>`.
@@ -208,7 +208,7 @@
   лише на акумуляторі. Блок починається з перемикача «Від мережі | Від акумулятора» (вигляд, не налаштування; старт —
   поточне джерело з « · зараз», обидва зі стейту `mac.view.*`).
 - Вкладка «Налаштування» модуля редагує значення за замовчуванням. Сторінка сесії повторює той самий блок як згорнутий
-  розділ «Розширені налаштування» з `target: 'session'`; під кожним рядком «<значення> — за замовчуванням», завжди.
+  розділ «Більше» з `target: 'session'`; під кожним рядком «<значення> — за замовчуванням», завжди.
   Ефективне значення рахує сервер.
 - Запис за фазою сесії: немає сесії — чернетка на наступну; іде — `locked` і відмова сервера; пауза — у сесію.
 

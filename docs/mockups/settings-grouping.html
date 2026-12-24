@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><title>Як групуємо налаштування</title>
+<style>
+:root{--bg:#0f1115;--card:#181b21;--row:#1f232b;--line:#2a2f39;--tx:#e7e9ee;--mu:#8b93a3;--ac:#4c8dff;--vi:#a77bff;--ok:#3fbf7f;--wa:#f0a35a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;padding:28px;width:1600px}
+h1{font-size:26px;margin:0 0 4px}h2{font-size:18px;margin:0 0 10px}.sub{color:var(--mu);margin-bottom:22px}
+.slide{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:22px}
+.n{display:inline-block;background:var(--ac);color:#fff;border-radius:8px;padding:1px 8px;margin-right:8px;font-size:13px}
+.cols{display:grid;gap:18px}.c2{grid-template-columns:1fr 1fr}.c3{grid-template-columns:1.2fr 1fr}
+img{width:100%;border-radius:10px;border:1px solid var(--line)}.cap{color:var(--mu);font-size:12px;margin-top:4px}
+ul{margin:6px 0 0 18px;padding:0}li{margin:4px 0}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px solid var(--line);padding:8px 6px;vertical-align:top;text-align:left}th{color:var(--mu);font-weight:500}
+.pill{display:inline-block;border-radius:6px;padding:1px 7px;font-size:12px;background:var(--row);border:1px solid var(--line);margin:1px 2px}
+.pill.ac{border-color:var(--ac);color:#9cc0ff}.pill.vi{border-color:var(--vi);color:#cdb4ff}.pill.ok{border-color:var(--ok);color:#8fe0b6}.pill.wa{border-color:var(--wa);color:#ffc999}
+.side{background:var(--row);border-radius:10px;padding:12px}.g{color:var(--mu);font-size:11px;text-transform:uppercase;letter-spacing:.06em;margin:10px 0 4px}.g:first-child{margin-top:0}
+.it{padding:5px 8px;border-radius:7px}.it.on{background:var(--ac);color:#fff}
+.flow{display:flex;flex-direction:column;gap:6px}.step{background:var(--row);border-left:3px solid var(--ac);border-radius:6px;padding:7px 10px}.step b{color:#9cc0ff}
+.q{border:1px dashed var(--vi);border-radius:10px;padding:12px}
+</style></head><body>
+<h1>Як групуємо налаштування і як підбираємо контроли</h1>
+<div class="sub">Що я виніс із референсу (запис налаштувань Vorssaint), записав у глобальні скіли і пропоную для MaControl. Ліворуч кадри референсу, праворуч правило.</div>
+
+<div class="slide"><h2><span class="n">1</span>Групи в меню: за темою, яку людина впізнає</h2>
+<div class="cols c3"><div><img src="../references/vorssaint-settings/frame-05.jpg"><div class="cap">Референс: групи «Основне», «Утиліти», «Звук»… Зверху пошук, у групи можна згорнути.</div></div>
+<div><ul>
+<li>Групу називаємо за темою, яку людина знає з системи: живлення, звук, мережа. Не за назвою модуля на сервері.</li>
+<li>Порядок: спершу загальне й те, що бачимо щодня; далі групи за частотою; службове в самому низу (Дозволи, Debug, Про програму).</li>
+<li>Назва групи: іменник з 1–3 слів. Пункт не повторює назву групи.</li>
+<li>Порядок груп має кілька правильних відповідей, тому це налаштування з дефолтом: користувач перетягує, як «Смуга меню» на кадрі.</li>
+</ul><div class="cap">Скіл: ui-architecture, «Settings: groups, order, one home».</div></div></div></div>
+
+<div class="slide"><h2><span class="n">2</span>У кожного налаштування один дім</h2>
+<div class="cols c3"><div><img src="../references/vorssaint-settings/frame-04.jpg"><div class="cap">«Загальне» містить лише те, що стосується всієї програми: автозапуск, мову, тему, одне головне скорочення.</div></div>
+<div><ul>
+<li>Налаштування функції лежать на її сторінці.</li>
+<li>Де функцію видно (меню, панель, острів), вирішує сторінка цієї поверхні.</li>
+<li>Скорочення клавіш задається рядком на сторінці функції. Окрема сторінка «Скорочення» лише довідник.</li>
+<li>Каталог функцій (увімкнено n з m, пресети, дозволи, ціна у фоні) — окрема сторінка, а не налаштування.</li>
+</ul></div></div></div>
+
+<div class="slide"><h2><span class="n">3</span>Сторінка читається згори вниз</h2>
+<div class="cols c3"><div class="cols c2"><div><img src="../references/vorssaint-settings/frame-16.jpg"><div class="cap">Головна дія, формат, скорочення.</div></div><div><img src="../references/vorssaint-settings/frame-22.jpg"><div class="cap">Один блок на кожне скорочення: перемикач, режим, слайдер, програми.</div></div></div>
+<div class="flow">
+<div class="step"><b>1.</b> Головний перемикач або головна дія — у шапці сторінки</div>
+<div class="step"><b>2.</b> Основні параметри: вигляд, розмір, формат</div>
+<div class="step"><b>3.</b> Скорочення клавіш</div>
+<div class="step"><b>4.</b> Рідкісне ховаємо за рядком «Більше…»</div>
+<div class="step"><b>5.</b> Сповіщення й пороги</div>
+<div class="step"><b>6.</b> Інфо-рядки в кінці картки: які дозволи потрібні, що працює у фоні</div>
+<div class="cap">Під рядком, дія якого не очевидна, пишемо один рядок пояснення й наслідок: «Dock один раз перезапуститься».</div>
+</div></div></div>
+
+<div class="slide"><h2><span class="n">4</span>Звідки беруться варіанти і який контрол їх показує</h2>
+<table><tr><th style="width:24%">Які варіанти</th><th style="width:30%">Де лежать</th><th style="width:26%">Контрол</th><th>Приклад з референсу → у нас</th></tr>
+<tr><td>Фіксований перелік, відомий у коді</td><td>У описі налаштування, в розмітці. Підпис, що повторюється на кількох сторінках, береться зі словника підписів власника за значенням.</td><td><span class="pill ac">до 5 → сегменти</span><span class="pill ac">більше 5 або не влазить → select</span><span class="pill ac">треба картинка → картки</span></td><td>HEX / RGB / HSL; 1 / 2 / 5 с; °C / °F → у нас період статистики, тема, одиниці трафіку</td></tr>
+<tr><td>Живий список, який знаходить модуль</td><td>Довідник у стейті модуля: список <code>{ id, … }</code>. Вузол посилається на нього за id і не копіює його в розмітку.</td><td><span class="pill vi">select</span><span class="pill vi">кожен пункт має свої рядки → список-перехід, кожен пункт своя сторінка</span></td><td>Програми, виходи звуку → у нас мережі, пристрої «Поруч», групи Telegram, модулі</td></tr>
+<tr><td>Число в межах</td><td>В описі: мінімум, максимум, крок, одиниця</td><td><span class="pill ok">слайдер з підписами кінців</span><span class="pill ok">точне → поле з одиницею</span><span class="pill ok">+ швидкі пресети</span></td><td>Утримання 250 мс–2 с → у нас ліміт трафіку, пороги батареї й нагріву</td></tr>
+<tr><td>Впорядкований набір, кожен пункт вмикається</td><td>У налаштуваннях: список id і набір увімкнених</td><td><span class="pill wa">перетягування + перемикач у рядку, живе прев'ю</span></td><td>Смуга меню → у нас порядок меню (макет уже є)</td></tr>
+<tr><td>Кілька незалежних «так / ні» однієї теми</td><td>Окремий опис на кожне</td><td><span class="pill">рядки з перемикачами</span><span class="pill">або плитки-чекбокси</span></td><td>Монітор: CPU / GPU / пам'ять → у нас що показує «Огляд»</td></tr>
+<tr><td>Список, який складає людина</td><td>У налаштуваннях: список id з живого довідника</td><td><span class="pill">список + «Додати…» (вибір з довідника) + прибрати в рядку</span></td><td>Програми, які не чіпати → у нас винятки трафіку</td></tr>
+</table>
+<ul style="margin-top:10px">
+<li><b>Таби ніколи не бувають значенням налаштування.</b> Таби переводять між сторінками. Значення задають сегменти, select або картки.</li>
+<li>Живий список не пишемо в розмітку: він застаріє. Фіксований перелік не шлемо довідником у стейті: це була б розмітка під виглядом даних.</li>
+<li>У стейті лежить лише значення. Підпис до нього ставить розмітка або словник підписів.</li>
+</ul><div class="cap">Скіл: sdui, «Settings pages», таблиця «Where a setting's options come from».</div></div>
+
+<div class="slide"><h2><span class="n">5</span>Наш приклад: сторінка «Вигляд»</h2>
+<div class="cols c2"><div class="side"><div class="g">Зараз · Налаштування › Вигляд</div>
+<div class="it" style="outline:1px solid var(--wa)">Секція «Вигляд» <span class="pill wa">повторює назву сторінки</span></div>
+<div class="it">· тема, акцент, шпалера та інше в одній купі</div>
+<div class="it">Секція «Скло»</div>
+<div class="it">Секція «Таймер»: стиль цифр, звук</div></div>
+<div class="side"><div class="g">Пропоную · Налаштування › Вигляд</div>
+<div class="it" style="outline:1px solid var(--ac)">Тема <span class="pill ac">перейменовано</span> — системна / світла / темна, акцент</div>
+<div class="it" style="outline:1px solid var(--ac)">Фон <span class="pill ac">нове</span> — шпалера, скло</div>
+<div class="it">Таймер — стиль цифр, звук <span class="pill">як відображається у цьому клієнті</span></div></div></div>
+<ul><li>Секція не повторює назву сторінки. Кожна секція — одна тема: кольори, фон, вигляд таймера.</li>
+<li>Шпалера і скло — це фон усієї програми, тому вони в одній секції.</li>
+<li>Таймер лишається на «Вигляді», бо тут лише те, як він виглядає в цьому клієнті. Як довго триває сесія, задає сторінка Awake.</li></ul></div>
+
+<div class="slide"><h2><span class="n">6</span>Сторінка, секція, блок чи рядок</h2>
+<table><tr><th style="width:14%">Рівень</th><th style="width:38%">Коли</th><th style="width:22%">Заголовок і опис</th><th>Приклад з референсу → у нас</th></tr>
+<tr><td><b>Окрема сторінка</b></td><td>Тема має власне життя: свій головний перемикач, статистику або список пунктів, де кожен пункт має свої налаштування. Або в ній більше трьох секцій.</td><td>Назва теми. Опис сірим один рядок, якщо назва не пояснює.</td><td>Dock, Монітор, Смуга меню → у нас Awake, Трафік, кожна мережа, кожен пристрій «Поруч»</td></tr>
+<tr><td><b>Секція</b></td><td>Одна тема всередині сторінки: картка з рядками. На сторінці з однією секцією заголовка секції немає, бо його вже дає сторінка.</td><td>Малий заголовок над карткою, ніколи не повторює назву сторінки. Примітка описує лише секцію.</td><td>«Глобальне скорочення», «Відгук» → у нас «Тема», «Фон» на «Вигляді»</td></tr>
+<tr><td><b>Блок</b></td><td>Самостійна річ, яку дивляться, а не налаштовують: графік, таймер, список, прев'ю. Має свою шапку і свій перемикач стану.</td><td>Назва в шапці блоку, стан — у пігулці там же.</td><td>Прев'ю смуги меню, таблиця процесів → у нас таймер сесії, графік трафіку</td></tr>
+<tr><td><b>Рядок</b></td><td>Одне налаштування або одна дія.</td><td>Іконка (необов'язково), назва 1–3 слова, під нею один рядок: що робить і наслідок. Праворуч контрол.</td><td>«Запускати під час входу» → у нас «Блокувати сон»</td></tr>
+<tr><td><b>Рядок «Більше…»</b></td><td>Рідкісні опції теми. Замість нової секції — перехід на підсторінку.</td><td>«Більше опцій ›»</td><td>«Більше опцій ›» на сторінках функцій → у нас рідкісні пороги батареї</td></tr>
+</table>
+<ul style="margin-top:10px"><li>Спершу питання «це налаштовують чи дивляться?». Дивляться → блок. Налаштовують → рядок у секції.</li>
+<li>Секція росте понад п'ять-сім рядків або має свій головний перемикач → вона стає окремою сторінкою.</li>
+<li>Опис ніколи не повторює того, що показує контрол: без переліку варіантів і без поточного значення.</li></ul></div>
+
+<div class="slide"><h2><span class="n">7</span>Компоненти з референсу для бібліотеки</h2>
+<table><tr><th style="width:22%">Компонент</th><th style="width:40%">Що це</th><th style="width:14%">Зараз</th><th>Де стане в пригоді</th></tr>
+<tr><td>Рядок налаштування</td><td>Іконка, назва, опис під нею, контрол праворуч. Один вигляд для всіх контролів.</td><td><span class="pill ok">є</span> опис додати</td><td>Усі сторінки налаштувань</td></tr>
+<tr><td>Слайдер з підписами</td><td>Мітки кінців і поточне значення поруч</td><td><span class="pill ok">є слайдер</span></td><td>Гучність, яскравість, пороги</td></tr>
+<tr><td>Число з одиницею</td><td>Поле з одиницею й швидкими пресетами</td><td><span class="pill ac">нове</span></td><td>Ліміт трафіку, порти</td></tr>
+<tr><td>Картки-вибір</td><td>Варіанти з картинкою: тема, розмір</td><td><span class="pill ac">нове</span></td><td>Тема, фон на «Вигляді»</td></tr>
+<tr><td>Плитки-чекбокси</td><td>Кілька «так / ні» однієї теми сіткою</td><td><span class="pill ok">є плитка</span> вибір додати</td><td>Що показує «Огляд»</td></tr>
+<tr><td>Список з перетягуванням</td><td>Ручка ліворуч, перемикач праворуч, порядок = порядок показу</td><td><span class="pill ac">нове</span></td><td>Порядок меню, модулів</td></tr>
+<tr><td>Рядок «Більше…»</td><td>Перехід на підсторінку рідкісних опцій</td><td><span class="pill ok">є список-перехід</span></td><td>Рідкісні опції будь-якої сторінки</td></tr>
+<tr><td>Інфо-рядок</td><td>Іконка щита: які дозволи треба, що працює у фоні</td><td><span class="pill ac">нове</span></td><td>Кінець картки модуля</td></tr>
+<tr><td>Поле скорочення</td><td>Чип клавіш і «Скинути»</td><td><span class="pill ac">нове</span>, лише Mac</td><td>Awake, блокування</td></tr>
+<tr><td>Мітка «бета»</td><td>Бейдж поруч з назвою</td><td><span class="pill ok">є бейдж</span> тон додати</td><td>Нові модулі</td></tr>
+</table>
+<div class="q" style="margin-top:14px"><b>Не впевнений</b><ul>
+<li>Поле скорочення: робити зараз для Mac-аппки чи пізніше?</li>
+</ul></div></div>
+</body></html>

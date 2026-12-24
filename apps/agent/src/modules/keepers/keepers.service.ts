@@ -3,12 +3,17 @@ import { execFile } from 'node:child_process';
 import { Subject } from 'rxjs';
 import { KEEPERS_DISPLAY_GRACE_MS, KEEPERS_PMSET_PATH, KEEPERS_PMSET_TIMEOUT_MS, KEEPERS_POLL_MS } from './constants/keepers';
 import { parseAssertions } from './helpers/parse-assertions';
+import { KEEPERS_NOTIFICATIONS } from './constants/keepers-notifications';
+import { KEEPERS_SETTINGS } from './constants/keepers-settings';
+import { KeepersNotifications, KeepersSettings } from './keepers.decorators';
 import type { Keeper } from './types/keeper.types';
 
 /**
  * Хто тримає Mac без сну, крім наших сесій: Claude, браузер з відео, плеєр. Раз на `KEEPERS_POLL_MS` читає
  * утримання живлення macOS (`pmset -g assertions`, прав не треба). Лише читає: нічого не знімає і не ставить.
  */
+@KeepersSettings(KEEPERS_SETTINGS)
+@KeepersNotifications(KEEPERS_NOTIFICATIONS)
 @Injectable()
 export class KeepersService implements OnModuleInit, OnModuleDestroy {
   /** Список утримувачів змінився (хтось з'явився або зник). */

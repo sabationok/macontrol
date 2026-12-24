@@ -1,9 +1,9 @@
-import { Injectable, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
+import { Injectable, Logger, OnModuleDestroy, OnModuleInit } from '@nestjs/common';
 import { Subject, merge, type Subscription } from 'rxjs';
 import { isSetOp, readStatePath } from '@macontrol/contracts';
 import type { AppState, MacState, StateFull, StatePatch, SettingDefinition, StatePatchOp, UiScope } from '@macontrol/contracts';
 import { MacBridgeService } from '../../mac-bridge/services/mac-bridge.service';
-import { PermissionsMacModule } from '../../mac-permissions/permissions.mac-module';
+import { PermissionsView } from '../../mac-permissions/permissions.view';
 import { MacPermissionsService } from '../../mac-permissions/mac-permissions.service';
 import { LiveChartsService } from '../../modules/live-charts.service';
 import { ModulesService } from '../../modules/modules.service';
@@ -12,6 +12,7 @@ import { ServerInfoService } from '../../server-info/services/server-info';
 import { powerSourceOf } from '../../modules/helpers/setting-power';
 import { stateKeyOf } from '../../modules/helpers/state-tree';
 import { diffState } from '../helpers/diff-state';
+import { dottedKeyModeOf, guardDottedKeys } from '../helpers/guard-dotted-keys';
 import { filterStateAt, type SettingScopeOf } from '../helpers/state-scope';
 
 /**
@@ -33,6 +34,8 @@ export class AppStateService implements OnModuleInit, OnModuleDestroy {
   /** Збирається при першому читанні, не в конструкторі: `live()` модулів читає сервіси, яких ще може не бути. */
   private _built: AppState | null = null;
   private _rev = 1;
+  private readonly _logger = new Logger(AppStateService.name);
+  private readonly _droppedDotted = new Set<string>();
   /** Коли востаннє бачили сесію Awake (для SLEEP_OUTSIDE_GRACE_MS). */
   private _awakeSeenAt = 0;
 
@@ -40,7 +43,7 @@ export class AppStateService implements OnModuleInit, OnModuleDestroy {
     private readonly _bridge: MacBridgeService,
     private readonly _modules: ModulesService,
     private readonly _permissions: MacPermissionsService,
-    private readonly _permissionsManifest: PermissionsMacModule,
+    private readonly _permissionsManifest: PermissionsView,
     private readonly _server: ServerInfoService,
     private readonly _charts: LiveChartsService,
     private readonly _notices: NoticesService,
@@ -133,7 +136,7 @@ export class AppStateService implements OnModuleInit, OnModuleDestroy {
     const settled = now - this._awakeSeenAt > SLEEP_OUTSIDE_GRACE_MS;
     const branches = this._modules.moduleBranches();
     // Складена форма перевіряється типами контракту й дампом (docs/state-shape-spec.md «Як переносимо»), не тут.
-    return {
+    const state = {
       ...branches,
       sessions: { active: branches.awake?.session ? 'awake' : branches.sleep?.session ? 'sleep' : null },
       mac: {
@@ -151,6 +154,8 @@ export class AppStateService implements OnModuleInit, OnModuleDestroy {
       server: { ...this._server.state(), banners: this._modules.pageBanners() },
       notices: this._notices.state(),
     } as unknown as AppState;
+    // Writer guard: ключ з крапкою в стейті — помилка (поза production) або відкинутий ключ з одним логом на шлях.
+    return guardDottedKeys(state, dottedKeyModeOf(process.env.MACONTROL_STAGE), (path) => this._logger.error(`State key with a dot dropped: ${path}`), this._droppedDotted);
   }
 }
 

@@ -92,8 +92,10 @@ public struct Shell<Sidebar: View, Header: View, Bar: View, Content: View>: View
             header(context)
                 .padding(.leading, side + leadingInset)
                 .padding(.trailing, side)
+            // The tab row starts where the header content starts (after the traffic lights in the compact chrome).
             bar(context)
-                .padding(.horizontal, side)
+                .padding(.leading, side + leadingInset)
+                .padding(.trailing, side)
             ScrollView {
                 content(context)
                     .frame(maxWidth: .infinity, alignment: .topLeading)

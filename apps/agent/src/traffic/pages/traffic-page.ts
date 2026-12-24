@@ -1,6 +1,6 @@
 import { defineProps, showWhen } from '@macontrol/contracts';
 import type { UiNotice, UiPage } from '@macontrol/contracts';
-import type { ModuleContext } from '../../modules/types/mac-module';
+import type { ModuleContext } from '../../modules/types/module-manifest';
 import { TRAFFIC_ALERT_AT, TRAFFIC_MODULE, TRAFFIC_PAGE, TRAFFIC_WARN_AT } from '../constants/traffic';
 import { TRAFFIC_APPS_COUNT_KEY, TRAFFIC_APPS_MIN_KEY } from '../constants/traffic-settings';
 import { trafficData } from '../helpers/traffic-data';
@@ -74,6 +74,7 @@ export function buildTrafficPage(ctx: ModuleContext, traffic: TrafficService): U
         format: 'bytes',
         period: 'today',
         tones: { Прийнято: 'green', Віддано: 'accent' },
+        mirror: { below: ['Віддано'] },
         points: (window) => traffic.points(window),
       }),
       {

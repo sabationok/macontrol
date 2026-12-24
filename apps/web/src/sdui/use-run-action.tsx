@@ -5,6 +5,7 @@ import { Fragment, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { Badge, Button, Select, type ButtonVariant } from '@sabationok/umbra-ui';
 import { Modal } from '@/ui-shim/Modal';
+import { TimeField } from '@/ui-shim/TimeField';
 import { dialogs } from './dialogs';
 import { useBusySend } from './event-scope';
 import { fieldError } from './field-error';
@@ -136,13 +137,13 @@ function DurationField({ id, spec, value, onChange }: { id: string; spec: UiDura
 
 /** Короткий числовий ввід (тривалість або число з `max` до п'яти знаків) — компактний рядок: назва ліворуч, вузьке поле праворуч. */
 function isCompactField(f: UiFormField): boolean {
-  if (f.kind === 'duration') return true;
+  if (f.kind === 'duration' || f.kind === 'time') return true;
   return f.kind === 'number' && f.max !== undefined && String(f.max).length <= 5;
 }
 
-function FormDialog({ item, form, busy, error: serverError, onClose, onSubmit }: { item: RunnableAction; form: UiForm; busy: boolean; error: string | null; onClose: () => void; onSubmit: (values: Record<string, string>) => void }) {
+export function FormDialog({ item, form, busy, error: serverError, onClose, onSubmit }: { item?: RunnableAction; form: UiForm; busy: boolean; error: string | null; onClose: () => void; onSubmit: (values: Record<string, string>) => void }) {
   // Поля, яких контекст виклику не просить (`show` над `ctx.*` = параметри дії), не існують ні для вводу, ні для перевірки.
-  const fields = form.fields.filter((f) => isShown({ ctx: item.action.params }, f.show));
+  const fields = form.fields.filter((f) => isShown({ ctx: item?.action.params }, f.show));
   const [values, setValues] = useState<Record<string, string>>(() => Object.fromEntries(fields.map((f) => [f.name, f.value ?? f.options?.[0]?.value ?? ''])));
   const [touched, setTouched] = useState(false);
   const { send } = useBusySend();
@@ -158,14 +159,17 @@ function FormDialog({ item, form, busy, error: serverError, onClose, onSubmit }:
       if (f.required && !v.trim()) return [f.name, 'Обовʼязкове поле'];
       if (f.minLength && v.length < f.minLength) return [f.name, `Щонайменше ${f.minLength} символів`];
       if (f.sameAs && v !== values[f.sameAs]) return [f.name, 'Значення не збігаються'];
-      if (f.kind === 'number' && (v.trim() || f.required)) return [f.name, fieldError('number', v, f.min, f.max)];
+      if (f.kind === 'number' && (v.trim() || f.required)) {
+        const error = fieldError('number', v, f.min, f.max);
+        return [f.name, error ?? (f.step === 1 && !Number.isInteger(Number(v)) ? 'Введи ціле число' : null)];
+      }
       return [f.name, null];
     }),
   ) as Record<string, string | null>;
   const valid = Object.values(errors).every((e) => e === null);
 
   const renderField = (f: UiFormField) => {
-    const id = `form-${item.action.module}-${item.action.name}-${f.name}`;
+    const id = item ? `form-${item.action.module}-${item.action.name}-${f.name}` : `form-${f.name}`;
     const error = touched || (f.sameAs && values[f.name]) ? errors[f.name] : null;
     const optionNote = f.kind === 'select' ? f.options?.find((option) => option.value === values[f.name])?.note : undefined;
     const set = (v: string) => setValues((p) => ({ ...p, [f.name]: v }));
@@ -186,7 +190,7 @@ function FormDialog({ item, form, busy, error: serverError, onClose, onSubmit }:
               variant={f.action.variant}
               onClick={() => {
                 const act = f.action as UiMenuItem;
-                const fire = () => void send({ type: 'action', action: { ...act.action, params: { ...act.action.params, ...item.action.params } } }, act.label);
+                const fire = () => void send({ type: 'action', action: { ...act.action, params: { ...act.action.params, ...item?.action.params } } }, act.label);
                 if (act.confirm) void dialogs.confirm({ title: act.confirm.title, text: act.confirm.text, ok: act.confirm.ok, variant: act.variant === 'default' ? 'accent' : act.variant }).then(({ confirmed }) => confirmed && fire());
                 else fire();
               }}
@@ -202,6 +206,8 @@ function FormDialog({ item, form, busy, error: serverError, onClose, onSubmit }:
             </label>
             {f.kind === 'select' ? (
               <Select id={id} label={f.label} value={values[f.name] ?? ''} options={f.options ?? []} onChange={set} />
+            ) : f.kind === 'time' ? (
+              <TimeField value={values[f.name] || undefined} title={f.label} confirmLabel={f.confirmLabel} onConfirm={set} />
             ) : f.kind === 'duration' && f.duration ? (
               <DurationField id={id} spec={f.duration} value={values[f.name] ?? ''} onChange={set} />
             ) : (
@@ -230,7 +236,7 @@ function FormDialog({ item, form, busy, error: serverError, onClose, onSubmit }:
 
   return (
     <Modal
-      title={form.title ?? item.label}
+      title={form.title ?? item?.label ?? ''}
       badge={form.badge ? <Badge label={form.badge} tone="accent" /> : undefined}
       onClose={onClose}
       actions={

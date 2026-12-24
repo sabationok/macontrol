@@ -28,11 +28,18 @@ export function buildSettingNode(moduleId: string, definition: SettingDefinition
     ...(options.power && definition.power === 'both' ? { power: options.power } : {}),
   };
   if (definition.type === 'text') return { ...base, type: 'input', kind: 'text' };
+  if (definition.type === 'time') return { ...base, type: 'input', kind: 'time', confirmLabel: 'Зберегти' };
   if (definition.type === 'switch') return { ...base, type: 'switch' };
   // Кожен селект посилається на довідник AppState (owner, 2026-12-09): з даних — `definition.dict`, статичні
   // варіанти — `<модуль>.<ключ>` (їх публікує `ModulesService.dictsState`, один на всі варіанти ключа).
   // `options` лишаються запасними для клієнта без довідників.
-  return { ...base, type: 'select', options: definition.options, dict: { options: definition.dict ?? settingDictId(moduleId, definition.key) } };
+  return {
+    ...base,
+    type: 'select',
+    options: definition.options,
+    ...(definition.custom ? { custom: definition.custom } : {}),
+    dict: { options: definition.dict ?? settingDictId(moduleId, definition.key) },
+  };
 }
 
 /** ID довідника статичних варіантів налаштування: `<модуль>.<ключ>` (`memory.close.wait`). */

@@ -1,6 +1,7 @@
+import { customDurationLabel } from './custom-duration';
 import { defineProps, showWhen } from '@macontrol/contracts';
 import type { SettingDefinition, SettingValue, UiNode, UiSection, UiTabs } from '@macontrol/contracts';
-import type { ModuleContext } from '../types/mac-module';
+import type { ModuleContext } from '../types/module-manifest';
 import { buildSettingNode } from './build-setting-node';
 import type { PowerSourceKey } from './setting-power';
 import { encodeOptionValue, optionValue } from './setting-codec';
@@ -43,14 +44,14 @@ export function buildPowerSettingsBlock(ctx: ModuleContext, module: string, keys
 }
 
 /**
- * Акордеон «Розширені налаштування» на сторінці сесії: той самий блок для однієї сесії, згорнутий. Поки сесія йде —
+ * Акордеон «Більше» на сторінці сесії: той самий блок для однієї сесії, згорнутий. Поки сесія йде —
  * сірий з підказкою; без сесії зміни йдуть у наступну, на паузі — у цю.
  */
 export function sessionSettingsSection(ctx: ModuleContext, module: string, keys: readonly string[], branch: SessionStateBranch): UiSection {
   return {
     id: 'settings',
     type: 'section',
-    title: 'Розширені налаштування',
+    title: 'Більше',
     modal: { open: 'Відкрити' },
     // Поточне джерело живлення — мітка в шапці модалки поруч із назвою, зі стейту.
     bind: defineProps<UiSection>({ badge: 'mac.view.powerBadge' }),
@@ -83,5 +84,10 @@ function sessionNode(module: string, definition: SettingDefinition, power: Power
 function valueLabel(definition: SettingDefinition, value: SettingValue): string {
   if (definition.type === 'switch') return value === true ? 'Так' : 'Ні';
   if (definition.type === 'text') return String(value);
-  return definition.options.find((option) => optionValue(definition, option) === value)?.label ?? encodeOptionValue(value);
+  if (definition.type === 'time') return String(value);
+  const option = definition.options.find((option) => optionValue(definition, option) === value);
+  if (option) return option.label;
+  const variant = definition.custom?.variant;
+  if (variant && typeof value === 'number') return variant.kind === 'number' ? `${value}${variant.unit}` : customDurationLabel(value);
+  return encodeOptionValue(value);
 }

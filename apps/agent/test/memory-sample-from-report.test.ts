@@ -39,3 +39,41 @@ test('worker time and available readings survive a partial report', () => {
   assert.equal(sample.pageSizeBytes, 16384);
   assert.equal(isCompleteMemorySample(sample), false);
 });
+
+test('app key does not depend on rank; a slug collision gets a path hash, never a rank suffix', () => {
+  const a = { title: 'Helper', bundlePath: '/Applications/A/Helper.app', path: '/Applications/A/Helper.app', bytes: 300, processes: 1 };
+  const b = { title: 'Helper (2)', bundlePath: '/Applications/B/Helper.app', path: '/Applications/B/Helper.app', bytes: 200, processes: 1 };
+  const keysOf = (apps: typeof a[]) => Object.fromEntries(memorySampleFromReport({ ...legacy, apps }, received).top.map((app) => [app.path, app.key]));
+  const first = keysOf([a, b]);
+  const swapped = keysOf([{ ...b, bytes: 400 }, a]);
+  assert.equal(first[a.path], 'helper');
+  assert.match(first[b.path]!, /^helper-[0-9a-f]{6}$/);
+  assert.equal(swapped[b.path], 'helper');
+  assert.match(swapped[a.path]!, /^helper-[0-9a-f]{6}$/);
+});
+
+test('path is carried; an older worker without it gives null', () => {
+  const sample = memorySampleFromReport({
+    ...legacy,
+    apps: [
+      { title: 'node', bundlePath: null, path: '/opt/homebrew/bin/node', bytes: 20, processes: 2 },
+      { title: 'Old', bundlePath: null, bytes: 10, processes: 1 },
+    ],
+  }, received);
+  assert.equal(sample.top[0].path, '/opt/homebrew/bin/node');
+  assert.equal(sample.top[1].path, null);
+});
+
+test('cpu is carried per app and group; absent stays null; same-title apps sum null-safely', () => {
+  const sample = memorySampleFromReport({
+    ...legacy,
+    apps: [
+      { title: 'Chrome', bundlePath: null, bytes: 20, processes: 2, cpu: 30 },
+      { title: 'Chrome', bundlePath: null, bytes: 10, processes: 1, cpu: 12.5 },
+      { title: 'Old', bundlePath: null, bytes: 5, processes: 1 },
+    ],
+  }, received);
+  const chrome = sample.top.find((item) => item.title === 'Chrome');
+  assert.equal(chrome?.cpu, 42.5);
+  assert.equal(sample.top.find((item) => item.title === 'Old')?.cpu, null);
+});

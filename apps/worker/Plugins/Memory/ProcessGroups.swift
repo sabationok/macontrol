@@ -18,6 +18,8 @@ enum ProcessGroups {
         let pid: pid_t
         let bytes: UInt64
         let executable: String
+        /// % одного ядра від попереднього повного скану; nil — pid бачимо вперше.
+        var cpu: Double? = nil
     }
 
     /// Скільки процесів групи йде у звіт (найбільші); решта лише в сумах.
@@ -40,6 +42,7 @@ enum ProcessGroups {
                 args: shortArgs(runtime ? Array(args.dropFirst(2)) : Array(args.dropFirst())),
                 folder: cwd.flatMap(relativeFolder),
                 bytes: member.bytes,
+                cpu: member.cpu,
                 startedAt: startTime(member.pid)
             )
             var group = byTitle[title] ?? Group()
@@ -62,21 +65,27 @@ enum ProcessGroups {
         let args: String
         let folder: String?
         let bytes: UInt64
+        let cpu: Double?
         let startedAt: Int?
     }
 
     private static func row(_ title: String, _ bytes: UInt64, _ processes: [Process]) -> [String: Any] {
         let sorted = processes.sorted { $0.bytes > $1.bytes }
         var row: [String: Any] = ["title": title, "bytes": bytes, "processes": processes.count]
+        let cpus = processes.compactMap(\.cpu)
+        if !cpus.isEmpty { row["cpu"] = round1(cpus.reduce(0, +)) }
         if let largest = sorted.first { row["largest"] = ["title": largest.name, "bytes": largest.bytes] }
         row["members"] = sorted.prefix(membersCount).map { process -> [String: Any] in
             var item: [String: Any] = ["name": process.name, "args": process.args, "bytes": process.bytes]
+            if let cpu = process.cpu { item["cpu"] = round1(cpu) }
             if let folder = process.folder { item["folder"] = folder }
             if let startedAt = process.startedAt { item["startedAt"] = startedAt }
             return item
         }
         return row
     }
+
+    private static func round1(_ value: Double) -> Double { (value * 10).rounded() / 10 }
 
     /// Аргументи для людини: шляхи — лише назва файлу, без `ключ=значення` і довгих рядків, схожих на токени. Не більше пʼяти.
     private static func shortArgs(_ args: [String]) -> String {

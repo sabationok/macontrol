@@ -2,7 +2,7 @@ import { defineProps } from '@macontrol/contracts';
 import type { UiItem, UiNode, UiPage, UiSwitch } from '@macontrol/contracts';
 import type { BotMetrics } from '../../../bot-journal';
 import type { AgentProxy, AgentTransport } from '../../../transports';
-import type { ModuleContext } from '../../types/mac-module';
+import type { ModuleContext } from '../../types/module-manifest';
 import { AGENT_ENABLED_KEY } from '../constants/agent-enabled';
 import { REMOTE_ACCESS_KEYS, REMOTE_PATHS, type RemotePath } from '../constants/remote-access';
 

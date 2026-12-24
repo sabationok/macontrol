@@ -6,13 +6,14 @@ Approved mockup: `docs/mockups/module-defaults.png` (HTML next to it; copy both 
 ## Rules (owner)
 
 - Module defaults live in the module's own tab «Налаштування», never in the system page «Налаштування».
-- A session may override them. The session page has an accordion section «Розширені налаштування»: the same rows as
+- A session may override them. The session page has an accordion section «Більше»: the same rows as
   the module tab, for this session only, collapsed by default. Under each row the hint is
   «<значення за замовчуванням> — за замовчуванням» (e.g. «15% — за замовчуванням»), always, even when equal.
 - Both blocks (module tab and accordion) start with a segmented switch «Від мережі | Від акумулятора» (`tabs` node,
   ids `ac` / `battery`, no `setting`; `value` = the current power source; on the accordion the current one's label
   gets « · зараз»). Rows that depend on power show the value for that source.
-- Without a session, accordion edits are for the next session (a draft, applied at start, cleared at session end).
+- Without a session, accordion edits are for the next session: a draft **on the client**, sent whole with «Старт»
+  (owner, 2026-12-21; the server-side draft described below is retired, `docs/todo.md` A8, not built yet).
   During a session the accordion is locked (greyed, hint «Постав на паузу, щоб змінити») and changes only on pause.
 - Pause (Awake and Sleeper): withdraws the session's effect on the Mac, keeps the remaining time and the session's
   settings. While paused the Mac behaves as without MaControl (paused Awake + closed lid → sleeps; paused Sleeper +
@@ -58,7 +59,7 @@ Session overrides:
 - One shared builder (both modules, «one layout, many pages»): `buildPowerSettingsBlock(ctx, module, keys, mode)`
   where mode `defaults` (module tab: plain setting nodes) or `session` (accordion: nodes with `target: 'session'`
   in their change, value = effective, hint «<default label> — за замовчуванням»). The accordion section:
-  `{ type: 'section', title: 'Розширені налаштування', collapsible: {}, locked: { when: showWhen('sessions.<m>.phase',
+  `{ type: 'section', title: 'Більше', collapsible: {}, locked: { when: showWhen('sessions.<m>.phase',
   'running'), hint: 'Постав на паузу, щоб змінити' } }`. Setting nodes need a way to send `target: 'session'`: add an
   optional `target?: 'session'` to `UiSwitch` / `UiSelect` (and to `UiRow` select control's `setting`) in the
   contract, and the clients pass it into `UiSettingChange`.
@@ -84,3 +85,30 @@ Pause:
 ## Out of scope
 
 «Стишувати звук наприкінці» (Sleeper), the memory module, the web review fixes.
+
+## Custom number in a select (owner, 2026-12-16)
+
+«Повернути сон при заряді» offers more steps and a typed value.
+
+- Options: 5, 10, 15, 20, 25 %. Below them the entry «Свій…», which asks for a number from 1 to 99.
+- Generic, not battery-only: a select setting may declare `custom: { min, max, unit, label, title, field }`. The server
+  copies it into the select node and the row control, validates a typed value against the range (whole numbers only) and
+  builds the label of such a value as `<number><unit>`.
+- Clients add the «Свій…» entry to the dropdown, ask for the number in their existing form dialog (number field with
+  min, max, unit) and send the same setting change as for a listed option (a session draft on the session page). A
+  current value that is not in the list is shown as `<number><unit>`. The clients hold no range or unit of their own.
+- Other percent settings keep their lists until the owner asks.
+
+## «Свій…» by kind: number or duration wheel (owner, 2026-12-16 14:36, voice)
+
+A dropdown with «Свій…» is one component for every setting. What the custom entry asks for depends on the value's
+kind, and the asking always happens in a modal, never inside the dropdown:
+- `number` (e.g. «Повернути сон при заряді»): the existing form dialog with a number field (min, max, unit).
+- `duration` (e.g. «Тривалість» in Awake and Sleeper): a modal with the drum wheel of hours and minutes, the same
+  wheel the «Час» tab uses (web `TimeField` wheel, Mac `TimeWheel`). Range 5 min – 24 h, step 5 min (placeholder,
+  tune later).
+
+Contract: `UiSelectCustom` becomes a base plus a per-kind config (`variant: { kind: 'number', min, max, unit } |
+{ kind: 'duration', min, max, step }`, all in minutes for duration), labels (`label`, `title`, `field`) stay on the
+base. The server validates the chosen value against the variant; clients render the modal by `kind`. A custom value
+shows in the dropdown as its formatted label (e.g. «2 год 35 хв») and stays selectable until another is chosen.

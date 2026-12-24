@@ -1,4 +1,4 @@
-import { HttpStatus } from '@nestjs/common';
+import { HttpStatus, Inject } from '@nestjs/common';
 import { ConnectionsRegistry } from '../connections';
 import { Bot, BotAction, BotParams, BotScreen, BotSource, BotVia, type BotMenu, type BotParamValue, type BotViaInfo } from '../bot';
 import { API_ERROR_CODES, AppException } from '../common/app-exception';
@@ -7,9 +7,11 @@ import { PairingService } from '../devices/services/pairing.service';
 import { MACONTROL_BOT } from '../modules/constants/macontrol-bot';
 import type { ModuleSource } from '../modules/types/module-source';
 import { AppSecretsService } from '../secrets';
-import { MIN_PASSWORD_LENGTH, DashboardPasswordService, EntryLoginSettingsService, WebSessionsService, type LoginStrategy, type NewDevicesMode } from '../web-auth';
+import { SecurityLevelService } from '../security';
+import { DashboardPasswordService, EntryLoginSettingsService, WebSessionsService, type ApproveDevicesMode, type LoginStrategy, type NewDevicesMode } from '../web-auth';
 import { ENTRY_POINTS, type EntryPoint, type WebConnectionKey } from '@macontrol/contracts';
 import { WebStoreService } from '../web-store';
+import { WEB_STORE_MIN_PASSWORD } from '../web-store/constants/web-store';
 import { WEB_UI_MODULE } from './constants/web-ui';
 import { formatWhen } from './helpers/format-when';
 import { webUiPinLinks } from './helpers/web-ui-pin-links';
@@ -42,6 +44,7 @@ export class WebUiBot {
     private readonly _devices: DevicesBridgeService,
     private readonly _client: TelegramClientService,
     private readonly _entryLogin: EntryLoginSettingsService,
+    private readonly _level: SecurityLevelService,
   ) {}
 
   @BotScreen()
@@ -104,6 +107,7 @@ export class WebUiBot {
     @BotParams('rememberMinutes') rememberMinutes: BotParamValue | undefined,
     @BotParams('idleMinutes') idleMinutes: BotParamValue | undefined,
     @BotParams('newDevices') newDevices: BotParamValue | undefined,
+    @BotParams('approveDevices') approveDevices: BotParamValue | undefined,
     @BotSource() source: ModuleSource,
   ) {
     if (source !== 'mac') throw this._forbidden('Змінити можна лише в аппці на Mac');
@@ -114,6 +118,7 @@ export class WebUiBot {
       ...(rememberMinutes !== undefined && rememberMinutes !== '' ? { rememberMinutes: Number(rememberMinutes) } : {}),
       ...(idleMinutes !== undefined && idleMinutes !== '' ? { idleMinutes: Number(idleMinutes) } : {}),
       ...(typeof newDevices === 'string' ? { newDevices: newDevices as NewDevicesMode } : {}),
+      ...(typeof approveDevices === 'string' ? { approveDevices: approveDevices as ApproveDevicesMode } : {}),
     });
   }
 
@@ -176,7 +181,7 @@ export class WebUiBot {
 
   /**
    * Пароль Web UI з форми на «Вході»: у secrets.env на цьому Mac іде лише публічний ключ входу підписом, пароль нікуди.
-   * Лише з Mac, щонайменше 12 символів.
+   * Лише з Mac; мінімальна довжина залежить від рівня безпеки (`SecurityLevelService`).
    */
   @BotAction('setPassword', { touchId: 'змінити пароль Web UI' })
   async setPassword(
@@ -185,7 +190,8 @@ export class WebUiBot {
     @BotSource() source: ModuleSource,
   ) {
     if (source !== 'mac') throw new Error('Змінити можна лише в аппці на Mac');
-    if (typeof password !== 'string' || password.length < MIN_PASSWORD_LENGTH) throw new Error(`Пароль — щонайменше ${MIN_PASSWORD_LENGTH} символів`);
+    const minLength = this._level.passwordMinLength();
+    if (typeof password !== 'string' || password.length < minLength) throw new Error(`Пароль — щонайменше ${minLength} символів`);
     if (password !== repeat) throw new Error('Паролі не збігаються');
     await this._password.set(password);
   }
@@ -201,15 +207,16 @@ export class WebUiBot {
     @BotSource() source: ModuleSource,
   ) {
     if (source !== 'mac') throw new Error('Змінити можна лише в аппці на Mac');
-    if (typeof password !== 'string' || password.length < MIN_PASSWORD_LENGTH) throw new Error(`Пароль — щонайменше ${MIN_PASSWORD_LENGTH} символів`);
+    if (typeof password !== 'string' || password.length < WEB_STORE_MIN_PASSWORD) throw new Error(`Пароль — щонайменше ${WEB_STORE_MIN_PASSWORD} символів`);
     if (password !== repeat) throw new Error('Паролі не збігаються');
     await this._webStore.setPassword(password);
   }
 
-  /** «Підключити знову»: після того, як власник звільнив місце на сайті чи мережа повернулась. Лише з Mac. */
+  /** «Підключити знову»: після того, як власник звільнив місце на сайті чи мережа повернулась. З Mac і з Web UI сервера, не з Telegram. */
   @BotAction('reconnectStore')
   async reconnectStore(@BotSource() source: ModuleSource) {
-    if (source === 'mac') await this._webStore.connect();
+    if (source !== 'mac' && source !== 'web') throw new Error('Підключити знову можна лише в аппці на Mac чи у Web UI');
+    await this._webStore.connect();
   }
 
   /** Ключ JWT з форми на «Вході»: пишеться в secrets.env на цьому Mac; Touch ID питає роутер до форми. Лише з Mac. */

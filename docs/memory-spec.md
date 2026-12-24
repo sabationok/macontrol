@@ -113,6 +113,37 @@ Build order for the total chart, one Codex piece each:
 5. Total «Статистика» on the main memory page (Година / День / Тиждень), used + cache stacked, swap apart.
 Then: overuse state and alerts, long tail, attention steps, app identity.
 
+## Full list of apps with paths, and faster steps while watched (owner, 2026-12-17)
+
+Seen: owner compared our page with Vorssaint's process list: there every process owner is a row with its path
+(`/Applications/Claude.app/...`, `~/Library/.../claude`), the long tail of `claude`, `node`, `postgres` is visible,
+and helpers sit under the app that owns them. Ours shows ten apps and no path. Owner: «web first, we test there».
+
+Piece A (now, one coding run; G4 + G12 + G3 + path):
+- Worker (`apps/worker/Plugins/Memory/MemoryService.swift`): drop `topCount`; send every app it groups, sorted by
+  bytes. Per-process `groups` only for the first 20 (rest without `groups`). New field `path`: the `.app` path for an
+  app, else the executable path of its largest process. Spike snapshot stays the first five.
+- Contract (`packages/contracts/src/worker.ts`): `MemoryReportApp.path?: string` (optional, old workers lack it);
+  `MemoryReport.apps` comment «усі програми, за спаданням»; `bytes` comment says footprint, not RSS (G12).
+- Server keys (G4): an app key never depends on rank. Bundle apps keep today's slug of the bundle name (history stays);
+  on a slug collision the suffix is a short hash of the path (or title), never `-2` by order.
+- Server tracking: gauge series for every app of at least `MEMORY_TRACK_MIN_BYTES` (10 MB); apps under it are summed
+  into one series `rest`. Group and row series only where the worker sent groups.
+- List «Найбільше їдять»: «Показати» and «Від» filter as today; each card shows its path as `copy` («Шлях»). The list
+  closes with two plain rows: «Решта · N програм» (bytes the filter hid) and «Система» (wired + compressed), so the
+  rows add up to used memory.
+- Mock worker (`apps/agent/preview/mock-worker.mjs`) sends `path` and a tail of small apps.
+- Web first; the Mac renders the same nodes (row in `docs/platform-sync.md`), the worker change needs an app reinstall.
+
+Piece B (after A is checked on the web, own spec section first): helpers grouped under the app that owns them by the
+responsible process (G8), so the separate `claude` CLI sessions show as their own rows with their child processes.
+
+Cadence (owner, 2026-12-17, replaces «never by whether a client is looking» from 2026-12-15 for the step size only):
+the base scan always runs, slow when calm. The step gets shorter when either a client has the module's page open (the
+server knows it from page loads and live subscriptions) or attention mode is on. Attention mode can be pinned to one
+app: that app gets the short step and full detail while pinned. Applies to the expensive trackers (memory now, CPU
+when it exists; CPU is not tracked yet). Not built; planned after piece B together with G7.
+
 ## Summary · root causes ranked
 
 1. The server discards almost all fast telemetry. A Mac can swap heavily at normal kernel pressure without entering attention or showing a warning. There is **no stored whole-Mac gauge series** for used, cache, compression, swap or pressure.
@@ -186,7 +217,7 @@ Full audit: scratchpad report `vorssaint-memory-audit.md` (session-local); the o
 |---|---|---|---|---|
 | G4 | App key gets a `-2` suffix by rank, so an app's series can switch key when ranks change | key from bundle id or path hash, title only for display | server | S |
 | G1 | Chart gaps drawn as zero | `gap: true` points, line breaks, «немає даних» in the tooltip (piece 4) | contract, server, web, Mac | M |
-| G2 | No whole-Mac chart on the page | view switch «Смужки / Графік» in «Зараз» over `memory.total` (piece 5) | server, web, Mac | M |
+| G2 | No whole-Mac chart on the page | view switch «Смужки / Графік» in «Зараз» over `memory.total` (piece 5) | server, web, Mac | M — done 2026-12-17 (server + web; Mac build waits) |
 | G3 | Worker sends only the top ten apps, the rest has no history | all apps above a size floor plus an aggregated tail | worker, contract, server | M |
 | G5 | Swap alert is a percent of a moving total | absolute swap used and growth per window, swapout rate | server, settings | M |
 | G7 | Attention mode reacts to pressure only | spike on fast totals switches it earlier | server | S |

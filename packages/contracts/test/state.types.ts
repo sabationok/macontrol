@@ -37,3 +37,11 @@ showWhen('sessions.nap', 'null');
 
 // Шлях сягає глибини 7.
 export const deep: StatePath = 'awake.draft.settings.display.off.ac';
+
+// Час сесії: значення контролу `choice`, підпис підтвердження від сервера.
+export const sessionTimeControl: import('../src/ui.ts').UiControl = {
+  type: 'choice',
+  options: [{ id: 'm15', label: '+15 хв', action: { module: 'awake', name: 'extend', params: { minutes: 15 } } }],
+};
+export const timeInput: import('../src/ui.ts').UiInput['confirmLabel'] = 'Зберегти';
+export const timeField: import('../src/ui.ts').UiFormField['confirmLabel'] = 'Обрати';

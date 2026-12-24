@@ -4,18 +4,18 @@ import { API_ERROR_CODES, AppException } from '../common/app-exception';
 import { DataQueryDto } from './dto/data-query.dto';
 import { isVisibleInScope } from './helpers/is-visible-in-scope';
 import { contentRev } from './helpers/normalize-page';
-import { MAC_MODULES, type MacModule } from './types/mac-module';
+import { MODULE_MANIFESTS, type ModuleManifest } from './types/module-manifest';
 import type { ModuleDataSource } from './types/module-data';
 
 /**
- * Реєстр джерел даних: збирає `MacModule.data` з маніфестів (модуль себе не реєструє). Id джерела — `<module>.<name>`.
+ * Реєстр джерел даних: збирає `ModuleManifest.data` з маніфестів (модуль себе не реєструє). Id джерела — `<module>.<name>`.
  * Значення рахує `build` модуля; `rev` — хеш JSON значення, тож те саме значення дає той самий ETag.
  */
 @Injectable()
 export class DataRegistryService {
   private readonly _sources = new Map<string, ModuleDataSource>();
 
-  constructor(@Inject(MAC_MODULES) modules: MacModule[]) {
+  constructor(@Inject(MODULE_MANIFESTS) modules: ModuleManifest[]) {
     for (const module of modules) {
       for (const source of module.data ?? []) this._sources.set(`${module.id}.${source.name}`, source);
     }

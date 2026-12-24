@@ -1,5 +1,5 @@
 import { settingNumber } from '../../helpers/setting-codec';
-import type { ModuleContext } from '../../types/mac-module';
+import type { ModuleContext } from '../../types/module-manifest';
 import { KEEPERS_MAX_HOLD_KEY, KEEPERS_NEW_ASSERTION_KEY, KEEPERS_NEW_REQUEST_KEY } from '../constants/keepers-settings';
 import type { KeepersPolicyDto } from '../dto/keepers-policy.dto';
 import type { KeeperRuleValue } from '../types/keeper-rule.types';

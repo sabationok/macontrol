@@ -9,7 +9,7 @@ import { TrafficService } from '../services/traffic.service';
 /**
  * Звіти трафіку воркера → `TrafficService.ingest`; дорога мережа — з реєстру мереж (`NetworksService.costly`: позначка
  * власника, вид, потім macOS). Зміни лімітів → нова структура сторінки «Ліміти». Звіти й мережа йдуть у живі значення
- * (`TrafficMacModule.liveChanged$`), сторінок не перебудовують.
+ * (`TrafficView.liveChanged$`), сторінок не перебудовують.
  */
 @Injectable()
 export class TrafficListener implements OnModuleInit, OnModuleDestroy {

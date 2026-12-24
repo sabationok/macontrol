@@ -22,6 +22,13 @@ export function buildMediaPage(): UiPage {
       footer: 'Лише вбудований дисплей. Коли кришку закрито, яскравість не змінити.',
       children: levelRows('brightness'),
     },
+    {
+      id: 'keyboard',
+      type: 'section',
+      title: 'Клавіатура',
+      footer: 'Недоступно.',
+      children: [keyboardBacklightRow()],
+    },
   ];
   return {
     id: MEDIA_PAGE,
@@ -81,5 +88,20 @@ function muteRow(): UiRow {
       off: { module: 'media', name: 'mute', params: { value: false } },
     },
     bind: defineBind('switch', 'media.view.mute', { on: 'on', off: 'off', disabled: 'disabled' }, 'disabled'),
+  };
+}
+
+/**
+ * «Підсвітка»: лише заготовка, повзунок завжди вимкнений, без стейту. Контракт вимагає `action` у повзунка; дії
+ * `media.keyboardBacklight` ще немає, вимкнений контрол її не викликає. TODO(cleanup): справжня дія, коли з'явиться воркер.
+ */
+function keyboardBacklightRow(): UiRow {
+  return {
+    id: 'keyboard.backlight',
+    type: 'row',
+    label: 'Підсвітка',
+    icon: { symbol: 'light.max', tone: 'orange' },
+    value: '—',
+    control: { type: 'slider', value: 0, min: 0, max: 100, step: 5, disabled: true, action: { module: 'media', name: 'keyboardBacklight' } },
   };
 }

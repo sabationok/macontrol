@@ -9,11 +9,12 @@ import { Protect } from '../auth/decorators/protect.decorator';
 import { PublicRoute } from '../auth/decorators/public-route.decorator';
 import { isDirectLoopback, requestPath } from '../auth/helpers/request-path';
 import { AGENT_CONFIG, type AgentConfig } from '../config/agent-config';
-import { DashboardPasswordService, entryOfRequest, EntryLoginSettingsService, setDeviceCookie, setSessionCookie, WebSessionsService } from '../web-auth';
+import { DashboardPasswordService, setDeviceCookie } from '../web-auth';
 import { isDevicePublicKey } from '@macontrol/channel';
 import { LocalLoginDto } from './dto/local-login.dto';
 import { PairDeviceDto } from './dto/pair-device.dto';
 import { PairingService } from './services/pairing.service';
+import { WebEntryService } from './services/web-entry.service';
 
 /**
  * Без токена. Tailscale пускає лише власника tailnet. LAN: у пристрою ще немає ключа на сервері, тож `pair` і `pair/:requestId`
@@ -25,9 +26,8 @@ export class DevicesController {
   constructor(
     @Inject(AGENT_CONFIG) private readonly _config: AgentConfig,
     private readonly _pairing: PairingService,
-    private readonly _sessions: WebSessionsService,
     private readonly _password: DashboardPasswordService,
-    private readonly _entryLogin: EntryLoginSettingsService,
+    private readonly _entry: WebEntryService,
   ) {}
 
   /** Яким шляхом прийшов цей запит. Web UI вибирає за цим вхід: цей Mac паролем, інший пристрій у LAN сполученням. */
@@ -63,7 +63,7 @@ export class DevicesController {
     if (typeof body?.password !== 'string' || !body.password) throw new AppException(API_ERROR_CODES.invalidCommand, 'password is required');
     const deviceId = this._pairing.localBrowserDevice(userAgent ?? null);
     await this._password.verifyPlain(deviceId, body.password);
-    this._startSession(req, res, deviceId);
+    this._entry.startSession(req, res, deviceId);
     return AppResponse.ok({ deviceId });
   }
 
@@ -79,7 +79,7 @@ export class DevicesController {
     if (requestPath(req, this._config.tailnetPort).type === 'tailnet') {
       throw new AppException(API_ERROR_CODES.unauthorized, 'Pair through the tailnet QR', HttpStatus.FORBIDDEN);
     }
-    this._requireNewDevices(req);
+    this._entry.requireNewDevices(req);
     const publicKey = isDevicePublicKey(body?.key) ? body.key : null;
     if (!publicKey) throw new AppException(API_ERROR_CODES.invalidCommand, 'Device key required', HttpStatus.BAD_REQUEST);
     return AppResponse.ok(this._pairing.requestByCode(userAgent ?? null, req.socket.remoteAddress ?? '', publicKey));
@@ -94,7 +94,7 @@ export class DevicesController {
     if (req.auth?.strategy !== 'tailscale') {
       throw new AppException(API_ERROR_CODES.unauthorized, 'Provider pairing requires Tailscale', HttpStatus.FORBIDDEN);
     }
-    this._requireNewDevices(req);
+    this._entry.requireNewDevices(req);
     if (typeof body?.adapter !== 'string' || !body.adapter || body.adapter === 'mac') {
       throw new AppException(API_ERROR_CODES.invalidCommand, 'A confirmation provider is required');
     }
@@ -107,7 +107,7 @@ export class DevicesController {
   @Post('pair')
   pair(@Req() req: Request, @Body() body: PairDeviceDto, @Headers('user-agent') userAgent?: string): AppResponse<{ requestId: string }> {
     // Код приймається лише тим шляхом, яким прийшов запит: локальний QR не діє через tailnet.
-    this._requireNewDevices(req);
+    this._entry.requireNewDevices(req);
     const via = requestPath(req, this._config.tailnetPort).type === 'tailnet' ? 'tailnet' : 'local';
     const publicKey = via === 'local' ? (isDevicePublicKey(body?.key) ? body.key : null) : null;
     if (via === 'local' && !publicKey) throw new AppException(API_ERROR_CODES.invalidCommand, 'Device key required', HttpStatus.BAD_REQUEST);
@@ -130,28 +130,11 @@ export class DevicesController {
     if (result.status !== 'approved') return AppResponse.ok({ status: result.status });
     // Перша сесія живе за налаштуваннями входу точки, якою прийшов пристрій.
     const tailnet = result.via === 'tailnet';
-    this._startSession(req, res, result.deviceId);
+    this._entry.startSession(req, res, result.deviceId);
     if (!tailnet) return AppResponse.ok({ status: 'approved', deviceId: result.deviceId });
     setDeviceCookie(res, result.token);
     return AppResponse.ok({ status: 'approved' });
   }
 
   /** Перша сесія пристрою: час життя з налаштувань входу точки, кука без Secure поза tailnet. */
-  private _startSession(req: Request, res: Response, deviceId: number) {
-    const context = entryOfRequest(req, this._config.tailnetPort);
-    const login = this._entryLogin.effective(context);
-    const token = this._sessions.create(deviceId, login.idleMinutes, context).token;
-    setSessionCookie(res, token, {
-      rememberMinutes: this._sessions.rememberMinutesOf(deviceId, login.rememberMinutes),
-      plain: requestPath(req, this._config.tailnetPort).type !== 'tailnet',
-    });
-  }
-
-  /** «Нові пристрої: Заборонено» для точки, якою прийшов запит. Цей Mac входить паролем, а не сполученням. */
-  private _requireNewDevices(req: Request) {
-    const context = entryOfRequest(req, this._config.tailnetPort);
-    if (context.entry !== 'local' && this._entryLogin.effective(context).newDevices === 'off') {
-      throw new AppException(API_ERROR_CODES.unauthorized, 'New devices are not allowed on this entry point', HttpStatus.FORBIDDEN);
-    }
-  }
 }

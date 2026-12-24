@@ -1,0 +1,35 @@
+/* Варіант меню `b` (`?ui_test=b`, RailSidebar): на телефоні смужка іконок замість схованого меню. Вигляд пунктів —
+   з shell.css, тут лише згорнутий стан, розгортання і дропдаун. TODO(cleanup): прибрати разом з варіантом. */
+@media (max-width: 820px) {
+  .s-app[data-ui-test='b'] .s-main { padding-inline-start: 52px; }
+  .s-app[data-ui-test='b'] .s-burger { display: none; }
+  .s-app[data-ui-test='b'] .s-side { transform: none; transition: width .25s var(--ease); overflow-x: hidden; }
+
+  .s-side[data-rail] { width: 52px; }
+  .s-side[data-rail] .s-host { margin: 12px 11px 10px; padding: 0; background: none; border: 0; }
+  .s-side[data-rail] .s-host > div,
+  .s-side[data-rail] .s-close,
+  .s-side[data-rail] .s-item-main > span:not(.s-item-icon),
+  .s-side[data-rail] .s-sub,
+  .s-side[data-rail] .s-group-title,
+  .s-side[data-rail] .s-side-note,
+  .s-side[data-rail] .s-side-build { display: none; }
+  .s-side[data-rail] .s-host-icon { border: 0; padding: 0; cursor: pointer; }
+  .s-side[data-rail] nav { padding: 4px 8px 12px; scrollbar-width: none; }
+  .s-side[data-rail] .s-item-main { justify-content: center; }
+
+  /* Розгорнуте зі смужки: підписи проявляються, коли меню вже майже на повну ширину. */
+  .s-app[data-ui-test='b'][data-drawer] .s-side :is(.s-item-main > span:not(.s-item-icon), .s-sub, .s-host > div, .s-group-title) {
+    animation: s-rail-reveal .18s .12s var(--ease) both;
+  }
+}
+@keyframes s-rail-reveal { from { opacity: 0; } to { opacity: 1; } }
+
+.s-rail-shield { position: fixed; inset: 0; z-index: 39; }
+.s-rail-menu { position: fixed; right: auto; z-index: 40; min-width: 180px; animation: s-rail-pop .16s var(--ease) both; transform-origin: left top; }
+.s-rail-menu [role='menuitem'][data-active] { background: var(--surface-3); }
+@keyframes s-rail-pop { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .s-app[data-ui-test='b'] .s-side, .s-rail-menu, .s-app[data-ui-test='b'][data-drawer] .s-side * { transition: none; animation: none; }
+}

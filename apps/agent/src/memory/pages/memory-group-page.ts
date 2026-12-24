@@ -2,6 +2,7 @@ import { defineProps } from '@macontrol/contracts';
 import type { UiPage, UiPageInfo } from '@macontrol/contracts';
 import { MEMORY_APP_PAGE, MEMORY_DATA, MEMORY_GROUP_PAGE, MEMORY_GROUP_PARAMS, MEMORY_MODULE } from '../constants/memory';
 import { memoryData, memorySummaryNodes } from './memory-app-page';
+import { PROCESS_SORTING } from './memory-page';
 
 /**
  * Шаблон сторінки групи процесів програми (`memory-app-group/<key>/<group>`): плитки, статистика, сам застосунок і
@@ -41,13 +42,11 @@ export function buildMemoryGroupPage(): UiPage {
           {
             id: 'view',
             type: 'tabs',
-            scope: 'web',
             tabs: [
-              { id: 'list', label: 'Список', children: [{ id: 'processes.list', type: 'list', items: [], empty: 'Воркер ще не прислав процеси', data: memoryData('group', 'processes.list') }] },
+              { id: 'list', label: 'Список', children: [{ id: 'processes.list', type: 'list', items: [], sorting: PROCESS_SORTING, empty: 'Воркер ще не прислав процеси', data: memoryData('group', 'processes.list') }] },
               { id: 'donut', label: 'Коло', children: [{ id: 'processes.donut', type: 'donut', slices: [], data: memoryData('group', 'processes.donut') }] },
             ],
           },
-          { id: 'processes.list.mac', type: 'list', scope: 'mac', items: [], empty: 'Воркер ще не прислав процеси', data: memoryData('group', 'processes.list') },
         ],
       },
     ],

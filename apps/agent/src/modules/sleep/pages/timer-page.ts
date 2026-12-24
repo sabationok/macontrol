@@ -1,28 +1,29 @@
 import { SLEEP_TIMER_PAGE } from '../constants/sleep-pages';
 import { showWhen } from '@macontrol/contracts';
 import type { UiNode, UiNotice, UiPage } from '@macontrol/contracts';
-import { UNTIL_OPTIONS } from '../../constants/until-options';
 import { planTabsNode } from '../../helpers/plan-tabs-node';
 import { sessionSettingsSection } from '../../helpers/power-settings-block';
-import { type SessionCard, sessionButtons, sessionTimerNodes } from '../../helpers/session-card';
-import type { ModuleContext } from '../../types/mac-module';
+import { type SessionCard, sessionButtons, sessionTimeRows, sessionTimerNodes } from '../../helpers/session-card';
+import type { ModuleContext } from '../../types/module-manifest';
 import { SLEEP_POWER_KEYS } from '../constants/sleep-pages';
 import { SLEEP_TIMER_OPTIONS } from '../constants/sleep-timer-options';
+import { stateSection } from '../../helpers/state-section';
+import { CUSTOM_DURATION } from '../../helpers/custom-duration';
 
 /**
- * Сторінка «Sleeper» за патерном сесії Awake: відлік зверху, вкладки «Період» | «Час» і кнопка внизу.
+ * Таймер сесії — окремий блок угорі сторінки. Картка під ним починається з вкладок «Період» і «Час».
  * Одночасно працює одна сесія: старт таймера закриває Awake, старт Awake — таймер. Як і в Awake, що видно, вирішує
  * `show` за `sleep.session`: старт і скасування міняють лише стейт, не layout.
  */
 export function buildTimerPage(ctx: ModuleContext): UiPage {
   const card = SLEEP_CARD;
   const children: UiNode[] = [
-    ...sessionTimerNodes(card),
     planTabsNode(
       'sleep',
-      { key: 'minutes', label: 'Тривалість', icon: { symbol: 'timer', tone: 'indigo' }, options: SLEEP_TIMER_OPTIONS, session: true },
-      { key: 'draft.until', icon: { symbol: 'clock', tone: 'indigo' }, label: 'Заснути о', options: UNTIL_OPTIONS },
+      { key: 'minutes', label: 'Тривалість', icon: { symbol: 'timer', tone: 'indigo' }, options: SLEEP_TIMER_OPTIONS, custom: CUSTOM_DURATION, session: true },
+      { key: 'draft.until', icon: { symbol: 'clock', tone: 'indigo' }, label: 'Заснути о' },
     ),
+    ...sessionTimeRows(card),
   ];
   // Як у макеті: акордеон у картці таймера, над кнопками.
   children.push(sessionSettingsSection(ctx, 'sleep', SLEEP_POWER_KEYS, 'sleep'));
@@ -37,13 +38,14 @@ export function buildTimerPage(ctx: ModuleContext): UiPage {
       // Статус — плашкою згори, над карткою таймера (owner, 2026-12-10). Одна сесія за раз: поки йде Awake, таймера
       // немає, тож вистачає умови на Awake.
       awakeRunningNotice(),
+      { id: 'timer', type: 'section', children: sessionTimerNodes(card) },
       {
-        id: 'timer',
+        id: 'card',
         type: 'section',
         footer: 'Mac засне в зазначений час, навіть якщо грає відео. Таймер і сесія Awake не працюють разом: нова сесія завершує попередню.',
         children,
       },
-      // Тривалість і «Заснути раніше» лише для цього таймера (без таймера — для наступного).
+      stateSection(),
     ],
   };
 }

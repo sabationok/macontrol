@@ -1,7 +1,7 @@
 import { Inject, Injectable } from '@nestjs/common';
 import type { Request } from 'express';
 import { SIGN_HEADERS } from '@macontrol/channel';
-import { WEB_SESSION_COOKIE } from '@macontrol/contracts';
+import { WEB_SESSION_COOKIE, type AppNextStep } from '@macontrol/contracts';
 import { readCookie } from '../../common/read-cookie';
 import { AGENT_CONFIG, AgentConfig } from '../../config/agent-config';
 import { PairingService } from '../../devices/services/pairing.service';
@@ -35,16 +35,27 @@ export class LocalStrategy implements AuthStrategy {
     return requestPath(req, this._tailnetPort).type !== 'tailnet';
   }
 
+  /** LAN і браузер на самому Mac входять сесією. Аппка (Bearer) теж іде loopback-ом, але з токеном вона вже principal. */
   signsIn(req: Request): boolean {
-    return requestPath(req, this._tailnetPort).type === 'lan';
+    return this._isLan(req) || isDirectLoopback(req, this._tailnetPort);
   }
 
   authenticate(req: Request): Principal | null {
-    if (this.signsIn(req)) return this._authenticateLan(req);
+    if (this._isLan(req)) return this._authenticateLan(req);
     const token = readBearer(req);
     if (token && this._agentToken.matches(token)) return { kind: 'agent' };
     // Браузер на цьому Mac увійшов паролем (`local-login`): сесія в куці, але лише для прямого loopback, не для тунелю.
     return isDirectLoopback(req, this._tailnetPort) ? this._sessionPrincipal(req) : null;
+  }
+
+  /** Браузер на цьому Mac входить паролем Web UI без сполучення; у LAN несполучений пристрій іде на сполучення. */
+  entryStep(req: Request, principal: Principal | null): AppNextStep {
+    if (principal || !this._isLan(req)) return { type: 'auth', action: 'login' };
+    return { type: 'pair', action: 'scan' };
+  }
+
+  private _isLan(req: Request): boolean {
+    return requestPath(req, this._tailnetPort).type === 'lan';
   }
 
   private _sessionPrincipal(req: Request): Principal | null {

@@ -7,9 +7,10 @@
 }
 
 /* ---------- sidebar ---------- */
+/* Колонка: картка хоста, меню (єдине, що прокручується), унизу стан сервера й збірка — завжди на видноті (owner, 2026-12-16 17:15). */
 .s-side {
   position: sticky; top: var(--dvi-inset-top, 0px); height: var(--s-vh); display: flex; flex-direction: column;
-  background: var(--sidebar-tint); border-right: 1px solid var(--line); overflow-y: auto;
+  background: var(--sidebar-tint); border-right: 1px solid var(--line); overflow: hidden;
 }
 /* Картка Mac угорі сайдбару, як у Mac-аппці: окрема підкладка під назвою й хостом. */
 .s-host {
@@ -27,7 +28,7 @@
 .s-host-icon svg { width: 15px; height: 15px; }
 .s-close { display: none; }
 
-.s-side nav { flex: 1; padding: 4px 8px 12px; }
+.s-side nav { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 8px 12px; }
 .s-group + .s-group { margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
 .s-group-title { display: block; padding: 0 8px 6px; font-size: 11px; letter-spacing: .06em; text-transform: uppercase; color: var(--fg-3); }
 
@@ -92,19 +93,30 @@
 .s-burger { display: none; }
 
 .s-tabs {
-  display: flex; gap: 22px; padding: 0 28px; border-bottom: 1px solid var(--line); overflow-x: auto; scrollbar-width: none;
+  display: flex; gap: 22px; padding: 0 28px; border-bottom: 1px solid var(--line); overflow: hidden; min-width: 0;
+  /* Вкладки навігації починаються зліва, в одній лінії з крихтами (owner, 2026-12-16 17:10). Центр лишається лише у сегментів. */
+  justify-content: flex-start;
 }
+/* Не вміщається: перелік стає списком (NavHeader), рядок ніколи не гортається й не обрізає. */
+.s-tabs > :is(div, select) { margin-block: 4px 8px; max-width: 100%; }
+/* Ціль дотику: вкладка лишається як є, зона натискання виходить лише вгору й униз (висота ≈ 52 px, ≥ 44 на телефоні).
+   Убік вона не виходить: інакше `scrollWidth` кнопки стає більшим за `clientWidth`, `contentOverflows` вважає, що вкладки
+   не вміщаються, і рядок стає списком. Простір між вкладками й так дає запас збоку. */
+.s-tabs.nav-tabs { overflow: visible; }
+.s-tabs button::before { content: ''; position: absolute; inset: -8px 0; }
 .s-tabs button {
-  position: relative; padding: 6px 2px 12px; border: 0; background: none; color: var(--fg-3);
+  position: relative; padding: 6px 2px 12px; border: 0; background: none; color: var(--fg);
   font: inherit; font-size: 13.5px; white-space: nowrap; cursor: pointer;
 }
-.s-tabs button:hover { color: var(--fg); }
-.s-tabs button[aria-selected='true'] { color: var(--fg); }
+/* Вкладки навігації: підписи білі (--fg), активна жирніша (600) з акцентним підкресленням на всю ширину підпису; без фону
+   (owner, 2026-12-16 18:02). Смужку малює umbra-ui (.u-tab-bar), тут лише колір. */
+.s-tabs button[aria-selected='true'] { font-weight: 600; }
+.s-tabs .u-tab-bar { background: var(--accent); }
 .s-tabs button[aria-selected='true']::after {
   content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 1px; background: var(--accent);
 }
 
-.s-content { display: grid; gap: 18px; width: 100%; max-width: 760px; margin-inline: auto; padding: 22px 28px 64px; }
+.s-content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; width: 100%; max-width: 760px; margin-inline: auto; padding: 22px 28px 64px; }
 .s-scrim { display: none; }
 
 /* ---------- встановлений PWA: кнопки вікна поверх сторінки (Window Controls Overlay) і статус-бар iOS ---------- */
@@ -129,8 +141,11 @@
        ховає свої панелі, і тоді картка Mac угорі й банер статусу внизу ховались за ними. */
     height: auto; overscroll-behavior: contain;
     transform: translateX(-100%); transition: transform .2s ease;
-    /* Суцільний колір сторінки: її тінт поверх --bg-solid (прозорі тінти фото-тла не пропускають чорне). */
-    background: linear-gradient(var(--window-tint), var(--window-tint)), var(--bg-solid);
+    /* Скляне меню (owner, 2026-12-16 17:27): графіт і рецепт скла модальних вікон (ui-shim/modal.css), сторінка
+       проглядає розмитою. Суцільного фону під ним немає, інакше скла не видно. */
+    background: color-mix(in oklab, var(--surface-2) 62%, transparent);
+    -webkit-backdrop-filter: blur(28px) saturate(1.6);
+    backdrop-filter: blur(28px) saturate(1.6);
   }
   /* Відкрите меню: сторінка під ним не скролиться (і браузер не смикає свої панелі). */
   html:has(.s-app[data-drawer]), html:has(.s-app[data-drawer]) body { overflow: hidden; overscroll-behavior: none; }
@@ -165,10 +180,9 @@
 /* Форми міні-стору («Сховище», «Підключення»): поля стовпцем усередині Panel. */
 .store-form { display: grid; gap: 14px; padding: 14px; }
 
-/* Рух оболонки на класах umbra-ui (u-pill, u-tab-bar, u-vt-page, data-stagger): тут лише те, що належить самій
-   оболонці — плашка лягає під вміст пункту, стара смужка вкладки вимкнена, натискання пунктів меню. */
+/* Рух оболонки на класах umbra-ui (u-tab-bar, u-vt-page, data-stagger): тут лише те, що належить самій
+   оболонці — стара смужка вкладки вимкнена, натискання пунктів меню. Підсвітка пункту меню — SlidingIndicator. */
 .s-item { position: relative; }
-.s-item > :not(.u-pill) { position: relative; }
 .s-item[data-active] { background: none; }
 .s-tabs button[aria-selected='true']::after { content: none; }
 .s-item-main { transition-property: background, border-color, color, transform; }

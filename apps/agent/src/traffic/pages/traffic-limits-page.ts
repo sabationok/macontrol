@@ -1,6 +1,6 @@
 import { showWhen } from '@macontrol/contracts';
 import type { UiNode, UiPage } from '@macontrol/contracts';
-import type { ModuleContext } from '../../modules/types/mac-module';
+import type { ModuleContext } from '../../modules/types/module-manifest';
 import { TRAFFIC_ALERT_AT, TRAFFIC_LIMIT_OPTIONS, TRAFFIC_LIMITS_PAGE, TRAFFIC_MODULE, TRAFFIC_WARN_AT } from '../constants/traffic';
 import { TRAFFIC_COSTLY_LIMIT_KEY, TRAFFIC_ECONOMY_KEY, TRAFFIC_ECONOMY_WHEN_KEY } from '../constants/traffic-settings';
 import type { TrafficAppLimitEntity } from '../entities/traffic-app-limit.entity';

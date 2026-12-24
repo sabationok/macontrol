@@ -1,7 +1,11 @@
 /* TODO(cleanup): move to umbra-ui with the next lib batch (tile head, chart metrics / insights, items tabs). */
 
-/* Плитка: назва з одиницею зверху, порівняння посередині, число внизу. */
-.u-tile{gap:6px}
+/* Плитка: назва з одиницею зверху, порівняння посередині, число внизу. Плитки підсумку — та сама сітка, що й метрики під
+   графіком (owner, 2026-12-23): клітинки рівної ширини, тонка лінія між ними, один блок замість окремих карток. */
+.u-tiles{grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:1px;background:var(--line);border-radius:var(--r-md);overflow:hidden}
+.u-tile{gap:6px;padding:10px 12px;border-radius:0;background:var(--surface-2)}
+.u-tile-value{font-size:18px}
+@media (max-width:480px){.u-tiles{grid-template-columns:repeat(auto-fit,minmax(80px,1fr))}}
 .u-tile-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-width:0}
 .u-tile-head .u-tile-label{margin-top:0;padding-top:0}
 .u-tile-unit{color:var(--fg-3);font-size:10px;flex:none;text-transform:none}
@@ -48,3 +52,14 @@
 .u-field[data-compact] .u-input-control{width:7ch;min-width:0}
 .u-field[data-compact] .u-input{width:100%;text-align:right}
 .u-form-action{display:flex;align-items:center;justify-content:space-between;gap:8px}
+
+/* TODO(cleanup): move to umbra-ui with Metrics. A cell's value takes its tone only where a status exists. */
+.u-chart-metrics > div[data-tone] b{color:var(--metric-tone)}
+.u-chart-metrics b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.u-item-metrics{margin-top:8px}
+
+/* TODO(cleanup): move to umbra-ui with ChartBlock. The card over a tapped column, kept inside the frame. */
+.u-chart-frame{position:relative}
+.u-chart-col{cursor:pointer}
+.u-chart-tip{position:absolute;top:0;left:clamp(0px,calc(var(--x) - 90px),calc(100% - 180px));width:180px;display:grid;gap:2px;padding:8px 10px;border-radius:var(--r-sm);background:var(--surface-3,var(--surface-2));border:1px solid var(--line);box-shadow:0 6px 20px rgb(0 0 0/.35);font-size:var(--fs-xs);color:var(--fg-2);z-index:2}
+.u-chart-tip b{color:var(--fg);font-weight:600}

@@ -1,5 +1,6 @@
 import type { NextConfig } from 'next';
 import { join } from 'node:path';
+import { pickStoreProvider, STORE_DRIVER_FILE } from './store-provider.config';
 
 /**
  * Дві збірки з одного коду, як у web.
@@ -11,6 +12,8 @@ import { join } from 'node:path';
  * Спільні файли — `.tsx` без суфікса (layout, `manifest.tsx`), вони потрапляють в обидві.
  */
 const local = process.env.BUILD_TARGET === 'local';
+// Драйвер сховища обирає збірка (docs/state-shape-spec.md, 4б.12): невідомий STORE_PROVIDER валить збірку.
+const storeProvider = pickStoreProvider(process.env);
 
 const config: NextConfig = {
   pageExtensions: local ? ['local.tsx', 'tsx'] : ['vercel.tsx', 'tsx', 'ts'],
@@ -36,6 +39,8 @@ const config: NextConfig = {
     cfg.resolve.extensions = ['.tsx', '.ts', ...ext.filter((e) => e !== '.tsx' && e !== '.ts')];
     // `@macontrol/channel` — сирий TS з ESM-імпортами `./x.js` (так його бере й Node): `.js` шукаємо спершу як `.ts`.
     cfg.resolve.extensionAlias = { ...cfg.resolve.extensionAlias, '.js': ['.ts', '.tsx', '.js'] };
+    // Драйвер сховища: у бандл іде лише один файл (Upstash fetch на Vercel, ioredis деінде). Локальний експорт аліас не читає.
+    cfg.resolve.alias = { ...cfg.resolve.alias, '@store-driver': join(__dirname, STORE_DRIVER_FILE[storeProvider]) };
     return cfg;
   },
 };

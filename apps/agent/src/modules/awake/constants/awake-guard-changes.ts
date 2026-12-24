@@ -20,6 +20,10 @@ export const AWAKE_CHANGES = {
     key: 'awake.lid.lock', title: 'Блокування екрана при закритті кришки',
     up: [{ run: 'screen.lock' }], down: [],
   },
+  lidPause: {
+    key: 'awake.lid.pause', title: 'Пауза відтворення при закритті кришки',
+    up: [{ run: 'media.pause' }], down: [],
+  },
   displayOff: {
     key: 'awake.display.off', title: 'Гасіння екрана за бездіяльності',
     up: [{ run: 'display.off' }], down: [],

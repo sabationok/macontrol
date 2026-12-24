@@ -39,7 +39,7 @@ export function layoutNodes(layout: UiPageLayout, state?: unknown): UiNode[] {
             return [{ ...props, id, children: inflate(item) }];
           }),
         };
-      case 'tabs':
+      case 'tabs': {
         return {
           ...node,
           id: row.id,
@@ -49,6 +49,9 @@ export function layoutNodes(layout: UiPageLayout, state?: unknown): UiNode[] {
             return [{ id: props.value, label: props.label, children: inflate(tab) }];
           }),
         };
+      }
+      case 'progress':
+        return { ...node, id: row.id, ...(node.expand ? { expand: { ...node.expand, children: inflate(row) } } : {}) } as UiNode;
       default:
         return { ...node, id: row.id } as UiNode;
     }
@@ -68,6 +71,11 @@ export interface PageStore {
   open(pageId: string): void;
   /** Усі сторінки, що клієнт тримає зараз (Debug «Сторінки»); немає — джерело не кешує сторінок. */
   loaded?(): ReadonlyMap<string, UiPageLayout | null>;
+  /**
+   * Сторінка зі сервера тим самим шляхом, що й перехід (ETag), але без кешу і без «сторінки на екрані»: для Debug
+   * «Усе з сервера». `null` — сервер такої не знає.
+   */
+  fetch?(pageId: string): Promise<UiPageLayout | null>;
 }
 
 /** Сторінка лише для перегляду (Vercel): вимкнені перемикачі, списки, кнопки, керування й дії в кожному рядку. */
@@ -105,14 +113,19 @@ function readOnly(node: UiNodeProps): UiNodeProps {
     case 'input':
       return { ...node, disabled: true };
     case 'buttons':
-      return { ...node, buttons: node.buttons.map((button) => ({ ...button, disabled: true })) };
+      // Кнопка переходу (`open`) лише відкриває сторінку застосунку, тож лишається увімкненою.
+      return { ...node, buttons: node.buttons.map((button) => (button.open === undefined ? { ...button, disabled: true } : button)) };
     default:
       return node;
   }
 }
 
 function disableControl(control: UiControl): UiControl {
-  if (control.type === 'button') return { ...control, button: { ...control.button, disabled: true } };
+  if (control.type === 'button') {
+    // Кнопка переходу (`open`) лише відкриває сторінку застосунку, тож лишається увімкненою.
+    if (control.button.open !== undefined) return control;
+    return { ...control, button: { ...control.button, disabled: true } };
+  }
   return { ...control, disabled: true };
 }
 

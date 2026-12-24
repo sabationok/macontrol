@@ -1,9 +1,17 @@
 import 'server-only';
-import { upstashStore, type StoreRedis } from './store-redis.vercel';
-import { tcpRedisStore } from './store-redis-tcp.vercel';
+import { storeDriver } from '@store-driver';
+import type { StoreRedis } from './store-client';
 
-const providers = { upstash: upstashStore, redis: tcpRedisStore } satisfies Record<string, StoreRedis>;
-const provider = process.env.STORE_PROVIDER ?? 'upstash';
-if (provider !== 'upstash' && provider !== 'redis') throw new Error('Невідомий STORE_PROVIDER');
+// `@store-driver` — webpack-аліас на один файл драйвера, який обирає `next.config.ts` під час збірки
+// (docs/state-shape-spec.md, 4б.12); типи — `store-driver.d.ts`.
+let client: StoreRedis | undefined;
 
-export const webStore = providers[provider];
+/** Клієнт сховища драйвера збірки; створюється один раз. */
+export function getStoreClient(): StoreRedis {
+  return (client ??= storeDriver.create());
+}
+
+/** Чи задано env драйвера (без з'єднання). */
+export function isStoreConfigured(): boolean {
+  return storeDriver.isConfigured();
+}

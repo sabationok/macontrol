@@ -1,6 +1,8 @@
 import type { UiNode, UiPage } from '@macontrol/contracts';
 import { channelPageId, COMMAND_GROUPS, LIVE_CHANNELS, SECURITY_CHANNELS, SECURITY_MODULE, SECURITY_PAGE, SECURITY_ROOT, SECURITY_WINDOW } from '../constants/security';
 import type { SecurityPolicyService } from '../services/security-policy.service';
+import { SECURITY_LEVELS } from '../constants/security-level';
+import type { SecurityLevelView } from '../types/security-level.types';
 import type { SecurityChannel } from '../types/security.types';
 
 const LABEL = { allow: 'Так', deny: 'Ні' } as const;
@@ -31,7 +33,7 @@ function fullLabel(channel: SecurityChannel): string {
  * «Безпека»: зведення за каналами (скільки груп команд дозволено) і кнопка, що відкриває дерево каналів окремим
  * вікном. Лише Mac: Web UI цієї сторінки не бачить.
  */
-export function buildSecurityPage(policy: SecurityPolicyService): UiPage {
+export function buildSecurityPage(policy: SecurityPolicyService, level: SecurityLevelView): UiPage {
   const planned = SECURITY_CHANNELS.filter((channel) => channel.planned && !BY_ID.get(channel.parent ?? '')?.planned);
   return {
     id: SECURITY_PAGE,
@@ -41,6 +43,26 @@ export function buildSecurityPage(policy: SecurityPolicyService): UiPage {
     group: 'system',
     scope: 'mac',
     children: [
+      {
+        id: 'level',
+        type: 'section',
+        title: 'Рівень',
+        footer: `Діє на наступний пароль Web UI. Типово для цього stage: ${level.defaultLabel}.`,
+        children: [
+          {
+            id: 'value',
+            type: 'row',
+            label: 'Рівень',
+            control: {
+              type: 'select',
+              value: level.value,
+              options: SECURITY_LEVELS.map((item) => ({ value: item.value, label: item.label, note: item.hint })),
+              action: { module: SECURITY_MODULE, name: 'level' },
+              presentation: 'menu',
+            },
+          },
+        ],
+      },
       {
         id: 'channels',
         type: 'section',

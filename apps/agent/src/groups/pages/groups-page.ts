@@ -1,7 +1,7 @@
 import { defineProps, showUnless } from '@macontrol/contracts';
 import type { GroupBotRights, GroupCapability, GroupProviderManifest, UiItemEntry, UiItems, UiPage, UiSection, UiText } from '@macontrol/contracts';
 import { menuItem } from '../../modules/helpers/menu-item';
-import type { ModuleContext } from '../../modules/types/mac-module';
+import type { ModuleContext } from '../../modules/types/module-manifest';
 import { GROUP_CAPABILITY_LABEL } from '../constants/groups-capabilities';
 import { GROUPS_MODULE, GROUPS_PAGE } from '../constants/groups-module';
 import { GROUPS_COMMANDS_KEY, GROUPS_DELIVERY_KEY, GROUPS_FALLBACK_PRIVATE_KEY } from '../constants/groups-settings';

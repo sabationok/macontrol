@@ -79,7 +79,6 @@ export function buildOverviewPage(addresses: WebUiAddress[], connections: Connec
   const connectionsPicker: UiPicker = {
     id: 'connections',
     type: 'picker',
-    label: 'З’єднання',
     selected: { group: '', option: '' },
     groups: [],
     actions: pickerActions(connections),
@@ -101,9 +100,9 @@ export function buildOverviewPage(addresses: WebUiAddress[], connections: Connec
         footer: section.footer,
         children: [
           ...section.ids.map(nodeOf).filter((node): node is UiItem => !!node),
-          ...(section.id === 'web' ? [connectionsPicker] : []),
         ],
       })).filter((node) => node.type === 'section' && node.children.length > 0),
+      { id: 'connection-types', type: 'section', title: 'З’єднання', children: [connectionsPicker] },
       { id: 'note', type: 'notice', variant: 'info', text: OVERVIEW_FOOTER },
     ],
   };
@@ -147,6 +146,7 @@ function loginView(logins: EntryLoginSettingsService, connections: ConnectionsRe
       rememberMinutes: String(current.rememberMinutes),
       idleMinutes: String(current.idleMinutes),
       newDevices: current.newDevices,
+      approveDevices: current.approveDevices,
     };
   };
   const entry = Object.fromEntries(ENTRY_POINTS.map((point) => [point, valuesOf({ entry: point })]));

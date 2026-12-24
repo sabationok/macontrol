@@ -15,6 +15,7 @@ export class AppStateStore {
   private readonly _listeners = new Set<() => void>();
   private readonly _notify = new Set<(notify: UiNotify) => void>();
   private readonly _layout = new Set<(updated: UiLayoutUpdated) => void>();
+  private readonly _stale = new Set<(source: string) => void>();
   private readonly _liveListeners = new Set<() => void>();
   private _live = false;
   /** Згладжений зсув годинника: `serverTime − Date.now()` (мс); `null`, поки сервер не прислав час. */
@@ -46,6 +47,14 @@ export class AppStateStore {
     this._layout.add(listener);
     return () => {
       this._layout.delete(listener);
+    };
+  }
+
+  /** «Джерело даних змінилось» з того самого каналу: вузли з `data` перезапитують його. */
+  onDataStale(listener: (source: string) => void) {
+    this._stale.add(listener);
+    return () => {
+      this._stale.delete(listener);
     };
   }
 
@@ -109,8 +118,9 @@ export class AppStateStore {
       case 'layout.updated':
         this._layout.forEach((listener) => listener(message.updated));
         return true;
-      // TODO(step 4b.5): `useNodeData` перезапитує джерело на `data.stale`; до того подію ніхто не слухає.
       case 'data.stale':
+        this._stale.forEach((listener) => listener(message.stale.source));
+        return true;
       case 'clock':
         return true;
     }
@@ -156,19 +166,24 @@ const NO_STORE = { subscribe: () => () => undefined, getSnapshot: () => undefine
  * це справжня зміна. Новий обʼєкт із селектора давав би перемальовування на кожен патч. Без провайдера або до
  * першого `state.full` стейт — `undefined`.
  */
-export function useStateSelector<T>(select: (state: BindState | undefined) => T): T {
+export function useStateSelector<T>(
+  select: (state: BindState | undefined) => T,
+  subscribeExtra?: (listener: () => void) => () => void,
+): T {
   const store = useContext(StoreContext) ?? NO_STORE;
   // Перемальовується і від стейту сервера, і від instance-значень (локальне сховище цього пристрою).
   const subscribe = useCallback(
     (listener: () => void) => {
+      const offExtra = subscribeExtra?.(listener);
       const offStore = store.subscribe(listener);
       const offInstance = subscribeInstanceState(listener);
       return () => {
+        offExtra?.();
         offStore();
         offInstance();
       };
     },
-    [store],
+    [store, subscribeExtra],
   );
   const read = () => select(withInstanceState(store.getSnapshot()));
   return useSyncExternalStore(subscribe, read, () => select(undefined));

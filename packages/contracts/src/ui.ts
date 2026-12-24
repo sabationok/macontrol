@@ -25,10 +25,10 @@ export interface UiAction {
 }
 
 /**
- * Кнопка: шле `action` (`UiActionButton`), відкриває посилання `href` (`UiLinkButton`) або сторінку окремим вікном
- * (`UiWindowButton`), рівно одне з трьох.
+ * Кнопка: шле `action` (`UiActionButton`), відкриває посилання `href` (`UiLinkButton`), сторінку окремим вікном
+ * (`UiWindowButton`) або сторінку застосунку за роутом (`UiOpenButton`), рівно одне з чотирьох.
  */
-export type UiButton = UiActionButton | UiLinkButton | UiWindowButton;
+export type UiButton = UiActionButton | UiLinkButton | UiWindowButton | UiOpenButton;
 
 interface UiButtonBase {
   id: string;
@@ -41,6 +41,7 @@ export interface UiActionButton extends UiButtonBase {
   action: UiAction;
   href?: undefined;
   window?: undefined;
+  open?: undefined;
   /** Текст підтвердження перед дією. */
   confirm?: string;
   /**
@@ -60,6 +61,7 @@ export interface UiLinkButton extends UiButtonBase {
   href: string;
   action?: undefined;
   window?: undefined;
+  open?: undefined;
 }
 
 /**
@@ -70,6 +72,18 @@ export interface UiWindowButton extends UiButtonBase {
   window: { id: string; title: string };
   action?: undefined;
   href?: undefined;
+  open?: undefined;
+}
+
+/**
+ * Кнопка переходу: клієнт відкриває сторінку застосунку за роутом `open` (той самий зміст, що в `UiItems.open`) і
+ * нічого не шле агентові. Малюється звичайною кнопкою.
+ */
+export interface UiOpenButton extends UiButtonBase {
+  open: string;
+  action?: undefined;
+  href?: undefined;
+  window?: undefined;
 }
 
 /** Адреса, яку можна віддати в `UiLinkButton.href`: лише абсолютна `http(s)://хост…` без пробілів. */
@@ -86,8 +100,25 @@ export interface UiOption {
   note?: string;
 }
 
+/** Значення в умові: лише прості типи, порівняння строге за типом. */
+export type UiConditionValue = string | number | boolean | null;
+
+/** Умова над станом або чернеткою клієнта. Один обчислювач: `condition.ts`. */
+export interface UiCondition {
+  /** Шлях через крапку в області. */
+  path: string;
+  /** За замовчуванням 'state'; 'draft' — спершу чернетка сесії клієнта, потім state. */
+  scope?: 'state' | 'draft';
+  op: 'eq' | 'neq' | 'in' | 'nin' | 'truthy' | 'falsy';
+  value?: UiConditionValue | UiConditionValue[];
+}
+
 interface UiNodeBase {
   id: string;
+  /** Будь-яка умова істинна — вузол вимкнено. */
+  disableIf?: UiCondition[];
+  /** Усі умови істинні — вузол видно. */
+  visibleIf?: UiCondition[];
   scope?: UiScope;
   /**
    * Стан вузла з AppState (contracts/src/state.ts). Є — клієнт бере стан звідси, а не зі значень вузла; немає —
@@ -137,7 +168,7 @@ export interface UiSection extends UiNodeBase {
    */
   collapsible?: { expanded?: boolean };
   /**
-   * Модалка: на сторінці лишається шапка з `title` і кнопкою `open`, вміст відкривається глобальним діалогом над
+   * Модалка: на сторінці лишається один рядок (назва `title`, підказка під нею, праворуч кнопка `open`), вміст відкривається глобальним діалогом над
    * усім вікном (не в рамці картки). `locked` діє і там. Разом із `collapsible` не ставиться: модалка важливіша.
    */
   modal?: { open: string };
@@ -195,6 +226,7 @@ export type UiControl =
       /** Як у перемикача: значення налаштування приходить зі стейту. */
       value?: string;
       options: UiOption[];
+      custom?: UiSelectCustom;
       disabled?: boolean;
       /** Вибір пише налаштування модуля… */
       setting?: UiSettingTarget;
@@ -203,6 +235,11 @@ export type UiControl =
       /** Як показати варіанти: `menu` — системне меню поверх поля (Mac: як `NSPopUpButton`); без поля — список Umbra. */
       presentation?: 'menu';
     }
+  /**
+   * Кілька кнопок-чипів в одному рядку (`+15 хв`, `+30 хв`…): підпис, іконку, `show` і вимкнений стан рядок тримає
+   * один раз. Кожен варіант викликає свою дію.
+   */
+  | { type: 'choice'; options: { id: string; label: string; action: UiAction }[]; disabled?: boolean; hint?: string }
   /** Повзунок: відпущений, викликає дію з `params.value` = число (гучність, яскравість). */
   | { type: 'slider'; value: number; min: number; max: number; step?: number; disabled?: boolean; action: UiAction }
   | { type: 'button'; button: UiButton };
@@ -270,6 +307,22 @@ export interface UiSwitch extends UiNodeBase {
   power?: import('./modules').PowerVariant;
 }
 
+/** Власне значення у списку: що питати (`variant`) і підписи пункту та форми. */
+export interface UiSelectCustom {
+  label: string;
+  title: string;
+  field: string;
+  variant: UiSelectCustomVariant;
+}
+
+/**
+ * `number` — ціле число в полі форми. `duration` — тривалість у хвилинах, яку клієнт набирає барабаном
+ * годин і хвилин у модалці.
+ */
+export type UiSelectCustomVariant =
+  | { kind: 'number'; min: number; max: number; unit: string }
+  | { kind: 'duration'; min: number; max: number; step: number };
+
 /** Випадний список налаштування модуля. */
 export interface UiSelect extends UiNodeBase {
   type: 'select';
@@ -281,6 +334,7 @@ export interface UiSelect extends UiNodeBase {
   /** Як у `UiSwitch.value`. */
   value?: string;
   options: UiOption[];
+  custom?: UiSelectCustom;
   disabled?: boolean;
   /** Як у `UiSwitch.target`. */
   target?: 'session';
@@ -334,6 +388,8 @@ export interface UiTabs extends UiNodeBase {
    * Хеш належить одній плашці на сторінку: першій `tabs` або тій, що має `hash: true`.
    */
   hash?: boolean;
+  /** Підпис плашки рівня сторінки: з ним вона малюється рядком фільтра (підпис зліва, вкладки справа); без нього — перемикач по центру. */
+  label?: string;
 }
 
 /** Великий таймер на всю ширину: зворотний відлік до `until` або `value`, коли відліку немає. */
@@ -407,10 +463,14 @@ export interface UiChartPoint {
   mark?: boolean;
 }
 
-/** Метрика графіка за його період (середнє, пік): назва і вже відформатоване значення. Не метрика сторінки. */
-export interface UiChartMetric {
+/**
+ * Метрика: назва і вже відформатоване значення, клітинка в сітці метрик (під графіком за період; на картці `item`
+ * замість значків). `tone` — колір значення лише там, де є стан (велика, росте); без нього — звичайний текст.
+ */
+export interface UiMetric {
   label: string;
   value: string;
+  tone?: UiTone;
 }
 
 /** Інсайт графіка: подія за його період (стрибок), рядок під метриками. */
@@ -427,7 +487,7 @@ export interface UiChartView {
   points: UiChartPoint[];
   /** Пунктир середнього з підписом («середнє»). */
   average?: { value: number; label: string };
-  metrics?: UiChartMetric[];
+  metrics?: UiMetric[];
   insights?: UiChartInsight[];
   /** Текст, коли за період немає жодної точки. */
   empty?: string;
@@ -456,14 +516,36 @@ export interface UiChart extends UiNodeBase {
   limit?: number;
   /** Пунктир середнього з підписом. */
   average?: UiChartView['average'];
+  /**
+   * Двосторонній графік: серії з `below` малюються вниз від нульової лінії посередині, решта — вгору.
+   * У кожної половини своя шкала (максимум її боку), підписи осі — абсолютні значення. `average` і `limit` — для верхньої.
+   */
+  mirror?: { below: string[] };
   /** Метрики графіка за період: рядок клітинок під ним (не плитки сторінки). */
-  metrics?: UiChartMetric[];
+  metrics?: UiMetric[];
   /** Інсайти графіка за період: рядки під метриками. */
   insights?: UiChartInsight[];
   /** Періоди: сегмент над графіком; вибраний період замінює `unit`, `points`, `average`, `metrics`, `insights`. */
   periods?: UiChartPeriod[];
   /** З якого періоду почати; без нього — перший. */
   period?: string;
+  /**
+   * Показники одного графіка (памʼять, процесор): сегмент над ним; вибраний замінює `format`, `tone` і `periods`.
+   * Графік лишається на місці, міняються дані, тож стовпчики й числа плавно переходять до нових значень (owner,
+   * 2026-12-23). Дотик до стовпчика показує в підказці й значення інших показників за той самий проміжок.
+   */
+  measures?: UiChartMeasure[];
+  /** З якого показника почати; без нього — перший. */
+  measure?: string;
+}
+
+/** Показник графіка: свої формат, колір і періоди над тими самими проміжками часу, що й в інших показників. */
+export interface UiChartMeasure {
+  id: string;
+  label: string;
+  format?: UiChart['format'];
+  tone?: UiTone;
+  periods: UiChartPeriod[];
 }
 
 /**
@@ -490,8 +572,10 @@ export interface UiConfirm {
 export interface UiFormField {
   name: string;
   label: string;
-  kind: 'text' | 'password' | 'url' | 'select' | 'number' | 'duration' | 'action';
+  kind: 'text' | 'password' | 'url' | 'select' | 'time' | 'number' | 'duration' | 'action';
   value?: string;
+  /** Підпис кнопки підтвердження для `time` (сервер, не клієнт): «Обрати». */
+  confirmLabel?: string;
   /** Шлях у AppState, звідки взяти `value` (поточна назва): форма не несе даних, сторінка від них не залежить. */
   bind?: string;
   placeholder?: string;
@@ -588,7 +672,20 @@ export interface UiItem extends Omit<UiNodeBase, 'data'> {
   type: 'item';
   title: string;
   icon?: UiIcon;
+  /** Один дрібний сірий рядок під заголовком, обрізаний посередині «…»; повний текст — у підказці. Напр. шлях програми. */
+  subtitle?: string;
   status?: UiStatusBadge;
+  /**
+   * Компактні значки праворуч у тому ж рядку, поруч і в порядку масиву, після `status` (напр. памʼять і процесор
+   * програми). Відсутнє значення не малюється: сервер просто не кладе значок, прочерків немає. Другого рядка тегів не треба.
+   */
+  badges?: UiStatusBadge[];
+  /**
+   * Метрики картки сіткою клітинок під заголовком, як під графіком (памʼять, процесор, процеси програми). Клієнт, що
+   * малює `metrics`, не малює `badges`.
+   * TODO(cleanup): сервер шле поруч і старі `badges`, поки Mac-аппка не малює `metrics`; потім `badges` прибрати.
+   */
+  metrics?: UiMetric[];
   tags?: UiTag[];
   /** Значення лише для читання (адреса, ID) під заголовком з кнопкою «Копіювати». */
   copy?: { value: string; label?: string };
@@ -668,6 +765,11 @@ export interface UiItems extends UiNodeBase {
    * Поруч із `sort` не ставиться.
    */
   sorting?: UiSorting;
+  /**
+   * Скільки перших записів показати після порядку й пошуку. Сервер шле весь набір, а клієнт ріже його вже за вибраним
+   * порядком: «топ за процесором» — справжні лідери за процесором, а не переставлений топ за памʼяттю.
+   */
+  limit?: number;
 }
 
 /** Поле, за яким список можна сортувати; `order` — перший напрямок. */
@@ -809,7 +911,7 @@ export interface UiInput extends UiNodeBase {
   icon?: UiIcon;
   module: string;
   key: string;
-  kind: 'text' | 'number';
+  kind: 'text' | 'time' | 'number';
   /** Не шле сервер: клієнт читає значення зі стейту за адресою `module` / `key` (`settingStatePath`). */
   value?: string | number;
   placeholder?: string;
@@ -819,6 +921,8 @@ export interface UiInput extends UiNodeBase {
   step?: number;
   /** Одиниця праворуч від поля («МБ», «хв»). */
   unit?: string;
+  /** Підпис кнопки підтвердження для `time` (сервер, не клієнт): «Зберегти». */
+  confirmLabel?: string;
   disabled?: boolean;
 }
 
@@ -838,6 +942,12 @@ export interface UiProgress extends UiNodeBase {
   tone?: UiTone;
   warnAt?: number;
   alertAt?: number;
+  /**
+   * Рядок — голова акордеона (шеврон на початку), `children` малюються під ним. Розгорнуто чи згорнуто — стан виду
+   * рендерера; `expanded` лише початкове значення. На дроті діти — окремі рядки таблиці (діти рядка progress), у
+   * пропсах лишається тільки `expanded`.
+   */
+  expand?: { expanded?: boolean; children: UiNode[] };
 }
 
 /** Один варіант в `UiPicker`: що показати, коли його вибрано. */
@@ -893,17 +1003,28 @@ export interface UiQr extends UiNodeBase {
   expiresAt?: string | null;
 }
 
+/** Вид переглядача `json`: `tree` — вкладено, `index` — плоский список за id, `text` — сирий JSON. */
+export type UiJsonView = 'tree' | 'index' | 'text';
+/** Рівень показу: `loaded` — що клієнт уже тримає, `full` — усе з сервера (клієнт довантажує сторінки). */
+export type UiJsonLevel = 'loaded' | 'full';
+
 /**
  * Перегляд JSON (компонент JsonViewer): згорнути / розгорнути, пошук за шляхом, копіювання шляху чи значення, дерево
  * або сирий текст. Значення — `value` (зазвичай з `bind.props.value`) або, з `source`, власна копія клієнта того, що
- * йому надіслав сервер: `state` — AppState, `index` — індекс роутів, `pages` — завантажені сторінки таблицею вузлів.
+ * йому надіслав сервер: `state` — AppState, `index` — індекс роутів, `pages` — завантажені сторінки таблицею вузлів,
+ * `app` — весь зміст: навігація (індекс) і сторінки з усіма вузлами. Для `app` є два незалежні перемикачі, якими
+ * володіє клієнт: вид (`views`) і рівень (`levels`).
  */
 export interface UiJson extends UiNodeBase {
   type: 'json';
   value?: unknown;
-  source?: 'state' | 'index' | 'pages';
+  source?: 'state' | 'index' | 'pages' | 'app';
   /** Текст, коли значення немає. */
   empty?: string;
+  /** Види для перемикача (порядок списку) і той, з якого починати; без поля — «Дерево | Текст». */
+  views?: { items: { id: UiJsonView; label: string }[]; start?: UiJsonView };
+  /** Рівні показу (`source: 'app'`): підписи, початковий і рядок прогресу (`{done}` з `{total}`). */
+  levels?: { items: { id: UiJsonLevel; label: string }[]; start?: UiJsonLevel; progress: string };
 }
 
 /** Рядок `masterDetail`: як у `list`, плюс поля для фільтрів (`data`) і значення для панелі деталей (`detail`). */
@@ -1055,6 +1176,7 @@ type UiRowProps<T> =
   T extends UiSection ? Omit<T, 'id' | 'children'> :
   T extends UiTabs ? Omit<T, 'id' | 'tabs'> :
   T extends UiDrillList ? Omit<T, 'id' | 'items'> :
+  T extends UiProgress ? Omit<T, 'id' | 'expand'> & { expand?: { expanded?: boolean } } :
   Omit<T, 'id'>;
 
 export type UiNodeProps = UiRowProps<UiNode> | UiTab | UiDrillItemRow | UiPageRoot;
@@ -1139,7 +1261,7 @@ export interface UiSettingChange {
   key: string;
   value: string | number | boolean | null;
   /**
-   * `session` — перевизначення лише для сесії модуля (акордеон «Розширені налаштування»), не значення за
+   * `session` — перевизначення лише для сесії модуля (акордеон «Більше»), не значення за
    * замовчуванням. Без сесії — для наступної; під час сесії сервер приймає його лише на паузі.
    */
   target?: 'session';

@@ -58,7 +58,7 @@ export const TRAFFIC_STAT_KINDS = {
   [TRAFFIC_STAT_NS]: 'counter',
 } as const;
 
-/** Джерела даних модуля (`MacModule.data`): сторінки просять їх за запитом, у стейті цих чисел немає. */
+/** Джерела даних модуля (`ModuleManifest.data`): сторінки просять їх за запитом, у стейті цих чисел немає. */
 export const TRAFFIC_DATA = { overview: 'overview', app: 'app', limits: 'limits', networks: 'networks' } as const;
 export type TrafficDataName = (typeof TRAFFIC_DATA)[keyof typeof TRAFFIC_DATA];
 /** Id джерела для `UiDataSpec.source` і `DataStaleEvent`: `traffic.overview`. */

@@ -1,4 +1,4 @@
 export { MemoryModule } from './memory.module';
 export { MemoryBot } from './memory.bot';
-export { MemoryMacModule } from './memory.mac-module';
+export { MemoryView } from './memory.view';
 export { MemoryService } from './services/memory';

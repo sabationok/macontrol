@@ -32,4 +32,5 @@ export interface ModuleSessionsPort {
   writeOverride(write: SessionOverrideWrite): string | null;
   pause(module: string, source: ModuleSource): Promise<void>;
   resume(module: string, source: ModuleSource): Promise<void>;
+  extend(module: string, minutes: number, source: ModuleSource): Promise<void>;
 }

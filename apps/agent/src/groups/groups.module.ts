@@ -3,7 +3,7 @@ import { SettingsModule } from '../settings/settings.module';
 import { TelegramGroupProvider, TelegramGroupsProviderModule } from '../telegram/groups';
 import { GroupsBindingService } from './groups-binding.service';
 import { GroupsBot } from './groups.bot';
-import { GroupsMacModule } from './groups.mac-module';
+import { GroupsView } from './groups.view';
 import { GroupsSettingsService } from './groups-settings.service';
 import { GroupsService } from './groups.service';
 import { GroupChatsRepository } from './repositories/group-chats.repository';
@@ -25,10 +25,10 @@ import type { GroupProvider } from './types/group-provider.types';
     GroupsSettingsService,
     GroupsService,
     GroupsBindingService,
-    GroupsMacModule,
+    GroupsView,
     GroupsBot,
     { provide: GROUP_PROVIDERS, useFactory: (...providers: GroupProvider[]) => providers, inject: [TelegramGroupProvider] },
   ],
-  exports: [GroupsService, GroupsBindingService, GroupsSettingsService, GroupsMacModule],
+  exports: [GroupsService, GroupsBindingService, GroupsSettingsService, GroupsView],
 })
 export class GroupsModule {}

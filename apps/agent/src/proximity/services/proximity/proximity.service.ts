@@ -9,6 +9,9 @@ import { PROXIMITY_LOCKS_KEEP_DAYS, PROXIMITY_RSSI_STEP, PROXIMITY_STALE_MS } fr
 import { ProximityLocksRepository } from '../../repositories/proximity-locks.repository';
 import type { ProximityConfig, ProximityState, ProximityStats } from '../../types/proximity-state.types';
 import { isProximityReport } from './helpers/is-proximity-report';
+import { ProximitySettings, ProximityStatus } from '../../proximity.decorators';
+import { PROXIMITY_SETTINGS } from '../../constants/proximity-settings';
+import type { StatusFields } from '../../../modules/types/module-manifest';
 import { readProximityConfig } from './helpers/read-proximity-config';
 
 /** Назва вибраного пристрою: окремий ключ без опису, щоб у списку було ім'я, навіть коли пристрою не видно. */
@@ -19,6 +22,7 @@ const DEVICE_NAME_KEY = 'deviceName';
  * Вибраний пристрій слабший за поріг (або зник) довше за затримку → одна команда `lock`. Наступна — лише після того,
  * як пристрій повернувся в діапазон.
  */
+@ProximitySettings(PROXIMITY_SETTINGS)
 @Injectable()
 export class ProximityService {
   /** Змінилось те, що видно на сторінці: стан Bluetooth, набір пристроїв, сигнал (крок 5 dBm), блокування. */
@@ -45,6 +49,12 @@ export class ProximityService {
 
   get config(): ProximityConfig {
     return readProximityConfig((key) => this._settings.get(PROXIMITY_MODULE, key));
+  }
+
+  @ProximityStatus()
+  status(): StatusFields | null {
+    const { config, lastLockAt } = this.state;
+    return config.enabled ? { lastLockAt } : null;
   }
 
   get state(): ProximityState {

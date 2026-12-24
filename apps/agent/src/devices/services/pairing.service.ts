@@ -245,6 +245,31 @@ export class PairingService {
     return this._devices.create(dto).id;
   }
 
+  /**
+   * Браузер власника tailnet без `mc_device`: пристрій заводиться одразу, без «Це ви?» і без підтвердження в Telegram
+   * (owner, 2026-12-22: Tailscale сам доводить, що це власник). Кожен браузер — свій пристрій, його видно в «Пристроях»
+   * і його можна відкликати. Подія `connected` — сповіщення «Пристрій увійшов через Tailscale».
+   */
+  tailnetOwnerDevice(userAgent: string | null): { deviceId: number; token: string } {
+    const token = randomBytes(32).toString('base64url');
+    const now = new Date().toISOString();
+    const dto: CreateDeviceDto = {
+      tokenHash: sha256(token),
+      userAgent,
+      createdAt: now,
+      via: 'tailnet',
+      controlAllowedAt: now,
+      pairedBy: 'mac',
+      externalId: null,
+      publicKey: null,
+    };
+    const deviceId = this._devices.create(dto).id;
+    this._devices.update({ id: deviceId }, { lastSeenAt: now });
+    this.changed$.next();
+    this.events$.next({ type: 'connected', via: 'tailnet', userAgent });
+    return { deviceId, token };
+  }
+
   /** Новий токен пристрою (старий перестає діяти); у базі лише хеш. */
   issueToken(deviceId: number): string {
     const token = randomBytes(32).toString('base64url');
@@ -269,9 +294,12 @@ export class PairingService {
       }));
   }
 
-  /** «Дозволити»: заводить пристрій, токен чекає, поки пристрій його забере. Touch ID питає роутер бота (`approvePairing`). */
-  approve(id: string): void {
-    this._answer(id, true);
+  /**
+   * «Дозволити»: заводить пристрій, токен чекає, поки пристрій його забере. Touch ID питає роутер бота (`approvePairing`).
+   * `grantControl: false` — відповідь без Touch ID (з вебу): пристрій заводиться без «Керування», його дає лише Mac.
+   */
+  approve(id: string, grantControl = true): void {
+    this._answer(id, true, undefined, grantControl);
   }
 
   claim(dto: ClaimPairingDto): ClaimPairingResult {
@@ -316,7 +344,7 @@ export class PairingService {
     this._answer(id, false);
   }
 
-  private _answer(id: string, approve: boolean, ownerClaimant?: PairingClaimant): boolean {
+  private _answer(id: string, approve: boolean, ownerClaimant?: PairingClaimant, grantControl = true): boolean {
     this._prune();
     const request = this._requests.find((candidate) => candidate.id === id && candidate.status === 'pending');
     if (!request) return false;
@@ -331,7 +359,7 @@ export class PairingService {
         userAgent: request.userAgent,
         createdAt,
         via: request.via,
-        controlAllowedAt: ownerClaimant || !claimant ? createdAt : null,
+        controlAllowedAt: grantControl && (ownerClaimant || !claimant) ? createdAt : null,
         pairedBy: claimant?.adapter ?? 'mac',
         externalId: claimant?.externalId ?? null,
         publicKey: request.publicKey,

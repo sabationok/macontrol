@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="uk"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Маніфести модулів</title>
+<meta name="claude:search" content="Презентація MaControl: як працює маніфест, на одному прикладі. Модуль Awake оголошує подію, сервер збирає маніфести в індекс, Telegram робить перемикач, сесія стартує, приходить повідомлення. Далі те саме для налаштування, підключення і додавання нової події.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a0d18);--ink:light-dark(#0b0d14,#e8ebf5);--mute:light-dark(#55607a,#98a2bd);--zone:light-dark(#eef2ff,#131a33);--line:light-dark(#d7ddf0,#232c4d);--co:#1240e0;--co2:light-dark(#1240e0,#7d9bff);--warn:light-dark(#b3261e,#ff8a80);--ok:light-dark(#0b7a4b,#5fd39b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,56px);padding-inline:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,h3{font-family:"Space Grotesk",Inter,sans-serif;line-height:1.08;margin:0}
+h1{font-size:clamp(32px,5vw,50px);font-weight:600}
+h2{font-size:clamp(24px,3vw,32px);font-weight:600;margin-bottom:14px}
+h3{font-size:19px;font-weight:600}
+.top{background:var(--co);color:#fff}
+.top p{max-width:68ch;color:#dfe6ff;margin:14px 0 0}
+.top .lead{font-size:18px;color:#fff}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;margin-top:22px}
+.kpi{background:rgba(255,255,255,.1);border-radius:10px;padding:14px 16px}
+.kpi b{display:block;font:600 34px/1 "Space Grotesk",sans-serif}
+.kpi span{font-size:14px;color:#dfe6ff}
+nav.scroll{display:flex;gap:8px;overflow-x:auto;padding:12px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--bg);position:sticky;top:0;z-index:2}
+nav a{flex:none;color:var(--co2);text-decoration:none;font-size:14px;padding:8px 12px;border-radius:8px;background:var(--zone)}
+nav a:focus-visible,button:focus-visible{outline:2px solid var(--co2);outline-offset:2px}
+.rule{background:var(--zone)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px}
+pre{overflow-x:auto;margin:8px 0 0;padding:12px 14px;background:var(--zone);border-radius:8px;font:13px/1.5 "JetBrains Mono",ui-monospace,monospace;border:1px solid var(--line)}
+.rule pre{background:var(--bg)}
+code{font:13.5px "JetBrains Mono",ui-monospace,monospace;overflow-wrap:anywhere}
+.kind{margin-top:34px}
+.kind>p{color:var(--mute);max-width:72ch;margin:0 0 6px}
+.card{border-top:1px solid var(--line);padding:20px 0;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:22px}
+@media(max-width:860px){.card{grid-template-columns:1fr}}
+.id{font:600 14px "Space Grotesk",sans-serif;color:var(--co2);margin-right:8px}
+.where{font-size:13.5px;color:var(--mute);margin:6px 0 0}
+.tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.tag{font-size:13px;padding:2px 9px;border-radius:99px;background:var(--zone);color:var(--mute)}
+.tag.hi{color:#fff;background:var(--co)}
+.tag.unc{color:var(--warn);background:transparent;border:1px solid var(--warn)}
+dl{margin:0}dt{font-weight:600;font-size:14px;margin-top:10px}dt:first-child{margin-top:0}dd{margin:2px 0 0;max-width:70ch}
+.steps{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.steps li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:12px;align-items:start}
+.steps b{display:grid;place-items:center;width:44px;height:44px;border-radius:10px;background:var(--co);color:#fff;font:600 18px "Space Grotesk",sans-serif}
+.steps p{margin:0}.steps small{color:var(--mute);font-size:14px}
+.note{color:var(--mute);font-size:14px}
+.copy{float:right;font:500 13px Inter,sans-serif;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:4px 10px;min-height:32px;cursor:pointer}
+
+.hero{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:34px;margin-top:30px}
+.hero div{background:#fff;color:#0b0d14;border-radius:12px;padding:18px;position:relative}
+.hero div+div::before{content:"";position:absolute;left:-34px;top:50%;width:34px;height:3px;background:#fff}
+.hero b{display:block;font:600 21px/1.15 "Space Grotesk",sans-serif}.hero span{display:block;margin-top:8px;color:#55607a;font-size:15px}
+.hero code{display:block;margin-top:14px;color:#1240e0;font-size:13px}
+@media(max-width:860px){.hero{grid-template-columns:1fr;gap:20px}.hero div+div::before{left:50%;top:-20px;width:3px;height:20px}.hero code{margin-top:8px}}
+.scene{display:grid;grid-template-columns:minmax(0,6fr) minmax(0,5fr);gap:32px;align-items:center;padding:34px 0;border-top:1px solid var(--line)}
+.scene:first-of-type{border-top:0}
+.scene h3{font-size:24px}.scene h3 i{font-style:normal;color:var(--co2);margin-right:10px}
+.scene p{margin:8px 0 0;max-width:58ch}
+@media(max-width:860px){.scene{grid-template-columns:1fr;gap:18px}}
+.scene pre{background:var(--zone)}.rule .scene pre{background:var(--bg)}
+mark{background:light-dark(#ffe58a,#5c4a00);color:inherit;border-radius:3px;padding:0 2px}
+.ui{background:light-dark(#f4f5f8,#171a24);border:1px solid var(--line);border-radius:14px;padding:16px}
+.ui small{display:block;color:var(--mute);font-size:13px;margin-bottom:8px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:11px 14px;background:light-dark(#fff,#222736);border-bottom:1px solid var(--line)}
+.row:first-of-type{border-radius:10px 10px 0 0}.row:last-child{border-radius:0 0 10px 10px;border-bottom:0}
+.row:first-of-type:last-child{border-radius:10px}
+.sw{flex:none;width:40px;height:24px;border-radius:99px;background:#2f9e5b;position:relative}.sw::after{content:"";position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff}
+.sw.off{background:light-dark(#c3c8d4,#4a5066)}.sw.off::after{right:auto;left:3px}
+.val{color:var(--mute)}.new{outline:2px solid var(--co2);outline-offset:-2px}
+.tg{background:light-dark(#cfe0ec,#101c26)}.msg{background:light-dark(#fff,#1f2f3d);border-radius:4px 14px 14px 14px;padding:12px 14px;max-width:360px}
+.tg small{color:light-dark(#3c5262,#9fb4c4)}
+.msg pre{background:light-dark(#eef3f7,#16222d);border:0;font-size:12.5px;padding:8px 10px}
+.idx{display:grid;gap:8px}.idx div{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--bg)}
+.idx b{font:600 14px "JetBrains Mono",monospace;color:var(--co2)}.idx span{display:block;font-size:14.5px}
+.idx .on{border:2px solid var(--co2)}
+</style>
+</head><body>
+<header class="band top"><div class="wrap">
+<h1>Як працює маніфест</h1>
+<p class="lead">Модуль лише каже, що в нього є. Сервер один раз це збирає. Далі кожен бере своє. Нижче весь шлях на одному прикладі: сповіщення «Початок сесії».</p>
+<div class="hero">
+<div><b>Модуль оголошує</b><span>«У мене є подія: початок сесії»</span><code>messaging.events</code></div>
+<div><b>Сервер збирає</b><span>Один раз на старті, по ключах</span><code>ключ → модуль → дані</code></div>
+<div><b>Telegram бере своє</b><span>Робить перемикач на сторінці</span><code>get(MESSAGING)</code></div>
+<div><b>Подія сталась</b><span>Перемикач увімкнений, повідомлення йде</span><code>notify('awake', 'start')</code></div>
+</div></div></header>
+<nav class="scroll" aria-label="Розділи"><a href="#one">Один приклад</a><a href="#add">Додати нове</a><a href="#same">Те саме для іншого</a><a href="#now">Що зараз інакше</a></nav>
+<main>
+<section class="band" id="one"><div class="wrap"><h2>Від маніфесту до повідомлення</h2>
+
+<div class="scene"><div><h3><i>1</i>Awake оголошує подію</h3><p>Звичайні дані над класом. Модуль каже, якими каналами подію можна слати, але жодного чужого сервісу не викликає.</p>
+<pre>export const AWAKE_MESSAGING: ModuleMessaging = {
+  events: [
+    <mark>{ id: 'start', label: 'Початок сесії',
+      places: ['chat', 'topic'],
+      providers: ['telegram', 'discord'],
+      defaults: { chat: true, topic: true } }</mark>,
+    { id: 'stop', label: 'Кінець сесії', … },
+  ],
+};</pre>
+<pre>@ModuleManifest({
+  id: 'awake',
+  messaging: AWAKE_MESSAGING,
+  settings: AWAKE_SETTINGS,
+  permissions: ['sleepControl', 'thermalRead'],
+})
+class AwakeManifest {}</pre></div>
+<div class="idx"><div><b>id</b><span>назва події для коду</span></div><div><b>label</b><span>що побачиш на екрані</span></div><div><b>places</b><span>куди взагалі можна слати: особистий чат, топік групи</span></div><div><b>providers</b><span>якими каналами; не вказано, значить усіма</span></div><div><b>defaults</b><span>чи ввімкнено, поки ти нічого не чіпав</span></div></div></div>
+
+<div class="scene"><div><h3><i>2</i>Сервер стартує і збирає</h3><p>Проходить усі модулі один раз. Що знайшов, кладе під ключ. Однаковий модуль під тим самим ключем двічі: сервер не стартує і каже, хто винен.</p>
+<pre>for (const module of modules)
+  for (const key of keys)
+    if (module[key]) index[key].set(module.id, module[key]);</pre>
+<p class="note">Це те, що пропоную зробити. Зараз такого спільного індексу немає, див. останній розділ.</p></div>
+<div class="idx"><div class="on"><b>messaging</b><span>awake → початок, кінець, перезапуск</span></div><div><b>settings</b><span>awake → тривалість, …</span><span>sleep → …</span></div><div><b>permissions</b><span>awake → керування сном, температура</span></div></div></div>
+
+<div class="scene"><div><h3><i>3</i>Telegram робить з цього перемикачі</h3><p>Він питає індекс: «у кого є повідомлення?» і на кожну подію та кожне місце робить свій перемикач. Ключ складає сам.</p>
+<pre>for (const [module, messaging] of discovery.get(MESSAGING))
+  for (const event of messaging.events) {
+    // providers є, а telegram у ньому немає
+    if (!allows(event, 'telegram')) continue;
+    for (const place of event.places)
+      switches.push({
+        key: `events.${module}.${event.id}.${place}`,
+        label: event.label,
+        default: event.defaults[place],
+      });
+  }
+
+// → events.awake.start.chat</pre></div>
+<div class="ui"><small>Telegram · Сповіщення · Awake</small><div class="row"><span>Початок сесії</span><span class="sw"></span></div><div class="row"><span>Перезапуск сесії</span><span class="sw"></span></div><div class="row"><span>Кінець сесії</span><span class="sw"></span></div></div></div>
+
+<div class="scene"><div><h3><i>4</i>Ти натискаєш «Почати»</h3><p>Сервер запускає сесію і каже всім: «в awake сталось start». Хто це слухає, він не знає.</p>
+<pre>this._events.notify(new ModuleNotifyEvent({
+  <mark>source: 'awake', type: 'start'</mark>,
+  title: '☕️ Сон заблоковано',
+  fields: { until, duration, battery, power },
+}));</pre></div>
+<div class="idx"><div class="on"><b>awake + start</b><span>та сама пара, що й у маніфесті. За нею Telegram знаходить свій перемикач.</span></div></div></div>
+
+<div class="scene"><div><h3><i>5</i>Telegram перевіряє і шле</h3><p>Перемикач вимкнений: нічого не йде. Увімкнений: повідомлення летить туди, де дозволено.</p>
+<pre>const { places } = deliveryPreferences('awake', 'start');
+if (places.length === 0) return;   // вимкнено
+await this._send(notification);</pre>
+<p class="note">Події, якої немає в маніфесті, Telegram не надішле: для неї немає місць.</p></div>
+<div class="ui tg"><small>Повідомлення в чаті (значення вигадані)</small><div class="msg">💻 <b>MacBook</b><br>☕️ Сон заблоковано<pre>{
+  "event": "awake.start",
+  "until": "21:30",
+  "duration": "2 год",
+  "battery": 84,
+  "power": "ac"
+}</pre></div></div></div>
+</div></section>
+
+<section class="band rule" id="add"><div class="wrap"><h2>Додати нову подію: один рядок</h2>
+<div class="scene"><div><p>Наприклад, хочемо знати, що сесію поставили на паузу. У маніфест Awake дописуємо:</p>
+<pre>events: [
+  { id: 'start', … },
+  <mark>{ id: 'pause', label: 'Пауза сесії',
+    places: ['chat'], defaults: { chat: false } }</mark>,
+]</pre>
+<p>І там, де пауза стається, кажемо <code>notify('awake', 'pause')</code>.</p></div>
+<div class="ui"><small>З’явилось саме, вимкнене, бо так у defaults. Вмикаєш тут же</small><div class="row"><span>Початок сесії</span><span class="sw"></span></div><div class="row new"><span>Пауза сесії</span><span class="sw off"></span></div><div class="row"><span>Кінець сесії</span><span class="sw"></span></div></div></div>
+<p style="max-width:70ch">Так само з новим каналом. Discord прочитає той самий <code>messaging</code> і зробить перемикачі для подій, де <code>providers</code> його дозволяє або не вказані.</p>
+</div></section>
+
+<section class="band" id="same"><div class="wrap"><h2>Те саме для іншого</h2>
+<div class="scene"><div><h3>Налаштування</h3><p>Модуль оголошує поле разом із типовим значенням. Сторінка малює рядок, сервер приймає лише значення з цього списку. У коді сторінки типових значень немає.</p>
+<pre>{ type: 'select', key: 'duration', label: 'Тривалість',
+  default: 120, options: DURATION_OPTIONS }</pre></div>
+<div class="ui"><small>Awake · Налаштування</small><div class="row"><span>Тривалість</span><span class="val">2 години ▾</span></div></div></div>
+<div class="scene"><div><h3>Дозвіл macOS</h3><p>Модуль каже, що йому треба. Сторінка «Дозволи» показує, для кого і навіщо.</p>
+<pre>@ModuleManifest({ id: 'awake', …,
+  permissions: ['sleepControl', 'thermalRead'] })</pre></div>
+<div class="ui"><small>Дозволи · Awake</small><div class="row"><span>Керування сном</span><span class="sw"></span></div><div class="row"><span>Температура</span><span class="sw"></span></div></div></div>
+<div class="scene"><div><h3>Підключення</h3><p>Тут оголошує не модуль, а провайдер, але так само: дані над класом. Живе значення, наприклад стан, дає метод зі своєю позначкою. Маніфест каже лише її ключ.</p>
+<pre>@ConnectionProvider({
+  id: 'cloudflare', label: 'Cloudflare',
+  types: ['tunnel'],
+  <mark>health: 'cloudflare.health'</mark>,
+})
+class CloudflareConnectionProvider {
+  <mark>@Health('cloudflare.health')</mark>
+  status() { … }
+}</pre>
+<p class="note">Ключа немає серед методів або він двічі: сервер не стартує і каже, де помилка.</p></div>
+<div class="ui"><small>Підключення · Тунель</small><div class="row"><span>Cloudflare</span><span class="val">Не налаштовано</span></div></div></div>
+<p class="note">Екрани намальовані схематично.</p>
+</div></section>
+
+<section class="band rule" id="now"><div class="wrap"><h2>Що зараз інакше</h2>
+<p style="max-width:70ch">Кроки 1, 3, 4 і 5 уже так працюють для Awake. Бракує кроку 2.</p>
+<div class="two" style="margin-top:18px"><div><h3>Зараз</h3><pre>// Telegram, щоразу як треба список
+allModules.flatMap((m) =&gt; m.messaging …)
+
+// Дозволи: те саме, своїм кодом
+// Налаштування: те саме, своїм кодом
+// Підключення: скан усіх сервісів щоразу</pre></div>
+<div><h3>Має бути</h3><pre>// один прохід на старті, далі:
+discovery.get(MESSAGING)
+discovery.get(PERMISSIONS)
+discovery.get(SETTINGS)
+discovery.get(CONNECTIONS)</pre></div></div>
+<p style="max-width:70ch;margin-top:20px">Друге: новим способом сповіщення оголошує лише Awake, решта модулів ще старим. Їх треба перевести.</p>
+<p style="max-width:70ch">Третє: маніфести зараз двох видів. У модулів це поля класу, у підключень метод <code>declaration()</code>, у якому дані змішані з функціями. Так склалось, бо їх писали в різний час. Має бути один вид: усі дані в декораторі, усе живе в позначених методах. <code>providers</code> у подіях теж ще немає.</p>
+</div></section>
+</main>
+</body></html>

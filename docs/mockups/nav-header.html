@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8"><title>Шапка: заголовок → крихти — макет</title>
+<style>
+:root{--line:#262626;--mut:#8a8a8a;--acc:#ff9f2e;--new:#3d8bff;--mov:#b46bff}
+*{box-sizing:border-box}body{margin:0;background:#000;color:#f2f2f2;font:14px -apple-system,BlinkMacSystemFont,"SF Pro Text",sans-serif;width:2280px}
+.wrap{display:grid;grid-template-columns:600px 600px 600px 340px;gap:24px;padding:28px}
+.cap{font-size:12px;letter-spacing:.1em;color:var(--mut);text-transform:uppercase;margin:0 0 10px}
+.app{display:grid;grid-template-columns:170px 1fr;background:#0b0b0b;border-radius:14px;overflow:hidden;height:380px}
+.side{background:#111;padding:12px 8px;font-size:13px}.side div{padding:6px 8px;border-radius:7px;color:#ccc}.side .on{background:#262626;color:#fff}
+.side .sub{padding-left:26px;color:var(--mut);font-size:12.5px}.side .sub.on{color:#fff;background:none}
+.main{overflow:hidden}
+.hd{border-bottom:1px solid var(--line);padding:0 16px}
+.title{font-size:22px;font-weight:700;padding:18px 0 8px}
+.crumbs{font-size:12px;color:var(--mut);padding:10px 0 4px;display:flex;gap:6px}.crumbs b{color:#fff}.crumbs .s{color:#555}
+.tabs{display:flex;justify-content:center;gap:22px;white-space:nowrap}.tabs span{padding:8px 0;color:var(--mut)}.tabs .on{color:#fff;border-bottom:2px solid var(--acc)}
+.h{font-size:10px;color:var(--new);margin-left:auto;align-self:center}
+.body{padding:12px 16px}.card{background:#161616;border-radius:12px}.row{padding:11px 14px;border-top:1px solid var(--line);color:#ccc}.row:first-child{border-top:0}
+.b{font-size:10px;border-radius:4px;padding:1px 5px;margin-left:6px;color:#fff;font-weight:500;vertical-align:middle}.new{background:var(--new)}.mov{background:var(--mov)}
+.hl-new{outline:2px solid var(--new);outline-offset:-2px;border-radius:6px}.hl-mov{outline:2px dashed var(--mov);outline-offset:-2px;border-radius:6px}
+.note{color:var(--mut);font-size:12px;margin:8px 2px 0;line-height:1.5}
+.panel{background:#0d0d0d;border-radius:12px;padding:14px 16px;line-height:1.55;font-size:13px}.panel ul{margin:4px 0 10px;padding-left:18px}.panel b{color:#fff}
+.panel h3{font-size:11px;letter-spacing:.12em;color:var(--mut);margin:14px 0 6px;text-transform:uppercase}
+.dim{color:#666}
+</style></head><body><div class="wrap">
+
+<div>
+ <p class="cap">Awake · головна модуля</p>
+ <div class="app">
+  <div class="side"><div class="on">Awake</div><div class="sub">Налаштування</div><div class="sub">Статистика</div><div class="sub">Історія сесій</div><div>Telegram</div><div>Пам'ять</div></div>
+  <div class="main">
+   <div class="hd hl-new"><div class="title">Awake <span class="b new">заголовок</span></div>
+    <div class="tabs"><span>Налаштування</span><span>Статистика</span><span>Історія сесій</span></div></div>
+   <div class="body"><div class="card"><div class="row">Таймер 1:00:00</div><div class="row">Вміст головної</div></div></div>
+  </div>
+ </div>
+ <p class="note">Великий заголовок модуля. У табах лише вкладені сторінки: «Awake» серед них немає, жоден таб не вибраний. Шапка найвища.</p>
+</div>
+
+<div>
+ <p class="cap">Awake › Налаштування · рівень нижче</p>
+ <div class="app">
+  <div class="side"><div class="on">Awake</div><div class="sub on">Налаштування</div><div class="sub">Статистика</div><div class="sub">Історія сесій</div><div>Telegram</div><div>Пам'ять</div></div>
+  <div class="main">
+   <div class="hd hl-mov"><div class="crumbs"><span>Awake</span><span class="s">›</span><b>Налаштування</b><span class="b mov">заголовок → крихти</span></div>
+    <div class="tabs"><span class="on">Налаштування</span><span>Статистика</span><span>Історія сесій</span></div></div>
+   <div class="body"><div class="card"><div class="row">На батареї</div><div class="row">Тривалість</div></div></div>
+  </div>
+ </div>
+ <p class="note">Заголовок стискається в крихти дрібним шрифтом, поточна жирна; клік по «Awake» — назад. Таби ті самі, вибраний поточний. Шапка нижча.</p>
+</div>
+
+<div>
+ <p class="cap">Telegram › Бот · вкладений розділ з табами</p>
+ <div class="app">
+  <div class="side"><div>Awake</div><div class="on">Telegram</div><div class="sub on">Бот</div><div class="sub">Менеджер</div><div>Пам'ять</div></div>
+  <div class="main">
+   <div class="hd"><div class="crumbs"><span>Telegram</span><span class="s">›</span><b>Бот</b></div>
+    <div class="tabs"><span>Команди</span><span>Сповіщення</span><span>Статистика</span><span>Налаштування</span></div></div>
+   <div class="body"><div class="card"><div class="row">Інфо про бота</div><div class="row">…</div></div></div>
+  </div>
+ </div>
+ <p class="note">Бот — не верхній пункт, тож крихти, а не великий заголовок. Таби — діти Бота; на його власній сторінці жоден не вибраний. Глибше (Бот › Команди) — крихти Telegram › Бот › Команди.</p>
+</div>
+
+<div class="panel">
+ <h3>Легенда</h3>
+ <span class="b new">синій</span> нове · <span class="b mov">фіолетовий пунктир</span> змінює вигляд
+ <h3>Правило</h3>
+ Великий заголовок — лише на головній верхнього пункту меню. Будь-що нижче — крихти й нижча шапка. Сторінка ніколи не стоїть табом поруч зі своїми дітьми.
+ <h3>Однаково</h3>
+ <ul><li>веб і Mac-аппка</li><li>таби по центру; не влазять або більше п'яти — випадний список</li><li>перехід анімований: заголовок зменшується в першу крихту</li></ul>
+ <h3>Не впевнений</h3>
+ <ul><li>Чи показувати на Mac заголовок ще й у рядку вікна (зараз — ні).</li><li class="dim">Розміри шрифтів і висоти — орієнтовні.</li></ul>
+</div>
+
+</div></body></html>

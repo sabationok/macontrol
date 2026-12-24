@@ -6,13 +6,15 @@ import { ModuleEventsService } from '../src/common/events/module-events.service'
 import { DataController } from '../src/modules/data.controller';
 import { DataRegistryService } from '../src/modules/data-registry.service';
 import { DataWatchService } from '../src/modules/data-watch.service';
-import type { ModuleContext } from '../src/modules/types/mac-module';
+import type { ModuleContext } from '../src/modules/types/module-manifest';
 import type { SettingsService } from '../src/settings/settings.service';
 import { MB } from '../src/traffic/constants/traffic';
 import type { NetworksService } from '../src/traffic/services/networks.service';
 import type { TrafficLimitsService } from '../src/traffic/services/traffic-limits.service';
 import type { TrafficService } from '../src/traffic/services/traffic.service';
-import { TrafficMacModule } from '../src/traffic/traffic.mac-module';
+import { EMPTY } from 'rxjs';
+import { TrafficView } from '../src/traffic/traffic.view';
+import { declaredModules } from './support/declared-fixtures';
 
 class FakeRes {
   statusCode = 200;
@@ -47,7 +49,7 @@ const fakeNetworks = {
 const fakeSettings = { get: () => undefined } as unknown as SettingsService;
 const ctx = { setting: () => undefined, mac: undefined } as unknown as ModuleContext;
 
-const module = () => new TrafficMacModule(fakeTraffic, fakeLimits, fakeNetworks, fakeSettings);
+const module = () => declaredModules(new TrafficView({ changed$: EMPTY, ...fakeTraffic } as unknown as typeof fakeTraffic, { changed$: EMPTY, ...fakeLimits } as unknown as typeof fakeLimits, { currentChanged$: EMPTY, ...fakeNetworks } as unknown as typeof fakeNetworks, fakeSettings))[0];
 const controller = () => new DataController(new DataRegistryService([module()]), new DataWatchService(new ModuleEventsService()));
 
 async function read(source: string, query: Record<string, string>): Promise<{ status: number; value: unknown }> {

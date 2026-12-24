@@ -1,5 +1,6 @@
 import type { UiDonutSlice, UiTone } from '@macontrol/contracts';
 import type { MemoryGroup, MemoryProcess } from '../types/memory-sample.types';
+import { formatCpu } from './format-cpu';
 import { formatGb } from './format-gb';
 import { pluralUk } from './plural-uk';
 
@@ -56,6 +57,17 @@ function ageLabel(startedAt: number | null, now: number): string | null {
   if (hours < 24) return `${hours} год`;
   const days = Math.round(hours / 24);
   return `${days} ${pluralUk(days, ['день', 'дні', 'днів'])}`;
+}
+
+/** Поля для порядку списку процесів на клієнті (`PROCESS_SORTING`); процесора немає — поле не шлеться, рядок унизу. */
+export function sortData(bytes: number, cpu: number | null): Record<string, number> {
+  return cpu === null ? { bytes } : { bytes, cpu };
+}
+
+/** Процесор рядка: сума процесів з відомою цифрою; жодної цифри — `null`. */
+export function rowCpu(members: MemoryProcess[]): number | null {
+  const known = members.filter((member) => member.cpu !== null);
+  return known.length ? known.reduce((total, member) => total + (member.cpu ?? 0), 0) : null;
 }
 
 interface Row {
@@ -129,6 +141,8 @@ export function memoryGroupView(group: MemoryGroup, now: number, trend?: (rowId:
         count > 1
           ? [`${count} ${pluralUk(count, PROCESS_FORMS)}`, row.kind === 'wrapper' ? [...new Set(row.members.map((process) => process.args).filter(Boolean))].slice(0, 3).join(', ') : first.folder, age ? `найстаріший ${age}` : null]
           : [first.folder === '.' ? 'корінь проєкту' : first.folder, age];
+      const cpu = rowCpu(row.members);
+      if (cpu !== null) hint.push(`процесор ${formatCpu(cpu)}`);
       let tone = KIND_TONE[row.kind];
       const growth = trend?.(row.id);
       if (growth && growth.toBytes - growth.fromBytes >= Math.max(ROW_GROWTH_MIN_BYTES, growth.fromBytes * ROW_GROWTH_RATIO)) {
@@ -142,6 +156,7 @@ export function memoryGroupView(group: MemoryGroup, now: number, trend?: (rowId:
         value: formatGb(row.bytes),
         tone,
         share: row.bytes / listed,
+        data: sortData(row.bytes, cpu),
         ...(chipOf(row) ? { chip: chipOf(row) } : {}),
       };
     }),

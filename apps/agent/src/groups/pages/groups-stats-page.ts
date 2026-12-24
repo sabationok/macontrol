@@ -1,7 +1,7 @@
 import type { StatTimeline, UiPage } from '@macontrol/contracts';
 import { buildStatsCharts } from '../../modules/helpers/build-stats-charts';
 import { buildStatsPage } from '../../modules/helpers/build-stats-page';
-import type { ModuleContext } from '../../modules/types/mac-module';
+import type { ModuleContext } from '../../modules/types/module-manifest';
 import type { StatsPeriodWindow } from '../../stats';
 import { GROUPS_MODULE } from '../constants/groups-module';
 import { GROUPS_UI_STATS } from '../constants/groups-stats';

@@ -1,5 +1,5 @@
 import { minutesUntil } from '../../helpers/minutes-until';
-import type { ModuleContext } from '../../types/mac-module';
+import type { ModuleContext } from '../../types/module-manifest';
 
 /**
  * Що запустить «Старт» зараз: хвилини за вкладкою «Період» (діючі для сесії: чернетка або значення за замовчуванням

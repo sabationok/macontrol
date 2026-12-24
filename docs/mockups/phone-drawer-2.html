@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="uk"><head><meta charset="utf-8">
+<style>
+/* Стилі меню — як зібрано зараз (apps/web/src/shell/shell.css, телефон). Нові тут лише рух і поведінка. */
+:root{--accent:#ff9b2f;--ok:#3fcf8e;--blue:#4c9dff;--violet:#a98bff}
+*{box-sizing:border-box}
+body{margin:0;padding:28px;background:#0e0e10;font-family:-apple-system,"SF Pro Text",Inter,sans-serif;color:#ededef;display:flex;gap:24px;align-items:flex-start}
+.col{width:340px}
+.col h3{margin:0 0 4px;font-size:15px;font-weight:600}
+.col .sub{font-size:12px;color:#8a8a92;margin:0 0 12px}
+.phone{position:relative;width:340px;height:720px;border-radius:34px;overflow:hidden;border:1px solid #2a2a2e}
+.wall{position:absolute;inset:0;background:radial-gradient(120% 70% at 85% 10%,#6b3fa0 0%,transparent 55%),radial-gradient(90% 60% at 10% 90%,#a0522d 0%,transparent 60%),#120d14}
+.page{position:absolute;inset:0;background:rgba(6,4,3,.42)}
+.page .card{position:absolute;left:16px;right:16px;height:110px;border-radius:14px;background:rgba(40,40,44,.6);border:1px solid rgba(255,255,255,.06)}
+.page .head{position:absolute;left:16px;top:22px;font-size:15px;font-weight:600}
+.scrim{position:absolute;inset:0;background:rgba(0,0,0,.40)}
+.g{width:14px;text-align:center;color:#a8a8b0;font-size:13px;flex:none}
+.drawer{position:absolute;left:0;top:0;bottom:0;width:286px;display:flex;flex-direction:column;border-right:1px solid rgba(255,255,255,.08);background:rgba(44,44,48,.62);backdrop-filter:blur(28px) saturate(160%)}
+.host{margin:12px 10px 10px;padding:10px 12px;border-radius:12px;background:rgba(30,30,33,.8);border:1px solid rgba(255,255,255,.08);display:flex;gap:10px;align-items:center}
+.host .ic{width:30px;height:30px;border-radius:9px;background:#333338;display:grid;place-items:center;color:var(--accent);font-size:14px}
+.host b{font-size:14px;display:block}.host small{font-size:12px;color:#8a8a92}
+.host .x{margin-left:auto;color:#a8a8b0}
+.it{position:relative;display:flex;gap:10px;align-items:center;height:30px;margin:0 8px;padding:0 8px;font-size:13.5px;color:rgba(237,237,239,.85);border-radius:8px}
+.it.on{background:rgba(237,237,239,.11);color:#ededef}
+.it.on .g,.it.in .g{color:var(--accent)}
+.it .ch{margin-left:auto;color:#8a8a92}
+.sb{height:27px;line-height:27px;padding-left:42px;font-size:13px;color:#8a8a92;margin:0 8px}
+.gt{font-size:11px;color:#8a8a92;padding:12px 16px 6px;letter-spacing:.06em;border-top:1px solid rgba(255,255,255,.08);margin:8px 8px 0}
+.build{margin-top:auto;padding:10px 14px 14px;font-size:11px;color:#8a8a92}
+.ghost{position:absolute;left:8px;right:8px;height:30px;border-radius:8px;border:1.5px dashed var(--violet);background:rgba(237,237,239,.06)}
+.trail{position:absolute;left:150px;width:2px;background:linear-gradient(var(--violet),transparent);opacity:.8}
+.finger{position:absolute;width:26px;height:26px;border-radius:13px;background:rgba(255,255,255,.25);border:1px solid rgba(255,255,255,.5)}
+.fly{position:absolute;width:150px;padding:6px;border-radius:12px;background:rgba(44,44,48,.78);backdrop-filter:blur(28px);border:1px solid rgba(255,255,255,.08);box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.fly .ft{font-size:10.5px;color:#8a8a92;padding:4px 8px 2px;letter-spacing:.06em}
+.fly .fi{height:30px;line-height:30px;padding:0 8px;font-size:13px;color:rgba(237,237,239,.85);border-radius:8px}
+.fly .fi.on{background:rgba(237,237,239,.11);color:#ededef}
+.rail{position:absolute;left:0;top:0;bottom:0;width:52px;display:flex;flex-direction:column;align-items:center;gap:4px;padding-top:12px;border-right:1px solid rgba(255,255,255,.08);background:rgba(44,44,48,.62);backdrop-filter:blur(28px) saturate(160%)}
+.rail .ic{width:30px;height:30px;border-radius:9px;background:#333338;display:grid;place-items:center;color:var(--accent);font-size:14px;margin-bottom:8px}
+.rail .ri{width:36px;height:30px;border-radius:8px;display:grid;place-items:center;color:#a8a8b0;font-size:13px}
+.rail .ri.on{background:rgba(237,237,239,.11);color:var(--accent)}
+.rail .sep{width:24px;height:1px;background:rgba(255,255,255,.08);margin:6px 0}
+.pill{position:absolute;left:58px;height:28px;line-height:28px;padding:0 10px;border-radius:8px;background:rgba(44,44,48,.85);border:1px solid rgba(255,255,255,.08);font-size:13px;white-space:nowrap;box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.mark{outline:2px solid var(--blue);outline-offset:2px}
+.badge{position:absolute;font-size:10px;background:var(--blue);color:#fff;padding:1px 6px;border-radius:6px;z-index:3;line-height:14px;white-space:nowrap}
+.bv{background:var(--violet)}
+.note{font-size:12px;color:#8a8a92;margin-top:10px;line-height:1.45}
+.panel{width:340px;background:#141415;border:1px solid #222225;border-radius:16px;padding:18px;font-size:13px;line-height:1.5}
+.panel h4{margin:14px 0 6px;font-size:13px}.panel h4:first-child{margin-top:0}
+.panel table{width:100%;border-collapse:collapse;font-size:12px}
+.panel td{padding:4px 0;vertical-align:top;border-top:1px solid #222225}
+.panel td:last-child{color:#8fbfff;text-align:right;padding-left:8px;white-space:nowrap}
+.lg{display:flex;gap:8px;align-items:center;margin:4px 0}
+.sw{width:22px;height:14px;border-radius:4px}
+</style></head><body>
+<div class="col">
+  <h3>Меню згорнуте · смужка іконок</h3>
+  <p class="sub">так меню стоїть на телефоні замість повного зникнення</p>
+  <div class="phone">
+    <div class="wall"></div><div class="page" style="left:52px"><div class="head">Telegram · Менеджер</div><div class="card" style="top:70px"></div><div class="card" style="top:200px"></div><div class="card" style="top:330px"></div></div>
+    <div class="rail mark"><span class="badge" style="left:4px;top:4px">нове</span>
+      <span class="ic">⏻</span>
+      <span class="ri">◎</span><span class="ri">☀</span><span class="ri">☾</span><span class="ri">⛨</span><span class="ri on">✈</span><span class="ri">◁</span><span class="ri">⇅</span><span class="ri">▤</span>
+      <span class="sep"></span>
+      <span class="ri">☰</span><span class="ri">∿</span><span class="ri">⚙</span>
+    </div>
+    <div class="pill mark" style="top:44px;left:56px;background:none;border:0;box-shadow:none;font-size:11px;color:#8fbfff">← тап — розгорнути</div>
+  </div>
+  <p class="note">Меню не ховається повністю: лишається вузька смужка іконок у тому ж склі, сторінка займає решту. Тап по значку вгорі розгортає меню повністю. Іконка без підпунктів відкриває свою сторінку одразу. Стилі пунктів як зараз.</p>
+</div>
+
+<div class="col">
+  <h3>Смужка · дропдаун підпунктів</h3>
+  <p class="sub">тап по іконці, у якої є підпункти</p>
+  <div class="phone">
+    <div class="wall"></div><div class="page" style="left:52px"><div class="head">Telegram · Менеджер</div><div class="card" style="top:70px"></div><div class="card" style="top:200px"></div><div class="card" style="top:330px"></div></div>
+    <div class="rail">
+      <span class="ic">⏻</span>
+      <span class="ri">◎</span><span class="ri">☀</span><span class="ri">☾</span><span class="ri">⛨</span><span class="ri on">✈</span><span class="ri">◁</span><span class="ri">⇅</span><span class="ri">▤</span>
+      <span class="sep"></span>
+      <span class="ri">☰</span><span class="ri">∿</span><span class="ri">⚙</span>
+    </div>
+    <div class="fly mark" style="top:172px;left:58px;width:170px"><span class="badge" style="right:6px;top:-9px">нове · дропдаун</span>
+      <div class="ft">TELEGRAM</div>
+      <div class="fi">Огляд</div><div class="fi">Бот</div><div class="fi on">Менеджер</div><div class="fi">Команди</div>
+    </div>
+  </div>
+  <p class="note">Іконка з підпунктами відкриває поруч дропдаун: назва модуля, його сторінка й підпункти. Вибір відкриває сторінку й закриває дропдаун; тап поза ним чи Esc — просто закриває. Відкрита сторінка позначена, як у меню.</p>
+</div>
+
+<div class="col">
+  <h3>Меню розгорнуте · як зараз</h3>
+  <p class="sub">повне меню з акордеоном, без змін</p>
+  <div class="phone">
+    <div class="wall"></div><div class="page" style="left:52px"><div class="head">Telegram · Менеджер</div><div class="card" style="top:70px"></div><div class="card" style="top:200px"></div><div class="card" style="top:330px"></div></div><div class="scrim"></div>
+    <div class="drawer mv" style="outline-offset:-2px"><span class="badge bv" style="right:8px;top:4px">рух · ширшає зі смужки</span>
+      <div class="host"><span class="ic">⏻</span><div><b>MaControl</b><small>MacBook Air · онлайн</small></div><span class="x">✕</span></div>
+      <div class="it"><span class="g">◎</span>Агент</div>
+      <div class="it"><span class="g">☀</span>Awake</div>
+      <div class="it"><span class="g">☾</span>Sleeper</div>
+      <div class="it"><span class="g">⛨</span>Keepers</div>
+      <div class="it in"><span class="g">✈</span>Telegram</div>
+      <div class="sb">Бот</div><div class="sb" style="color:#ededef">Менеджер</div><div class="sb">Команди</div>
+      <div class="it"><span class="g">◁</span>Медіа</div>
+      <div class="it"><span class="g">⇅</span>Трафік</div>
+      <div class="it"><span class="g">▤</span>Ресурси</div>
+      <div class="gt">СИСТЕМА</div>
+      <div class="it"><span class="g">☰</span>Журнал</div>
+      <div class="it"><span class="g">∿</span>Стан Mac</div>
+      <div class="it"><span class="g">⚙</span>Налаштування</div>
+      <div class="build">Web UI 1.3.0 (521) · e802743</div>
+    </div>
+  </div>
+  <p class="note">Розгорнуте меню — те саме, що зараз: акордеон підпунктів, підсвітка, шапка, низ. Нове лише те, що воно виростає зі смужки (ширина росте ≈ 0.25 с, підписи проявляються в кінці), а «✕», тап по тіні чи вибір пункту згортають його назад у смужку.</p>
+</div>
+
+<div class="panel">
+  <h4>Легенда</h4>
+  <div class="lg"><span class="sw" style="outline:2px solid var(--blue)"></span>нове</div>
+  <div class="lg"><span class="sw" style="outline:2px dashed var(--violet)"></span>рух</div>
+  <h4>Правило</h4>
+  Вигляд меню не змінюється. Нове: згорнутий стан — смужка іконок, розгортання на вимогу в повне меню, дропдаун підпунктів зі смужки.
+  <h4>Лишається, як є</h4>
+  Акордеон підпунктів, підсвітка відкритого пункту, шапка з хостом, низ меню, стилі.
+  <h4>Налаштування (розділ «Вигляд», у клієнті)</h4>
+  <table>
+    <tr><td>Згорнуте меню на телефоні: «Смужка іконок» / «Сховане»</td><td>Смужка іконок</td></tr>
+  </table>
+  <h4>Реф</h4>
+  ui-learning/components/2026-12-18-glassy-sidebar
+  <h4>Не впевнений</h4>
+  • Кнопка-бургер у шапці сторінки стає зайвою, бо розгортає значок у смужці. Прибираю її лише в режимі смужки; в режимі «Сховане» лишається.
+</div>
+
+</body></html>

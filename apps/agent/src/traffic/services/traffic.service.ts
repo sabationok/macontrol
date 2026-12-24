@@ -5,6 +5,8 @@ import { DataStaleEvent } from '../../common/events/data-stale.event';
 import { ModuleEventsService } from '../../common/events/module-events.service';
 import { counterChartPoints, StatsService, type StatsPeriodWindow } from '../../stats';
 import { TRAFFIC_APP_STATS_TTL_MS, TRAFFIC_COSTLY, type TrafficDataName, trafficDataSource, TRAFFIC_FREE, TRAFFIC_IN, TRAFFIC_OUT, TRAFFIC_STAT_NS, TRAFFIC_ZONE_SERIES, TRAFFIC_ZONE_SUBJECT } from '../constants/traffic';
+import { TRAFFIC_SETTINGS } from '../constants/traffic-settings';
+import { TrafficSettings } from '../traffic.decorators';
 import { trafficAppStats } from '../helpers/traffic-app-stats';
 import { sumTrafficMetrics } from '../helpers/sum-traffic-metrics';
 import type { TrafficProcessCounters, TrafficReport } from '../types/traffic-report.types';
@@ -24,6 +26,7 @@ const APPS_READ_LIMIT = 200;
  * (`traffic.apps`), а сторінкам віддає підсумки дня і погодинні точки. Чи мережа дорога, каже воркер
  * (`setCostly`); поки не каже — усе йде як безкоштовне.
  */
+@TrafficSettings(TRAFFIC_SETTINGS)
 @Injectable()
 export class TrafficService {
   /** Прийшов новий звіт або змінилась мережа: живі значення сторінок перераховуються. */

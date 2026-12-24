@@ -1,6 +1,7 @@
 // Спільні типи агента, Mac-аппки і Web UI. Лише типи і константи без залежностей.
 import type { UiActionNotice } from './ui';
 export * from './ui';
+export * from './condition';
 export * from './modules';
 export * from './relay';
 export * from './connections';
@@ -15,6 +16,7 @@ export * from './page-id';
 export * from './debug';
 export * from './store';
 export * from './data';
+export * from './data-key';
 
 export type PowerSource = 'AC' | 'BAT' | 'unknown';
 export type ThermalLevel = 'nominal' | 'fair' | 'serious' | 'critical';
@@ -451,6 +453,31 @@ export interface DevicesSnapshot {
   requests: DevicePairingRequest[];
   /** Одне посилання на кожен шлях. Коди окремі: локальний код не приймається через relay і навпаки. */
   pairing: Record<DevicePairingMode, DevicePairing>;
+}
+
+/**
+ * Дозвіл нових пристроїв з Web UI (`GET api/devices/approvals`): чи може цей браузер відповідати на «Це ви?» за
+ * налаштуванням своєї точки входу, запити, що чекають, і посилання з кодом для цієї ж точки. Не дозволено —
+ * `allowed: false`, без запитів і посилання.
+ */
+export interface DevicePairingApprovals {
+  allowed: boolean;
+  requests: DevicePairingRequest[];
+  /** Посилання сполучення для точки, з якої відкрито Web UI; null, коли відповідати звідси не можна. */
+  link: DevicePairing | null;
+  /** Речення сервера, чому немає QR (не дозволено звідси, канал не працює); null, коли посилання є. */
+  note: string | null;
+}
+
+/**
+ * Сторінка «Сполучити новий» у Web UI (`web-ui.devices.pair`): назву і місце дає сервер, вміст (QR, код, посилання)
+ * малює клієнт з `GET api/devices/approvals`, бо посилання своє для точки входу браузера.
+ */
+export const WEB_UI_PAIR_PAGE = 'web-ui.devices.pair';
+
+/** Відповідь на запит з Web UI: «Дозволити» чи «Відхилити». Перша відповідь (з будь-якого клієнта) виграє. */
+export interface DevicePairingAnswerBody {
+  approve: boolean;
 }
 
 /** Яким шляхом запит дійшов до агента: цей Mac (loopback), інша адреса LAN чи tailnet. Web UI вибирає за цим вхід. */

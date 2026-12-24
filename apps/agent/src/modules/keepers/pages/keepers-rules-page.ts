@@ -1,5 +1,5 @@
 import type { UiPage } from '@macontrol/contracts';
-import type { ModulePagesContext } from '../../types/mac-module';
+import type { ModulePagesContext } from '../../types/module-manifest';
 import { KEEPERS_MODULE, KEEPERS_RULES_PAGE } from '../constants/keepers';
 import { KEEPERS_DATA, keepersDataSource } from '../constants/keepers-data';
 import { KEEPER_RULE_OPTIONS, KEEPERS_MAX_HOLD_KEY, KEEPERS_NEW_ASSERTION_KEY, KEEPERS_NEW_REQUEST_KEY } from '../constants/keepers-settings';

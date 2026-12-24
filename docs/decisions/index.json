@@ -1,0 +1,336 @@
+{
+  "decisions": [
+    {
+      "id": 1,
+      "title": "Button without a handler answers 404 and only warns at start",
+      "status": "active",
+      "category": "sdui",
+      "tags": [
+        "actions",
+        "errors"
+      ],
+      "modules": [
+        "server"
+      ],
+      "date": "2026-12-22",
+      "relates": [],
+      "code": "not-built",
+      "skill": "pending",
+      "file": "sdui/001-button-without-handler-404.md"
+    },
+    {
+      "id": 2,
+      "title": "Bot markup stays its own class, a catch-up agent keeps it level with pages",
+      "status": "active",
+      "category": "bot",
+      "tags": [
+        "bot-markup",
+        "catch-up"
+      ],
+      "modules": [
+        "telegram",
+        "modules"
+      ],
+      "date": "2026-12-22",
+      "relates": [],
+      "code": "partial",
+      "skill": "pending",
+      "file": "bot/002-bot-markup-own-class.md"
+    },
+    {
+      "id": 3,
+      "title": "One list of bot commands for menu, handlers, /start and settings",
+      "status": "active",
+      "category": "bot",
+      "tags": [
+        "commands",
+        "navigation",
+        "settings"
+      ],
+      "modules": [
+        "telegram"
+      ],
+      "date": "2026-12-22",
+      "relates": [
+        {
+          "to": 2,
+          "type": "depends-on"
+        }
+      ],
+      "code": "partial",
+      "skill": "pending",
+      "file": "bot/003-one-bot-command-list.md"
+    },
+    {
+      "id": 4,
+      "title": "Modules declare by role through the discovery index",
+      "status": "active",
+      "category": "architecture",
+      "tags": [
+        "declarations",
+        "discovery"
+      ],
+      "modules": [
+        "modules",
+        "server"
+      ],
+      "date": "2026-12-22",
+      "relates": [],
+      "code": "partial",
+      "skill": "pending",
+      "file": "architecture/004-declare-by-role.md"
+    },
+    {
+      "id": 5,
+      "title": "Android dashboard is a server page drawn by the web",
+      "status": "active",
+      "category": "android",
+      "tags": [
+        "android",
+        "dashboard",
+        "screensaver",
+        "widgets"
+      ],
+      "modules": [
+        "web",
+        "server",
+        "android"
+      ],
+      "date": "2026-12-22",
+      "relates": [],
+      "code": "not-built",
+      "skill": "pending",
+      "file": "android/005-dashboard-is-a-web-page.md"
+    },
+    {
+      "id": 6,
+      "title": "Android shell: fingerprint instead of a password",
+      "status": "active",
+      "category": "android",
+      "tags": [
+        "android",
+        "auth",
+        "biometric",
+        "owner-proof"
+      ],
+      "modules": [
+        "android",
+        "server"
+      ],
+      "date": "2026-12-22",
+      "relates": [],
+      "code": "not-built",
+      "skill": "pending",
+      "file": "android/006-android-fingerprint-no-password.md"
+    },
+    {
+      "id": 7,
+      "title": "Deploy Hub asks Awake over the API for a session; Keepers is only the list",
+      "status": "active",
+      "category": "architecture",
+      "tags": [
+        "integrations",
+        "sessions",
+        "auth"
+      ],
+      "modules": [
+        "server"
+      ],
+      "date": "2026-12-22",
+      "relates": [],
+      "code": "not-built",
+      "skill": "pending",
+      "file": "architecture/007-deploy-hub-awake-over-api.md"
+    },
+    {
+      "id": 8,
+      "title": "Awake pauses what plays when the lid closes",
+      "status": "active",
+      "category": "architecture",
+      "tags": [
+        "sessions",
+        "media"
+      ],
+      "modules": [
+        "server",
+        "worker"
+      ],
+      "date": "2026-12-22",
+      "relates": [],
+      "code": "built",
+      "skill": "pending",
+      "file": "architecture/008-pause-media-on-lid-close.md"
+    },
+    {
+      "id": 9,
+      "title": "The tailnet owner enters the Web UI without any confirmation",
+      "status": "active",
+      "category": "auth",
+      "tags": [
+        "auth",
+        "tailscale",
+        "pwa"
+      ],
+      "modules": [
+        "server",
+        "web"
+      ],
+      "date": "2026-12-22",
+      "relates": [],
+      "code": "built",
+      "skill": "auth-identity#9",
+      "file": "auth/009-tailnet-owner-enters-without-confirmation.md"
+    },
+    {
+      "id": 10,
+      "title": "Tailnet session is opened by the auth guard; the web guards access per zone",
+      "status": "active",
+      "category": "auth",
+      "tags": [
+        "auth",
+        "tailscale",
+        "routing",
+        "web"
+      ],
+      "modules": [
+        "server",
+        "web"
+      ],
+      "date": "2026-12-23",
+      "relates": [],
+      "code": "built",
+      "skill": "route-access; auth-identity#9",
+      "file": "auth/010-tailnet-session-in-guard-web-route-access.md"
+    },
+    {
+      "id": 11,
+      "title": "Web approves new devices; who may answer is an entry-point setting",
+      "status": "active",
+      "category": "auth",
+      "tags": [
+        "auth",
+        "settings",
+        "owner-proof"
+      ],
+      "modules": [
+        "server",
+        "web"
+      ],
+      "date": "2026-12-24",
+      "relates": [],
+      "code": "built",
+      "skill": "state-design#8",
+      "file": "auth/011-web-approves-new-devices.md"
+    }
+  ],
+  "edges": [
+    {
+      "from": 3,
+      "to": 2,
+      "type": "depends-on"
+    }
+  ],
+  "tags": {
+    "actions": [
+      1
+    ],
+    "errors": [
+      1
+    ],
+    "bot-markup": [
+      2
+    ],
+    "catch-up": [
+      2
+    ],
+    "commands": [
+      3
+    ],
+    "navigation": [
+      3
+    ],
+    "settings": [
+      3,
+      11
+    ],
+    "declarations": [
+      4
+    ],
+    "discovery": [
+      4
+    ],
+    "android": [
+      5,
+      6
+    ],
+    "dashboard": [
+      5
+    ],
+    "screensaver": [
+      5
+    ],
+    "widgets": [
+      5
+    ],
+    "auth": [
+      6,
+      7,
+      9,
+      10,
+      11
+    ],
+    "biometric": [
+      6
+    ],
+    "owner-proof": [
+      6,
+      11
+    ],
+    "integrations": [
+      7
+    ],
+    "sessions": [
+      7,
+      8
+    ],
+    "media": [
+      8
+    ],
+    "tailscale": [
+      9,
+      10
+    ],
+    "pwa": [
+      9
+    ],
+    "routing": [
+      10
+    ],
+    "web": [
+      10
+    ]
+  },
+  "categories": {
+    "sdui": [
+      1
+    ],
+    "bot": [
+      2,
+      3
+    ],
+    "architecture": [
+      4,
+      7,
+      8
+    ],
+    "android": [
+      5,
+      6
+    ],
+    "auth": [
+      9,
+      10,
+      11
+    ]
+  }
+}

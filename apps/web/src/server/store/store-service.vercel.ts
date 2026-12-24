@@ -18,8 +18,8 @@ import {
 } from '@macontrol/contracts';
 import { mapResults, planCommands } from './store-commands';
 import { hashPassword, isLoopbackRedirect, pkceMatches, randomToken, sameSecret, sha256, signAdmin, verifyPassword, isAdminValid } from './store-crypto';
-import type { StoreRedis } from './store-redis.vercel';
-import { webStore } from './store-provider.vercel';
+import type { StoreRedis } from './store-client';
+import { getStoreClient, isStoreConfigured } from './store-provider.vercel';
 
 /**
  * Міні-стор (spec `docs/web-connect-spec.md`). Службові ключі й дані — під `macontrol:store:` у сховищі вебу:
@@ -116,10 +116,13 @@ function checkNewPassword(password: unknown): string {
 }
 
 export class StoreService {
-  constructor(private readonly _redis: StoreRedis = webStore) {}
+  constructor(
+    private readonly _redis: StoreRedis,
+    private readonly _configured: () => boolean,
+  ) {}
 
   private _ready() {
-    if (!this._redis.isConfigured) throw fail(503, 'STORE_UNAVAILABLE', 'Сховище не налаштовано в проєкті');
+    if (!this._configured()) throw fail(503, 'STORE_UNAVAILABLE', 'Сховище не налаштовано в проєкті');
   }
 
   private async _meta(name: string): Promise<PrefixMeta | null> {
@@ -382,4 +385,4 @@ export class StoreService {
   }
 }
 
-export const storeService = new StoreService();
+export const storeService = new StoreService(getStoreClient(), isStoreConfigured);

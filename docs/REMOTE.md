@@ -13,7 +13,7 @@ Mac-аппка ──stdin/stdout──▶ агент (Nest, Node 26) ──▶ 
 ## Налаштування
 
 1. Vercel → Storage → `upstash-kv-claret-cable` → Connect Project → `awake`. Дашборд читає `KV_REST_API_*`.
-2. Пароль дашборду, щонайменше 12 символів:
+2. Пароль дашборду, на dev від 4 символів, на production від 12:
    `pnpm dlx vercel env add DASHBOARD_PASSWORD production` (у корені репозиторію).
 3. Передеплой: `pnpm deploy:web`.
 4. Awake → Пульт: REST URL і токен Upstash (Upstash Console → база → REST API), дозвіл геолокації, позначити домашню Wi-Fi довіреною.

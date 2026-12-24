@@ -1,4 +1,4 @@
-import type { StoreRedis } from './store-redis.vercel';
+import type { StoreRedis } from './store-client';
 
 const encoder = new TextEncoder();
 const KEEP_ALIVE_MS = 25_000;

@@ -1,0 +1,143 @@
+/* TEMP umbra shim — target: @sabationok/umbra-ui TimeField. Moves to umbra-ui with TimeField.tsx. */
+.u-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.u-time-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: calc(var(--ui-field-inline-min) * var(--ui-k));
+  padding: 0 12px;
+  border-radius: var(--r-sm);
+  background: var(--bg-app);
+  border: 1px solid var(--line-strong);
+  color: var(--fg);
+  font: inherit;
+  font-size: max(var(--ui-input-text-min), var(--fs-sm));
+  cursor: pointer;
+}
+.u-time[data-size='md'] .u-time-trigger {
+  height: calc(var(--ui-field-min) * var(--ui-k));
+}
+.u-time-trigger:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.u-time-trigger[data-empty='true'] .u-time-value {
+  color: var(--fg-muted, var(--fg));
+  opacity: 0.6;
+}
+.u-time-hint {
+  font-size: var(--fs-xs);
+  opacity: 0.7;
+}
+.u-time-pop {
+  position: fixed;
+  z-index: 60;
+  width: 248px;
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border-radius: var(--r-lg);
+  background: var(--surface-1);
+  border: 1px solid var(--line-strong);
+  box-shadow: 0 20px 50px var(--shadow);
+  outline: none;
+  animation: u-rise 0.14s var(--ease);
+}
+.u-time-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.u-time-title {
+  font-size: var(--fs-sm);
+  opacity: 0.7;
+}
+.u-time-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px;
+  background: var(--bg-app);
+  border-radius: var(--r-md);
+  font-size: var(--fs-lg);
+  font-weight: 600;
+}
+.u-time-seg {
+  padding: 2px 4px;
+  border: 0;
+  border-radius: var(--r-sm);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.u-time-seg[data-active='true'] {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.u-time-wheels {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  justify-self: center;
+  width: min(100%, calc(var(--fs-display) * 4));
+  gap: 4px;
+}
+.u-time-colon {
+  font-size: calc(var(--fs-lg) * 2);
+  opacity: 0.45;
+}
+.u-time-wheel {
+  display: grid;
+  touch-action: pan-x pinch-zoom;
+  user-select: none;
+}
+.u-time-item {
+  min-height: calc(var(--ui-field-inline-min) * var(--ui-k));
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: var(--fs-lg);
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  opacity: 0.6;
+}
+.u-time-item[aria-selected='true'] {
+  min-height: calc(var(--ui-field-inline-min) * var(--ui-k) * 1.6);
+  border-radius: var(--r-md);
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: calc(var(--fs-display) * 0.82);
+  font-weight: 600;
+  line-height: 1.2;
+  opacity: 1;
+}
+.u-time-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.u-choice {
+  display: inline-flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.u-time-caption {
+  font-size: var(--fs-xs);
+  opacity: 0.7;
+}
+.u-time-total {
+  margin: 8px 0 0;
+  text-align: center;
+  font-size: var(--fs-sm);
+  opacity: 0.7;
+}

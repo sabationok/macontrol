@@ -1,5 +1,6 @@
 import { defineProps } from '@macontrol/contracts';
 import type { UiDataSpec, UiNode, UiPage, UiPageInfo } from '@macontrol/contracts';
+import { PROCESS_SORTING } from './memory-page';
 import { MEMORY_APP_PAGE, MEMORY_APP_PARAMS, MEMORY_DATA, MEMORY_MODULE, MEMORY_PAGE, memoryDataSource, type MemoryDataName } from '../constants/memory';
 
 /** Довідник дій сторінки програми в модулі (`dicts()`): `app.<key>` — «Закрити…» з назвою, якщо програму можна закрити. */
@@ -9,7 +10,7 @@ export const MEMORY_APP_DICT = (key: string) => `app.${key}`;
 export const memoryData = (name: MemoryDataName, part: string): UiDataSpec => ({ source: memoryDataSource(name), query: { part } });
 
 /** Плитки й графік «Зараз» сторінки програми або групи: однакові, різниться лише джерело. */
-export function memorySummaryNodes(source: MemoryDataName, actions?: string): UiNode[] {
+export function memorySummaryNodes(source: MemoryDataName, actions?: string, withCpu = false): UiNode[] {
   return [
     {
       id: 'now',
@@ -20,6 +21,7 @@ export function memorySummaryNodes(source: MemoryDataName, actions?: string): Ui
       children: [
         { id: 'total', type: 'row', label: 'Займає', unit: 'ГБ', data: memoryData(source, 'tile.bytes') },
         { id: 'processes', type: 'row', label: 'Процеси', data: memoryData(source, 'tile.processes') },
+        ...(withCpu ? [{ id: 'cpu', type: 'row' as const, label: 'Процесор', show: { path: 'memory.view.cpu.{key}', when: ['yes'] }, data: memoryData(source, 'tile.cpu') }] : []),
         { id: 'uptime', type: 'row', label: 'Працює', unit: 'год', data: memoryData(source, 'tile.uptime') },
       ],
     },
@@ -35,6 +37,14 @@ export function memorySummaryNodes(source: MemoryDataName, actions?: string): Ui
       data: memoryData(source, 'stats'),
     },
   ];
+}
+
+/**
+ * Статистика програми: один графік із показниками «Памʼять» | «Процесор» і тими самими періодами. Перемикач міняє
+ * дані графіка, а не сам блок, тож нічого не зникає й не стрибає (owner, 2026-12-23).
+ */
+function memoryAppStatsChart(): UiNode {
+  return { id: 'stats', type: 'chart', title: 'Статистика', unit: 'minute', points: [], format: 'number', tone: 'yellow', data: memoryData('app', 'stats') };
 }
 
 /**
@@ -57,7 +67,8 @@ export function buildMemoryAppPage(): UiPage {
     filter: { key: '{key}' },
     bind: defineProps<UiPageInfo>({ title: 'memory.view.names.{key}.title' }),
     children: [
-      ...memorySummaryNodes(MEMORY_DATA.app, `${MEMORY_MODULE}.${MEMORY_APP_DICT('{key}')}`),
+      ...memorySummaryNodes(MEMORY_DATA.app, `${MEMORY_MODULE}.${MEMORY_APP_DICT('{key}')}`, true).filter((node) => node.id !== 'stats'),
+      memoryAppStatsChart(),
       {
         id: 'groups',
         type: 'section',
@@ -68,12 +79,11 @@ export function buildMemoryAppPage(): UiPage {
           {
             id: 'view',
             type: 'tabs',
-            scope: 'web',
             tabs: [
               {
                 id: 'list',
                 label: 'Список',
-                children: [{ id: 'groups.list', type: 'list', items: [], empty: 'Воркер ще не прислав процеси', data: memoryData('app', 'groups.list') }],
+                children: [{ id: 'groups.list', type: 'list', items: [], sorting: PROCESS_SORTING, empty: 'Воркер ще не прислав процеси', data: memoryData('app', 'groups.list') }],
               },
               {
                 id: 'donut',
@@ -89,7 +99,6 @@ export function buildMemoryAppPage(): UiPage {
               },
             ],
           },
-          { id: 'groups.list.mac', type: 'list', scope: 'mac', items: [], empty: 'Воркер ще не прислав процеси', data: memoryData('app', 'groups.list') },
         ],
       },
     ],
