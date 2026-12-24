@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import type { ReactNode } from 'react';
 import '@sabationok/umbra-ui/style.css';
 import '../shell/shell.css';
+import '../shell/sidebar/rail-sidebar.css';
 import '../ui-shim/donut.css';
 import '../ui-shim/motion.css';
 import '../ui-shim/sliding-indicator.css';

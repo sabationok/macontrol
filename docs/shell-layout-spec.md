@@ -159,6 +159,19 @@ Missing (no decision yet; the reference decides, then settings with defaults):
   user row).
 - The drawer is not a lib component yet: it lives in the app shell's CSS, not in `apps/web/src/ui` / ui-shim.
 
+Trial variant b (owner, 2026-12-24, mockup `docs/mockups/phone-drawer-2.png`), built behind `?ui_test=b`:
+- Folded, the phone menu is a 52 px icon strip that is always visible; the page moves right by it and the burger hides.
+  Styles stay the app's own; only the concept and the motion change. The finger highlight and the flyout from the
+  reference pack are dropped.
+- A tap on the host icon expands the strip into the full drawer: the same accordion, highlight and foot as today,
+  with labels fading in. «×», the scrim or picking an item folds it back.
+- In the strip, an icon with children opens a dropdown beside it with the module's item and its children
+  (labels from `labelOf`); an icon without children navigates at once. Esc, a tap outside or a resize closes it.
+- Code: `apps/web/src/shell/sidebar/` (`Sidebar` is the default; `RailSidebar` is variant b and reuses its parts),
+  `ui-test.ts` keeps the variant in sessionStorage (`?ui_test=a` returns to the default). Both are
+  `TODO(cleanup)`: once the owner picks one, the other and the switch go, and the choice becomes the setting
+  «Згорнуте меню на телефоні: Смужка іконок / Сховане» if both stay wanted.
+
 ### Sidebar highlight (owner, 2026-12-19)
 
 The active item's highlight is one sliding indicator per sidebar list (`ui-shim/SlidingIndicator`), lying under the

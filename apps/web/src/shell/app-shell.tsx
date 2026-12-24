@@ -1,8 +1,8 @@
 'use client';
 import type { UiPageInfo, UiShell } from '@macontrol/contracts';
-import { DatabaseZap, Menu, Power, X } from 'lucide-react';
+import { DatabaseZap, Menu } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
-import { labelOf as labelOfPages, navOf, titleModeOf, sidebarOf, sidebarPages, type SidebarNode } from './nav/nav-of';
+import { labelOf as labelOfPages, navOf, titleModeOf, sidebarOf, sidebarPages } from './nav/nav-of';
 import { PageNodes } from '@/sdui/node-view';
 import { DataFilter } from '@/sdui/node-data-context';
 import type { DataQuery } from '@/sdui/node-data';
@@ -14,11 +14,12 @@ import { DebugSourcesProvider } from '@/sdui/debug-sources';
 import { useRuntime } from '@/sdui/runtime';
 import { NavHeader } from '@/ui-shim/NavHeader';
 import { Notice } from '@/ui-shim/Notice';
-import { SlidingIndicator } from '@/ui-shim/SlidingIndicator';
 import { ClientPageContent, isClientPage } from './client-pages';
 import { useRoute } from './route';
-import { WEB_BUILD_LABEL } from './web-build';
-import { IconButton, Skeleton, SymbolIcon, withViewTransition } from '@sabationok/umbra-ui';
+import { Sidebar } from './sidebar/sidebar';
+import { RailSidebar } from './sidebar/rail-sidebar';
+import { useUiTest } from './ui-test';
+import { IconButton, Skeleton, withViewTransition } from '@sabationok/umbra-ui';
 
 export interface ShellProps {
   shell: UiShell;
@@ -109,6 +110,9 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
   const nodes = usePageNodes(layout);
   const banners = useStateSelector((state) => state?.server?.banners);
   useServerToasts();
+  // Варіант меню на пробі (`?ui_test=b`): той самий набір пропсів, інший компонент.
+  const uiTest = useUiTest();
+  const SidebarView = uiTest === 'b' ? RailSidebar : Sidebar;
 
   // Сторінка на екрані: клієнт тягне лише її і тримає свіжою; інших сторінок не просить.
   useEffect(() => {
@@ -129,36 +133,23 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
   const tabs = nav.tabs.map((t) => ({ key: t.id, title: t.title, selected: t.id === nav.selectedTab }));
 
   return (
-    <div className="s-app" data-drawer={drawer ? 'open' : undefined}>
-      <aside className="s-side">
-        <div className="s-host">
-          <span className="s-host-icon" data-online={online ? 'true' : undefined}>
-            <Power />
-          </span>
-          <div>
-            <b>{shell.app.title}</b>
-            <small>
-              {host ?? 'Mac'}
-              {hasMac ? ` · ${online ? 'онлайн' : 'офлайн'}` : null}
-            </small>
-          </div>
-          <IconButton className="u-icon-btn s-close" icon={X} label="Закрити меню" onClick={() => setDrawer(false)} />
-        </div>
-        <SlidingIndicator as="nav" activeKey={page?.id}>
-          {sections.map((section) => (
-            <div key={section.key} className="s-group">
-              {section.key === 'system' ? <span className="s-group-title">Система</span> : null}
-              {section.nodes.map((n) => (
-                <NavNode key={n.page.id} node={n} current={page?.id} inside={nav.crumbs[0]?.id} disabledOf={disabledOf} labelOf={labelOf} onNavigate={navigate} />
-              ))}
-            </div>
-          ))}
-        </SlidingIndicator>
-        {sideNote ? (
-          <div className="s-side-note">{sideNote}</div>
-        ) : null}
-        <small className="s-side-build">{WEB_BUILD_LABEL}</small>
-      </aside>
+    <div className="s-app" data-drawer={drawer ? 'open' : undefined} data-ui-test={uiTest}>
+      <SidebarView
+        title={shell.app.title}
+        host={host}
+        hasMac={hasMac}
+        online={online}
+        sections={sections}
+        current={page?.id}
+        inside={nav.crumbs[0]?.id}
+        disabledOf={disabledOf}
+        labelOf={labelOf}
+        onNavigate={navigate}
+        open={drawer}
+        onOpen={() => setDrawer(true)}
+        onClose={() => setDrawer(false)}
+        sideNote={sideNote}
+      />
       <div className="s-scrim" onClick={() => setDrawer(false)} />
       <main className="s-main" ref={mainRef}>
         {/* Заголовок із крихтами та вкладки утворюють одну липку смугу зі спільним розмиттям. */}
@@ -185,40 +176,6 @@ export function Shell({ shell, pages, banner, sideNote, trailing }: ShellProps) 
         </div>
       </main>
     </div>
-  );
-}
-
-interface NavProps {
-  node: SidebarNode;
-  current?: string;
-  /** Верхній пункт, у якому лежить відкрита сторінка. */
-  inside?: string;
-  disabledOf: (page: UiPageInfo) => string | undefined;
-  labelOf: (page: UiPageInfo) => string;
-  onNavigate: (id: string) => void;
-}
-
-/** Пункт меню (модуль або системна сторінка) і один рівень його дітей; глибше меню не йде. */
-function NavNode({ node, current, inside: topId, disabledOf, labelOf, onNavigate }: NavProps) {
-  const active = node.page.id === current;
-  const inside = !active && node.page.id === topId;
-  const disabled = disabledOf(node.page);
-  return (
-    <>
-      <div className="s-item" data-active={active ? 'true' : undefined} data-sliding-target={active ? '' : undefined} data-inside={inside ? 'true' : undefined} data-disabled={disabled ? 'true' : undefined} title={disabled}>
-        <button type="button" className="s-item-main" disabled={Boolean(disabled)} onClick={() => onNavigate(node.page.id)}>
-          <SymbolIcon symbol={node.page.icon.symbol} className="s-item-icon" />
-          <span>{labelOf(node.page)}</span>
-        </button>
-      </div>
-      {disabled
-        ? null
-        : node.children.map((child) => (
-            <button key={child.id} type="button" className="s-sub" data-active={child.id === current ? 'true' : undefined} onClick={() => onNavigate(child.id)}>
-              {labelOf(child)}
-            </button>
-          ))}
-    </>
   );
 }
 
