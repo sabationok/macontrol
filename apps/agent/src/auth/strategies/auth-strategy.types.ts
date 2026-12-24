@@ -15,7 +15,7 @@ export interface AuthStrategy {
   /** `res` — щоб канал, який сам відкриває сесію (tailnet), поставив кукі на цю ж відповідь. */
   authenticate(req: Request, res: Response): Principal | null;
   /** Куди слати браузер без сесії. Нема — сполучений пристрій іде на вхід паролем, несполучений на сполучення. */
-  entryStep?(principal: Principal | null): AppNextStep;
+  entryStep?(req: Request, principal: Principal | null): AppNextStep;
 }
 
 /** Bearer з `Authorization`; '' — немає. */

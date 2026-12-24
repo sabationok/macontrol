@@ -1,10 +1,10 @@
 import { Suspense } from 'react';
-import { LoginFormPage } from '@/live/web-auth/login-form-page';
+import { EntryLoginPage } from '@/live/web-auth/entry-login-page';
 
 export default function Page() {
   return (
     <Suspense fallback={null}>
-      <LoginFormPage />
+      <EntryLoginPage />
     </Suspense>
   );
 }

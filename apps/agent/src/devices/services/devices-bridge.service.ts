@@ -81,7 +81,7 @@ export class DevicesBridgeService implements OnModuleInit, OnModuleDestroy {
   private _localLink(): DevicePairing {
     const address = findLanAddress();
     if (!address) return { url: null, reason: 'noNetwork' };
-    return this._link('local', `http://${address}:${this._config.httpPort}/`, { k: this._channel.publicKey });
+    return this._link('local', `http://${address}:${this._config.httpPort}/app/pair/`, { k: this._channel.publicKey });
   }
 
   /**

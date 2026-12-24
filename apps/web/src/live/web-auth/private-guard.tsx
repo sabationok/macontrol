@@ -1,7 +1,7 @@
 'use client';
 import type { WebSessionInfo } from '@macontrol/contracts';
 import { useRouter } from 'next/navigation';
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
 import type { AgentError } from '@/live/pairing/agent-api';
 import { pathForNext } from '@/live/redirects/next-step';
 import { SoloPage, StatusPage } from '@/shell/solo-page';
@@ -10,12 +10,21 @@ import { webAuthApi } from './web-auth-api';
 
 type GateState = { status: 'checking' } | { status: 'ready'; session: WebSessionInfo } | { status: 'offline' };
 
+const LogoutContext = createContext<(() => void) | null>(null);
+
+/** Вихід із приватної зони: його дає лише `PrivateGuard`. */
+export function useLogout(): () => void {
+  const logout = useContext(LogoutContext);
+  if (!logout) throw new Error('useLogout outside PrivateGuard');
+  return logout;
+}
+
 /**
- * Gate приватних сторінок (`private` у таблиці доступу): до рендеру дітей питає агента про сесію. Через Tailscale
- * сервер відкриває її сам; немає сесії → крок із відповіді (`auth/login` чи `pair/scan`) → сторінка з мапи. Агент недоступний → «Сервер недоступний», запасного входу немає.
- * Бездіяльність довше за вибраний при вході час — вихід.
+ * Гард приватної зони: огортає всі її сторінки і до рендеру питає агента про сесію. Через Tailscale сервер відкриває
+ * її сам; немає сесії → крок із відповіді (`auth/login` чи `pair/scan`) → сторінка гостьової зони. Агент недоступний →
+ * «Сервер недоступний», запасного входу немає. Бездіяльність довше за вибраний при вході час — вихід.
  */
-export function SessionGate({ children }: { children: (logout: () => void) => ReactNode }) {
+export function PrivateGuard({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [state, setState] = useState<GateState>({ status: 'checking' });
 
@@ -50,5 +59,5 @@ export function SessionGate({ children }: { children: (logout: () => void) => Re
   if (state.status === 'offline') {
     return <StatusPage label="Сервер недоступний" footer="Mac вимкнений, спить або не в tailnet. Вхід можливий, лише коли агент на Mac працює." />;
   }
-  return <>{children(logout)}</>;
+  return <LogoutContext.Provider value={logout}>{children}</LogoutContext.Provider>;
 }

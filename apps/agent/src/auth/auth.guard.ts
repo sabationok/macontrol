@@ -45,7 +45,7 @@ export class AuthGuard implements CanActivate {
     if (principal && allowed.includes(principal.kind)) return true;
 
     if (strategy.signsIn(req) && (!principal || principal.kind === 'web-device')) {
-      const next = strategy.entryStep?.(principal) ?? (principal ? ({ type: 'auth', action: 'login' } as const) : ({ type: 'pair', action: 'scan' } as const));
+      const next = strategy.entryStep?.(req, principal) ?? (principal ? ({ type: 'auth', action: 'login' } as const) : ({ type: 'pair', action: 'scan' } as const));
       throw new AppException(API_ERROR_CODES.authRequired, 'Sign in required', HttpStatus.UNAUTHORIZED, next);
     }
     if (principal) throw new AppException(API_ERROR_CODES.unauthorized, 'Not allowed for this client', HttpStatus.FORBIDDEN);
