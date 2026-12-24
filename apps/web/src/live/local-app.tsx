@@ -1,6 +1,7 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
+import { ApprovalsHost } from './pairing/approvals-host';
 import { AppStateProvider, type AppStateStore } from '@/sdui/app-state-store';
 import { ServerRuntimeProvider, type ErrorNotifier } from '@/sdui/runtime';
 import { Banner, Shell } from '@/shell/app-shell';
@@ -101,6 +102,7 @@ function LocalUi({ source, onLeave, leaveLabel, onForget }: { source: UiSource; 
       <DataSourcesProvider value={dataSources}>
         <ServerRuntimeProvider mode="live" send={send} notifyError={viewOnlyNotice}>
           {body}
+          <ApprovalsHost />
         </ServerRuntimeProvider>
       </DataSourcesProvider>
     </AppStateProvider>

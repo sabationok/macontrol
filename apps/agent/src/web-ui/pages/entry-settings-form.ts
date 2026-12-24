@@ -85,6 +85,19 @@ export function entrySettingsForm(context: EntryContext, connections: Connection
         { value: 'code', label: 'За кодом' },
       ],
     },
+    {
+      name: 'approveDevices',
+      label: 'Хто дозволяє',
+      kind: 'select',
+      section: 'Нові пристрої',
+      bind: loginValuePath(context, 'approveDevices'),
+      show: { path: 'ctx.entry', when: ['lan', 'tailnet', 'web'] },
+      options: [
+        { value: 'off', label: 'Лише Mac' },
+        { value: 'control', label: 'Пристрої з Керуванням' },
+        { value: 'signed-in', label: 'Усі, хто увійшов' },
+      ],
+    },
   ];
   return { title: entryTitle(context, connections), ...(subtitleBind ? { subtitleBind } : {}), badge: 'нове', fields, submit: 'Зберегти' };
 }

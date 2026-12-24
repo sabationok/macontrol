@@ -1,4 +1,4 @@
-import { defineProps, showUnless, showWhen } from '@macontrol/contracts';
+import { defineProps, showUnless, showWhen, WEB_UI_PAIR_PAGE } from '@macontrol/contracts';
 import type { StatePath, UiItem, UiItems, UiNode, UiPage, UiQr, UiRow, UiTabs } from '@macontrol/contracts';
 import { WEB_UI_DEVICES_PAGE, WEB_UI_MODULE } from '../constants/web-ui';
 import { PAIRING_CHANNELS, type PairingChannel } from '../constants/pairing-channels';
@@ -106,11 +106,20 @@ function pairingSection(channel: PairingChannel): UiNode {
       bind: defineProps<UiItem>({ status: pairingPath(channel, 'status'), comment: pairingPath(channel, 'comment') }),
     },
   ];
+  // Web UI: вузли QR лише на Mac; браузер відкриває свою сторінку з QR і посиланням для точки, з якої його відкрито.
+  const web: UiNode = {
+    id: `${id}.open`,
+    type: 'item',
+    title: 'QR і посилання',
+    icon: { symbol: 'qrcode', tone: 'gray' },
+    comment: 'Для нового пристрою, з тієї ж мережі, що й цей браузер.',
+    open: WEB_UI_PAIR_PAGE,
+    scope: 'web',
+  };
   return {
     id,
     type: 'section',
     title: 'Сполучити новий',
-    scope: 'mac',
-    children,
+    children: [...children.map((node) => ({ ...node, scope: 'mac' as const })), web],
   };
 }

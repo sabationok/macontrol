@@ -201,6 +201,26 @@
       "code": "built",
       "skill": "route-access; auth-identity#9",
       "file": "auth/010-tailnet-session-in-guard-web-route-access.md"
+    },
+    {
+      "id": 11,
+      "title": "Web approves new devices; who may answer is an entry-point setting",
+      "status": "active",
+      "category": "auth",
+      "tags": [
+        "auth",
+        "settings",
+        "owner-proof"
+      ],
+      "modules": [
+        "server",
+        "web"
+      ],
+      "date": "2026-12-24",
+      "relates": [],
+      "code": "built",
+      "skill": "state-design#8",
+      "file": "auth/011-web-approves-new-devices.md"
     }
   ],
   "edges": [
@@ -230,7 +250,8 @@
       3
     ],
     "settings": [
-      3
+      3,
+      11
     ],
     "declarations": [
       4
@@ -255,13 +276,15 @@
       6,
       7,
       9,
-      10
+      10,
+      11
     ],
     "biometric": [
       6
     ],
     "owner-proof": [
-      6
+      6,
+      11
     ],
     "integrations": [
       7
@@ -306,7 +329,8 @@
     ],
     "auth": [
       9,
-      10
+      10,
+      11
     ]
   }
 }

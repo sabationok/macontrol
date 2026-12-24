@@ -13,7 +13,7 @@ function files(dir: string): string[] {
 }
 
 /** Таймери, що не ходять у мережу: годинник сесії на екрані (локальний розрахунок від `serverTime`). */
-const UI_CLOCKS = new Set(['sdui/timer-model.ts', 'sdui/node-view.tsx']);
+const UI_CLOCKS = new Set(['sdui/timer-model.ts', 'sdui/countdown.ts']);
 
 describe('web runtime: no polling (spec state-shape-spec.md 4б.0)', () => {
   const sources = files(SRC).map((path) => ({ path: relative(SRC, path), text: readFileSync(path, 'utf8') }));

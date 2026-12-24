@@ -1,5 +1,5 @@
 import type { EntryPoint, WebConnectionKey } from '@macontrol/contracts';
-import type { LoginStrategy, NewDevicesMode } from '../constants/entry-login';
+import type { ApproveDevicesMode, LoginStrategy, NewDevicesMode } from '../constants/entry-login';
 
 /** Для чого читаємо налаштування: точка входу і, для `web`, з'єднання, яким реально прийшов запит. */
 export interface EntryContext {
@@ -15,4 +15,6 @@ export interface EntryLogin {
   /** Хвилини; 0 — ніколи. */
   idleMinutes: number;
   newDevices: NewDevicesMode;
+  /** Хто з цієї точки дозволяє нові пристрої; для `local` завжди `signed-in`. */
+  approveDevices: ApproveDevicesMode;
 }

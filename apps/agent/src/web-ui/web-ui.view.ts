@@ -24,6 +24,7 @@ import { LinkedProfilesService } from '../devices/services/linked-profiles.servi
 import type { PairingAdapter } from '../devices/types/pairing-adapter.types';
 import { webUiDockMenu } from './helpers/web-ui-dock-menu';
 import { buildDevicesPage } from './pages/devices-page';
+import { buildPairPage } from './pages/pair-page';
 import { buildDevicePage } from './pages/device-page';
 import { ConnectionsRegistry } from '../connections';
 import { buildLoginPage, sessionsView } from './pages/login-page';
@@ -64,7 +65,7 @@ export class WebUiView extends UiModuleView {
 
   override pages(ctx: ModuleContext): UiPage[] {
     const snapshot = this._snapshot(ctx);
-    return [buildOverviewPage(snapshot.addresses, this._connections), buildLoginPage(), buildNetworksPage(snapshot), buildDevicesPage(), buildDevicePage()];
+    return [buildOverviewPage(snapshot.addresses, this._connections), buildLoginPage(), buildNetworksPage(snapshot), buildDevicesPage(), buildDevicePage(), buildPairPage()];
   }
 
   /** `webui.device.<id>.<поле>`: дії сторінки пристрою (назва, сесія, відкликання) — по одному пристрою. */
@@ -86,6 +87,8 @@ export class WebUiView extends UiModuleView {
       password: passwordRowState(this._secretInput('dashboardPassword', this._password.isSet, 'MACONTROL_DASHBOARD_PASSWORD'), this._level.passwordMinLength()),
       jwtKey: jwtRowState(this._secretInput('jwtKey', !!this._secrets.get('jwtKey'), 'MACONTROL_JWT_KEY')),
       ...devicesView(this._devicesBridge.snapshot(), (adapter, externalId) => this._profileName(adapter, externalId)),
+      // Глобальне «Це ви?» у Web UI: лише id запитів, що чекають; самі запити браузер бере з `api/devices/approvals`, якщо йому можна.
+      approvals: { pending: this._pairing.pendingRequests().map((request) => request.id) },
       device: deviceViews(this._devicesBridge.snapshot().devices, (adapter, externalId) => this._profileName(adapter, externalId), (context) => this._entryLogin.effective(context)),
     };
   }

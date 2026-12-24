@@ -198,6 +198,26 @@
       "path": "auth/010-tailnet-session-in-guard-web-route-access.md"
     },
     {
+      "id": "d11",
+      "type": "decision",
+      "num": 11,
+      "title": "Web approves new devices; who may answer is an entry-point setting",
+      "status": "active",
+      "code": "built",
+      "skill": "state-design#8",
+      "category": "auth",
+      "tags": [
+        "auth",
+        "settings",
+        "owner-proof"
+      ],
+      "modules": [
+        "server",
+        "web"
+      ],
+      "path": "auth/011-web-approves-new-devices.md"
+    },
+    {
       "id": "m:server",
       "type": "module",
       "slug": "server",
@@ -333,6 +353,16 @@
     },
     {
       "from": "d10",
+      "to": "m:web",
+      "type": "in-module"
+    },
+    {
+      "from": "d11",
+      "to": "m:server",
+      "type": "in-module"
+    },
+    {
+      "from": "d11",
       "to": "m:web",
       "type": "in-module"
     }

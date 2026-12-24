@@ -8,7 +8,7 @@ import { MACONTROL_BOT } from '../modules/constants/macontrol-bot';
 import type { ModuleSource } from '../modules/types/module-source';
 import { AppSecretsService } from '../secrets';
 import { SecurityLevelService } from '../security';
-import { DashboardPasswordService, EntryLoginSettingsService, WebSessionsService, type LoginStrategy, type NewDevicesMode } from '../web-auth';
+import { DashboardPasswordService, EntryLoginSettingsService, WebSessionsService, type ApproveDevicesMode, type LoginStrategy, type NewDevicesMode } from '../web-auth';
 import { ENTRY_POINTS, type EntryPoint, type WebConnectionKey } from '@macontrol/contracts';
 import { WebStoreService } from '../web-store';
 import { WEB_STORE_MIN_PASSWORD } from '../web-store/constants/web-store';
@@ -107,6 +107,7 @@ export class WebUiBot {
     @BotParams('rememberMinutes') rememberMinutes: BotParamValue | undefined,
     @BotParams('idleMinutes') idleMinutes: BotParamValue | undefined,
     @BotParams('newDevices') newDevices: BotParamValue | undefined,
+    @BotParams('approveDevices') approveDevices: BotParamValue | undefined,
     @BotSource() source: ModuleSource,
   ) {
     if (source !== 'mac') throw this._forbidden('Змінити можна лише в аппці на Mac');
@@ -117,6 +118,7 @@ export class WebUiBot {
       ...(rememberMinutes !== undefined && rememberMinutes !== '' ? { rememberMinutes: Number(rememberMinutes) } : {}),
       ...(idleMinutes !== undefined && idleMinutes !== '' ? { idleMinutes: Number(idleMinutes) } : {}),
       ...(typeof newDevices === 'string' ? { newDevices: newDevices as NewDevicesMode } : {}),
+      ...(typeof approveDevices === 'string' ? { approveDevices: approveDevices as ApproveDevicesMode } : {}),
     });
   }
 

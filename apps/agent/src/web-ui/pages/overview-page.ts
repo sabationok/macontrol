@@ -146,6 +146,7 @@ function loginView(logins: EntryLoginSettingsService, connections: ConnectionsRe
       rememberMinutes: String(current.rememberMinutes),
       idleMinutes: String(current.idleMinutes),
       newDevices: current.newDevices,
+      approveDevices: current.approveDevices,
     };
   };
   const entry = Object.fromEntries(ENTRY_POINTS.map((point) => [point, valuesOf({ entry: point })]));
